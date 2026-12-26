@@ -121,7 +121,10 @@ function expectPlanCut(graph: SceneGraph): void {
     selectedIds: new Set(),
   })
 
-  expect.soft(plan.fills.filter((fill) => fill === DEFAULT_PLAN_PALETTE.poche)).toHaveLength(2)
+  const solidRings = plan.paintedPaths
+    .filter(({ paint, style }) => paint === 'fill' && style === DEFAULT_PLAN_PALETTE.poche)
+    .flatMap(({ rings }) => rings)
+  expect.soft(solidRings, 'solid wall on each side of the door').toHaveLength(2)
   const wallInk = plan.segments.filter(({ style }) => style === DEFAULT_PLAN_PALETTE.wall)
   for (const y of [140, 260]) {
     const lengths = wallInk

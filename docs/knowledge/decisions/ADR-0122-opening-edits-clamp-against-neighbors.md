@@ -23,7 +23,7 @@ sourceFiles:
     editor/shell/inspector.tsx,
   ]
 status: current
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # ADR-0122: Opening edits clamp against same-wall neighbors
@@ -126,3 +126,9 @@ opening's current value unchanged rather than a nonsensical one.
 - The rule is enforced at the editor seam, not in the command handlers. A future non-editor caller that
   dispatches a move or resize directly is not bound by it. If that path appears, the predicate and clamp
   helpers are ready to move into the handlers or a shared guard without changing the geometry.
+
+## Update (2026-12-24): the neighbors are the drawn ones
+
+The clamps measure from the place where each neighbor is drawn, which differs from the stored place
+on a wall that has become too short. The commands and the project check compare drawn places as well.
+See [[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rules 3 and 4.

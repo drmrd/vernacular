@@ -7,12 +7,14 @@ import {
   keyOf,
   liveRegionText,
   mountArmed,
+  mountChimneyTool,
   moveCandidateTo,
   planNotice,
   press,
   pressEscape,
   stackAround,
 } from './chimney-tool-test-support'
+import { pressClaimed } from '../../plan/plan-keyboard-test-support'
 
 const OCCUPIED = 'A chimney already stands there'
 
@@ -22,17 +24,6 @@ const SECOND: Point = { x: 4000, y: 3000 }
 // Outside a stack at FIRST, though a stack here would cut into it.
 const CUTS_INTO_FIRST: Point = { x: 2500, y: 3000 }
 const POINTER_SPOT: Point = { x: 6000, y: 2000 }
-
-/** Dispatches a key press on the window and returns whether the tool claimed it. */
-async function pressClaimed(key: string): Promise<boolean> {
-  let claimed = false
-  await act(async () => {
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-    window.dispatchEvent(event)
-    claimed = event.defaultPrevented
-  })
-  return claimed
-}
 
 /** The stack without its id, at whole millimeters, so two placements compare by what they place. */
 function withoutId(chimney: Chimney): Chimney {
@@ -150,6 +141,21 @@ describe('Enter with the Chimney tool', () => {
     expect(dispatched()).toHaveLength(1)
   })
 
+  it('held down places one stack and claims its repeats, which refuse nothing', async () => {
+    const { candidate, chimneys } = await mountArmed()
+    await moveCandidateTo(candidate, FIRST)
+    await press('Enter')
+    const spoken = liveRegionText()
+
+    await press('Enter', 5, { repeat: true })
+
+    expect(chimneys()).toHaveLength(1)
+    expect(planNotice()).toBeNull()
+    expect(spoken).toMatch(/placed/i)
+    expect(liveRegionText()).toBe(spoken)
+    expect(await pressClaimed('Enter', { repeat: true })).toBe(true)
+  })
+
   it('on the focused armed Chimney chip places a stack at the candidate', async () => {
     const { candidate, chimneys } = await mountArmed()
     await moveCandidateTo(candidate, FIRST)
@@ -161,6 +167,26 @@ describe('Enter with the Chimney tool', () => {
     expect(chimneys()).toHaveLength(1)
     expect(Math.round(chimneys()[0]!.position.x)).toBe(FIRST.x)
     expect(Math.round(chimneys()[0]!.position.y)).toBe(FIRST.y)
+  })
+
+  it('held down on the chip that it arms places no stack until it is pressed again', () => {
+    const { chimneys } = mountChimneyTool()
+    const chip = screen.getByRole('radio', { name: 'Chimney' })
+    act(() => chip.focus())
+
+    // A browser clicks a focused button on Enter; jsdom does not.
+    fireEvent.keyDown(chip, { key: 'Enter' })
+    fireEvent.click(chip)
+    expect(toolIsChecked('Chimney')).toBe(true)
+    for (let count = 0; count < 3; count += 1) {
+      // `false` is a claimed key, so the browser does not click the chip again.
+      expect(fireEvent.keyDown(chip, { key: 'Enter', repeat: true })).toBe(false)
+    }
+    expect(chimneys()).toEqual([])
+
+    fireEvent.keyDown(chip, { key: 'Enter' })
+
+    expect(chimneys()).toHaveLength(1)
   })
 
   it('with no active floor places nothing and does not throw', async () => {

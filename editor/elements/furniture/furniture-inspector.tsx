@@ -1,5 +1,4 @@
 import { FurnitureInspector as FurnitureFieldsInspector } from '../../plan/furniture-inspector'
-import { furnitureInspectorKey } from '../../plan/furniture-inspector-key'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 
@@ -16,9 +15,10 @@ export function FurnitureInspector({
   const furniture = floor?.furniture.find((piece) => piece.id === element.id)
   if (furniture === undefined) return null
   return (
-    // Remount when a value that a field seeds only at mount changes (see the helper).
+    // The key names the piece and none of its values: the fields follow those, and a remount would
+    // drop the focus and the picked unit.
     <FurnitureFieldsInspector
-      key={furnitureInspectorKey(furniture)}
+      key={furniture.id}
       floorId={node.floorId}
       furniture={furniture}
       units={project.meta.units}

@@ -1,13 +1,13 @@
 /* eslint-disable max-lines -- the cohesive plan-drawing seam: one small routine per drawable layer (rooms, walls, openings, dimensions, stairs, underlays, handles). Splitting it would scatter the PlanDrawingContext seam this module defines. */
 import {
+  cutWalls,
   DEFAULT_METRIC_PREFERENCES,
   effectiveWallThickness,
   linePath,
   pathEnd,
   pathStart,
+  standingFaces,
   uncoveredPartsOf,
-  wallFaceGeometry,
-  wallFootprints,
   type OpeningSceneNode,
   type PlacedPlanPrimitive,
   type PlanBounds,
@@ -29,14 +29,20 @@ import { drawPlanPrimitives } from './draw-plan-primitives'
 import { drawStair } from './draw-stair'
 import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
 import { drawUnderlays, drawCalibration, type DrawableUnderlay } from './draw-underlay'
+import { LABEL_FONT_SIZE_PX } from './label-constants'
 import { jambThicknessFor } from './opening-jamb-thickness'
 import { openingCorners, openingJambs } from './opening-geometry'
 import { inSelectedElement, selectedStretchFaces } from './selected-open-stretches'
 import { openingSpansAlong, type HostWallRun } from './opening-spans'
 import { visibleGridLines } from './grid'
-import { centerOf, layoutDimensionLabels, layoutRoomLabels } from './label-layout'
+import {
+  centerOf,
+  layoutDimensionLabels,
+  layoutRoomLabels,
+  type RoomLabelLayout,
+} from './label-layout'
 import { roomFillRings, roomHoverRings } from './room-fill-rings'
-import { roomLabelContent, type RoomLabelOptions } from './room-label'
+import { labelRowCenters, roomLabelContent, type RoomLabelOptions } from './room-label'
 import { drawRulers } from './ruler'
 import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './plan-ink'
 import { DEFAULT_PLAN_PALETTE, type PlanPalette } from './plan-palette'
@@ -163,10 +169,9 @@ const SNAP_MARKER_LINE_WIDTH = PLAN_INK_OVERLAY_WIDTH
 const ENDPOINT_HANDLE_RADIUS_PX = 5
 // The marquee is a hairline box around a drag, not ink on the plan: annotation weight.
 const MARQUEE_LINE_WIDTH = PLAN_INK_WIDTH.annotation
-const LABEL_FONT = '12px sans-serif'
+const LABEL_FONT = `${LABEL_FONT_SIZE_PX}px sans-serif`
 const LABEL_TEXT_ALIGN = 'center' as const
 const LABEL_TEXT_BASELINE = 'middle' as const
-const LABEL_LINE_HEIGHT = 14
 
 // The canvas palette for this draw, from the options or the warm default.
 function paletteOf(options: DrawPlanOptions): PlanPalette {
@@ -219,7 +224,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   // The wall network is resolved once and shared by the two wall passes below.
   // Both passes read the same mitred, opening-broken geometry, so building the
   // graph twice would cost the same work and risk the passes disagreeing.
-  const { wallEdges, jambThickness, coverage } = drawableWallEdges(options)
+  const { wallEdges, solid, jambThickness, coverage } = drawableWalls(options)
   // Underlays paint first so they sit beneath the grid and the plan.
   drawUnderlays(ctx, options.underlays, options.viewport)
   if (options.grid) drawGrid(ctx, options)
@@ -230,7 +235,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   // The wall pass straddles the surface-paint layer: the poche is the solid the
   // paint is applied to, so a band reads as a finish laid over the wall's cut
   // cavity, while the face lines are the cut plane itself and stay on top.
-  drawWallPoche(ctx, wallEdges, options)
+  drawWallPoche(ctx, solid, options)
   drawSurfacePaintLayer(ctx, wallEdges, options)
   drawWallFaces(ctx, wallEdges, options)
   drawSelectedOpenStretches(ctx, options)
@@ -412,36 +417,19 @@ function drawStairs(ctx: PlanDrawingContext, options: DrawPlanOptions): void {
   }
 }
 
-/** The viewport and poche fill color bundled so `fillPocheRing` stays within the parameter limit. */
-interface PochePainter {
-  viewport: Viewport
-  /** The palette's poche fill color for this draw. */
-  poche: string
-}
-
-/** Fill the cut cavity of every wall stretch beneath the surface-paint bands. */
+/**
+ * Fill the cut material of every wall and junction beneath the surface-paint bands. All rings are
+ * one path: filled one by one, two rings that share an edge leave a pale seam along it.
+ */
 function drawWallPoche(
   ctx: PlanDrawingContext,
-  edges: readonly DrawableWallEdge[],
+  solid: readonly (readonly Point[])[],
   options: DrawPlanOptions,
 ): void {
-  const pochePainter: PochePainter = { viewport: options.viewport, poche: paletteOf(options).poche }
-  for (const edge of edges) {
-    for (const stretch of edge.stretches) {
-      fillPocheRing(ctx, stretch.poche, pochePainter)
-    }
-  }
-}
-
-/** Fill one stretch's cut cavity as its own closed path. */
-function fillPocheRing(
-  ctx: PlanDrawingContext,
-  ring: readonly Point[],
-  painter: PochePainter,
-): void {
-  ctx.fillStyle = painter.poche
+  if (solid.length === 0) return
+  ctx.fillStyle = paletteOf(options).poche
   ctx.beginPath()
-  traceRingPath(ctx, ring, painter.viewport)
+  for (const ring of solid) traceRingPath(ctx, ring, options.viewport)
   ctx.fill()
 }
 
@@ -452,7 +440,7 @@ interface FacePainter {
   ink: string
 }
 
-/** Stroke both face lines of every wall stretch above the surface-paint bands. */
+/** Stroke the standing face lines of every wall stretch above the surface-paint bands. */
 function drawWallFaces(
   ctx: PlanDrawingContext,
   edges: readonly DrawableWallEdge[],
@@ -463,8 +451,7 @@ function drawWallFaces(
     const ink = edge.selected ? palette.selection : palette.wall
     const facePainter: FacePainter = { viewport: options.viewport, ink }
     for (const stretch of edge.stretches) {
-      strokeFaceLine(ctx, stretch.plusFace, facePainter)
-      strokeFaceLine(ctx, stretch.minusFace, facePainter)
+      for (const face of standingFaces(stretch)) strokeFaceLine(ctx, face, facePainter)
     }
   }
 }
@@ -504,9 +491,9 @@ function strokeFaceLine(
  * joint tile. The owning wall node is resolved per edge for its selection state.
  */
 interface DrawableWallEdge {
-  centerline?: PaintCenterline
+  centerline: PaintCenterline
   /** The standing stretches the edge's openings leave, in order from its start. */
-  stretches: WallFaceStretch[]
+  stretches: readonly WallFaceStretch[]
   /** Whether the wall node this edge came from is selected. */
   selected: boolean
 }
@@ -515,8 +502,8 @@ interface PaintCenterline extends HostWallRun {
   covers: readonly string[]
 }
 
-/** The mitred, opening-broken symbology of every wall edge on the plan. */
-function drawableWallEdges(options: DrawPlanOptions) {
+/** The mitred, opening-broken symbology of every wall edge on the plan, and the solid it cuts. */
+function drawableWalls(options: DrawPlanOptions) {
   const resolver = options.wallGraphFor ?? planWallGraph
   const geometry = resolver.withCoverage?.(options.walls)
   const graph = geometry?.graph ?? resolver(options.walls)
@@ -525,33 +512,26 @@ function drawableWallEdges(options: DrawPlanOptions) {
     const wall = wallByEdgeId.get(edge.wallId)
     return wall === undefined ? 0 : effectiveWallThickness(wall)
   })
-  const footprints = wallFootprints(graph, thicknessByEdge)
   const openings = openingNodesOf(options)
-  const wallEdges: DrawableWallEdge[] = graph.edges.map((edge, index) => {
-    const wall = wallByEdgeId.get(edge.wallId)
+  const centerlines = graph.edges.map(
+    (edge): PaintCenterline => ({
+      start: graph.vertices[edge.a]!,
+      end: graph.vertices[edge.b]!,
+      wallId: edge.wallId,
+      covers: edge.covers ?? [],
+    }),
+  )
+  const gapsByEdge = centerlines.map((centerline) => openingSpansAlong(centerline, openings))
+  const { stretches, solid } = cutWalls({ graph, thicknessByEdge, gapsByEdge })
+  const wallEdges = centerlines.map((centerline, index): DrawableWallEdge => {
+    const wall = wallByEdgeId.get(centerline.wallId)
     const selected =
       wall !== undefined &&
       (options.selectedIds.has(wall.id) || inSelectedElement(wall, options.selectedNodeIds))
-    const corners = footprints[index]
-    const start = graph.vertices[edge.a]
-    const end = graph.vertices[edge.b]
-    // `wallFootprints` returns one footprint per graph edge and every edge references
-    // vertices that exist in `graph.vertices`, so this branch is unreachable; it exists
-    // only to satisfy noUncheckedIndexedAccess.
-    if (corners === undefined || start === undefined || end === undefined) {
-      return { stretches: [], selected }
-    }
-    const centerline: PaintCenterline = {
-      start,
-      end,
-      wallId: edge.wallId,
-      covers: edge.covers ?? [],
-    }
-    const gaps = openingSpansAlong(centerline, openings)
-    return { centerline, stretches: wallFaceGeometry({ ...centerline, corners, gaps }), selected }
+    return { centerline, stretches: stretches[index]!, selected }
   })
   const jambThickness = jambThicknessFor(graph, thicknessByEdge)
-  return { wallEdges, jambThickness, coverage: geometry?.coverage }
+  return { wallEdges, solid, jambThickness, coverage: geometry?.coverage }
 }
 
 /** The scene nodes behind the plan's drawable openings, the form both wall layers project onto their walls. */
@@ -566,7 +546,7 @@ function openingNodesOf(options: DrawPlanOptions): OpeningSceneNode[] {
 function paintWallRuns(walls: readonly WallSceneNode[], edges: readonly DrawableWallEdge[]) {
   const overlappingIds = new Set<string>()
   for (const { centerline } of edges) {
-    if (centerline?.covers.length) {
+    if (centerline.covers.length > 0) {
       overlappingIds.add(centerline.wallId)
       for (const coveredId of centerline.covers) overlappingIds.add(coveredId)
     }
@@ -574,7 +554,7 @@ function paintWallRuns(walls: readonly WallSceneNode[], edges: readonly Drawable
   if (overlappingIds.size === 0) return walls
   const runsByWallId = new Map<string, PaintCenterline[]>()
   for (const { centerline } of edges) {
-    if (centerline === undefined || !overlappingIds.has(centerline.wallId)) continue
+    if (!overlappingIds.has(centerline.wallId)) continue
     const runs = runsByWallId.get(centerline.wallId) ?? []
     runs.push(centerline)
     runsByWallId.set(centerline.wallId, runs)
@@ -646,12 +626,13 @@ function drawRoomLabels(ctx: PlanDrawingContext, options: DrawPlanOptions): void
   })
   rooms.forEach((room, index) => {
     const layout = layouts[index]
-    if (layout === undefined || layout.kind === 'hidden') return
+    if (layout === undefined) return
     drawRoomLabel(ctx, room, {
       viewport: options.viewport,
       preferences: roomLabels.preferences,
       label: palette.label,
       anchor: centerOf(layout.box),
+      kind: layout.kind,
     })
   })
 }
@@ -766,7 +747,7 @@ function drawEndpointHandle(
   ctx.fill()
 }
 
-/** Paint a room's name and area at its label anchor, or at a resolved screen anchor when given; the area drops below a present name. */
+/** Paint the label lines that `kind` allows, centered as a block on the label anchor or on a resolved screen anchor. */
 export function drawRoomLabel(
   ctx: PlanDrawingContext,
   room: RoomSceneNode,
@@ -774,10 +755,13 @@ export function drawRoomLabel(
     viewport: Viewport
     preferences: UnitPreferences
     label: string
-    /** The de-conflicted screen anchor for the name line; defaults to the projected label anchor. */
+    /** The de-conflicted screen center of the label; defaults to the projected label anchor. */
     anchor?: Point
+    /** Which lines the layout chose; absent paints all of them. */
+    kind?: RoomLabelLayout['kind']
   },
 ): void {
+  if (options.kind === 'hidden') return
   const content = roomLabelContent(room, { preferences: options.preferences })
   const anchor = options.anchor ?? worldToScreen(content.anchor, options.viewport)
   ctx.font = LABEL_FONT
@@ -788,8 +772,13 @@ export function drawRoomLabel(
     ctx.fillText(content.area, anchor.x, anchor.y)
     return
   }
-  ctx.fillText(content.name, anchor.x, anchor.y)
-  ctx.fillText(content.area, anchor.x, anchor.y + LABEL_LINE_HEIGHT)
+  if (options.kind === 'name-only') {
+    ctx.fillText(content.name, anchor.x, anchor.y)
+    return
+  }
+  const rows = labelRowCenters(anchor)
+  ctx.fillText(content.name, rows.name.x, rows.name.y)
+  ctx.fillText(content.area, rows.area.x, rows.area.y)
 }
 
 /** Paint a ring marker at the snapped point so the user sees where the next click lands. */

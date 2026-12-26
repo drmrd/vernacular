@@ -23,6 +23,8 @@ export type ProjectFileRead =
   | {
       readonly ok: true
       readonly project: Project
+      /** True when floors of the file shared an id, so that a floor of `project` has a new one. */
+      readonly floorIdsReplaced: boolean
       /** By content hash. Each was checked against its hash by the reader. */
       readonly assets: ReadonlyMap<string, Uint8Array>
       /** The content hashes of the asset entries that the reader did not accept. */
@@ -41,8 +43,8 @@ function readDocument(
   assets: ReadonlyMap<string, Uint8Array>,
   rejectedAssets: readonly string[],
 ): ProjectFileRead {
-  const { project } = openDecodedDocument(document)
-  return { ok: true, project, assets, rejectedAssets }
+  const { project, floorIdsReplaced } = openDecodedDocument(document)
+  return { ok: true, project, floorIdsReplaced, assets, rejectedAssets }
 }
 
 /**

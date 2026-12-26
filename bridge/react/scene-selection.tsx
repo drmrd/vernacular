@@ -115,11 +115,14 @@ interface SceneSelectionProps {
   /** The drawn scene, which the outline reads; `pick` works in the view's latest root, which can
    * be one update ahead of it. */
   root: SceneRoot
+  /** Changes when the scene updates in place, so the outline follows a cover that is taken out of
+   * the same root or put back. */
+  sceneVersion?: number
   pick: SceneView['pick']
   enabled?: boolean
 }
 
-export function SceneSelection({ root, pick, enabled = true }: SceneSelectionProps) {
+export function SceneSelection({ root, sceneVersion, pick, enabled = true }: SceneSelectionProps) {
   const camera = useThree((state) => state.camera)
   const raycaster = useThree((state) => state.raycaster)
   const scene = useThree((state) => state.scene)
@@ -140,7 +143,7 @@ export function SceneSelection({ root, pick, enabled = true }: SceneSelectionPro
 
   useLayoutEffect(() => {
     reconcileSelectionOutline(root, selectedIds, outlineGroup)
-  }, [root, selectedIds, outlineGroup])
+  }, [root, sceneVersion, selectedIds, outlineGroup])
 
   useEffect(() => {
     requestFrame()

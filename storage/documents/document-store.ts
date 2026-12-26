@@ -1,7 +1,6 @@
 import { decodeDocument } from '../../core'
 import type {
   CodecOptions,
-  DecodedDocument,
   DecodeFailure,
   DecodeResult,
   FormatFault,
@@ -12,6 +11,7 @@ import type { AssetCache } from '../asset-cache'
 import type { DirectoryPort } from '../fs/directory-port'
 import { InvalidProjectIdError } from '../project-files/project-id-guard'
 import { listsDocumentFile, PROJECT_FILE } from '../project-files/project-file-name'
+import type { WorkspaceStoreOptions } from '../project-files/workspace-store-options'
 import type {
   ProjectFiles,
   RecoverableProject,
@@ -20,11 +20,9 @@ import type {
 import { ProjectNotFoundError } from '../project-store'
 import { keepUnreadablePrevious, writeBackup, storedVersionOf } from './document-backups'
 import { warnAboutEncodeProblems } from './open-decoded'
-import { createProjectSnapshots } from './project-snapshots'
-import type { ProjectSnapshots } from './project-snapshots'
+import { createProjectSnapshots, type ProjectSnapshots } from './project-snapshots'
 import { hashesToCopy, replaceStoredDocument } from './replace-stored'
-import { encodeForSave } from './save-target'
-import type { SecondFileWritten } from './save-target'
+import { encodeForSave, type SecondFileWritten } from './save-target'
 import {
   latestChangeOf,
   listSecondFiles,
@@ -33,34 +31,19 @@ import {
   readStoredTwoFiles,
   secondFileBesideMain,
   setAsideSecondFilesIn,
-} from './second-file'
-import type {
-  SecondFileBytes,
-  SecondFileChange,
-  SecondFileEntry,
-  SecondFileState,
-  StoredTwoFiles,
-  TwoDocumentFiles,
+  type SecondFileBytes,
+  type SecondFileChange,
+  type SecondFileEntry,
+  type SecondFileState,
+  type StoredTwoFiles,
+  type TwoDocumentFiles,
 } from './second-file'
 import { listRecoveryCopies, readRecoveryCopy } from './recovery-copies'
 import type { ChosenRecoveryCopy, RecoveryCopy, RecoveryCopyRead } from './recovery-copies'
-import { listStoredFiles } from './stored-files'
+import { toStoreRead, type DecodedRead, type StoredRead, type StoreRead } from './store-read'
+import { listProjectFiles, type StoredFilesChoice } from './stored-files'
 
-/** Why a read gave no document. */
-export type StoreReadFailure =
-  | { readonly kind: 'not-found' }
-  | { readonly kind: 'decode'; readonly decode: DecodeFailure }
-
-/** The outcome of reading one project: its decoded document, or why there is none. */
-export type StoreRead =
-  | {
-      readonly ok: true
-      readonly value: DecodedDocument
-      readonly lastChangedAt?: string
-      /** Absent when the project has no second file at or below the build's version. */
-      readonly secondFile?: SecondFileState
-    }
-  | { readonly ok: false; readonly failure: StoreReadFailure }
+export type { StoreRead, StoreReadFailure } from './store-read'
 
 /** What a save found, besides the write itself. */
 export interface SaveReport {
@@ -86,11 +69,6 @@ export interface ProjectSummary {
   readonly lastChangedAt: string | undefined
 }
 
-type DecodedRead = Extract<StoreRead, { readonly ok: true }>
-
-/** A stored document file with the outcome of decoding exactly those bytes. */
-type StoredRead = { readonly decoded: DecodedRead } | { readonly failure: DecodeFailure }
-
 /** Document bytes that a read decodes, the outcome of that decode, and the second files beside them. */
 interface FileToRead {
   readonly directory: DirectoryPort
@@ -98,15 +76,6 @@ interface FileToRead {
   readonly result: DecodeResult
   readonly secondFile: SecondFileState | undefined
   readonly listed: SecondFileEntry[]
-}
-
-function toStoreRead(stored: StoredRead | undefined): StoreRead {
-  if (stored === undefined) {
-    return { ok: false, failure: { kind: 'not-found' } }
-  }
-  return 'failure' in stored
-    ? { ok: false, failure: { kind: 'decode', decode: stored.failure } }
-    : stored.decoded
 }
 
 /**
@@ -117,12 +86,18 @@ function toStoreRead(stored: StoredRead | undefined): StoreRead {
  */
 export class DocumentStore {
   readonly durable: boolean
+  /**
+   * A store of this browser did not answer at the start, so projects can exist that this one does
+   * not list.
+   */
+  readonly mayMissProjects: boolean
 
   constructor(
     protected readonly files: ProjectFiles,
     private readonly options?: CodecOptions,
   ) {
     this.durable = files.durable
+    this.mayMissProjects = files.mayMissProjects
   }
 
   /**
@@ -221,7 +196,7 @@ export class DocumentStore {
     }
     return result.failure.kind === 'newer-version'
       ? this.readBesideNewer(id, directory, result.failure)
-      : { failure: result.failure }
+      : { failure: result.failure, ...(bytes.length === 0 ? { emptyFile: true } : {}) }
   }
 
   /** The decode of the newest second file that this build can read, or the newer-version failure. */
@@ -270,6 +245,14 @@ export class DocumentStore {
       ...(secondFile === undefined ? {} : { secondFile }),
     }
     return { decoded }
+  }
+
+  /** Removes the plan file when it has no bytes. Does nothing for any other file or none. */
+  async removeEmptyPlanFile(id: string): Promise<void> {
+    const directory = this.files.projectDirectory(id)
+    if ((await directory.byteLengthOf(PROJECT_FILE)) === 0) {
+      await directory.removeFile(PROJECT_FILE)
+    }
   }
 
   /**
@@ -351,14 +334,18 @@ export class DocumentStore {
   }
 
   /**
-   * Every file under the project's directory, keyed by its path relative to it. A project that the
-   * store does not hold has no files.
+   * The project's document files, backups, and recovery snapshots, keyed by their path relative to
+   * its directory. `choice` can leave the document files unread. No other file there is read. A
+   * project that the store does not hold has no files.
    */
-  async storedFiles(id: string): Promise<ReadonlyMap<string, Uint8Array>> {
+  async storedFiles(
+    id: string,
+    choice?: StoredFilesChoice,
+  ): Promise<ReadonlyMap<string, Uint8Array>> {
     if (!this.files.holds(id)) {
       return new Map()
     }
-    return listStoredFiles(this.files.projectDirectory(id))
+    return listProjectFiles(this.files.projectDirectory(id), choice)
   }
 
   /**
@@ -386,11 +373,22 @@ export class DocumentStore {
 
 /** A DocumentStore over files that can delete a whole project. */
 export class WorkspaceDocumentStore extends DocumentStore {
+  private readonly unreachedIds: ReadonlySet<string>
+
   constructor(
     private readonly removableFiles: RemovableProjectFiles,
-    options?: CodecOptions,
+    options?: WorkspaceStoreOptions,
   ) {
     super(removableFiles, options)
+    this.unreachedIds = new Set(options?.unreachedIds)
+  }
+
+  /**
+   * Whether the id means, or may mean, a project of a store that did not answer at the start, so a
+   * delete under it could take another project than the user sees.
+   */
+  mayMeanUnreachedProject(id: string): boolean {
+    return this.unreachedIds.has(id)
   }
 
   /** Removes the project's document, backups, and snapshots, and nothing else. */
@@ -399,12 +397,17 @@ export class WorkspaceDocumentStore extends DocumentStore {
   }
 
   /**
-   * The projects that hold a recovery snapshot and no document, each with the time of its newest
-   * snapshot, from the oldest to the newest, ties by id: a project that was never saved. `list`
-   * leaves them out.
+   * The projects that hold a recovery snapshot and no document, or an empty plan file in its place,
+   * each with the time of its newest snapshot, from the oldest to the newest, ties by id: a project
+   * that was never saved. `list` leaves out the ones with no plan file.
    */
   recoverableProjects(): Promise<RecoverableProject[]> {
     return this.removableFiles.recoverableProjects()
+  }
+
+  /** Every project directory that holds no document, whether or not a copy in it can be restored. */
+  idsWithoutDocument(): Promise<string[]> {
+    return this.removableFiles.idsWithoutDocument()
   }
 
   /** Removes the named assets from the shared pool, and no file of any project. */

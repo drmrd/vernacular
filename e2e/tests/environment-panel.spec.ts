@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { editAndWaitForTheSave } from './journeys/support'
 
 // A DOM-level journey through the Environment rail section: it drives the panel from the
 // assembled editor with no 3D pane, since the tool rail renders in plan view. The visual
@@ -76,4 +77,31 @@ test.describe('Journey: drive the environment panel', () => {
     await expect(environment.getByRole('button', { name: /Remove Winter dusk/i })).toHaveCount(0)
     await expect(environment.getByText(/no saved scenes/i)).toBeVisible()
   })
+})
+
+// The site fields take text, so a minus sign can be typed. The keys go in one at a time, as a user
+// types them: a value that is set at once never passes through the lone minus sign.
+test.describe('Journey: type the coordinates of a site', () => {
+  for (const place of [
+    { where: 'west of Greenwich', latitude: '41.5', longitude: '-87.6' },
+    { where: 'south of the equator', latitude: '-33.9', longitude: '18.4' },
+  ]) {
+    test(`keeps the coordinates of a place ${place.where} across a reload`, async ({ page }) => {
+      await gotoEditor(page)
+      const site = page.getByRole('region', { name: /site/i })
+      const latitude = site.getByLabel(/latitude/i)
+      const longitude = site.getByLabel(/longitude/i)
+
+      await latitude.pressSequentially(place.latitude)
+      await latitude.press('Enter')
+      await longitude.pressSequentially(place.longitude)
+      await editAndWaitForTheSave(page, () => longitude.press('Enter'))
+      await expect(longitude).toHaveValue(place.longitude)
+
+      await page.reload()
+      await expect(page.getByLabel('Floor plan')).toBeVisible()
+      await expect(latitude).toHaveValue(place.latitude)
+      await expect(longitude).toHaveValue(place.longitude)
+    })
+  }
 })

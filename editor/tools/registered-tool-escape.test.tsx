@@ -1,10 +1,10 @@
-import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { claimKeystroke } from '../plan/keyboard-guard'
 import { useActiveTool } from './active-tool-context'
-import { renderEditorWithRegisteredTool } from './registered-tool-test-support'
+import { pressPlan, renderEditorWithRegisteredTool } from './registered-tool-test-support'
 import type { ToolEntry } from './tool-entry'
 
 afterEach(cleanup)
@@ -110,7 +110,7 @@ describe('Escape at rest under a built-in tool', () => {
   it.each(BUILTIN_TOOLS_ESCAPE_LEAVES)('returns from %s to Select', async (id) => {
     renderEditorWithRegisteredTool(launcherOf(id))
     await userEvent.click(screen.getByRole('radio', { name: 'Launcher' }))
-    fireEvent.pointerDown(screen.getByLabelText('Floor plan'))
+    pressPlan()
     expect(screen.getByRole('radio', { name: 'Select' })).not.toBeChecked()
 
     await pressEscape(document.body)

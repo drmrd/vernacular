@@ -7,11 +7,12 @@ import {
   HALF_DEPTH_MM,
   SNAP_RADIUS_MM,
   tJunctionFaces,
+  floorOf,
 } from './chimney-wall-test-support'
 import { chimneyPoseAgainstWall } from './chimney-wall-snap'
 import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
 
-const faces = wallFaceLines(closedRectangleWalls())
+const faces = wallFaceLines(floorOf(closedRectangleWalls()))
 
 describe('chimneyPoseAgainstWall for a pointer equally far from two faces', () => {
   const cases = [

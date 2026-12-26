@@ -62,6 +62,7 @@ function inMemoryPorts(): SessionPorts {
     now: () => new Date(),
     index: new InMemoryProjectIndex(),
     build: 'test-build',
+    requestLastingStorage: () => Promise.resolve(),
   }
 }
 

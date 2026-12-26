@@ -1,12 +1,18 @@
 import {
   acceptedPorch,
+  distanceToSegment,
+  dot,
+  edgeEnd,
+  leftNormal,
   porchHandleChangeRefusal,
   porchHandles,
   porchResized,
   porchResizeRefusal,
   porchRuleRefusal,
   setPorchOutlineAndSteps,
-  stepsFittedTo,
+  shift,
+  stepsAfterResize,
+  subtract,
   withResizedEdgesMarked,
   woundStoredPorch,
   type ProjectCommand,
@@ -50,17 +56,15 @@ function grabbedPorch({ project, ref, handleId: id }: HandleGesture): GrabbedPor
   return handle && { ...hosted, handle }
 }
 
-interface HandleChange extends HostedPorch {
+interface HandleChange extends GrabbedPorch {
+  readonly point: Point
   readonly resized: PorchEdge[]
 }
 
-/** The porch at the gesture's start and the outline that the handle at the point gives it. */
-function handleChange(
-  { floor, porch, handle }: GrabbedPorch,
-  point: Point,
-): HandleChange | undefined {
-  const resized = porchResized(porch, handle, point)
-  return resized && { floor, porch, resized }
+/** The grabbed porch, the point of its handle, and the outline that the handle there gives it. */
+function handleChange(grabbed: GrabbedPorch, point: Point): HandleChange | undefined {
+  const resized = porchResized(grabbed.porch, grabbed.handle, point)
+  return resized && { ...grabbed, point, resized }
 }
 
 /** Why the house does not allow the change, if it does not. */
@@ -69,9 +73,9 @@ function houseRefusal(project: Project, { floor, porch, resized }: HandleChange)
 }
 
 /** The porch with the resized outline, its edges marked again and the steps fitted to it. */
-function porchAfter({ floor, porch, resized }: HandleChange): Porch {
+function porchAfter({ floor, porch, handle, point, resized }: HandleChange): Porch {
   const outline = withResizedEdgesMarked(porch, resized, floor.walls)
-  return { ...porch, outline, steps: stepsFittedTo(porch, outline) }
+  return { ...porch, outline, steps: stepsAfterResize(porch, { handle, point, outline }) }
 }
 
 /**
@@ -98,6 +102,35 @@ function handleRefusal(gesture: HandleGesture, point: Point): string | undefined
   return refusal ? porchRefusalSentence(refusal) : porchRuleRefusal(porchAfter(change))
 }
 
+/**
+ * The point moved square to the grabbed edge onto the line of each other side parallel to it. The
+ * corners of a porch with handles are square, so every second side is parallel.
+ */
+function levelPoints(gesture: HandleGesture, point: Point): Point[] {
+  const grabbed = grabbedPorch(gesture)
+  if (grabbed?.handle.kind !== 'edge') return []
+  const { outline } = grabbed.porch
+  const index = outline.findIndex((edge) => edge.id === grabbed.handle.edgeId)
+  const [edge, next, ...others] = [...outline.slice(index), ...outline.slice(0, index)]
+  if (edge === undefined || next === undefined) return []
+  const normal = leftNormal(edge.start, next.start)
+  return others
+    .filter((_side, at) => at % 2 === 0)
+    .map((side) => shift(point, normal, dot(subtract(side.start, point), normal)))
+}
+
+/** The handle of the edge of the porch that the point lies on, or else is nearest to. */
+function edgeHandleAt(project: Project, ref: ElementRef, point: Point): string | undefined {
+  const outline = hostedPorch(project, ref)?.porch.outline ?? []
+  const [nearest] = outline
+    .map((edge) => ({
+      edgeId: edge.id,
+      gap: distanceToSegment(point, edge.start, edgeEnd(outline, edge)),
+    }))
+    .sort((one, other) => one.gap - other.gap)
+  return nearest && porchHandleId({ kind: 'edge', edgeId: nearest.edgeId })
+}
+
 /** The corner and edge handles of a right-angled porch, which keep its corners square. */
 export const porchHandleEditing: ElementHandles = {
   handlesOf: (project, ref) => {
@@ -116,6 +149,8 @@ export const porchHandleEditing: ElementHandles = {
     const change = grabbed && handleChange(grabbed, point)
     return change && !houseRefusal(gesture.project, change) ? resizeCommand(change) : undefined
   },
+  levelPoints,
+  handleAt: edgeHandleAt,
   refusalSentence: handleRefusal,
   sizeSentence: (project, ref) => {
     const porch = hostedPorch(project, ref)?.porch

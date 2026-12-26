@@ -295,7 +295,9 @@ describe('splits, the merge distance, and shared corners', () => {
           )
           .map((second) => [first, second]),
       )
-    fc.assert(fc.property(meetingWalls({ min: 45, max: 170 }, closePair), expectSharedCorners), {
+    // Below 48.2 degrees the thinner of two walls in a ratio of 1.5 ends on the near face of the
+    // thicker one (ADR-0320, rule 8), so the shared corners start above that angle.
+    fc.assert(fc.property(meetingWalls({ min: 49, max: 170 }, closePair), expectSharedCorners), {
       numRuns: PROPERTY_RUNS,
     })
   })

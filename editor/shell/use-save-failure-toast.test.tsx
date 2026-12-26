@@ -5,8 +5,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { NotificationProvider, ToastRegion } from '../design-system'
 import { useSaveFailureToast } from './use-save-failure-toast'
 import type { AutosaveStatus } from '../../bridge'
+import type { SaveStatus } from '../../session'
 
-function SaveStatusProbe({ status, onRetry }: { status: AutosaveStatus; onRetry?: () => void }) {
+function SaveStatusProbe({ status, onRetry }: { status: SaveStatus; onRetry?: () => void }) {
   useSaveFailureToast(status, onRetry)
   return null
 }
@@ -85,5 +86,56 @@ describe('useSaveFailureToast', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(/save failed/i)
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+  })
+})
+
+/** Renders the hook beside the toasts, and gives the way to move the save status through steps. */
+function renderTheToasts(): (...steps: SaveStatus[]) => void {
+  let setStatus: (status: SaveStatus) => void = () => {}
+
+  function Harness() {
+    const [status, set] = useState<SaveStatus>('pending')
+    setStatus = set
+    return (
+      <NotificationProvider>
+        <SaveStatusProbe status={status} />
+        <ToastRegion />
+      </NotificationProvider>
+    )
+  }
+
+  render(<Harness />)
+  return (...steps) => {
+    for (const step of steps) act(() => setStatus(step))
+  }
+}
+
+describe('the notice of a failed save', () => {
+  it.each(['saved', 'tab-only', 'second-file'] as const)(
+    'goes away when a save works and the status turns to %s',
+    (worked) => {
+      const moveStatus = renderTheToasts()
+      moveStatus('error')
+
+      moveStatus('pending', worked)
+
+      expect(screen.queryByRole('alert')).toBeNull()
+    },
+  )
+
+  it('stays while the next save has not worked yet', () => {
+    const moveStatus = renderTheToasts()
+
+    moveStatus('error', 'pending')
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/save failed/i)
+  })
+
+  it('leaves none behind after two failed saves and then one that works', () => {
+    const moveStatus = renderTheToasts()
+
+    moveStatus('error', 'pending', 'error', 'pending', 'saved')
+
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

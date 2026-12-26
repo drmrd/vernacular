@@ -37,7 +37,7 @@ export function deleteFailureText(failure: DeleteFailure): string {
     case 'open-elsewhere':
       return OPEN_ELSEWHERE
     case 'flush-failed':
-      return 'The changes of the open project could not be saved, so nothing was deleted.'
+      return 'The project was closing at that moment, so nothing was deleted. Try again.'
     case 'folder-project':
       return `${DELETE_FAILED}it is a folder project, which is removed from the list instead.`
     case 'storage-unavailable':

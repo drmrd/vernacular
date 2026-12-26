@@ -20,6 +20,7 @@ import {
   pressKey,
   settlePendingPaste,
 } from '../../editor/plan/selection-keyboard-test-support'
+import { clickTargetOver } from '../../editor/plan/click-target-test-support'
 import { useOpeningEditing } from '../../editor/plan/use-opening-editing'
 import { useOpeningPlacement } from '../../editor/plan/use-opening-placement'
 import { useOpeningResizing } from '../../editor/plan/use-opening-resizing'
@@ -110,7 +111,8 @@ function pointerAt(alongWallMm: number): PointerEvent<HTMLCanvasElement> {
 function selectedEastDoor({ session }: Editor) {
   const graph = session.getSceneGraph()
   const id = `${OPENING_NODE_PREFIX}door-east`
-  return { graph, selectedOpening: graph.openings.find((node) => node.id === id)! }
+  const selectedOpening = graph.openings.find((node) => node.id === id)!
+  return { graph, selectedOpening, clickTargetAt: clickTargetOver(graph, VIEWPORT) }
 }
 
 describe('no path leaves two openings sharing a stretch of one wall', () => {

@@ -20,3 +20,19 @@ export function isComposingKey(event: KeyboardEventLike): boolean {
   const native = 'nativeEvent' in event ? event.nativeEvent : event
   return native.isComposing || native.keyCode === COMPOSITION_KEY_CODE
 }
+
+/** What a text entry does with each of the keys that end it. */
+export interface EntryKeyAnswers {
+  enter: () => void
+  escape: () => void
+}
+
+/** Answers Enter and Escape in a text entry, unless the key belongs to a text composition. */
+export function answerEntryKey(
+  event: KeyboardEventLike & { key: string },
+  { enter, escape }: EntryKeyAnswers,
+): void {
+  if (isComposingKey(event)) return
+  if (event.key === 'Enter') enter()
+  if (event.key === 'Escape') escape()
+}

@@ -9,8 +9,8 @@ import { markCacheHeld } from '../scene/dispose-object'
 function patternTexture(raster: PatternRaster): THREE.DataTexture {
   const texture = new THREE.DataTexture(
     raster.pixels,
-    raster.size,
-    raster.size,
+    raster.width,
+    raster.height,
     THREE.RGBAFormat,
     THREE.UnsignedByteType,
   )

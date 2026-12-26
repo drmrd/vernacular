@@ -10,6 +10,11 @@ import type { Viewport } from './viewport'
 
 const NO_BUTTONS = 0
 
+/** The keys held at the release of a press, which can differ from those held at the press. */
+export interface ReleaseModifiers {
+  readonly shift: boolean
+}
+
 export interface PlanDragOptions<Held> {
   viewport: Viewport
   /** What a press at this point takes hold of, or null when it is on nothing that this drag moves. */
@@ -19,7 +24,7 @@ export interface PlanDragOptions<Held> {
   /** Commits the drag. A cancel commits nothing. */
   drop: (held: Held, at: Point) => void
   /** Acts on a press that was released before it became a drag. */
-  click?: (held: Held, at: Point) => void
+  click?: (held: Held, at: Point, modifiers: ReleaseModifiers) => void
   /** Acts on a press that the browser took back. */
   cancel?: (held: Held) => void
 }
@@ -64,8 +69,15 @@ function useHeld<Held>() {
   return { held, heldRef, hold, update }
 }
 
-/** The gesture's handlers, reporting whether the drag has the pointer. */
-function claimingHandlers(gesture: PlanGestureHandlers, isHeld: () => boolean): PlanDragHandlers {
+/**
+ * The gesture's handlers, reporting whether the drag has the pointer. The keys of a release are noted
+ * before the gesture ends the press.
+ */
+function claimingHandlers(
+  gesture: PlanGestureHandlers,
+  isHeld: () => boolean,
+  noteRelease: (modifiers: ReleaseModifiers) => void,
+): PlanDragHandlers {
   const whileHeld =
     (handle: (event: CanvasPointerEvent) => void): ClaimPointer =>
     (event) => {
@@ -83,7 +95,10 @@ function claimingHandlers(gesture: PlanGestureHandlers, isHeld: () => boolean): 
     onPointerMove: whileHeld((event) =>
       event.buttons === NO_BUTTONS ? gesture.onPointerCancel(event) : gesture.onPointerMove(event),
     ),
-    onPointerUp: whileHeld(gesture.onPointerUp),
+    onPointerUp: whileHeld((event) => {
+      noteRelease({ shift: event.shiftKey })
+      gesture.onPointerUp(event)
+    }),
     onPointerCancel: whileHeld(gesture.onPointerCancel),
     onLostPointerCapture: whileHeld(gesture.onLostPointerCapture),
     onHeldPointerLeave: whileHeld(gesture.onHeldPointerLeave),
@@ -94,6 +109,7 @@ function claimingHandlers(gesture: PlanGestureHandlers, isHeld: () => boolean): 
 export function usePlanDrag<Held>(options: PlanDragOptions<Held>): PlanDrag<Held> {
   const { viewport, grab, move, drop, click, cancel } = options
   const { held, heldRef, hold, update } = useHeld<Held>()
+  const releasedWith = useRef<ReleaseModifiers>({ shift: false })
   const gesture = usePlanGesture({ viewport, onInput })
   const { abandon } = gesture
 
@@ -107,7 +123,10 @@ export function usePlanDrag<Held>(options: PlanDragOptions<Held>): PlanDrag<Held
   }
 
   function end(input: PlanGestureInput, current: Held): void {
-    if (input.type === 'release') (input.dragged ? drop : click)?.(current, input.at)
+    if (input.type === 'release') {
+      if (input.dragged) drop(current, input.at)
+      else click?.(current, input.at, releasedWith.current)
+    }
     if (input.type === 'cancel') cancel?.(current)
   }
 
@@ -120,6 +139,12 @@ export function usePlanDrag<Held>(options: PlanDragOptions<Held>): PlanDrag<Held
     held,
     update,
     letGo,
-    handlers: claimingHandlers(gesture, () => heldRef.current !== null),
+    handlers: claimingHandlers(
+      gesture,
+      () => heldRef.current !== null,
+      (modifiers) => {
+        releasedWith.current = modifiers
+      },
+    ),
   }
 }

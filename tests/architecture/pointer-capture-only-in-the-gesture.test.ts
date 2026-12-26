@@ -14,7 +14,7 @@ const NOT_PRODUCTION_PATTERN = /\.(test|spec|stories)\.tsx?$|-test-support\.tsx?
 // its own pan and pinch rather than for a tool.
 const CAPTURING_FILES: readonly string[] = [
   'editor/plan/use-plan-gesture.ts',
-  'editor/plan/use-viewport-controls.ts',
+  'editor/plan/use-pan-gesture.ts',
 ]
 
 function productionFilesCapturing(): string[] {

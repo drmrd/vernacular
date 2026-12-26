@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import * as THREE from 'three'
 import { builtinGutterLiners } from '../../core'
 import { NeutralMaterialProvider } from './neutral-material-provider'
-import { gutterLiningRole } from './role-appearance'
+import { gutterFloorRole, gutterLiningRole, slabTopDepthBiasParameters } from './role-appearance'
 import type { SurfaceRole } from './material-provider'
 
 interface RoofRoleExpectation {
@@ -77,4 +77,35 @@ describe('NeutralMaterialProvider gutter lining roles', () => {
       expect(material.polygonOffset).toBe(false)
     },
   )
+})
+
+describe('NeutralMaterialProvider gutter floor roles', () => {
+  it.each(LINERS)(
+    'gives the $id floor role the registry color and its own name',
+    ({ id, color }) => {
+      const material = roofMaterial(gutterFloorRole(id))
+
+      expect(material.name).toBe(`gutterFloor-${id}`)
+      expect(material.color.getHex()).toBe(new THREE.Color(color).getHex())
+    },
+  )
+
+  it.each(LINERS)('draws the $id floor role on the front side and opaque', ({ id }) => {
+    const material = roofMaterial(gutterFloorRole(id))
+
+    expect(material.side).toBe(THREE.FrontSide)
+    expect(material.transparent).toBe(false)
+  })
+
+  it.each(LINERS)('pushes the $id floor back in depth by no more than the first rung', ({ id }) => {
+    const material = roofMaterial(gutterFloorRole(id))
+    const firstRung = slabTopDepthBiasParameters()
+
+    expect(material.polygonOffset).toBe(true)
+    expect(material.polygonOffsetFactor).toBeGreaterThan(0)
+    expect(material.polygonOffsetUnits).toBeGreaterThan(0)
+    // No farther than the first rung: more lets what stands behind the floor show through it.
+    expect(material.polygonOffsetFactor).toBeLessThanOrEqual(firstRung.polygonOffsetFactor!)
+    expect(material.polygonOffsetUnits).toBeLessThanOrEqual(firstRung.polygonOffsetUnits!)
+  })
 })

@@ -1,9 +1,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   REMOVE_UNDERLAY,
-  SET_UNDERLAY_OPACITY,
   SET_UNDERLAY_VISIBILITY,
   createUnderlay,
   type AssetReference,
@@ -12,6 +11,7 @@ import {
   type ProjectCommandType,
 } from '../../core'
 import { UnderlayRow } from './underlay-panel'
+import { renderWithSession, sessionWithUnderlays } from './underlay-test-support'
 
 // A known floor and a single underlay built from the factory so it carries a
 // real id, opacity 1, and visible true. Fixed values keep the dispatched
@@ -33,12 +33,14 @@ function newUnderlay(): Underlay {
 interface RenderResult {
   dispatch: ReturnType<typeof vi.fn>
   onCalibrate: ReturnType<typeof vi.fn>
+  session: ReturnType<typeof sessionWithUnderlays>
 }
 
 function renderRow(underlay: Underlay): RenderResult {
   const dispatch = vi.fn()
   const onCalibrate = vi.fn()
-  render(
+  const session = sessionWithUnderlays(FLOOR_ID, [underlay])
+  renderWithSession(
     <UnderlayRow
       floorId={FLOOR_ID}
       underlay={underlay}
@@ -46,8 +48,9 @@ function renderRow(underlay: Underlay): RenderResult {
       dispatch={dispatch}
       onCalibrate={onCalibrate}
     />,
+    session,
   )
-  return { dispatch, onCalibrate }
+  return { dispatch, onCalibrate, session }
 }
 
 function lastCommand<Type extends ProjectCommandType>(
@@ -68,20 +71,15 @@ describe('UnderlayRow', () => {
     expect(screen.getByRole('button', { name: /remove/i })).toBeInTheDocument()
   })
 
-  it('dispatches exactly one setUnderlayOpacity when the opacity control changes to a new value', () => {
-    const underlay = newUnderlay()
-    const { dispatch } = renderRow(underlay)
+  it('sends a new opacity to the editor session and not to the dispatch prop', () => {
+    const { dispatch, session } = renderRow(newUnderlay())
 
     const opacity = screen.getByLabelText(/opacity/i)
-    fireEvent.change(opacity, { target: { value: String(NEW_OPACITY) } })
+    fireEvent.input(opacity, { target: { value: String(NEW_OPACITY) } })
+    fireEvent.change(opacity)
 
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    expect(dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: SET_UNDERLAY_OPACITY,
-        params: { floorId: FLOOR_ID, underlayId: underlay.id, opacity: NEW_OPACITY },
-      }),
-    )
+    expect(session.getCommittedProject().floors[0]?.underlays[0]?.opacity).toBe(NEW_OPACITY)
+    expect(dispatch).not.toHaveBeenCalled()
   })
 
   it('dispatches exactly one setUnderlayVisibility with the flipped visibility when the visibility control is toggled', async () => {
@@ -154,7 +152,7 @@ describe('UnderlayRow', () => {
 
   it('renders an inline labeled distance entry and helper text while calibrating, reporting typed values', () => {
     const onKnownDistanceChange = vi.fn()
-    render(
+    renderWithSession(
       <UnderlayRow
         floorId={FLOOR_ID}
         underlay={newUnderlay()}
@@ -177,7 +175,7 @@ describe('UnderlayRow', () => {
   })
 
   it('wires the calibration helper text as the known-distance input accessible description', () => {
-    render(
+    renderWithSession(
       <UnderlayRow
         floorId={FLOOR_ID}
         underlay={newUnderlay()}

@@ -133,6 +133,13 @@ describe('changesBetween on the parts of a project', () => {
     expect(between({}, { roomRecords: [] })).toEqual(listing({ parts: ['roomRecords'] }))
   })
 
+  it('lists nothing for a part with no value in one document that the other does not have', () => {
+    const withoutPalettes = { palettes: undefined } as Partial<Project>
+
+    expect(between({}, withoutPalettes)).toEqual(listing())
+    expect(between(withoutPalettes, {})).toEqual(listing())
+  })
+
   it('lists a part that only the earlier document has', () => {
     const project = schemaFixture()
 

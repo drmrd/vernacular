@@ -13,6 +13,7 @@ import { createSelectionStore } from '../../bridge'
 import type { EditorSession } from '../../bridge'
 import type { PlanAuthoringDeps } from './use-plan-authoring'
 import { useAuthoringWithWallRun } from './wall-drawing-test-support'
+import { spiedSession } from './wall-run-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
@@ -39,8 +40,9 @@ function fakeSession(dispatch: (command: unknown) => void): EditorSession {
       return { status: 'applied', changes: APPLIED_CHANGES }
     },
     getProject: () => ({ floors: [{ id: 'g' }] }),
-    // The wall run records the graph it saw after each commit; one stable graph stands in.
+    // The wall run is mounted under every tool and follows the session.
     getSceneGraph: () => FAKE_SCENE_GRAPH,
+    subscribe: vi.fn(() => vi.fn()),
     undo: vi.fn(),
   } as unknown as EditorSession
 }
@@ -94,7 +96,7 @@ function useAuthoring(overrides: Omit<PlanAuthoringDeps, 'wallRun' | 'selection'
 describe('usePlanAuthoring', () => {
   it('drops a wall vertex on Enter and moves the candidate with arrow keys', () => {
     const dispatch = vi.fn()
-    const session = fakeSession(dispatch)
+    const session = spiedSession(dispatch, ['g'])
     renderHook(() => useAuthoring({ session, tool: 'draw-wall', activeFloorId: 'g' }))
 
     // First Enter anchors the run at the seeded origin; advanceWallTool from idle
@@ -115,7 +117,7 @@ describe('usePlanAuthoring', () => {
 
   it('announces the dropped vertex', () => {
     const dispatch = vi.fn()
-    const session = fakeSession(dispatch)
+    const session = spiedSession(dispatch, ['g'])
     const { result } = renderHook(() =>
       useAuthoring({ session, tool: 'draw-wall', activeFloorId: 'g' }),
     )
@@ -129,7 +131,7 @@ describe('usePlanAuthoring', () => {
 
   it('clears the live announcement so a later pointer interaction can supersede it', () => {
     const dispatch = vi.fn()
-    const session = fakeSession(dispatch)
+    const session = spiedSession(dispatch, ['g'])
     const { result } = renderHook(() =>
       useAuthoring({ session, tool: 'draw-wall', activeFloorId: 'g' }),
     )
@@ -148,7 +150,7 @@ describe('usePlanAuthoring', () => {
 
   it('finishes the run on a second Enter on the same candidate', () => {
     const dispatch = vi.fn()
-    const session = fakeSession(dispatch)
+    const session = spiedSession(dispatch, ['g'])
     const { result } = renderHook(() =>
       useAuthoring({ session, tool: 'draw-wall', activeFloorId: 'g' }),
     )
@@ -169,7 +171,7 @@ describe('usePlanAuthoring', () => {
 
   it('cancels the run on Escape', () => {
     const dispatch = vi.fn()
-    const session = fakeSession(dispatch)
+    const session = spiedSession(dispatch, ['g'])
     const { result } = renderHook(() =>
       useAuthoring({ session, tool: 'draw-wall', activeFloorId: 'g' }),
     )
@@ -326,7 +328,7 @@ describe('usePlanAuthoring', () => {
 
   it('ignores Enter while a form control is focused', () => {
     const dispatch = vi.fn()
-    const session = fakeSession(dispatch)
+    const session = spiedSession(dispatch, ['g'])
     renderHook(() => useAuthoring({ session, tool: 'draw-wall', activeFloorId: 'g' }))
 
     const input = document.createElement('input')

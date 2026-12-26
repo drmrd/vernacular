@@ -108,21 +108,19 @@ function SceneAmbientOcclusion({
   )
 }
 
+type ScenePointerInputsProps = Pick<
+  LiveSceneContentsProps,
+  'framed' | 'sceneVersion' | 'pointer' | 'nav'
+>
+
 // What a click or a pointer does on the canvas: select, gated by the toggle and the mode, and
 // aim and place a held placement, gated inside by the mode and the pointer capture.
-function ScenePointerInputs({
-  root,
-  pointer,
-  nav,
-}: {
-  root: FramedScene['root']
-  pointer: LiveSceneCanvasProps['pointer']
-  nav: SceneNavigationState
-}) {
+function ScenePointerInputs({ framed, sceneVersion, pointer, nav }: ScenePointerInputsProps) {
   return (
     <>
       <SceneSelection
-        root={root}
+        root={framed.root}
+        sceneVersion={sceneVersion}
         pick={pointer.pick}
         enabled={selectionAllowed({ enabled: nav.selectionEnabled, mode: nav.mode })}
       />
@@ -154,7 +152,7 @@ function LiveSceneContents(props: LiveSceneContentsProps) {
         backdrop={props.backdrop}
         qualitySettings={props.qualitySettings}
       />
-      <ScenePointerInputs root={framed.root} pointer={props.pointer} nav={nav} />
+      <ScenePointerInputs {...props} />
       <SceneProxyProjector root={framed.root} onPositions={onProxyPositions} />
       <NearWallFade
         targets={framed.nearWallTargets}

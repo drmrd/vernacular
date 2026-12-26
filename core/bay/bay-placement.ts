@@ -2,7 +2,7 @@ import { pathLength, wallPath } from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
 import { overlapsAnySpan } from '../model/opening-overlap'
 import type { Floor, Opening, Wall } from '../model/types'
-import { clampedOpeningPlacement } from '../topology/openings'
+import { openingsAsDrawn } from '../topology/openings'
 import { bayForm } from './bay-facets'
 import { checkBaySize } from './bay-rules'
 import { bowSegmentCount } from './bow-arc'
@@ -30,13 +30,8 @@ function slidOntoWall(bay: Bay, wallLength: number, endClearance: number): Bay {
 
 /** The openings of a wall where derivation draws them, each kept on the wall. */
 export function drawnOpenings(hostWall: Wall, openings: readonly Opening[]): Opening[] {
-  const wallLength = pathLength(wallPath(hostWall))
-  return openings
-    .filter((opening) => opening.hostWallId === hostWall.id)
-    .map((opening) => ({
-      ...opening,
-      ...clampedOpeningPlacement(opening.position, opening.width, wallLength),
-    }))
+  const onThisWall = openings.filter((opening) => opening.hostWallId === hostWall.id)
+  return openingsAsDrawn(onThisWall, [hostWall])
 }
 
 /** The bay moved along its host wall as far as keeps it clear of both ends; as it is with no wall. */

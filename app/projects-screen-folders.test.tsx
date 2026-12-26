@@ -11,7 +11,7 @@ import {
   renderAppAt,
   settleForAWhile,
 } from './app-test-support'
-import { findTheFailedOpenDialog } from './failed-open-dialog-test-support'
+import { clickInTheDialog, findTheFailedOpenDialog } from './failed-open-dialog-test-support'
 import { FIRST_ID, PROJECTS_ADDRESS, nameOf } from './history-navigation-test-support'
 import {
   FOLDER_ID,
@@ -89,5 +89,20 @@ describe('The card of a folder project whose folder handle is gone', () => {
 
     expect(await findTheFailedOpenDialog()).toHaveTextContent(FOLDER_UNAVAILABLE_CAUSE)
     expect(await findTheProjectsPage()).toBeInTheDocument()
+  })
+})
+
+describe('"Try again" in the dialog of a folder that was not available', () => {
+  it('opens the project when the folder answers', async () => {
+    const ports = await portsWithAFolderProject()
+    vi.spyOn(ports.folders, 'reopen').mockResolvedValueOnce('missing')
+    renderAppAt(ports, PROJECTS_ADDRESS)
+    await clickCardOf(FOLDER_NAME)
+    const dialog = await findTheFailedOpenDialog()
+    expect(dialog).toHaveTextContent(FOLDER_UNAVAILABLE_CAUSE)
+
+    await clickInTheDialog(dialog, 'Try again')
+
+    await expectOpenProject(FOLDER_NAME)
   })
 })

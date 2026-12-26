@@ -1,11 +1,10 @@
-import { afterEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi, type Mock } from 'vitest'
 import { renderHook, act, cleanup } from '@testing-library/react'
 import { ADD_DIMENSION, ADD_WALL } from '../../core'
 import { createSelectionStore } from '../../bridge'
-import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
-import { APPLIED_OUTCOME } from './rejected-outcome-test-support'
 import { useAuthoringWithWallRun } from './wall-drawing-test-support'
+import { spiedSession } from './wall-run-test-support'
 
 afterEach(cleanup)
 
@@ -18,26 +17,16 @@ const SINGLE_DISPATCH = 1
 const DOUBLE_DISPATCH = 2
 const NO_DISPATCH = 0
 
+type DispatchSpy = Mock<(command: unknown) => void>
+
 function pressKey(key: string): void {
   act(() => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
   })
 }
 
-const FAKE_SCENE_GRAPH = {}
-
-function fakeSession(dispatch: ReturnType<typeof vi.fn>): EditorSession {
-  return {
-    dispatch,
-    getProject: () => ({ floors: [{ id: FLOOR_ID }, { id: UPPER_FLOOR_ID }] }),
-    // The wall run records the graph it saw after each commit; one stable graph stands in.
-    getSceneGraph: () => FAKE_SCENE_GRAPH,
-    undo: vi.fn(),
-  } as unknown as EditorSession
-}
-
-function renderAuthoring(dispatch: ReturnType<typeof vi.fn>, tool: ToolId) {
-  const session = fakeSession(dispatch)
+function renderAuthoring(dispatch: DispatchSpy, tool: ToolId) {
+  const session = spiedSession(dispatch, [FLOOR_ID, UPPER_FLOOR_ID])
   const selection = createSelectionStore()
   return renderHook(
     ({ tool: activeTool }: { tool: ToolId }) =>
@@ -51,8 +40,8 @@ interface AuthoringProps {
   activeFloorId: string
 }
 
-function renderAuthoringOnFloor(dispatch: ReturnType<typeof vi.fn>, tool: ToolId) {
-  const session = fakeSession(dispatch)
+function renderAuthoringOnFloor(dispatch: DispatchSpy, tool: ToolId) {
+  const session = spiedSession(dispatch, [FLOOR_ID, UPPER_FLOOR_ID])
   const selection = createSelectionStore()
   return renderHook(
     ({ tool: activeTool, activeFloorId }: AuthoringProps) =>
@@ -61,13 +50,13 @@ function renderAuthoringOnFloor(dispatch: ReturnType<typeof vi.fn>, tool: ToolId
   )
 }
 
-function dispatchedTypes(dispatch: ReturnType<typeof vi.fn>): string[] {
+function dispatchedTypes(dispatch: DispatchSpy): string[] {
   return dispatch.mock.calls.map(([command]) => (command as { type: string }).type)
 }
 
 describe('usePlanAuthoring when the active tool changes', () => {
   it('leaves no keyboard wall run open after the tool changes and comes back', () => {
-    const dispatch = vi.fn(() => APPLIED_OUTCOME)
+    const dispatch = vi.fn<(command: unknown) => void>()
     const { rerender } = renderAuthoring(dispatch, WALL_TOOL)
 
     // Anchor a run, nudge one grid step, and commit its first wall.
@@ -92,7 +81,7 @@ describe('usePlanAuthoring when the active tool changes', () => {
   })
 
   it('leaves no keyboard measurement open after the tool changes and comes back', () => {
-    const dispatch = vi.fn(() => APPLIED_OUTCOME)
+    const dispatch = vi.fn<(command: unknown) => void>()
     const { result, rerender } = renderAuthoring(dispatch, DIMENSION_TOOL)
 
     // Drop the measurement start.
@@ -113,7 +102,7 @@ describe('usePlanAuthoring when the active tool changes', () => {
   })
 
   it('clears the keyboard authoring announcement when the tool changes', () => {
-    const dispatch = vi.fn(() => APPLIED_OUTCOME)
+    const dispatch = vi.fn<(command: unknown) => void>()
     const { result, rerender } = renderAuthoring(dispatch, WALL_TOOL)
 
     // Anchor a run: the step is announced.
@@ -130,7 +119,7 @@ describe('usePlanAuthoring when the active tool changes', () => {
 
 describe('usePlanAuthoring when the active floor changes', () => {
   it('leaves no keyboard wall run open after the active floor changes', () => {
-    const dispatch = vi.fn(() => APPLIED_OUTCOME)
+    const dispatch = vi.fn<(command: unknown) => void>()
     const { rerender } = renderAuthoringOnFloor(dispatch, WALL_TOOL)
 
     // Anchor a run, nudge one grid step, and commit its first wall.
@@ -154,7 +143,7 @@ describe('usePlanAuthoring when the active floor changes', () => {
   })
 
   it('leaves no keyboard measurement open after the active floor changes', () => {
-    const dispatch = vi.fn(() => APPLIED_OUTCOME)
+    const dispatch = vi.fn<(command: unknown) => void>()
     const { result, rerender } = renderAuthoringOnFloor(dispatch, DIMENSION_TOOL)
 
     // Drop the measurement start.
@@ -174,7 +163,7 @@ describe('usePlanAuthoring when the active floor changes', () => {
   })
 
   it('clears the keyboard authoring announcement when the active floor changes', () => {
-    const dispatch = vi.fn(() => APPLIED_OUTCOME)
+    const dispatch = vi.fn<(command: unknown) => void>()
     const { result, rerender } = renderAuthoringOnFloor(dispatch, WALL_TOOL)
 
     pressKey('Enter')
@@ -188,7 +177,7 @@ describe('usePlanAuthoring when the active floor changes', () => {
   })
 
   it('keeps a keyboard wall run open across a re-render with the same tool and floor', () => {
-    const dispatch = vi.fn(() => APPLIED_OUTCOME)
+    const dispatch = vi.fn<(command: unknown) => void>()
     const { rerender } = renderAuthoringOnFloor(dispatch, WALL_TOOL)
 
     pressKey('Enter')
@@ -207,7 +196,7 @@ describe('usePlanAuthoring when the active floor changes', () => {
   })
 
   it('keeps the keyboard candidate where it was when the active floor changes', () => {
-    const dispatch = vi.fn(() => APPLIED_OUTCOME)
+    const dispatch = vi.fn<(command: unknown) => void>()
     const { result, rerender } = renderAuthoringOnFloor(dispatch, WALL_TOOL)
 
     pressKey('ArrowRight')

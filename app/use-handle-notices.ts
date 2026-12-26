@@ -12,6 +12,8 @@ export const UNREADABLE_FILE_REPLACED =
 export const SAVED_BY_NEWER_BUILD =
   'A newer version of Vernacular saved this project. The data it added is kept.'
 export const EDIT_REFUSED_AFTER_CLOSE = 'This project is closed, so the edit was not applied.'
+export const FLOOR_ID_REPLACED =
+  'Floors of this project had the same ID. Each one has its own ID now, and all of them are kept.'
 
 function opensWithBreaks(count: number): string {
   const problems = count === 1 ? '1 problem that needs' : `${count} problems that need`
@@ -61,6 +63,9 @@ function showNotice(
       return
     case 'edit-refused-after-close':
       warning(EDIT_REFUSED_AFTER_CLOSE)
+      return
+    case 'floor-id-replaced':
+      warning(FLOOR_ID_REPLACED)
       return
     default:
       return assertNever(notice)

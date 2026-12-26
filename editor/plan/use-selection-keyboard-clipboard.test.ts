@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { createClipboardStore } from '../../bridge'
-import { WALL_NODE_PREFIX, serializeClipboard, type ClipboardSnapshot } from '../../core'
+import {
+  CURRENT_SCHEMA_REVISION,
+  CURRENT_SCHEMA_VERSION,
+  WALL_NODE_PREFIX,
+  serializeClipboard,
+  type ClipboardSnapshot,
+} from '../../core'
 import {
   buildEditorWithoutFloor,
   buildEditorWithSelectedWallDoorAndDimension,
@@ -24,7 +30,12 @@ function wallsOf(editor: Editor): ReturnType<typeof firstWall>[] {
 }
 
 function copiedWall(editor: Editor): ClipboardSnapshot {
-  return { walls: [firstWall(editor)], openings: [], dimensions: [] }
+  return {
+    walls: [firstWall(editor)],
+    openings: [],
+    dimensions: [],
+    source: { schemaVersion: CURRENT_SCHEMA_VERSION, schemaRevision: CURRENT_SCHEMA_REVISION },
+  }
 }
 
 describe('copying a selection with the clipboard keys', () => {

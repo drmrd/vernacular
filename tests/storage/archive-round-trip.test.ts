@@ -10,15 +10,26 @@ import {
   workspaceRequest,
 } from '../../session/testing'
 import type { TestPorts } from '../../session/testing'
+import { InMemoryProjectStore } from '../../storage'
 import { contentHashOf, projectReferring, seededBytes } from '../../storage/zip/zip-test-kit'
 
 const PROJECT_ID = 'a'
 const MODEL = seededBytes(4096)
 const IMAGE = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 4, 5, 6)
 
+/**
+ * Ports whose workspace is given their build, as the composition root of the application gives it.
+ * A save and an export then name the same build, so a round trip can give the same bytes.
+ */
+function portsOfTheRunningBuild(): TestPorts {
+  const base = createTestPorts()
+  const workspace = new InMemoryProjectStore(base.root, { appVersion: base.build })
+  return { ...base, workspace }
+}
+
 /** Workspace A: a stored project that places a furniture model and lays an underlay image, and both assets in its pool. */
 async function workspaceWithHouse(): Promise<{ ports: TestPorts; hashes: string[] }> {
-  const ports = createTestPorts()
+  const ports = portsOfTheRunningBuild()
   const model = await contentHashOf(MODEL)
   const image = await contentHashOf(IMAGE)
   const project = projectReferring(
@@ -48,7 +59,7 @@ describe('an archive round trip', () => {
     const { ports: portsA, hashes } = await workspaceWithHouse()
     const exported = await exportArchive(await openOrThrow(portsA, workspaceRequest(PROJECT_ID)))
     if (!exported.ok) throw new Error(`Expected an archive: ${exported.message}`)
-    const portsB = createTestPorts()
+    const portsB = portsOfTheRunningBuild()
 
     const imported = await importFile(portsB, undefined, {
       name: exported.fileName,

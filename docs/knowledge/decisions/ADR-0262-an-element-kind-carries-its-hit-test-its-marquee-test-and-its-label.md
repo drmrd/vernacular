@@ -35,7 +35,7 @@ sourceFiles:
     engine/scene-view/per-node-builder.ts,
   ]
 status: current
-updated: 2026-12-14
+updated: 2026-12-25
 ---
 
 # ADR-0262: An element kind carries its hit test, its marquee test, and its label
@@ -274,3 +274,8 @@ A hovered furniture piece or underlay also stops lighting up the room beneath it
 - [[ADR-0258-one-scene-view-object-builds-the-3d-scene-for-the-live-view-and-the-harness]]
 - [[ADR-0260-a-porch-is-one-element-kind-and-its-node-carries-its-roof]]
 - [[ADR-0261-a-plan-primitive-names-a-layer-and-an-ink-and-each-plan-output-owns-its-colors-and-weights]]
+
+## Update (2026-12-25): the catch distance is in pixels
+
+A pointer catches an element within 12 px, in place of 150 mm, and a wall anywhere between its faces.
+See [[ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size]], rule 8.

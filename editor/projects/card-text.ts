@@ -49,6 +49,8 @@ export function stateLineText(line: ProjectCardStateLine): string {
       return 'This folder needs permission again.'
     case 'second-file':
       return 'This project has a second plan file.'
+    case 'unreachable':
+      return 'The storage of this project did not answer. Reload the page to try again.'
   }
 }
 

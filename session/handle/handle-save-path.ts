@@ -43,6 +43,7 @@ export interface SavePath {
   flush(): Promise<SaveOutcome>
   close(): Promise<SaveOutcome>
   handOver(): Promise<HandOver>
+  endWithoutSaving(): Promise<HandOver>
   /**
    * True once the handle is closed. Edits sent while the close still flushes are written. A hand-over
    * (snapshot restore, lock hand-off) also sets it, so a stray dispatch to the old session after a
@@ -90,6 +91,15 @@ async function handOverWith(
   return outcome.ok ? { ok: true, hold } : outcome
 }
 
+/** Closes the handle and stops autosave at once, then waits for the write that runs to end. */
+async function endUnsaved(state: EndState, autosave: Autosave): Promise<SaveOutcome> {
+  state.closed = true
+  autosave.dispose()
+  // A save asked after the dispose stores nothing and rejects, but only once the running write ends.
+  await Promise.allSettled([autosave.save()])
+  return SAVED
+}
+
 /** What a handle does with its lock at the end of a close and at the end of a hand-over. */
 interface LockEnds {
   readonly releaseLock: () => Promise<void>
@@ -115,8 +125,9 @@ function lockEnds(hold: ProjectLockHold, records: RecordKeeper): LockEnds {
  * autosave with no wait in between, then waits for the record writes of the handle, at most
  * `RECORD_WAIT_MS`, then tells the keeper and frees the lock. A hand-over does the same, except
  * that it keeps the lock for its caller and does not tell the keeper. A flush that fails leaves the
- * handle open, the lock held, and autosave armed. A close called while another close runs, also
- * while that close frees the lock, gets the same attempt, so the lock is freed once.
+ * handle open, the lock held, and autosave armed. An end without saving is a hand-over that flushes
+ * nothing and leaves the wait for the record writes to its caller. A close called while another
+ * close runs, also while that close frees the lock, gets the same attempt, so the lock is freed once.
  */
 export function createSavePath(parts: SavePathParts): SavePath {
   const { autosave, hold, records } = parts
@@ -143,8 +154,8 @@ export function createSavePath(parts: SavePathParts): SavePath {
     return SAVED
   }
 
-  const startEnding = (afterEnd: () => Promise<void>): Promise<SaveOutcome> => {
-    state.ending = endOnce(afterEnd).finally(() => {
+  const startEnding = (end: StartEnding): Promise<SaveOutcome> => {
+    state.ending = end().finally(() => {
       state.ending = undefined
     })
     return state.ending
@@ -154,8 +165,10 @@ export function createSavePath(parts: SavePathParts): SavePath {
   return {
     save,
     flush,
-    close: () => closeWith(state, () => startEnding(releaseLock)),
-    handOver: () => handOverWith(state, () => startEnding(keepLock), hold),
+    close: () => closeWith(state, () => startEnding(() => endOnce(releaseLock))),
+    handOver: () => handOverWith(state, () => startEnding(() => endOnce(keepLock)), hold),
+    endWithoutSaving: () =>
+      handOverWith(state, () => startEnding(() => endUnsaved(state, autosave)), hold),
     isClosed: () => state.closed,
   }
 }

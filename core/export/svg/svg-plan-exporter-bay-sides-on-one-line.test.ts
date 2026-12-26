@@ -26,11 +26,22 @@ function exportedPlan(bays: readonly Bay[], extraWalls: readonly Wall[] = []): s
 function strokesOf(svg: string): Stroke[] {
   const pattern =
     /<line x1="([^"]*)" y1="([^"]*)" x2="([^"]*)" y2="([^"]*)" stroke="#222222"[^>]*data-node-id="wall:([^"]*)"\/>/g
-  return [...svg.matchAll(pattern)].map((match) => ({
+  const lines = [...svg.matchAll(pattern)].map((match) => ({
     wallId: match[5] ?? '',
     from: { x: Number(match[1]), y: Number(match[2]) },
     to: { x: Number(match[3]), y: Number(match[4]) },
   }))
+  return [...lines, ...discStrokesOf(svg)]
+}
+
+/** A disc is wall ink too. Along the line through its center it covers its diameter. */
+function discStrokesOf(svg: string): Stroke[] {
+  const pattern =
+    /<circle cx="([^"]*)" cy="([^"]*)" r="([^"]*)"[^>]*data-node-id="wall:([^"]*)"\/>/g
+  return [...svg.matchAll(pattern)].map((match) => {
+    const [x, y, radius] = [Number(match[1]), Number(match[2]), Number(match[3])]
+    return { wallId: match[4] ?? '', from: { x, y: y - radius }, to: { x, y: y + radius } }
+  })
 }
 
 /** The strokes in house millimeters: the west wall lies on x = 0, the north wall on y = 6000. */

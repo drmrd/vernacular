@@ -2,8 +2,8 @@ import { useCallback, type PointerEvent } from 'react'
 import type { SurfaceRef, WallSceneNode } from '../../core'
 import { useSurfaceSelection } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { catchDistanceMm } from './catch-distance'
 import { hitTestWallFace } from './hit-test-wall-face'
-import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import { eventToWorld } from './plan-pointer'
 import { type Viewport } from './viewport'
 
@@ -56,7 +56,7 @@ export function useWallFacePlanHighlight(deps: WallFacePlanHighlightDeps): WallF
         return
       }
       const world = eventToWorld(event, viewport)
-      const hit = hitTestWallFace([selectedWall], world, DEFAULT_HIT_TOLERANCE_MM)
+      const hit = hitTestWallFace([selectedWall], world, catchDistanceMm(viewport))
       if (hit === null) {
         restoreActiveFace()
         return

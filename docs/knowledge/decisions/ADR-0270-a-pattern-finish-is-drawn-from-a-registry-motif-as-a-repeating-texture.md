@@ -40,7 +40,7 @@ sourceFiles:
     engine/materials/saved-plank-floor.test.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0270: A pattern finish is drawn from a registry motif as a repeating texture
@@ -219,3 +219,9 @@ record asks of a motif kind. `patternFamilyFor` takes the surface ref and not th
 with a pattern will set the first color of the pattern and keep the pattern, where today it stores
 a solid color. That last change reaches floors and roofs, so the pattern picker of every family
 gains a "Plain color" choice as the way back to a solid color. None of this is built yet.
+
+## Update (2026-12-25): a raster has enough pixels for its finest line
+
+The raster of a pattern is not always 256 by 256 pixels. Each axis has enough pixels to show the
+finest line of the motif, up to 2048, so the wood plank is 1024 by 256. See
+[[ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size]], rule 3.

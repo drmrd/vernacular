@@ -82,18 +82,16 @@ const gableMeshesOf = (group: THREE.Group): THREE.Mesh[] =>
 const planeAt = (point: Point, height: number): THREE.Vector3 =>
   new THREE.Vector3(point.x, height, 0 - point.y)
 
-/** A point in the middle of the first piece that has height of a gable wall, and the plan normal of the wall. */
+/** A point in the middle of the first part of a gable wall, and the plan normal of the wall. */
 const middleOfGableWall = (wall: GableWallNode): { at: THREE.Vector3; normal: THREE.Vector3 } => {
-  const piece = wall.pieces.find(
-    (each) => each.topAtFrom !== each.bottomAtFrom || each.topAtTo !== each.bottomAtTo,
-  )!
+  const { corners } = wall.parts[0]!
+  const meanOf = (value: (corner: (typeof corners)[number]) => number): number =>
+    corners.reduce((sum, corner) => sum + value(corner), 0) / corners.length
   const length = Math.hypot(wall.to.x - wall.from.x, wall.to.y - wall.from.y)
   const along = { x: (wall.to.x - wall.from.x) / length, y: (wall.to.y - wall.from.y) / length }
-  const distance = (piece.fromMm + piece.toMm) / 2
-  const height = (piece.topAtFrom + piece.topAtTo + piece.bottomAtFrom + piece.bottomAtTo) / 4
   const at = planeAt(
-    { x: wall.from.x + along.x * distance, y: wall.from.y + along.y * distance },
-    height,
+    { x: meanOf((corner) => corner.point.x), y: meanOf((corner) => corner.point.y) },
+    meanOf((corner) => (corner.bottom + corner.top) / 2),
   )
   return { at, normal: planeAt({ x: along.y, y: 0 - along.x }, 0) }
 }

@@ -98,10 +98,15 @@ function expectOtherObjects(actual: readonly object[], expected: readonly object
   actual.forEach((node, index) => expect(node).not.toBe(expected[index]))
 }
 
-/** The nodes of a floor that read neither its ceiling height nor anything else it can change. */
-function expectGroundOpeningsAndFurnitureKept(next: SceneGraph, previous: SceneGraph): void {
-  expectSameObjects(nodesOn(next, 'opening', GROUND), nodesOn(previous, 'opening', GROUND))
+/** Furniture reads neither the ceiling height of its floor nor anything else the command changes. */
+function expectGroundFurnitureKept(next: SceneGraph, previous: SceneGraph): void {
   expectSameObjects(nodesOn(next, 'furniture', GROUND), nodesOn(previous, 'furniture', GROUND))
+}
+
+/** A room reads the ceiling height of its floor, and an opening ends at the top of its wall. */
+function expectGroundRoomsAndOpeningsDerivedAgain(next: SceneGraph, previous: SceneGraph): void {
+  expectOtherObjects(nodesOn(next, 'room', GROUND), nodesOn(previous, 'room', GROUND))
+  expectOtherObjects(nodesOn(next, 'opening', GROUND), nodesOn(previous, 'opening', GROUND))
 }
 
 function groundFloorName(graph: SceneGraph): string | undefined {
@@ -125,15 +130,25 @@ describe('the scene graph of a session after a ceiling height command', () => {
     expect(wallHeights(after, UPPER)).toEqual(wallHeights(before, UPPER))
   })
 
-  it('keeps the opening and furniture nodes of the floor and derives its room nodes again', () => {
+  it('keeps the furniture nodes of the floor and derives its room and opening nodes again', () => {
     const session = createEditorSession(twoFloorProject())
     const before = session.getSceneGraph()
 
     session.dispatch(setFloorCeilingHeight(GROUND, NEW_CEILING_HEIGHT_MM))
     const after = session.getSceneGraph()
 
-    expectGroundOpeningsAndFurnitureKept(after, before)
-    expectOtherObjects(nodesOn(after, 'room', GROUND), nodesOn(before, 'room', GROUND))
+    expectGroundFurnitureKept(after, before)
+    expectGroundRoomsAndOpeningsDerivedAgain(after, before)
+  })
+
+  it('keeps the opening nodes of the other floor', () => {
+    const session = createEditorSession(twoFloorProject())
+    const before = session.getSceneGraph()
+
+    session.dispatch(setFloorCeilingHeight(GROUND, NEW_CEILING_HEIGHT_MM))
+    const after = session.getSceneGraph()
+
+    expectSameObjects(nodesOn(after, 'opening', UPPER), nodesOn(before, 'opening', UPPER))
   })
 
   it('does the same after an undo and after a redo', () => {
@@ -146,10 +161,10 @@ describe('the scene graph of a session after a ceiling height command', () => {
     session.redo()
     const redone = session.getSceneGraph()
 
-    expectGroundOpeningsAndFurnitureKept(undone, raised)
-    expectOtherObjects(nodesOn(undone, 'room', GROUND), nodesOn(raised, 'room', GROUND))
-    expectGroundOpeningsAndFurnitureKept(redone, undone)
-    expectOtherObjects(nodesOn(redone, 'room', GROUND), nodesOn(undone, 'room', GROUND))
+    expectGroundFurnitureKept(undone, raised)
+    expectGroundRoomsAndOpeningsDerivedAgain(undone, raised)
+    expectGroundFurnitureKept(redone, undone)
+    expectGroundRoomsAndOpeningsDerivedAgain(redone, undone)
   })
 
   it('gives the old height back after an undo and the new height again after a redo', () => {

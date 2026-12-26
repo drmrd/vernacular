@@ -1,5 +1,6 @@
 import type {
   DocumentStore,
+  PackSupplies,
   ProjectLockHold,
   ProjectRecord,
   SecondFileChange,
@@ -11,7 +12,7 @@ import type { DocumentHandle } from '../handle/handle-types'
 import { storageUnavailable } from '../handle/thrown-failures'
 import type { SessionPorts } from '../ports'
 import type { FlowResult, SwitchFailure } from './flow-result'
-import { assetsOfFolder, openAsNewProject } from './new-project-copy'
+import { assetsOfFolder, openAsNewProject, type LackingAssets } from './new-project-copy'
 import { locate, type Located } from './locate-store'
 import { recordOf } from './open-recent'
 import { freeLock, lockFor } from './project-lock-for'
@@ -30,6 +31,14 @@ export interface KeptFileChoice {
   readonly open?: boolean
 }
 
+export interface SecondFileAsNewRequest extends KeptFileChoice {
+  /**
+   * The assets that installed packs supply. A `pack:` reference that a pack supplies is not a
+   * missing asset.
+   */
+  readonly packSupplies?: PackSupplies
+}
+
 /** A refusal that reaches the dialog: a store that finds no second file reads as changed files. */
 export type KeptFileRefusal = Exclude<SecondFileRefusal, { readonly kind: 'no-second-file' }>
 
@@ -45,13 +54,12 @@ export type KeptFileResult =
     }
 
 export type SecondFileAsNewResult =
-  | {
+  | (LackingAssets & {
       readonly ok: true
       readonly handle: DocumentHandle
-      readonly missingAssets: readonly string[]
       /** False in temporary storage, or when the new project's first save was not stored. */
       readonly secondFileMoved: boolean
-    }
+    })
   | Extract<KeptFileResult, { readonly ok: false }>
 
 type Stopped = Extract<KeptFileResult, { readonly ok: false }>
@@ -285,7 +293,7 @@ async function setAsideAfterCopy(
 async function openCopyOfSecondFile(
   ports: SessionPorts,
   held: Held,
-  choice: KeptFileChoice,
+  choice: SecondFileAsNewRequest,
 ): Promise<Extract<SecondFileAsNewResult, { readonly ok: true }> | Failed> {
   if (!(await unchanged(held.store, choice))) {
     return FILES_CHANGED
@@ -296,16 +304,19 @@ async function openCopyOfSecondFile(
       ? { ok: false, failure: { kind: 'second-file-unreadable', decode: read.failure.decode } }
       : FILES_CHANGED
   }
-  const { project } = read.value
+  const { project, floorIdsReplaced } = read.value
   const created = await openAsNewProject(ports, held.other, {
     project: { ...project, meta: { ...project.meta, name: secondFileCopyName(project.meta.name) } },
+    floorIdsReplaced,
+    packSupplies: choice.packSupplies,
     supplied: (needed) => assetsOfFolder(ports, choice.id, needed),
   })
-  const secondFileMoved =
-    created.ok && created.stored && (await setAsideAfterCopy(ports, held.store, choice))
-  return created.ok
-    ? { ok: true, handle: created.handle, missingAssets: created.missingAssets, secondFileMoved }
-    : created
+  if (!created.ok) {
+    return created
+  }
+  const { stored, ...opened } = created
+  const secondFileMoved = stored && (await setAsideAfterCopy(ports, held.store, choice))
+  return { ...opened, secondFileMoved }
 }
 
 /**
@@ -316,7 +327,7 @@ async function openCopyOfSecondFile(
 export async function openSecondFileAsNew(
   ports: SessionPorts,
   current: DocumentHandle | undefined,
-  choice: KeptFileChoice,
+  choice: SecondFileAsNewRequest,
 ): Promise<SecondFileAsNewResult> {
   const held = await takeLock(ports, current, choice)
   if (!held.ok) {

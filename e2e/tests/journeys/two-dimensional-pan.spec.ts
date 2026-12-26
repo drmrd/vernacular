@@ -109,3 +109,34 @@ test('a spacebar pan keeps an in-progress wall run intact', async ({ page }) => 
   await page.keyboard.press('Enter')
   await expectWallCount(page, 1)
 })
+
+// A click on the chip of a tool leaves the focus on the chip, and Space would press the focused
+// chip. The hold pans all the same, and its release arms nothing else and draws nothing.
+test('a spacebar pan right after the Wall tool is chosen moves the view and draws no wall', async ({
+  page,
+}) => {
+  await gotoEditor(page)
+  const box = await canvasBox(page)
+  const x0 = box.width * 0.3
+  await drawWall(page, { x: x0, y: box.height * 0.3 }, { x: x0, y: box.height * 0.6 })
+  await expectWallCount(page, 1)
+
+  await selectors.selectTool(page).click()
+  await selectWallTool(page)
+  const pan = box.width * 0.25
+  await page.keyboard.down('Space')
+  await selectors.planCanvas(page).hover({ position: { x: box.width * 0.6, y: box.height * 0.7 } })
+  const live = await canvasBox(page)
+  await page.mouse.down()
+  await page.mouse.move(live.x + box.width * 0.6 + pan, live.y + box.height * 0.7, { steps: 10 })
+  await page.mouse.up()
+  await page.keyboard.up('Space')
+
+  await expect(page.getByRole('radio', { name: 'Wall', exact: true })).toBeChecked()
+  await expectWallCount(page, 1)
+  // The wall now stands one pan further to the right, so a click there selects it.
+  await selectors.selectTool(page).click()
+  await selectors.planCanvas(page).click({ position: { x: x0 + pan, y: box.height * 0.45 } })
+  await expect(page.getByRole('textbox', { name: /thickness/i })).toBeVisible()
+  await expectWallCount(page, 1)
+})

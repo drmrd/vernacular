@@ -34,7 +34,8 @@ function refused(failure: RestoreRefusal): Refused {
 /** The document of the recovered copy, or why the copy does not restore. */
 function decideDocument(restored: DecodeResult): OpenedProject | Refused {
   if (restored.ok) {
-    return { project: restored.value.project, savedByNewerBuild: false }
+    const { project, floorIdsReplaced } = restored.value
+    return { project, savedByNewerBuild: false, floorIdsReplaced }
   }
   return refused({ kind: 'did-not-restore', decode: restored.failure })
 }
@@ -88,12 +89,13 @@ export async function restoreSnapshot(current: DocumentHandle): Promise<RestoreR
   if (!handedOver.ok) {
     return flushFailed()
   }
-  const { request, store, records } = internals
+  const { request, store, build, records } = internals
   let handle: DocumentHandle
   try {
     handle = createDocumentHandle({
       request,
       store,
+      build,
       hold: handedOver.hold,
       opened,
       session,

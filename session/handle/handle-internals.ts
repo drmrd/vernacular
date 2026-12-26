@@ -11,10 +11,17 @@ export type HandOver =
 export interface HandleInternals {
   readonly request: OpenRequest
   readonly store: DocumentStore
+  /** The version of the application, which an export of the handle writes into its archive. */
+  readonly build: string
   /** The record writes of the handle, which a restore passes on to the handle after it. */
   readonly records: RecordKeeper
   /** Ends the handle as a close does, keeps the lock, and gives it to the caller. */
   handOver(): Promise<HandOver>
+  /**
+   * Ends the handle at once, without its unsaved changes, and gives the lock to the caller once the
+   * write that runs has ended, whatever its outcome. No write starts afterward.
+   */
+  endWithoutSaving(): Promise<HandOver>
   /** From now on the handle writes no recovery snapshot and removes none; its saves go on. */
   leaveSnapshots(): void
   /** Whether the handle writes and removes no recovery snapshot. Reads memory only. */

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { opfsUsable } from './opfs-probe'
+import { findOriginPrivateRoot } from './opfs-probe'
 
-it('finds the origin private file system of the test browser usable', async () => {
-  await expect(opfsUsable()).resolves.toBe(true)
+it('finds the root of the origin private file system of the test browser', async () => {
+  await expect(findOriginPrivateRoot()).resolves.toMatchObject({ kind: 'directory' })
 })

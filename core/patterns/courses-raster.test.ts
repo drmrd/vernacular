@@ -35,7 +35,8 @@ describe('rasterPattern for a courses motif', () => {
   const secondCourseMiddle = COURSE_HEIGHT + COURSE_HEIGHT / 2
 
   it('covers one repeat cell with opaque RGBA pixels', () => {
-    expect(raster.size).toBe(PATTERN_RASTER_SIZE)
+    expect(raster.width).toBe(PATTERN_RASTER_SIZE)
+    expect(raster.height).toBe(PATTERN_RASTER_SIZE)
     expect(raster.pixels).toHaveLength(PATTERN_RASTER_SIZE * PATTERN_RASTER_SIZE * BYTES_PER_PIXEL)
     const alphas = indices.map((u) => pixelAt(raster, u, firstCourseMiddle)[3])
     expect(new Set(alphas)).toEqual(new Set([OPAQUE]))

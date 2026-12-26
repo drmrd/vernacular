@@ -14,6 +14,7 @@ import { DEFAULT_TOOL, type ToolId } from '../tools/active-tool-context'
 import { useToolFeedback } from '../tools/tool-feedback-context'
 import {
   commandTo,
+  nearestLevelPoint,
   parametersOf,
   startMove,
   type HandleMove,
@@ -21,6 +22,7 @@ import {
 } from './handle-move'
 import { useCornerSnap } from './use-outline-corners'
 import type { PlanDragHandlers } from './use-plan-drag'
+import { useSnapToleranceMm } from './use-snap-tolerance'
 import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
@@ -106,12 +108,26 @@ function dragTo(drag: HandleDrag, point: Point): HandleDrag {
 }
 
 /**
+ * The point that a dragged handle snaps to: on a wall face or level with a line of the element
+ * itself, whichever is nearer.
+ */
+function useHandleSnap(activeFloorId: string | null): (drag: HandleDrag, raw: Point) => Point {
+  const snap = useCornerSnap(activeFloorId)
+  const toleranceMm = useSnapToleranceMm() ?? 0
+  return (drag, raw) => {
+    const { point, along } = snap(raw)
+    const reachMm = along === undefined ? toleranceMm : distance(point, raw)
+    return nearestLevelPoint(drag, raw, (level) => distance(level, raw) <= reachMm) ?? point
+  }
+}
+
+/**
  * The drag of a handle to the snapped point, which says why a point was refused. A later point that
  * is allowed takes the refusal down, and so does Escape or a pointer cancel. The release changes the
  * session, which ends the sentence, so it is put back there and not said a second time.
  */
 function useHandleDragSteps(activeFloorId: string | null) {
-  const snap = useCornerSnap(activeFloorId)
+  const snap = useHandleSnap(activeFloorId)
   const { feedback, show, showOnce } = useToolFeedback()
   const shown = (drag: HandleDrag, { status }: DispatchOutcome): void => {
     const standing = status === 'applied' ? undefined : feedback.notice
@@ -123,7 +139,7 @@ function useHandleDragSteps(activeFloorId: string | null) {
     if (feedback.notice !== undefined) show({})
   }, [feedback.notice, show])
   const step = (drag: HandleDrag, at: Point): DragStep<HandleDrag> => {
-    const next = dragTo(drag, snap(translatePoint(at, drag.grabOffset)).point)
+    const next = dragTo(drag, snap(drag, translatePoint(at, drag.grabOffset)))
     return { held: next, commands: next.commands }
   }
   return { step, shown, cancelled }

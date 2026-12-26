@@ -2,6 +2,7 @@ import type { FramedScene } from '../../engine'
 import { OrbitCameraControls } from './orbit-camera-controls'
 import { FrameCamera, PresetCamera, type DoorwayStand } from './scene-camera-effects'
 import { orbitPivot } from './scene-camera-seed'
+import { SceneDepthRange } from './scene-depth-range'
 import { useEntrySide } from './use-entry-side'
 import { useFrontDirection } from './use-front-direction'
 import type { SceneNavigationState } from './use-scene-navigation'
@@ -13,13 +14,14 @@ export interface SceneCameraRigProps {
   doorway: DoorwayStand | null
 }
 
-// The camera behaviors of the live canvas, grouped because they all steer the one
-// default camera: the automatic model framing, the preset applier, and the orbit and
-// walk controls. The framing and the presets frame from the project front and the entry
-// side. The navigation state decides which control is active and whether the user has
-// taken over from the automatic framing. The orbit pivot follows the framing until the user
-// steers; after that only an applied preset moves it, so a rebuild of the scene leaves a
-// panned pivot alone.
+// The camera behaviors of the live canvas, grouped because they all steer the one default
+// camera: the automatic model framing, the preset applier, the orbit and walk controls, and the
+// depth range. The depth range comes last: its planes replace those that the poses of the framing
+// and the presets carry, and it sees the walk step of the same frame. The framing and the presets
+// frame from the project front and the entry side. The navigation state decides which control is
+// active and whether the user has taken over from the automatic framing. The orbit pivot follows
+// the framing until the user steers; after that only an applied preset moves it, so a rebuild of
+// the scene leaves a panned pivot alone.
 export function SceneCameraRig({ nav, framed, doorway }: SceneCameraRigProps) {
   const { root, pose } = framed
   const front = useFrontDirection()
@@ -56,6 +58,7 @@ export function SceneCameraRig({ nav, framed, doorway }: SceneCameraRigProps) {
         onOpenDoors={nav.noteOpenDoors}
         aimGuide={nav.aimGuide}
       />
+      <SceneDepthRange bounds={framed.bounds} walking={nav.mode === 'walk'} />
     </>
   )
 }

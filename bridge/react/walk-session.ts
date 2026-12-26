@@ -24,6 +24,7 @@ import {
   type WalkState,
 } from '../../core'
 import type { OpeningMotionRefs } from './use-opening-motion'
+import { takesLetters } from './text-entry'
 import { interactFromWalk } from './walk-interaction'
 
 // Maps a keyboard code to the movement flag it drives. A Map keeps the lookup result
@@ -35,12 +36,20 @@ const MOVEMENT_KEYS = new Map<string, 'forward' | 'back' | 'left' | 'right'>([
   ['KeyD', 'right'],
 ])
 
+// A key pressed with one of these belongs to a browser or system shortcut, not to the walk.
+const SHORTCUT_MODIFIER_KEYS: ReadonlySet<string> = new Set(['Meta', 'Control', 'Alt'])
+
 // The "use" key, the conventional first-person interact verb. It is read as a general
 // interact action so other interactables (lights, drawers) can hook in here later.
 const INTERACT_KEY = 'KeyE'
 
 // A floor's own frame measures height from its datum, which is 0 there.
 export const FLOOR_DATUM_MM = 0
+
+// The walker's horizontal collision radius, in millimeters: how far the eye stays
+// clear of any wall. About half a person's shoulder width, wide enough to keep the
+// camera off the wall surface yet narrow enough to step through a doorway.
+export const WALK_RADIUS_MM = 250
 
 // The reset key: clears every opened opening so they animate shut.
 const RESET_KEY = 'KeyR'
@@ -157,11 +166,25 @@ export interface WalkSession extends WalkRefs, WalkSessionHost {
   onOpenDoors: (openParts: OpenParts) => void
 }
 
-// Builds the keydown and keyup handlers. Keydown routes the interact key to the
-// opening under the walker's gaze and every other code to its movement flag;
-// keyup clears the movement flag. The interact key takes no movement flag, so it
-// never leaves a key stuck down. Both keys that change what stands open report the
-// resulting open parts, so a session that ends after them can be resumed.
+function releaseMovement(input: WalkInput): void {
+  for (const flag of MOVEMENT_KEYS.values()) input[flag] = false
+}
+
+// Whether a keydown is meant for something other than the walk: a field that takes letters, or a
+// shortcut.
+function belongsElsewhere(event: KeyboardEvent): boolean {
+  const { metaKey, ctrlKey, altKey, target } = event
+  return metaKey || ctrlKey || altKey || takesLetters(target)
+}
+
+// Builds the keydown and keyup handlers. Keydown ignores a key typed in a field
+// that takes letters or pressed with Command, Control or Alt; otherwise it routes
+// the interact key to the opening under the walker's gaze and every other code to
+// its movement flag. Keyup always clears the movement flag, wherever the focus is,
+// so a key let go in a field does not stay down. The interact key takes no
+// movement flag, so it never leaves a key stuck down. Both keys that change what
+// stands open report the resulting open parts, so a session that ends after them
+// can be resumed.
 export function walkKeyHandlers(session: WalkSession): {
   onKeyDown: (event: KeyboardEvent) => void
   onKeyUp: (event: KeyboardEvent) => void
@@ -169,6 +192,9 @@ export function walkKeyHandlers(session: WalkSession): {
   const { state, input, openings, interaction, openness } = session
   const { onUserControl, onOpenDoors } = session
   const onKeyDown = (event: KeyboardEvent) => {
+    // A browser sends no release for a key let go while Command is held, so the walk stops here.
+    if (SHORTCUT_MODIFIER_KEYS.has(event.key)) releaseMovement(input.current)
+    if (belongsElsewhere(event)) return
     if (event.code === INTERACT_KEY) {
       // Pass the live openness so the ray reaches an opening at its swung or slid
       // position, letting the walker close a door that is already open. The openings
@@ -216,13 +242,13 @@ export function walkBlurHandler({ input }: WalkSession): () => void {
 }
 
 // The static collision inputs for the active floor: its walls and openings, the
-// precomputed furniture perimeter segments, and the walker's radius. The per-frame
+// precomputed furniture and chimney perimeter segments, and the walker's radius. The per-frame
 // step combines these with the live open-door set to build the collision world, so
 // these need rebuild only when the scene graph or active floor changes.
 export interface WalkCollisionInputs {
   walls: readonly WallSceneNode[]
   openings: readonly OpeningSceneNode[]
-  furnitureSegments: WallSegment[]
+  solidSegments: WallSegment[]
   radius: number
   /** The active floor's elevation, in millimeters; 0 when no floor is active. */
   floorElevationMm: number
@@ -236,16 +262,19 @@ export interface WalkFrameContext extends WalkRefs {
 }
 
 // Builds this frame's collision world from the static inputs and the open doors, pruned
-// again here as a defense (the follow in useOpeningMotionRefs is the source): passable openings cut gaps in their host walls and furniture footprints always
-// block. passableDoorIds decides what counts as passable, which is open doors plus
-// leafless doorways that have nothing to open; shut doors and windows stay solid.
+// again here as a defense (the follow in useOpeningMotionRefs is the source): passable
+// openings cut gaps in their host walls and solid footprints always block.
+// passableDoorIds decides what counts as passable, which is open doors plus leafless
+// doorways that have nothing to open; shut doors and windows stay solid. The walls come
+// last, because a later segment corrects an earlier one: a piece or a stack near a wall
+// must not push the walker through that wall.
 function frameCollisionWorld(ctx: WalkFrameContext): WalkCollisionWorld {
-  const { walls, openings, furnitureSegments, radius } = ctx.collisionInputs
+  const { walls, openings, solidSegments, radius } = ctx.collisionInputs
   // A defense: covers a state the follow has not yet reached after a retype.
   const openParts = keepOpenPartsOfTypes(ctx.interaction.current.openParts, openings)
   const passable = passableDoorIds(openings, openOpeningIds(openParts))
   return {
-    segments: [...wallSegmentsForWalk(walls, openings, passable), ...furnitureSegments],
+    segments: [...solidSegments, ...wallSegmentsForWalk(walls, openings, passable)],
     radius,
   }
 }

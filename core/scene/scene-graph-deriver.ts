@@ -34,7 +34,7 @@ import type {
 } from './scene-graph'
 
 const ROOM_FLOOR_FIELDS = ['id', 'defaultCeilingHeight'] as const
-const OPENING_FLOOR_FIELDS = ['id'] as const
+const OPENING_FLOOR_FIELDS = ['id', 'defaultCeilingHeight'] as const
 const WALL_FLOOR_FIELDS = ['id', 'defaultCeilingHeight'] as const
 
 /**
@@ -55,8 +55,8 @@ interface CachedRoomNodes {
 }
 
 /**
- * The opening node plus the inputs it was derived against: the id of the floor that held it, the
- * host-wall reference, and the room nodes.
+ * The opening node plus the inputs it was derived against: the id and the ceiling height of the
+ * floor that held it, the host-wall reference, and the room nodes.
  */
 interface CachedOpeningNode {
   floor: FloorFields<(typeof OPENING_FLOOR_FIELDS)[number]>
@@ -82,13 +82,13 @@ function roomSideHolds(cached: CachedOpeningNode, rooms: readonly RoomSceneNode[
 
 /**
  * Derives a floor's opening nodes. Reuses a cached node only while the Opening and its host Wall
- * references, the owning stretch's thickness, the floor's id, and the opening's room side are
- * unchanged. The floor's
- * room-node array is the same reference as when the node was cached, or
- * openingRoomSide(cachedNode, rooms) still equals cachedNode.roomSide (then the new array is
- * remembered). Otherwise it derives a new node, so a view that reuses a 3D group by node reference
- * rebuilds a window exactly when its side changes. A replaced host wall changes the opening
- * geometry without changing the opening reference, so the cache compares the host wall too.
+ * references, the owning stretch's thickness, the floor's id and ceiling height, and the opening's
+ * room side are unchanged. The room side holds while the floor's room-node array is the same
+ * reference as when the node was cached, or while openingRoomSide(cachedNode, rooms) still equals
+ * cachedNode.roomSide (then the new array is remembered). Otherwise it derives a new node, so a
+ * view that reuses a 3D group by node reference rebuilds a window when its side or the top of its
+ * wall changes. A replaced host wall changes the opening geometry without changing the opening
+ * reference, so the cache compares the host wall too.
  */
 function cachedOpeningNodes(): SceneNodeDerivations['openingNodes'] {
   const cache = new WeakMap<Opening, CachedOpeningNode>()

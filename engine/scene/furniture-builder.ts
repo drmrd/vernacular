@@ -87,8 +87,8 @@ function boxSections({ corners, base, top, role }: BoxSectionOptions): GeometryS
 
 /**
  * The base-cap variant of the furniture material: the same state appearance carrying the
- * furniture-base depth bias, mirroring how the painted slab top spreads its bias. The cap alone
- * loses the depth test to the floor it rests on, so the box sides and top stay unbiased (ADR-0141).
+ * furniture-base depth bias. The cap alone loses the depth test to the floor it rests on, so the
+ * box sides and top stay unbiased (ADR-0141).
  */
 function furnitureBaseMaterial(material: THREE.Material): THREE.Material {
   const biased = material.clone()

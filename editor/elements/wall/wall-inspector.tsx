@@ -15,11 +15,10 @@ export function WallInspector({
   if (wallNode === undefined) return null
   return (
     <>
-      {/* Key on the node id and thickness so the editor remounts when the selected wall
-          changes or an undo restores a different thickness; the editor captures its
-          initial formatted value at mount. */}
+      {/* The key names the wall and not its thickness: the field follows that, and a remount
+          would drop the focus and the picked unit. */}
       <WallThicknessEditor
-        key={`${wallNode.id}:${wallNode.thickness}`}
+        key={wallNode.id}
         floorId={wallNode.floorId}
         wallId={element.id}
         thickness={wallNode.thickness}

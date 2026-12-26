@@ -8,7 +8,13 @@ import { createSurfaceSelectionStore } from '../selection/surface-selection-stor
 import { LiveSceneView } from './live-scene-view'
 import { SelectionProvider } from './selection-provider'
 import { SurfaceSelectionProvider } from './surface-selection-provider'
-import { defer, settle, type Deferred } from './scene-renderer-canvas-test-support'
+import {
+  defer,
+  installCanvasLayout,
+  settle,
+  standInRenderer,
+  type Deferred,
+} from './scene-renderer-canvas-test-support'
 import { framedSceneEnvironment } from './use-framed-scene-test-support'
 import { useGroundTexture } from './use-ground-texture'
 
@@ -59,54 +65,12 @@ vi.mock('../../engine', async (importOriginal) => {
   }
 })
 
-const CANVAS_SIZE = 64
-
-// The slice of a renderer that the library configures and the live view's frame loop touches.
-function standInRenderer(started: Deferred<void>) {
-  return {
-    domElement: document.createElement('canvas'),
-    toneMapping: 0,
-    outputColorSpace: 'srgb-linear',
-    render: () => {},
-    setSize: () => {},
-    setPixelRatio: () => {},
-    getPixelRatio: () => 1,
-    shadowMap: { enabled: false, type: 0 },
-    init: () => started.promise,
-  }
-}
-
-// jsdom has no layout. The library's Canvas configures only once its container measures larger
-// than zero, so the observer fires on observe and the container reports a fixed size.
-function installLayout(): void {
-  class FakeResizeObserver {
-    constructor(private readonly callback: () => void) {}
-    observe() {
-      this.callback()
-    }
-    unobserve() {}
-    disconnect() {}
-  }
-  vi.stubGlobal('ResizeObserver', FakeResizeObserver)
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-    x: 0,
-    y: 0,
-    top: 0,
-    left: 0,
-    right: CANVAS_SIZE,
-    bottom: CANVAS_SIZE,
-    width: CANVAS_SIZE,
-    height: CANVAS_SIZE,
-    toJSON: () => ({}),
-  })
-}
-
 describe('the live scene view in daylight while its first frame is held for the sky', () => {
   let started: Deferred<void>
   let sky: Deferred<void>
 
   beforeEach(() => {
-    installLayout()
+    installCanvasLayout()
     started = defer<void>()
     sky = defer<void>()
     collaborators.factory = () => standInRenderer(started)

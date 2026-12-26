@@ -20,7 +20,7 @@ const PIECE_COUNT = 10
 const CLEAR_MM = 0.5
 /**
  * A lining piece further than this from its part would no longer close its trough. A corner on a
- * hip moves furthest, about 2.6 mm, when the front and the end that meet there each stand 1 mm in.
+ * hip moves furthest, about 2.6 mm, when a side and the end that meet there each stand 1 mm in.
  */
 const NEAR_MM = 3
 
@@ -188,13 +188,11 @@ describe('buildRoofGutters', () => {
     expect(linerColorOf('south')).not.toBe(linerColorOf('east'))
   })
 
-  it('stands each front side inside its trough, each back side on its line, and each floor level', () => {
+  it('stands each front and back side inside its trough, and each floor level', () => {
     const { gutters } = node
-    const sidesOf = (kind: 'front' | 'back'): Piece[] =>
-      sidePieces({ ...gutters, sides: gutters.sides.filter((side) => side.kind === kind) })
 
-    expectClearOfItsPlane(group, sidesOf('front'))
-    expectOnItsPlane(group, [...floorPieces(gutters), ...sidesOf('back')])
+    expectClearOfItsPlane(group, sidePieces(gutters))
+    expectOnItsPlane(group, floorPieces(gutters))
   })
 
   it('stands each end inside its trough, out of the plane of a wall or of the eave end', () => {

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { drawWall, expectWallCount, gotoEditor, selectors } from './support'
+import { drawWall, expectWallCount, gotoEditor, selectors, showProjectsPage } from './support'
 
 // A browser with neither IndexedDB nor the origin private file system keeps no project after the
 // tab closes. The editor still opens on a project made in memory, the banner says that the
@@ -25,13 +25,6 @@ function removeEveryStore(): void {
 async function bannerOfThisBrowser(page: Page): Promise<string> {
   const offersFolders = await page.evaluate(() => typeof window.showDirectoryPicker === 'function')
   return offersFolders ? BANNER_WITH_FOLDERS : BANNER_WITHOUT_FOLDERS
-}
-
-async function showProjectsPage(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    window.location.hash = '#/projects'
-  })
-  await expect(selectors.projectsPage(page)).toBeVisible()
 }
 
 test('says that projects stay in this tab in a browser that keeps none', async ({ page }) => {

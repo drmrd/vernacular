@@ -216,7 +216,8 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     needs: check
-    timeout-minutes: 60
+    # A pull request with 126 cycles took 39 minutes, and one with about 200 passes an hour.
+    timeout-minutes: 120
     permissions:
       contents: read
     steps:
@@ -477,6 +478,10 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm exec playwright install chromium
       - name: Build production bundle
+        # The macOS runner has 7 GB of memory, so Node stops at a heap of 2 GB, and the type check
+        # of the whole project needs more.
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: pnpm build
       - name: Live-view visual-regression diff (scene-webgl project)
         id: live-view-first-test

@@ -1,6 +1,12 @@
 import { act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { addChimney, createChimney, placedChimneyFootprint, type Point } from '../../../core'
+import {
+  addChimney,
+  createChimney,
+  createWall,
+  placedChimneyFootprint,
+  type Point,
+} from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import { inMillimeters } from '../roof/roof-tool-plan-test-support'
 import { turned, turnedRectangleWalls } from '../roof/roof-tool-test-support'
@@ -153,6 +159,28 @@ describe('the ghost of the Chimney tool near a wall face', () => {
     moveTo(OPEN_FLOOR)
 
     expect(ghostCorners()).toEqual(stackAround(OPEN_FLOOR))
+  })
+})
+
+describe('the Chimney tool beside a corner of 60 degrees', () => {
+  const sharpCornerWalls = [
+    createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { id: 'along', thickness: 200 }),
+    createWall({ x: 0, y: 0 }, turned({ x: 4000, y: 0 }, 60), { id: 'slant', thickness: 200 }),
+  ]
+  /** 400 mm along the inner face from the corner, past the reach of the corner. */
+  const BESIDE_SHARP_CORNER: Point = { x: 573, y: 130 }
+  const CLEAR_OF_SHARP_CORNER: Point = { x: 830, y: 405 }
+
+  it('shows and places the stack clear of the other wall', async () => {
+    const { moveTo, ghostCorners, pressAt, chimneys } = await mountArmed({
+      walls: sharpCornerWalls,
+    })
+
+    moveTo(BESIDE_SHARP_CORNER)
+    expect(ghostCorners()).toEqual(stackAround(CLEAR_OF_SHARP_CORNER))
+    pressAt(BESIDE_SHARP_CORNER)
+
+    expect(roundedPosition(chimneys()[0]!)).toEqual(CLEAR_OF_SHARP_CORNER)
   })
 })
 

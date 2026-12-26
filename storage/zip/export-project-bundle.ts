@@ -1,4 +1,4 @@
-import type { Project } from '../../core'
+import type { CodecOptions, Project } from '../../core'
 import type { AssetCache } from '../asset-cache'
 import { isContentHash } from './archive-layout'
 import { neededAssetHashes } from './needed-assets'
@@ -18,6 +18,8 @@ export interface ExportProjectBundleOptions {
   onProgress?: ExportProgress
   /** Tells which `pack:` references an installed pack supplies; those are left out of the bundle. */
   packSupplies?: PackSupplies
+  /** Handed to the codec when the document of the bundle is written. */
+  codec?: CodecOptions
 }
 
 /** The bytes of a .building bundle and the hashes of the assets it could not include. */
@@ -41,8 +43,8 @@ export async function exportProjectBundle(
   project: Project,
   options: ExportProjectBundleOptions,
 ): Promise<ExportedBundle> {
-  const { assets, onProgress, packSupplies } = options
-  const bundle = new ZipBundleProjectStore(projectId)
+  const { assets, onProgress, packSupplies, codec } = options
+  const bundle = new ZipBundleProjectStore(projectId, undefined, codec)
   await bundle.save(projectId, project)
   const bundleAssets = bundle.assetCache()
   const hashes = neededAssetHashes(project, packSupplies)

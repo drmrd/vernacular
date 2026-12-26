@@ -13,7 +13,7 @@ import {
   workspaceRequest,
   type TestPorts,
 } from '../session/handle/handle-test-kit'
-import { projectReferring } from '../storage/zip/zip-test-kit'
+import { projectReferring, withFloorFinish } from '../storage/zip/zip-test-kit'
 import {
   actionsContext,
   closeOpenedHandles,
@@ -78,16 +78,23 @@ interface ProjectToOpen {
   readonly references: readonly AssetReference[]
   /** The assets whose bytes the pool of the project holds. The pool holds nothing else. */
   readonly held?: readonly AssetReference[] | undefined
+  /** The texture that the floor of the project has as its finish. */
+  readonly finish?: AssetReference | undefined
+}
+
+function createReferring(references: readonly AssetReference[], finish?: AssetReference) {
+  const project = projectReferring(references)
+  return finish === undefined ? project : withFloorFinish(project, finish)
 }
 
 /** Opens a new project that places the given references, over a pool that holds the held ones. */
 export async function openProjectReferring(
   ports: TestPorts,
-  { id, references, held = [] }: ProjectToOpen,
+  { id, references, held = [], finish }: ProjectToOpen,
 ): Promise<DocumentHandle> {
   const pool = ports.workspace.assets(id)
   for (const { contentHash } of held) await pool.put(contentHash, HELD_BYTES)
-  const request = { ...workspaceRequest(id), create: () => projectReferring(references) }
+  const request = { ...workspaceRequest(id), create: () => createReferring(references, finish) }
   const handle = await openOrThrow(ports, request)
   referringHandles.push(handle)
   return handle
@@ -98,6 +105,8 @@ interface ExportCase {
   readonly references: readonly AssetReference[]
   /** The assets whose bytes the pool of the project holds. */
   readonly held?: readonly AssetReference[]
+  /** The texture that the floor of the project has as its finish. */
+  readonly finish?: AssetReference
   /** The library that tells which pack assets an installed pack brings. */
   readonly packs?: PackCatalog
 }
@@ -132,8 +141,9 @@ export type RenderedBundleExport = ReturnType<typeof renderBundleExport>['result
  * The log of `steps` gets one entry when a download starts and one for each warning.
  */
 export async function prepareBundleExport(exportCase: ExportCase, ports: TestPorts) {
-  const { references, held } = exportCase
-  const handle = await openProjectReferring(ports, { id: PROJECT_ID, references, held })
+  const { references, held, finish } = exportCase
+  const project = { id: PROJECT_ID, references, held, finish }
+  const handle = await openProjectReferring(ports, project)
   const steps: string[] = []
   vi.mocked(URL.createObjectURL).mockImplementation(() => {
     steps.push(DOWNLOAD)

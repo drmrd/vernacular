@@ -3,9 +3,11 @@ import {
   formatAdaptiveLength,
   formatArea,
   hasInsideCorner,
+  JOIN_DISTANCE_MM,
   porchArea,
   preferencesForUnits,
   shift,
+  snapToOutlines,
   subtract,
   unit,
   type Point,
@@ -79,8 +81,13 @@ export function porchCornerSetSentence(corner: OutlineCorner): string {
   return cornerSetSentence('Porch', corner)
 }
 
-export function porchArmCornerSetSentence(corner: OutlineCorner): string {
-  return cornerSetSentence('Arm', corner)
+/** Says first whether the corner lies on a side of the porch, also when it did not snap there. */
+export function porchArmCornerSetSentence(
+  corner: OutlineCorner,
+  porchOutline: readonly Point[],
+): string {
+  const isOnThePorch = snapToOutlines(corner.point, [porchOutline], JOIN_DISTANCE_MM) !== undefined
+  return isOnThePorch ? 'Arm corner set on an edge of the porch' : cornerSetSentence('Arm', corner)
 }
 
 const ORIGIN: Point = { x: 0, y: 0 }

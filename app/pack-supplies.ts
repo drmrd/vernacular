@@ -1,8 +1,9 @@
-import { packSuppliesFrom, type LibraryItem, type PackSupplies } from '../storage'
+import { packSuppliesFrom, type LibraryItem, type PackSupplies, type TextureItem } from '../storage'
 
 /** A library whose catalog includes the unlisted pack sources that its list leaves out. */
 export interface PackCatalog {
   catalog(): Promise<readonly LibraryItem[]>
+  catalogTextures(): Promise<readonly TextureItem[]>
 }
 
 /**
@@ -17,7 +18,9 @@ export async function loadPackSupplies(
     return undefined
   }
   try {
-    return packSuppliesFrom(await library.catalog())
+    const models = await library.catalog()
+    const textures = await library.catalogTextures()
+    return packSuppliesFrom([...models, ...textures])
   } catch (error: unknown) {
     console.warn(
       'The asset library catalog cannot be read; no pack asset counts as missing.',

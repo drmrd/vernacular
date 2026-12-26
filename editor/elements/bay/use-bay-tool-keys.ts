@@ -1,5 +1,6 @@
 import type { MutableRefObject } from 'react'
 import type { Point } from '../../../core'
+import { isRepeatedEnter } from '../../plan/activation-keys'
 import { CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
 import { claimKeystroke, keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
 
@@ -42,7 +43,7 @@ export function useBayToolKeys(actions: BayKeyActions): void {
     if (event.key === ENTER_KEY) {
       if (!canPlace) return
       event.preventDefault()
-      placeAt(candidateRef.current)
+      if (!isRepeatedEnter(event)) placeAt(candidateRef.current)
       return
     }
     const next = nudgeCandidate(candidateRef.current, event.key, CANDIDATE_STEP_MM)

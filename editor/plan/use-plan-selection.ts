@@ -2,6 +2,7 @@ import { useRef, type Dispatch, type SetStateAction } from 'react'
 import { type ElementKindRegistry, type PlanBounds, type Point, type SceneGraph } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { catchDistanceMm } from './catch-distance'
 import { useElementKinds } from './element-kinds-context'
 import { resolveMarqueeSelection } from './marquee-selection'
 import { planClickTarget } from './plan-click-target'
@@ -16,7 +17,7 @@ import {
   type SelectMoveSample,
 } from './select-gesture'
 import { eventToCanvas } from './plan-pointer'
-import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import { usePlanDrag, type PlanDragHandlers, type ReleaseModifiers } from './use-plan-drag'
 import { panBy, type Viewport } from './viewport'
 
 interface PlanSelectionDeps {
@@ -35,6 +36,8 @@ export interface PlanSelection extends PlanDragHandlers {
   // True while a primary-button drag is panning the view, so the cursor can show the
   // closed hand. Middle-mouse and spacebar pans are tracked separately in the controls.
   panning: boolean
+  /** Does what a click at this point does. A drag of a selected element sends its clicks here. */
+  clickAt: (world: Point, modifiers: ReleaseModifiers) => void
 }
 
 function selectablesOver(
@@ -66,7 +69,8 @@ function applyClick(
   kinds: ElementKindRegistry,
   click: { world: Point; shift: boolean },
 ): void {
-  const hit = planClickTarget(selectablesOf(deps, kinds), click.world)
+  const catchMm = catchDistanceMm(deps.viewport)
+  const hit = planClickTarget(selectablesOf(deps, kinds), click.world, catchMm)
   if (hit === null) {
     if (!click.shift) {
       deps.selection.clear()
@@ -130,8 +134,8 @@ function sampledHandlers(
  * at the moment the drag flips from pending into marquee mode: Shift alone
  * replaces the selection, Alt alone subtracts, and Shift+Alt together add;
  * modifiers held at release play no part. A press on an already-selected entity
- * is grabbed earlier by the move-drag, so this never sees it. Inert under any
- * tool but `select`.
+ * is grabbed earlier by a drag of that entity, which sends it to `clickAt` when it
+ * is released as a click. Inert under any tool but `select`.
  */
 export function usePlanSelection(deps: PlanSelectionDeps): PlanSelection {
   const { tool, viewport, setViewport } = deps
@@ -160,6 +164,7 @@ export function usePlanSelection(deps: PlanSelectionDeps): PlanSelection {
   return {
     marquee: held?.marquee,
     panning: held?.state.mode === 'panning',
+    clickAt: (world, { shift }) => applyClick(deps, kinds, { world, shift }),
     ...sampledHandlers(handlers, record),
   }
 }

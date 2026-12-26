@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AppFrame } from './app-frame'
 
@@ -205,6 +205,27 @@ describe('AppFrame resize', () => {
     )
     expect(screen.getByRole('separator', { name: /resize inspector/i })).toBeInTheDocument()
   })
+})
+
+describe('AppFrame resize and the arrow keys', () => {
+  // More presses than either pane has steps, so the divider ends at the edge of its range.
+  const PAST_THE_RANGE = 100
+
+  it.each(['tools', 'inspector'])(
+    'claims Left and Right on the %s divider, at the ends too, and leaves Up and Down alone',
+    (pane) => {
+      renderFrame()
+      const divider = screen.getByRole('separator', { name: new RegExp(`resize ${pane}`, 'i') })
+      const leftStanding = (key: string) => fireEvent.keyDown(divider, { key })
+
+      for (const key of ['ArrowLeft', 'ArrowRight']) {
+        const presses = Array.from({ length: PAST_THE_RANGE }, () => leftStanding(key))
+        expect(presses).not.toContain(true)
+      }
+
+      expect(['ArrowUp', 'ArrowDown'].map(leftStanding)).toEqual([true, true])
+    },
+  )
 })
 
 // A docked panel's default width belongs to the visual language: the shipped one

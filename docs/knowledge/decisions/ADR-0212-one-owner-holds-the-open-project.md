@@ -26,7 +26,7 @@ sourceFiles:
     docs/specs/2026-11-15-session-layer-and-document-identity.md,
   ]
 status: current
-updated: 2026-11-22
+updated: 2026-12-25
 ---
 
 # ADR-0212: One owner holds the open project, and the application reaches stores only through its ports builder
@@ -88,7 +88,10 @@ second handle beside the first, take a lock twice, or leave a handle open that n
   the `workspace` member of the ports by a property, a destructuring, or an element access. Each
   finding names the file and what it reached, such as `app/sample.ts: DocumentStore`,
   `app/sample.ts: *`, or `app/sample.ts: .workspace`. Tests, stories, test support modules, and the
-  ports builder are left out.
+  ports builder are left out. One type name in one more file is left out:
+  `app/resolve-project-store.ts` may name `ProjectIndex`, because the ports builder gives it the
+  index and it passes the index to `storage/` (ADR-0318). A store, an index class, and a member of
+  the ports are still reported there.
 - Code outside `session/` gets an editor session only from a handle. `session/index.ts` does not
   export `createEditorSession`. The constructor is in `session/testing`, beside the in-memory
   stores and the helpers of the handle test kit, and lint lets only tests, stories, and test

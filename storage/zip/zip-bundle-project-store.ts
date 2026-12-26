@@ -1,4 +1,6 @@
+import type { CodecOptions } from '../../core'
 import { DocumentStore } from '../documents/document-store'
+import { listEveryFile } from '../documents/stored-files'
 import { InMemoryDirectory } from '../fs/in-memory-directory'
 import type { DirectoryPort } from '../fs/directory-port'
 import { FolderFiles } from '../project-files/folder-files'
@@ -15,10 +17,11 @@ import { isSidecarPath } from './sidecar-paths'
  */
 export class ZipBundleProjectStore extends DocumentStore {
   constructor(
-    private readonly bundleId: string,
+    bundleId: string,
     private readonly directory: DirectoryPort = new InMemoryDirectory(),
+    options?: CodecOptions,
   ) {
-    super(new FolderFiles(bundleId, directory, { durable: false }))
+    super(new FolderFiles(bundleId, directory, { durable: false }), options)
   }
 
   static async fromBundle(id: string, bytes: Uint8Array): Promise<ZipBundleProjectStore> {
@@ -41,7 +44,7 @@ export class ZipBundleProjectStore extends DocumentStore {
    */
   async exportBundle(): Promise<Uint8Array> {
     const entries: FolderEntries = new Map()
-    for (const [path, content] of await this.storedFiles(this.bundleId)) {
+    for (const [path, content] of await listEveryFile(this.directory)) {
       if (!isSidecarPath(path) && secondDocumentFileVersion(path) === undefined) {
         entries.set(path, content)
       }

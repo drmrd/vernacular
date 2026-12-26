@@ -1,7 +1,6 @@
 import {
   dimensionGeometry,
   formatAdaptiveLength,
-  roomLabelAnchor,
   type DimensionSceneNode,
   type PlanBounds,
   type Point,
@@ -186,7 +185,7 @@ function deconflictBoxes<T extends { box: PlanBounds }>(
 
 /**
  * Lay out every room's label, de-conflicting overlapping visible boxes so no two
- * intersect. Each room is projected to its label anchor and sized by its placement;
+ * intersect. Each label is projected at the anchor of its placement and sized by its lines;
  * hidden rooms keep a degenerate box and take no part in de-confliction. Visible
  * boxes that collide are nudged symmetrically apart along the vector between their
  * centers (the NUDGE policy) so both stay visible; already-disjoint labels are
@@ -201,7 +200,7 @@ export function layoutRoomLabels(
   const layout: RoomLabelLayout[] = rooms.map((room) => {
     const placement = roomLabelPlacement(room, viewport, options)
     const lines = visibleLines(room, placement, options)
-    const anchor = worldToScreen(roomLabelAnchor(room), viewport)
+    const anchor = worldToScreen(placement.anchor, viewport)
     return {
       roomId: room.id,
       kind: placement.kind,

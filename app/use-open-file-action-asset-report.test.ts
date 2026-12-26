@@ -5,11 +5,13 @@ import { NotificationProvider, useNotifications } from '../editor/design-system'
 import type { DocumentHandle } from '../session'
 import { ARCHIVE_LIMITS } from '../storage'
 import { createTestPorts } from '../session/handle/handle-test-kit'
+import { projectReferring, withFloorFinish } from '../storage/zip/zip-test-kit'
 import {
   actionsContext,
   closeOpenedHandles,
   openStoredProject,
   packCatalogOf,
+  projectFileOf,
   projectFileReferring,
   READ_FAILURE,
   settleTheAction,
@@ -17,6 +19,7 @@ import {
   shownWarnings,
   STORED_PROJECT_ID,
   STORED_PROJECT_NAME,
+  texturePackOf,
   unreadableFile,
   waitForOtherProject,
 } from './action-test-support'
@@ -51,13 +54,17 @@ afterEach(async () => {
 /** A library whose catalog is empty, and how often its catalog was asked for. */
 function countedCatalog() {
   const catalog = vi.fn(() => Promise.resolve([]))
-  return { packs: { catalog }, listed: () => catalog.mock.calls.length }
+  const packs = { catalog, catalogTextures: () => Promise.resolve([]) }
+  return { packs, listed: () => catalog.mock.calls.length }
 }
 
 describe('the warning for a file that lacks assets, when the library is not known', () => {
   it('shows no warning for a pack asset, and opens the file, when the catalog of the library fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const failing = { catalog: () => Promise.reject(new Error(READ_FAILURE)) }
+    const failing = {
+      catalog: () => Promise.reject(new Error(READ_FAILURE)),
+      catalogTextures: () => Promise.resolve([]),
+    }
     const { handle, result } = await renderOpenFileAction(failing)
 
     await act(async () => {
@@ -109,6 +116,37 @@ describe('the warning for a file that lacks assets, when the library lists some'
     await settleTheAction()
 
     expect(listed()).toBe(1)
+  })
+})
+
+/** Imports a file whose floor has `finish`, into a library whose one pack holds `PACK_REFERENCE`. */
+async function importFinishedFloor(finish: AssetReference, pack: { listed: boolean }) {
+  const { handle, result } = await renderOpenFileAction(texturePackOf(PACK_REFERENCE, pack))
+  const file = projectFileOf(withFloorFinish(projectReferring([]), finish))
+
+  await act(async () => {
+    await result.current.actions.onImportDroppedFile(file)
+  })
+  await waitForOtherProject(result, handle)
+  await settleTheAction()
+
+  return result
+}
+
+describe('the warning for a file whose finish comes from a pack', () => {
+  it.each([
+    { name: 'an installed pack', listed: true },
+    { name: 'an unlisted pack', listed: false },
+  ])('shows no warning for the finish of $name', async ({ listed }) => {
+    const result = await importFinishedFloor(PACK_REFERENCE, { listed })
+
+    expect(shownWarnings(result)).toEqual([])
+  })
+
+  it('counts a finish that no pack has', async () => {
+    const result = await importFinishedFloor(OTHER_PACK_REFERENCE, { listed: true })
+
+    expect(shownWarnings(result)).toEqual([importMissingAssetsText(1)])
   })
 })
 

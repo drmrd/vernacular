@@ -1,6 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { linePath, type SceneGraph, type WallSceneNode } from '../../core'
-import { placeOpeningTarget } from './place-opening'
+import {
+  createEmptyProject,
+  createFloor,
+  createOpening,
+  createWall,
+  linePath,
+  type Project,
+  type SceneGraph,
+  type WallSceneNode,
+} from '../../core'
+import { placeOpeningTarget, placementOverlap } from './place-opening'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const FLOOR_ID = 'g'
@@ -76,5 +85,42 @@ describe('placeOpeningTarget', () => {
       hostWallId: 'w1',
       position: 1950,
     })
+  })
+})
+
+/** A window stored at 5000 on a wall since shortened to 3000, which draws it from 2100. */
+function shortenedWallProject(): Project {
+  const project = createEmptyProject({
+    name: 'Sample plan',
+    units: 'metric',
+    period: 'modern',
+    appVersion: '0.0.0',
+  })
+  const walls = [createWall({ x: 0, y: 0 }, { x: 3000, y: 0 }, { id: 'w1' })]
+  const window = createOpening({
+    id: 'window',
+    type: 'double-hung-window',
+    hostWallId: 'w1',
+    position: 5000,
+    width: 900,
+  })
+  project.floors = [{ ...createFloor('Ground', { id: FLOOR_ID, walls }), openings: [window] }]
+  return project
+}
+
+describe('placementOverlap on a shortened wall', () => {
+  it.each([
+    [2550, 'opening-overlap'],
+    [1690, null],
+  ])('judges a door at %s mm against the window where it is drawn', (position, inTheWay) => {
+    const door = createOpening({
+      id: 'door',
+      type: 'single-swing-door',
+      hostWallId: 'w1',
+      position,
+      width: 813,
+    })
+
+    expect(placementOverlap(shortenedWallProject(), FLOOR_ID, door)).toBe(inTheWay)
   })
 })

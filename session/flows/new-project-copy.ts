@@ -11,21 +11,29 @@ import { switchProject } from './switch-project'
 /** A project to open as a new workspace project, with where the assets that it needs come from. */
 export interface NewProjectCopy {
   readonly project: Project
+  /** True when the read of the source gave a floor a new id, so the new handle says so. */
+  readonly floorIdsReplaced: boolean
   /** Whether an installed pack supplies a `pack:` reference. With none, no pack does. */
   readonly packSupplies?: PackSupplies | undefined
   /** The assets that the source holds of the needed ones. Read after the switch. */
   readonly supplied: (needed: readonly string[]) => Promise<ReadonlyMap<string, Uint8Array>>
 }
 
+/** The assets that a project opened as a new one lacks. */
+export interface LackingAssets {
+  readonly missingAssets: readonly string[]
+  /** Those of the missing assets that the source supplied and the pool did not take. */
+  readonly unstoredAssets: readonly string[]
+}
+
 /** The new project now open with the needed assets that its pool lacks, or why nothing changed. */
 export type NewProjectResult =
-  | {
+  | (LackingAssets & {
       readonly ok: true
       readonly handle: DocumentHandle
-      readonly missingAssets: readonly string[]
       /** True when the first save of the new project was stored. */
       readonly stored: boolean
-    }
+    })
   | { readonly ok: false; readonly failure: SwitchFailure }
 
 /**
@@ -90,6 +98,7 @@ export async function openAsNewProject(
     id,
     location: { kind: 'workspace' },
     create: () => project,
+    floorIdsReplaced: copy.floorIdsReplaced,
   })
   if (!switched.ok) {
     return switched
@@ -97,7 +106,16 @@ export async function openAsNewProject(
   const needed = neededAssetHashes(project, copy.packSupplies)
   const assets = await copy.supplied(needed)
   const pool = poolOf(ports, id)
-  const missingAssets = pool === undefined ? needed : await copyImportedAssets(pool, assets, needed)
+  const lacked =
+    pool === undefined
+      ? { notSupplied: needed, notStored: [] }
+      : await copyImportedAssets(pool, assets, needed)
   const saved = await switched.handle.save()
-  return { ok: true, handle: switched.handle, missingAssets, stored: saved.ok }
+  return {
+    ok: true,
+    handle: switched.handle,
+    missingAssets: [...lacked.notSupplied, ...lacked.notStored],
+    unstoredAssets: lacked.notStored,
+    stored: saved.ok,
+  }
 }

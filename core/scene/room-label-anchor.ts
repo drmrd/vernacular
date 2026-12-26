@@ -13,17 +13,24 @@ function largestRegion(regions: readonly PlanRegion[]): PlanRegion | undefined {
   )
 }
 
+/** The pieces of floor inside the wall faces, outside voids and what cuts the room. */
+export function roomFloor(room: RoomSceneNode): readonly PlanRegion[] {
+  return room.cut?.clear ?? [{ outline: room.clearPolygon, holes: room.holes ?? [] }]
+}
+
+/** A point inside the largest piece of the room's floor. Undefined for a room with no floor left. */
+export function roomInteriorPoint(room: RoomSceneNode): Point | undefined {
+  const largest = largestRegion(roomFloor(room))
+  return largest && interiorPoint(largest.outline, largest.holes)
+}
+
 /**
- * Where the room's label sits: the centroid of its centerline polygon. When a stack cuts the room
- * and that point is not on the floor that is left (under the cut, in a void, or outside a concave
- * outline), a point inside the largest piece of that floor. A room the stack covers whole keeps
- * the centroid.
+ * Where the room's label sits: the centroid of its centerline polygon when that point is on the
+ * floor, and otherwise a point inside the largest piece of the floor. A room with no floor left
+ * keeps the centroid.
  */
 export function roomLabelAnchor(room: RoomSceneNode): Point {
   const centroid = polygonCentroid(room.polygon)
-  if (room.cut === undefined) return centroid
-  const { clear } = room.cut
-  if (clear.some((region) => pointInRegion(centroid, region))) return centroid
-  const largest = largestRegion(clear)
-  return (largest && interiorPoint(largest.outline, largest.holes)) ?? centroid
+  if (roomFloor(room).some((region) => pointInRegion(centroid, region))) return centroid
+  return roomInteriorPoint(room) ?? centroid
 }

@@ -48,9 +48,34 @@ describe('planContentBounds', () => {
     const graph = deriveSceneGraph(wallLoopHouse())
 
     expect(planContentBounds(graph, [])).toEqual({
-      min: { x: 0, y: 0 },
-      max: { x: 4000, y: 3000 },
+      min: { x: -57, y: -57 },
+      max: { x: 4057, y: 3057 },
     })
+  })
+
+  it('grows each wall end by half of the effective thickness of its wall', () => {
+    const project = wallLoopHouse()
+    project.floors = project.floors.map((floor) => ({
+      ...floor,
+      walls: floor.walls.map((wall) => ({ ...wall, constructionProfile: 'solid-masonry-stone' })),
+    }))
+
+    expect(planContentBounds(deriveSceneGraph(project), [])).toEqual({
+      min: { x: -158, y: -158 },
+      max: { x: 4158, y: 3158 },
+    })
+  })
+
+  it('widens the bounds to the box of each line of text', () => {
+    // Two characters of 0.65 em at 280 mm: 364 wide, 1 em above the baseline and 0.3 em below.
+    const label = { text: 'ab', at: corner(-1000, 5000) }
+
+    const bounds = planContentBounds(deriveSceneGraph(wallLoopHouse()), [], [label])
+
+    expect(bounds?.min.x).toBeCloseTo(-1182)
+    expect(bounds?.min.y).toBeCloseTo(-57)
+    expect(bounds?.max.x).toBeCloseTo(4057)
+    expect(bounds?.max.y).toBeCloseTo(5280)
   })
 
   it('widens the bounds to eaves that lie outside the walls on all four sides', () => {
@@ -76,7 +101,7 @@ describe('planContentBounds', () => {
     ])
 
     expect(planContentBounds(deriveSceneGraph(wallLoopHouse()), [stack])).toEqual({
-      min: { x: 0, y: 0 },
+      min: { x: -57, y: -57 },
       max: { x: 5000, y: 4000 },
     })
   })

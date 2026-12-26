@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createSceneGraphDeriver, wallNetworkBuildCount } from '../index'
+import { createDimension } from '../model/factories'
+import type { Point, Project } from '../model/types'
 import { renameProject } from './handlers/project-commands'
+import { rotateEntities } from './handlers/transform-commands'
 import {
   dispatcherFor,
   drawPartition,
@@ -10,6 +13,18 @@ import {
 
 const ONE_BUILD = 1
 const NO_BUILDS = 0
+const QUARTER_TURN = Math.PI / 2
+const ORIGIN: Point = { x: 0, y: 0 }
+const DIMENSION_ID = 'width'
+const DIMENSION_END: Point = { x: 4000, y: 0 }
+
+/** Two loop floors with a side-less record on each, and one dimension on the ground floor. */
+function twoLoopsWithOneDimension(): Project {
+  const project = twoLoopsWithSideLessRecords()
+  const [ground, ...above] = project.floors
+  const width = createDimension({ start: ORIGIN, end: DIMENSION_END, id: DIMENSION_ID })
+  return { ...project, floors: [{ ...ground!, dimensions: [width] }, ...above] }
+}
 
 describe('room record binding in the command layer', () => {
   it('rewrites the faces of a room record inside the command that replaced the walls', () => {
@@ -66,5 +81,20 @@ describe('room record binding in the command layer', () => {
 
     expect(project.roomRecords?.[0]).not.toBe(groundBefore)
     expect(project.roomRecords?.[1]).toBe(upperBefore)
+  })
+
+  it('leaves the walls and the room records the same objects when only a dimension is turned', () => {
+    const project = twoLoopsWithOneDimension()
+    const recordsBefore = project.roomRecords
+    const wallsBefore = project.floors[0]!.walls
+    const buildsBefore = wallNetworkBuildCount()
+
+    dispatcherFor(project).dispatch(rotateEntities([DIMENSION_ID], ORIGIN, QUARTER_TURN))
+
+    const [ground] = project.floors
+    expect(ground!.dimensions[0]!.end.y).toBeCloseTo(DIMENSION_END.x)
+    expect(ground!.walls).toBe(wallsBefore)
+    expect(project.roomRecords).toBe(recordsBefore)
+    expect(wallNetworkBuildCount() - buildsBefore).toBe(NO_BUILDS)
   })
 })

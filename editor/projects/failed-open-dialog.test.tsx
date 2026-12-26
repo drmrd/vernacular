@@ -36,15 +36,13 @@ const CAUSE_SENTENCES: readonly (readonly [string, FailedOpenCause])[] = [
   ['The folder is not available.', 'folder-unavailable'],
 ]
 
-const CAUSES_THAT_CAN_RETRY: readonly FailedOpenCause[] = [
-  'storage-unavailable',
-  'folder-unavailable',
-]
+const CAUSES_THAT_CAN_RETRY: readonly FailedOpenCause[] = ['folder-unavailable']
 const CAUSES_THAT_CANNOT_RETRY: readonly FailedOpenCause[] = [
   'format-rules',
   'newer-version',
   'not-a-project',
   'migration-failed',
+  'storage-unavailable',
 ]
 
 /** Renders the dialog for a document that breaks the format rules, with the given props changed. */
@@ -185,7 +183,7 @@ describe('the controls and the repair offer of the failed-open dialog', () => {
 
   it('with every handler, a retry cause, and an offer, has exactly Close, Try again, Export, and Open with the repair', () => {
     renderDialog({
-      cause: 'storage-unavailable',
+      cause: 'folder-unavailable',
       onTryAgain: vi.fn(),
       onExport: vi.fn(),
       onOpenWithRepair: vi.fn(),

@@ -1,3 +1,4 @@
+import { contentHashesIn } from '../assets/content-hashes-in'
 import { parseDocumentJson } from './codec/document-json'
 import { asRecord } from './codec/json-values'
 
@@ -82,4 +83,13 @@ export function readStoredFacts(bytes: Uint8Array): { name?: string; assetHashes
   const name = readName(root)
   const assetHashes = readAssetHashes(root)
   return name === undefined ? { assetHashes } : { name, assetHashes }
+}
+
+/**
+ * Every content hash that a stored document names, wherever it stands, so a document at an older or
+ * a newer schema version gives its hashes too. Undefined when the bytes are not a JSON object.
+ */
+export function storedContentHashes(bytes: Uint8Array): ReadonlySet<string> | undefined {
+  const root = readStoredRoot(bytes)
+  return root === undefined ? undefined : contentHashesIn(root)
 }

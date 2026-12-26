@@ -157,4 +157,16 @@ describe('the inspector of a bay', () => {
 
     expect(storedBay(session)).toEqual(southBay({ sideAngle: 45, endSideAngle: 60 }))
   })
+
+  it.each([60, 22.5])(
+    'stores exactly the %s degrees typed for the right side of a released bay',
+    async (degrees) => {
+      const { session } = renderBayInspector()
+      await userEvent.setup().click(lockButton())
+
+      await enter('Right side angle', String(degrees))
+
+      expect(storedBay(session)).toEqual(southBay({ sideAngle: degrees, endSideAngle: 45 }))
+    },
+  )
 })

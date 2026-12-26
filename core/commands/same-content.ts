@@ -8,21 +8,37 @@ export function sameContentAtEveryDepth(one: unknown, other: unknown): boolean {
   if (!isObject(one) || !isObject(other)) return false
   const kind = readableKind(one)
   if (kind === 'opaque' || kind !== readableKind(other)) return false
+  if (Array.isArray(one) && Array.isArray(other)) return sameItems(one, other)
   return sameFields(one, other, sameContentAtEveryDepth)
 }
 
-/** Whether two records have the same keys and, by `isSame`, the same value under each key. */
+/**
+ * Whether two records have the same keys and, by `isSame`, the same value under each key. A key
+ * with the value undefined counts as absent (ADR-0319).
+ */
 export function sameFields(
   one: object,
   other: object,
   isSame: (one: unknown, other: unknown) => boolean,
 ): boolean {
-  const keys = Object.keys(one)
+  const keys = keysWithAValue(one)
   return (
-    keys.length === Object.keys(other).length &&
+    keys.length === keysWithAValue(other).length &&
     keys.every(
       (key) => Object.hasOwn(other, key) && isSame(Reflect.get(one, key), Reflect.get(other, key)),
     )
+  )
+}
+
+function keysWithAValue(record: object): readonly string[] {
+  return Object.keys(record).filter((key) => Reflect.get(record, key) !== undefined)
+}
+
+/** In a list an undefined item still takes its place, so the lengths must match. */
+function sameItems(one: readonly unknown[], other: readonly unknown[]): boolean {
+  return (
+    one.length === other.length &&
+    one.every((item, index) => sameContentAtEveryDepth(item, other[index]))
   )
 }
 

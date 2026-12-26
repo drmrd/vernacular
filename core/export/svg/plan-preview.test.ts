@@ -8,9 +8,9 @@ import { SvgPlanExporter } from './svg-plan-exporter'
 import {
   DEFAULT_MARGIN_MM,
   FIRST_FLOOR_DEPTH_MM,
-  FIRST_FLOOR_DOOR_OVERHANG_MM,
   FIRST_FLOOR_ID,
   FIRST_FLOOR_ROOM_NAME,
+  FIRST_FLOOR_WALL_OVERHANG_MM,
   FIRST_FLOOR_WIDTH_MM,
   SECOND_FLOOR_ID,
   SECOND_FLOOR_ROOM_NAME,
@@ -19,23 +19,11 @@ import {
 } from './svg-plan-exporter-test-fixtures'
 import { oneStoryHouseWithRoofAndStack, withoutRoofs } from './svg-plan-roof-test-support'
 
-const ALLOWED_ELEMENTS = ['svg', 'g', 'line', 'polygon']
+const ALLOWED_ELEMENTS = ['svg', 'g', 'line', 'polygon', 'circle']
 const ALLOWED_ATTRIBUTES = [
-  'xmlns',
-  'viewBox',
-  'width',
-  'height',
-  'data-layer',
-  'data-node-id',
-  'x1',
-  'y1',
-  'x2',
-  'y2',
-  'points',
-  'stroke',
-  'stroke-width',
-  'stroke-linecap',
-  'fill',
+  ...['xmlns', 'viewBox', 'width', 'height', 'data-layer', 'data-node-id', 'fill'],
+  ...['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'points'],
+  ...['stroke', 'stroke-width', 'stroke-linecap'],
 ]
 const MARKUP_ID = 'x"><script>alert(1)</script>&'
 const MARKUP_WALL_IDS = ['a', 'b', 'c', 'd'].map((letter) => `${MARKUP_ID}${letter}`)
@@ -308,12 +296,10 @@ describe('createPlanPreview frame and layers', () => {
 
   it('the preview is the size of the first floor in millimetres plus the default margin on each side', () => {
     const root = parse(previewOf(createTwoFloorProject())).documentElement
-    const margins = 2 * DEFAULT_MARGIN_MM
+    const outside = 2 * (DEFAULT_MARGIN_MM + FIRST_FLOOR_WALL_OVERHANG_MM)
 
-    expect(Number(root.getAttribute('width'))).toBe(FIRST_FLOOR_WIDTH_MM + margins)
-    expect(Number(root.getAttribute('height'))).toBe(
-      FIRST_FLOOR_DEPTH_MM + FIRST_FLOOR_DOOR_OVERHANG_MM + margins,
-    )
+    expect(Number(root.getAttribute('width'))).toBe(FIRST_FLOOR_WIDTH_MM + outside)
+    expect(Number(root.getAttribute('height'))).toBe(FIRST_FLOOR_DEPTH_MM + outside)
     expect(root.getAttribute('viewBox')).toBe(
       `0 0 ${root.getAttribute('width')} ${root.getAttribute('height')}`,
     )

@@ -68,9 +68,13 @@ describe('a roof node with gable ends', () => {
         edgeId: expected[index]!.edgeId,
         from: expected[index]!.from,
         to: expected[index]!.to,
-        pieces: expected[index]!.pieces,
       })
+      expect(gable.parts).toHaveLength(expected[index]!.pieces.length)
     }
+  })
+
+  it('gives the shape of a gable wall by its parts alone', () => {
+    expect(eastGableOf([])).not.toHaveProperty('pieces')
   })
 
   it('gives a gable wall with no wall under it the default thickness, centered on the edge', () => {
@@ -140,6 +144,8 @@ describe('a roof node with gable ends', () => {
     const expected = eastGableOf(walls)
     expect(found.from).toEqual(expected.from)
     expect(found.to).toEqual(expected.to)
+    expect(found.parts.length).toBeGreaterThan(0)
+    expect(found.parts).toEqual(expected.parts)
     expect(found.centerOffset).toBe(HALF_THICK_MM)
     expect(found.outsideFallback).toEqual(expected.outsideFallback)
     expect(found.outsideFallback).toEqual({ kind: 'wall-face', wallId: 'wall-east', side: 'right' })

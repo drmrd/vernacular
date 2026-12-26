@@ -107,26 +107,34 @@ function headArcSegments(
   return segments
 }
 
+/** The line of a jamb, or nothing when the head springs from the sill and leaves the jamb no length. */
+function jambSegments(from: Point, to: Point): ContourSegment[] {
+  return samePoint(from, to) ? [] : [{ kind: 'line', to }]
+}
+
 /**
  * Authors a curved-head opening's void: the jambs and sill of
  * {@link rectangularVoidContour}, but with the flat head replaced by the arc
  * segments the head shape resolves to. The jambs rise to the springline, where
- * the head springs and arcs up to its crown at the opening top. The arc math is
+ * the head springs and arcs up to its crown at the opening top. The head rises at
+ * most the height of the opening, so it never springs below the sill. The arc math is
  * shared with the 2D head drawing through {@link openingHeadArcs}, so the 3D void
  * and the plan symbol describe one curve.
  */
 function curvedVoidContour(node: OpeningSceneNode, shape: CurvedVoidContourKind): Contour {
   const halfWidth = node.width / 2
   const topY = node.sillHeight + node.height
-  const arcs = openingHeadArcs(shape, node.width)
+  const arcs = openingHeadArcs(shape, node.width, node.height)
   const springY = topY - headRise(arcs)
+  const leftSill: Point = { x: -halfWidth, y: node.sillHeight }
+  const rightSill: Point = { x: halfWidth, y: node.sillHeight }
   return {
-    start: { x: -halfWidth, y: node.sillHeight },
+    start: leftSill,
     segments: [
-      { kind: 'line', to: { x: -halfWidth, y: springY } },
+      ...jambSegments(leftSill, { x: -halfWidth, y: springY }),
       ...headArcSegments(arcs, halfWidth, springY),
-      { kind: 'line', to: { x: halfWidth, y: node.sillHeight } },
-      { kind: 'line', to: { x: -halfWidth, y: node.sillHeight } },
+      ...jambSegments({ x: halfWidth, y: springY }, rightSill),
+      { kind: 'line', to: leftSill },
     ],
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, within, cleanup } from '@testing-library/react'
+import { render, screen, within, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ViewModeProvider } from './view-mode'
 import { ViewModeViewport } from './view-mode-viewport'
@@ -126,6 +126,27 @@ describe('ViewModeViewport', () => {
 
     await user.keyboard('{ArrowLeft}')
     expect(separator).toHaveAttribute('aria-valuenow', '60')
+  })
+
+  it('claims Left and Right on the divider, at the ends too, and leaves Up and Down alone', async () => {
+    // More presses than the split has steps, so the divider ends at the edge of its range.
+    const PAST_THE_RANGE = 100
+    const user = userEvent.setup()
+    renderViewport()
+    await user.click(screen.getByRole('button', { name: 'Split view' }))
+    const divider = screen.getByRole('separator')
+    const leftStanding = (key: string) => fireEvent.keyDown(divider, { key })
+
+    for (const [key, end] of [
+      ['ArrowLeft', '30'],
+      ['ArrowRight', '80'],
+    ] as const) {
+      const presses = Array.from({ length: PAST_THE_RANGE }, () => leftStanding(key))
+      expect(presses).not.toContain(true)
+      expect(divider).toHaveAttribute('aria-valuenow', end)
+    }
+
+    expect(['ArrowUp', 'ArrowDown'].map(leftStanding)).toEqual([true, true])
   })
 
   it('gives the preview pane the complementary flex-basis to the split position', async () => {

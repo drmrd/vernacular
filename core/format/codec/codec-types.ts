@@ -32,6 +32,8 @@ export interface DecodedDocument {
   readonly migratedFrom: number | undefined
   /** True when the file's revision is above this build's, so it was read tolerantly. */
   readonly savedByNewerBuild: boolean
+  /** True when floors of the file shared an id, so that a floor of `project` has a new one. */
+  readonly floorIdsReplaced: boolean
 }
 
 /** The outcome of decoding stored bytes. */
@@ -48,6 +50,11 @@ export interface CodecOptions {
    * `targetVersion` of its own.
    */
   readonly migration?: MigrateOptions
+  /**
+   * The version of the application that writes the document, stamped into `meta.appVersion`.
+   * Without it, encode writes the project's own value.
+   */
+  readonly appVersion?: string
 }
 
 /** Every way that stored bytes can fail to be read, before the schema check runs. */

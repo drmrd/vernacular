@@ -19,4 +19,6 @@ export interface SessionPorts {
   readonly index: ProjectIndex
   /** The version of the application package, written into each record. */
   readonly build: string
+  /** Asks the browser to keep what it stores for the app. It never rejects. */
+  readonly requestLastingStorage: () => Promise<void>
 }

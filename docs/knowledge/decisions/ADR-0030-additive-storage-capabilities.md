@@ -30,7 +30,7 @@ sourceFiles:
     e2e/tests/durable-storage.spec.ts,
   ]
 status: current
-updated: 2026-11-19
+updated: 2026-12-25
 ---
 
 # ADR-0030: Additive storage capabilities for recent projects, multi-tab locks, and autosave snapshots
@@ -240,6 +240,11 @@ lands (see Deferrals).
 - `navigator.storage.persist()` on first save (design spec 5.8) is not yet wired;
   the capability probe stays read-only (ADR-0022) and no quota or eviction UI
   exists.
+
+  Note of 2026-12-25: the request is wired now. The first save into the browser
+  store asks the browser once to keep the storage (`storage/lasting-storage.ts`).
+  The probe is still read-only, and there is still no quota or eviction UI.
+
 - Take-ownership UI for the read-only second tab, and async migration progress,
   are deferred. The read-only `LockOutcome` is produced but the command-disabling
   UI is the consuming layer's later job.

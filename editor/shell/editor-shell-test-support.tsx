@@ -65,7 +65,7 @@ export function renderEditorShell({ props = {}, settingsService }: RenderEditorS
       <SettingsProvider service={settingsService}>{stack}</SettingsProvider>
     ),
   )
-  return { session, selection, container }
+  return { session, selection, activeFloor, container }
 }
 
 /** Draws one wall on the ground floor through the session and gives its key (`wall:<id>`). */

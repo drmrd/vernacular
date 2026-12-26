@@ -2,7 +2,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import {
   accumulatePointerLook,
+  chimneyKind,
+  chimneySegmentsForWalk,
   furnitureSegmentsForWalk,
+  nodesOf,
   sceneGraphForFloor,
   type OpenParts,
   type WalkInput,
@@ -24,6 +27,7 @@ import {
   walkBlurHandler,
   walkInputActive,
   walkKeyHandlers,
+  WALK_RADIUS_MM,
   type WalkCollisionInputs,
   type WalkRefs,
   type WalkSession,
@@ -31,11 +35,6 @@ import {
 } from './walk-session'
 
 const LOOK_SENSITIVITY_RAD_PER_PX = 0.0025
-
-// The walker's horizontal collision radius, in millimeters: how far the eye stays
-// clear of any wall. About half a person's shoulder width, wide enough to keep the
-// camera off the wall surface yet narrow enough to step through a doorway.
-const WALK_RADIUS_MM = 250
 
 // Resumes the walk state (or seeds it from the camera the first time), takes control of the
 // camera, and wires the keyboard, click-to-capture, and pointer-look listeners. A walk
@@ -98,7 +97,10 @@ function useWalkCollisionInputs(): WalkCollisionInputs {
     return {
       walls: graph.walls,
       openings: graph.openings,
-      furnitureSegments: furnitureSegmentsForWalk(graph.furniture),
+      solidSegments: [
+        ...furnitureSegmentsForWalk(graph.furniture),
+        ...chimneySegmentsForWalk(nodesOf(graph, chimneyKind)),
+      ],
       radius: WALK_RADIUS_MM,
       floorElevationMm: walkFloorElevationMm(graph),
     }
@@ -194,8 +196,9 @@ function useWalkSession(
 }
 
 /**
- * Hand-rolled first-person walk: WASD movement (active whenever walk mode is on,
- * independent of pointer capture), pointer-lock mouse-look, and the E "use" key
+ * Hand-rolled first-person walk: WASD movement (active in walk mode, independent of
+ * pointer capture, except while a field that takes letters has the focus or Command,
+ * Control or Alt is held (ADR-0322)), pointer-lock mouse-look, and the E "use" key
  * that opens or closes the opening the walker faces within reach. It reads the
  * pure walk and interaction math from core and applies the result to the live
  * camera and the scene each frame; the only Three.js touches are handing the scene

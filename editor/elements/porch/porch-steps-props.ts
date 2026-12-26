@@ -1,8 +1,5 @@
 import {
-  porchFlights,
-  porchLevels,
   removePorchSteps,
-  resolveGradeElevation,
   setPorchSteps,
   type ProjectCommand,
   type Floor,
@@ -34,11 +31,6 @@ export interface PorchStepsWiring {
   placement?: StepsPlacement
 }
 
-function hasNoRisers(porch: Porch, floor: Floor, site: Project['site']): boolean {
-  const levels = porchLevels(porch, { floor, gradeElevation: resolveGradeElevation(site) })
-  return porchFlights(porch, levels).some((flight) => flight.riserCount === 0)
-}
-
 export function porchStepsListProps({
   floor,
   porch: storedPorch,
@@ -53,7 +45,6 @@ export function porchStepsListProps({
     porch,
     units,
     northBearing: site?.northBearing,
-    noRisers: hasNoRisers(porch, floor, site),
     canAdd: startingFlightPlace(porch) !== undefined,
     onCommitSteps: (steps, apply) => commit(setPorchSteps(floor.id, porch.id, steps), apply),
     onRemove: (stepsId) => press(removePorchSteps(floor.id, porch.id, stepsId)),

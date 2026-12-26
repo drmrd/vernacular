@@ -7,6 +7,7 @@ import {
   RECTANGLE_EAST_MM,
   RECTANGLE_NORTH_MM,
   WALL_THICKNESS_MM,
+  floorOf,
 } from './chimney-wall-test-support'
 import { chimneyTurnStops } from './chimney-turn'
 
@@ -61,7 +62,7 @@ describe('chimneyTurnStops past an outer corner that is not square', () => {
       faceOrders(cantedRoomWalls()).map((wallOrder) => ({ ...cornerCase, ...wallOrder })),
     ),
   )('follows the face the snap prefers for a point $name, walls $order', (tied) => {
-    expectStops(chimneyTurnStops(tied.ordered, tied.point), tied.stops)
+    expectStops(chimneyTurnStops(floorOf(tied.ordered), tied.point), tied.stops)
   })
 })
 
@@ -70,7 +71,7 @@ describe('chimneyTurnStops for two sides that are nearly parallel', () => {
     const hairApart = 0.4
     const walls = rectangleWithSkewedNorthSide(hairApart)
 
-    const stops = chimneyTurnStops(walls, { x: 4000, y: 3000 })
+    const stops = chimneyTurnStops(floorOf(walls), { x: 4000, y: 3000 })
 
     expect(stops).toHaveLength(QUARTERS.length)
     stops.forEach((stop, index) => {
@@ -82,7 +83,7 @@ describe('chimneyTurnStops for two sides that are nearly parallel', () => {
     const clearlyApart = 4
     const walls = rectangleWithSkewedNorthSide(clearlyApart)
 
-    expect(chimneyTurnStops(walls, { x: 4000, y: 3000 })).toHaveLength(2 * QUARTERS.length)
+    expect(chimneyTurnStops(floorOf(walls), { x: 4000, y: 3000 })).toHaveLength(2 * QUARTERS.length)
   })
 })
 
@@ -104,7 +105,7 @@ describe('chimneyTurnStops for a point outside every room', () => {
       y: 2000 * Math.sin(THIRTY_DEGREES) + 500 * Math.cos(THIRTY_DEGREES),
     }
 
-    expectStops(chimneyTurnStops(walls, { x: 2000, y: 500 }), QUARTERS)
-    expectStops(chimneyTurnStops(walls, besideTurned), TURNED_BY_THIRTY)
+    expectStops(chimneyTurnStops(floorOf(walls), { x: 2000, y: 500 }), QUARTERS)
+    expectStops(chimneyTurnStops(floorOf(walls), besideTurned), TURNED_BY_THIRTY)
   })
 })

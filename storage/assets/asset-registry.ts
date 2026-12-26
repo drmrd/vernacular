@@ -28,73 +28,100 @@ export interface ScopedAssetSource {
   listed?: boolean
 }
 
-/**
- * Aggregates asset sources. `resolve` follows the graceful-degradation
- * precedence of design specification section 4.2: the exactly-requested scope
- * first, then a hash match in another source by precedence. `describe` asks the
- * sources by the same precedence and returns at once the description from the
- * source named by the reference scope, else the first description found. `list`
- * concatenates every listed source in scope precedence order and skips
- * unlisted sources. A source that fails to list is skipped with a warning.
- * `catalog` concatenates every source, listed or not, in the same order, and
- * rejects when any source fails, so a caller can tell a partial catalog from a
- * full one. A caller that must keep every asset the library holds, such as a
- * project delete, reads `catalog`: `list` would hide a failed read and an
- * unlisted source. `textures` concatenates the textures of the listed sources
- * in scope precedence order, with no de-duplication, and skips a failing source
- * with a warning like `list`. `thumbnail` asks the source named by the reference scope
- * first, then the others by precedence, treats a failing read as no thumbnail
- * from that source, and never rejects.
- */
+/** Aggregates asset sources in scope precedence order. */
 export class AssetRegistry {
   constructor(
     private readonly sources: readonly ScopedAssetSource[],
     private readonly options: AssetRegistryOptions = {},
   ) {}
 
+  /**
+   * Follows the graceful-degradation precedence of design specification section 4.2: the
+   * exactly-requested scope first, then a hash match in another source by precedence. A failed
+   * read does not end the search, but when no source has the bytes, the first read error is
+   * thrown: the asset is then not known to be missing.
+   */
   async resolve(reference: AssetReference): Promise<AssetResolution> {
     const kinds = orderScopesByPrecedence(reference, this.availableKinds())
+    const readErrors: unknown[] = []
     for (const scoped of this.sourcesInOrder(kinds)) {
-      const bytes = await scoped.source.read(reference.contentHash)
+      const bytes = await valueOrRecordedError(readErrors, () =>
+        scoped.source.read(reference.contentHash),
+      )
       if (bytes !== undefined) {
         return resolvedAsset(bytes, resolvedScopeFor(scoped, reference))
       }
     }
+    if (readErrors.length > 0) throw readErrors[0]
     return this.notResolved(reference)
   }
 
+  /** Skips unlisted sources. A source that fails to list is skipped with a warning. */
   async list(): Promise<LibraryItem[]> {
     return this.collectFromSources(isListed, (source) =>
       listingOrNothing(source, () => itemsOf(source)),
     )
   }
 
+  /**
+   * Includes every source, listed or not, and rejects when any source fails, so a caller can
+   * tell a partial catalog from a full one. A caller that must keep every asset the library
+   * holds, such as a project delete, reads this: `list` would hide a failed read and an
+   * unlisted source.
+   */
   async catalog(): Promise<LibraryItem[]> {
     return this.collectFromSources(() => true, itemsOf)
   }
 
+  /** Like `list`, for textures, with no de-duplication. */
   async textures(): Promise<TextureItem[]> {
     return this.collectFromSources(isListed, (source) =>
       listingOrNothing(source, () => source.textures?.()),
     )
   }
 
+  /** Like `catalog`, for textures. */
+  async catalogTextures(): Promise<TextureItem[]> {
+    return this.collectFromSources(
+      () => true,
+      (source) => source.textures?.(),
+    )
+  }
+
+  /** A registry with one more source and the same options. This one does not change. */
+  withSource(scoped: ScopedAssetSource): AssetRegistry {
+    return new AssetRegistry([...this.sources, scoped], this.options)
+  }
+
+  /**
+   * Asks the sources by the precedence of `resolve` and returns at once the description from the
+   * source named by the reference scope, else the first description found. A failed read does not
+   * end the search, but when no source has a description, the first read error is thrown.
+   */
   async describe(reference: AssetReference): Promise<AssetDescription | undefined> {
     const kinds = orderScopesByPrecedence(reference, this.availableKinds())
     const [requestedKind] = kinds
+    const readErrors: unknown[] = []
     let firstFound: AssetDescription | undefined
     for (const scoped of this.sourcesInOrder(kinds)) {
       // Requested kind comes first; past a fallback hit only that kind can still name the scope.
       if (firstFound !== undefined && scoped.kind !== requestedKind) break
-      const description = await scoped.source.describe?.(reference.contentHash)
+      const description = await valueOrRecordedError(readErrors, () =>
+        scoped.source.describe?.(reference.contentHash),
+      )
       if (description === undefined) continue
       // A pack source learns its id only once its manifest loads, so compare after the call.
       if (scoped.source.id === reference.scope) return description
       firstFound ??= description
     }
+    if (firstFound === undefined && readErrors.length > 0) throw readErrors[0]
     return firstFound
   }
 
+  /**
+   * Asks the source named by the reference scope first, then the others by precedence. A failed
+   * read counts as no thumbnail from that source, so this never rejects.
+   */
   async thumbnail(reference: AssetReference): Promise<Uint8Array | undefined> {
     const kinds = orderScopesByPrecedence(reference, this.availableKinds())
     const inOrder = [...this.sourcesInOrder(kinds)]
@@ -165,6 +192,19 @@ async function listingOrNothing<T>(
     const name = source.location === undefined ? source.id : `${source.location} (${source.id})`
     console.warn(`Asset source ${name} could not be listed and is skipped.`, error)
     return []
+  }
+}
+
+/** What one source answers. A failed read adds its error to `readErrors` instead. */
+async function valueOrRecordedError<T>(
+  readErrors: unknown[],
+  read: () => Promise<T | undefined> | undefined,
+): Promise<T | undefined> {
+  try {
+    return await read()
+  } catch (error) {
+    readErrors.push(error)
+    return undefined
   }
 }
 

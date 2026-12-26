@@ -1,6 +1,7 @@
+import { LENGTH_TOLERANCE_MM } from '../../geometry/tolerance'
 import { requireRule } from '../../model/require-rule'
 import type { Floor, Opening, Project, Wall } from '../../model/types'
-import { reachPastHostWall } from '../../topology/openings'
+import { keptOnHostWall, reachPastHostWall } from '../../topology/openings'
 import { requireClearWall } from '../../topology/require-clear-wall'
 import { requireOpeningWidth } from '../../topology/require-opening-width'
 import { requireWithinWall } from '../../topology/require-within-wall'
@@ -45,9 +46,24 @@ function reachToKeep(before: Opening, changed: Opening, walls: readonly Wall[]):
 }
 
 /**
+ * Whether a changed opening is narrower and both its jambs are drawn within the stretch where it was
+ * drawn before. Such a change can add no overlap, so an opening that a short wall draws on top of
+ * another one can still become narrower. The stored widths tell, because a wall shorter than the
+ * opening draws both at one width.
+ */
+function onlyGivesUpWall(before: Opening, changed: Opening, walls: readonly Wall[]): boolean {
+  if (changed.width >= before.width) return false
+  const drawnBefore = keptOnHostWall(before, walls)
+  const drawn = keptOnHostWall(changed, walls)
+  const roomForShift = (drawnBefore.width - drawn.width) / 2
+  return Math.abs(drawn.position - drawnBefore.position) <= roomForShift + LENGTH_TOLERANCE_MM
+}
+
+/**
  * Changes the stretch of wall that the named opening takes up, and refuses one that is too
  * narrow, that is not clear, or that leaves the wall. An opening that keeps its stretch is not asked,
- * so a stored break of these rules blocks no other change to it.
+ * so a stored break of these rules blocks no other change to it. One that only gives up wall is not
+ * asked for a clear wall.
  */
 export function changeOpeningStretch(
   state: Project,
@@ -65,7 +81,7 @@ export function changeOpeningStretch(
       widthBefore: opening.width,
     })
     requireWithinWall(changed, walls, reachToKeep(opening, changed, walls))
-    requireClearWall(changed, floor)
+    if (!onlyGivesUpWall(opening, changed, walls)) requireClearWall(changed, floor)
     return changed
   })
 }

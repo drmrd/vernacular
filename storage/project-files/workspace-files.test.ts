@@ -54,6 +54,11 @@ class CallRecordingDirectory implements DirectoryPort {
     return this.inner.list(prefix)
   }
 
+  byteLengthOf(path: string): Promise<number | undefined> {
+    this.calls.push({ member: 'byteLengthOf', path })
+    return this.inner.byteLengthOf(path)
+  }
+
   modifiedAt(path: string): Promise<string | undefined> {
     this.calls.push({ member: 'modifiedAt', path })
     return this.inner.modifiedAt(path)
@@ -273,6 +278,7 @@ function failingDirectory(inner: DirectoryPort, failing: FailingPaths): Director
     list: (prefix) => unreadable(failing.lists, prefix, () => inner.list(prefix)),
     modifiedAt: (path) => unreadable(failing.times, path, () => inner.modifiedAt(path)),
     removeTree: (prefix) => inner.removeTree(prefix),
+    byteLengthOf: (path) => inner.byteLengthOf(path),
   }
 }
 

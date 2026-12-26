@@ -8,6 +8,8 @@ export type WallKeyContext = AuthoringRun & { event: KeyboardEvent; wallRun: Wal
 
 type WallKeyAction = (ctx: WallKeyContext) => void
 
+export const NEWER_CHANGE_REASON = 'Another change is newer than this wall. Use Undo to go back.'
+
 // Place a corner at the candidate. A corner on the draw-from corner, or one that
 // closes the loop, ends the run, so announce the finish; any other corner keeps
 // drawing.
@@ -23,7 +25,8 @@ function placeCornerAtCandidate(ctx: WallKeyContext): void {
 
 function stepBackWallRun(ctx: WallKeyContext): void {
   ctx.event.preventDefault()
-  ctx.wallRun.stepBack()
+  const steppedBack = ctx.wallRun.stepBack()
+  ctx.reportWallDraw?.(steppedBack ? undefined : NEWER_CHANGE_REASON)
 }
 
 // Abandon an open run, claiming the key so the Escape ladder stops here and leaves
@@ -32,6 +35,7 @@ function cancelWallRun(ctx: WallKeyContext): void {
   if (ctx.wallRun.cancel()) {
     ctx.event.preventDefault()
     claimKeystroke(ctx.event)
+    ctx.reportWallDraw?.(undefined)
     ctx.setAnnouncement('Wall run cancelled')
   }
 }

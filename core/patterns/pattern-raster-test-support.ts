@@ -36,6 +36,6 @@ export function colorBytes(color: Color): number[] {
 
 /** The RGBA bytes of the pixel at column `u` and row `v` of `raster`. */
 export function pixelAt(raster: PatternRaster, u: number, v: number): number[] {
-  const start = (v * raster.size + u) * BYTES_PER_PIXEL
+  const start = (v * raster.width + u) * BYTES_PER_PIXEL
   return Array.from(raster.pixels.slice(start, start + BYTES_PER_PIXEL))
 }

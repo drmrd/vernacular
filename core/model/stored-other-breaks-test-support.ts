@@ -13,9 +13,11 @@ const ids = FIXTURE_IDS
 const ADDED_OPENING = 'opening-added'
 const CLEAR_OF_THE_DOOR_MM = 500
 const IN_THE_MAIN_BAY_MM = 2900
-const BEYOND_THE_MAIN_WALL_MM = 5000
+/** Drawn at the start of the wall, clear of the main door. */
+const BEFORE_THE_MAIN_WALL_MM = -500
 const NARROWER_THAN_ANY_OPENING_MM = 10
 const BEYOND_A_HUNDRED_METERS_MM = 200_000
+const HIGHER_THAN_THE_WALLS_MM = 3000
 const PAST_THE_POLE = 95
 const PAST_THE_DATE_LINE = 190
 /** 49 mm under the upper floor of the fixture, which lies at 3000. */
@@ -55,12 +57,16 @@ const OPENING_PLACE_BREAKS = [
     change: addedOpening({ position: IN_THE_MAIN_BAY_MM }),
     elements: [...element('opening', ADDED_OPENING), ...element('bay', ids.mainBay)],
   }),
-  storedBreak('opening/within-wall', 'an opening past the end of its wall', {
-    change: addedOpening({ position: BEYOND_THE_MAIN_WALL_MM }),
+  storedBreak('opening/within-wall', 'an opening before the start of its wall', {
+    change: addedOpening({ position: BEFORE_THE_MAIN_WALL_MM }),
     elements: element('opening', ADDED_OPENING),
   }),
   storedBreak('opening/minimum-width', 'an opening 10 mm wide', {
     change: addedOpening({ width: NARROWER_THAN_ANY_OPENING_MM }),
+    elements: element('opening', ADDED_OPENING),
+  }),
+  storedBreak('opening/head-below-wall-top', 'an opening 3000 mm high', {
+    change: addedOpening({ height: HIGHER_THAN_THE_WALLS_MM }),
     elements: element('opening', ADDED_OPENING),
   }),
 ]

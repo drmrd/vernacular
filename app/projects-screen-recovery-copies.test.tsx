@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { RecoveryCopy } from '../storage'
 import { PROJECT_ID, STORED_NAME } from '../session/flows/open-failed-test-kit'
 import { expectOpenProject, renderAppAt, settleForAWhile, storedIds } from './app-test-support'
-import { missingAssetsText } from './open-failure-text'
+import { missingAssetsText } from './asset-report-text'
 import {
   FILE_TITLE,
   changeTheSnapshot,
@@ -108,7 +108,7 @@ describe('The recovery copies of the failed-open dialog on the Projects page', (
     const dialog = await findTheFailedOpenDialog()
     await settleForAWhile()
 
-    expect(within(dialog).getByRole('button', { name: 'Try again' })).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Reload page' })).toBeVisible()
     expect(within(dialog).queryByRole('heading', { name: HEADING })).toBeNull()
   })
 

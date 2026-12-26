@@ -4,13 +4,13 @@ import { createEmptyProject } from '../model/factories'
 import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
 import type { Project } from '../model/types'
-import type { GableWallPiece } from '../roof/gable-end-walls'
 import { oneStory } from '../roof/joined-roof-samples-test-support'
 import { wrapAroundPorch } from '../porch/porch-inside-corner-samples-test-support'
 import { porchRoofBodies } from '../porch/porch-roof-bodies'
 import { nodesOf } from './nodes-of'
 import { porchKind } from './porch-kind'
 import { roofOfAlonePorch } from './porch-roof-node-test-support'
+import type { GableWallPart } from './roof-gable-walls'
 import { roofKind } from './roof-kind'
 import type { RoofSceneNode } from './roof-scene-node'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
@@ -53,32 +53,36 @@ interface Spot {
   height: number
 }
 
-function heightAt(piece: GableWallPiece, along: number, side: 'top' | 'bottom'): number {
-  const [atFrom, atTo] =
-    side === 'top' ? [piece.topAtFrom, piece.topAtTo] : [piece.bottomAtFrom, piece.bottomAtTo]
-  return atFrom + ((atTo - atFrom) * (along - piece.fromMm)) / (piece.toMm - piece.fromMm)
+/** The bottom and top of a part of the west side at plan `y`, when the part holds that place. */
+function heightsAt({ corners }: GableWallPart, y: number) {
+  const ys = corners.map((corner) => corner.point.y)
+  if (y <= Math.min(...ys) + MARGIN_MM || y >= Math.max(...ys) - MARGIN_MM) return undefined
+  const crossings = corners.flatMap((from, index) => {
+    const to = corners[(index + 1) % corners.length]!
+    const share = (y - from.point.y) / (to.point.y - from.point.y)
+    if (!(share >= 0 && share <= 1)) return []
+    const mix = (a: number, b: number) => a + (b - a) * share
+    const x = mix(from.point.x, to.point.x)
+    return [{ x, bottom: mix(from.bottom, to.bottom), top: mix(from.top, to.top) }]
+  })
+  crossings.sort((a, b) => a.x - b.x)
+  const [near, far] = [crossings[0]!, crossings.at(-1)!]
+  return { bottom: (near.bottom + far.bottom) / 2, top: (near.top + far.top) / 2 }
 }
 
 /**
- * How many gable-end wall pieces of the west side hold the spot, edges excluded. The wall stands
+ * How many gable-end wall parts of the west side hold the spot, edges excluded. The wall stands
  * on x = -2000 whichever way it is listed.
  */
 function wallsHolding(nodes: readonly RoofSceneNode[], { y, height }: Spot): number {
-  const pieces = nodes
+  return nodes
     .flatMap((node) => node.gableWalls)
     .filter(({ from }) => Math.abs(from.x - -2000) < MARGIN_MM)
-    .flatMap((wall) => {
-      const direction = Math.sign(wall.to.y - wall.from.y)
-      const along = (y - wall.from.y) * direction
-      return wall.pieces
-        .filter((piece) => piece.fromMm + MARGIN_MM < along && along < piece.toMm - MARGIN_MM)
-        .map((piece) => ({ piece, along }))
-    })
-  return pieces.filter(({ piece, along }) => {
-    const top = heightAt(piece, along, 'top')
-    const bottom = heightAt(piece, along, 'bottom')
-    return bottom + MARGIN_MM < height && height < top - MARGIN_MM
-  }).length
+    .flatMap((wall) => wall.parts)
+    .filter((part) => {
+      const at = heightsAt(part, y)
+      return at !== undefined && at.bottom + MARGIN_MM < height && height < at.top - MARGIN_MM
+    }).length
 }
 
 /**

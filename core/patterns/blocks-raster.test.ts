@@ -65,7 +65,8 @@ describe('rasterPattern for a blocks motif', () => {
   const secondBlockRange = indices.slice(BLOCK_PIXELS)
 
   it('covers one repeat cell with opaque RGBA pixels', () => {
-    expect(raster.size).toBe(PATTERN_RASTER_SIZE)
+    expect(raster.width).toBe(PATTERN_RASTER_SIZE)
+    expect(raster.height).toBe(PATTERN_RASTER_SIZE)
     expect(raster.pixels).toHaveLength(PATTERN_RASTER_SIZE * PATTERN_RASTER_SIZE * BYTES_PER_PIXEL)
     const alphas = indices.map((v) => pixelAt(raster, 0, v)[3])
     expect(new Set(alphas)).toEqual(new Set([OPAQUE]))

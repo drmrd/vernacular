@@ -27,12 +27,18 @@ sourceFiles:
     storage/documents/document-backups.ts,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-12-25
 ---
 
 # ADR-0029: Schema-and-registry migration framework, pure core with storage-side atomicity
 
 ## Status
+
+> Superseded in part by
+> [[ADR-0325-what-a-delete-keeps-what-a-paste-takes-over-and-what-a-save-stamps]] on 2026-12-25.
+> Registry migrations now run for each registry that has a step, not for each entry in
+> `meta.registryVersions`, and a registry that the file does not name is at version 0. The schema
+> chain is unchanged.
 
 > Superseded in part by [[ADR-0182-migration-backups-in-their-own-directory]] on 2026-11-14. The
 > pre-migration backup moves from `.house-autosave/` to `.house-backups/` and stays until its

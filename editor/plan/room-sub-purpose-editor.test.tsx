@@ -64,3 +64,82 @@ describe('RoomSubPurposeEditor', () => {
     expect(lastCommand(dispatch).params).toEqual(expected.params)
   })
 })
+
+describe('RoomSubPurposeEditor when the focus leaves the field', () => {
+  it('stores the typed text once', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    renderEditor(SEEDED_SUB_PURPOSE, dispatch)
+
+    const input = screen.getByLabelText('Sub-purpose')
+    await user.clear(input)
+    await user.type(input, ENTERED_SUB_PURPOSE)
+    await user.tab()
+
+    const expected = setRoomSubPurpose(TARGET, ENTERED_SUB_PURPOSE)
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(lastCommand(dispatch).type).toBe(expected.type)
+    expect(lastCommand(dispatch).params).toEqual(expected.params)
+  })
+
+  it('stores an emptied field as no sub-purpose', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    renderEditor(SEEDED_SUB_PURPOSE, dispatch)
+
+    await user.clear(screen.getByLabelText('Sub-purpose'))
+    await user.tab()
+
+    const expected = setRoomSubPurpose(TARGET, undefined)
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(lastCommand(dispatch).type).toBe(expected.type)
+    expect(lastCommand(dispatch).params).toEqual(expected.params)
+  })
+
+  it('sends no second command for text that Enter already stored', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    renderEditor(SEEDED_SUB_PURPOSE, dispatch)
+
+    const input = screen.getByLabelText('Sub-purpose')
+    await user.clear(input)
+    await user.type(input, `${ENTERED_SUB_PURPOSE}{Enter}`)
+    await user.tab()
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+  })
+
+  it('stores a second edit that returns to the shown text after Enter stored the first', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    renderEditor(SEEDED_SUB_PURPOSE, dispatch)
+
+    const input = screen.getByLabelText('Sub-purpose')
+    await user.clear(input)
+    await user.type(input, `${ENTERED_SUB_PURPOSE}{Enter}`)
+    await user.clear(input)
+    await user.type(input, SEEDED_SUB_PURPOSE)
+    await user.tab()
+
+    const expected = setRoomSubPurpose(TARGET, SEEDED_SUB_PURPOSE)
+    expect(dispatch).toHaveBeenCalledTimes(2)
+    expect(dispatch.mock.calls[1]?.[0]).toMatchObject({
+      type: expected.type,
+      params: expected.params,
+    })
+  })
+
+  it.each([
+    { field: 'a filled field', subPurpose: SEEDED_SUB_PURPOSE },
+    { field: 'an empty field', subPurpose: undefined },
+  ])('sends no command for $field left unchanged', async ({ subPurpose }) => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    renderEditor(subPurpose, dispatch)
+
+    await user.click(screen.getByLabelText('Sub-purpose'))
+    await user.tab()
+
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+})

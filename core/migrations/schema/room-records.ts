@@ -44,10 +44,13 @@ function withoutComputedFields(override: Record<string, unknown>): Record<string
   return Object.fromEntries(Object.entries(override).filter(([name]) => !COMPUTED_FIELDS.has(name)))
 }
 
+/** A floor's id with the ids of its walls. */
+type FloorWallIds = readonly [floorId: string, wallIds: ReadonlySet<string>]
+
 /** The id of the first floor whose walls include every one of `wallIds`, or undefined when none does. */
 function floorHoldingAll(
   wallIds: readonly string[],
-  floorWallIds: ReadonlyMap<string, ReadonlySet<string>>,
+  floorWallIds: readonly FloorWallIds[],
 ): string | undefined {
   for (const [floorId, walls] of floorWallIds) {
     if (wallIds.every((wallId) => walls.has(wallId))) return floorId
@@ -55,9 +58,9 @@ function floorHoldingAll(
   return undefined
 }
 
-/** The wall ids of each floor in the document, keyed by floor id. */
-function collectFloorWallIds(project: ProjectShape): Map<string, Set<string>> {
-  const floorWallIds = new Map<string, Set<string>>()
+/** One entry per floor in file order. A list, because two floors of a damaged file can share an id. */
+function collectFloorWallIds(project: ProjectShape): readonly FloorWallIds[] {
+  const floorWallIds: FloorWallIds[] = []
   const floors = project.floors
   if (!Array.isArray(floors)) return floorWallIds
   for (const floor of floors) {
@@ -66,7 +69,7 @@ function collectFloorWallIds(project: ProjectShape): Map<string, Set<string>> {
     const wallIds = walls.flatMap((wall) =>
       isRecord(wall) && typeof wall.id === 'string' ? [wall.id] : [],
     )
-    floorWallIds.set(floor.id, new Set(wallIds))
+    floorWallIds.push([floor.id, new Set(wallIds)])
   }
   return floorWallIds
 }

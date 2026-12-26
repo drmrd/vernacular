@@ -7,21 +7,13 @@ import { SelectionTransformPanel } from './selection-transform-panel'
 // A fixed selection so each dispatched rotate command is deterministic. Plan
 // space is y-up, so a counter-clockwise quarter turn is a positive radian angle
 // and a clockwise quarter turn is negative.
-const FLOOR_ID = 'floor-1'
 const ENTITY_IDS = ['w1', 'd1'] as const
 const CENTER: Point = { x: 50, y: 0 }
 const QUARTER_TURN = Math.PI / 2
 const ANGLE_PRECISION_DIGITS = 9
 
 function renderPanel(dispatch: (command: ProjectCommand) => void) {
-  render(
-    <SelectionTransformPanel
-      floorId={FLOOR_ID}
-      entityIds={ENTITY_IDS}
-      center={CENTER}
-      dispatch={dispatch}
-    />,
-  )
+  render(<SelectionTransformPanel entityIds={ENTITY_IDS} center={CENTER} dispatch={dispatch} />)
 }
 
 function onlyCommand(dispatch: ReturnType<typeof vi.fn>): ProjectCommand<typeof ROTATE_ENTITIES> {
@@ -41,8 +33,7 @@ describe('SelectionTransformPanel', () => {
     expect(dispatch).toHaveBeenCalledTimes(1)
     const command = onlyCommand(dispatch)
     expect(command.type).toBe(ROTATE_ENTITIES)
-    expect(command.params).toEqual({
-      floorId: FLOOR_ID,
+    expect(command.params).toStrictEqual({
       entityIds: [...ENTITY_IDS],
       pivot: CENTER,
       radians: QUARTER_TURN,
@@ -59,8 +50,7 @@ describe('SelectionTransformPanel', () => {
     expect(dispatch).toHaveBeenCalledTimes(1)
     const command = onlyCommand(dispatch)
     expect(command.type).toBe(ROTATE_ENTITIES)
-    expect(command.params).toEqual({
-      floorId: FLOOR_ID,
+    expect(command.params).toStrictEqual({
       entityIds: [...ENTITY_IDS],
       pivot: CENTER,
       radians: -QUARTER_TURN,
@@ -80,10 +70,11 @@ describe('SelectionTransformPanel', () => {
     expect(dispatch).toHaveBeenCalledTimes(1)
     const command = onlyCommand(dispatch)
     expect(command.type).toBe(ROTATE_ENTITIES)
-    expect(command.params.floorId).toBe(FLOOR_ID)
-    expect(command.params.entityIds).toEqual([...ENTITY_IDS])
-    expect(command.params.pivot).toEqual(CENTER)
-    expect(command.params.radians).toBeCloseTo((30 * Math.PI) / 180, ANGLE_PRECISION_DIGITS)
+    expect(command.params).toStrictEqual({
+      entityIds: [...ENTITY_IDS],
+      pivot: CENTER,
+      radians: expect.closeTo((30 * Math.PI) / 180, ANGLE_PRECISION_DIGITS) as number,
+    })
   })
 
   it('dispatches nothing when the empty angle entry is applied', async () => {

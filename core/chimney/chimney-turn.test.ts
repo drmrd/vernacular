@@ -6,6 +6,7 @@ import {
   cantedRoomWalls,
   closedRectangleWalls,
   WALL_THICKNESS_MM,
+  floorOf,
 } from './chimney-wall-test-support'
 import { chimneyTurnStops, nextTurnStop } from './chimney-turn'
 
@@ -59,24 +60,24 @@ function ringOfWalls(prefix: string, center: Point, shape: { side: number; turn:
 
 describe('chimneyTurnStops', () => {
   it('lists the four quarter turns, ascending, in a room square to the axes', () => {
-    expectStops(chimneyTurnStops(closedRectangleWalls(), MIDDLE_OF_RECTANGLE), QUARTERS)
+    expectStops(chimneyTurnStops(floorOf(closedRectangleWalls()), MIDDLE_OF_RECTANGLE), QUARTERS)
   })
 
   it('lists the eight multiples of a 45-degree turn in a room with a canted side', () => {
-    expectStops(chimneyTurnStops(cantedRoomWalls(), MIDDLE_OF_RECTANGLE), EIGHTHS)
+    expectStops(chimneyTurnStops(floorOf(cantedRoomWalls()), MIDDLE_OF_RECTANGLE), EIGHTHS)
   })
 
   it('starts from the smallest stop and ascends in a room turned by 30 degrees', () => {
     const walls = closedRectangleWalls(THIRTY_DEGREES)
     const inside = rotatePoint(MIDDLE_OF_RECTANGLE, ORIGIN, THIRTY_DEGREES)
 
-    expectStops(chimneyTurnStops(walls, inside), TURNED_BY_THIRTY)
+    expectStops(chimneyTurnStops(floorOf(walls), inside), TURNED_BY_THIRTY)
   })
 
   it('follows the nearest face for a point outside every room', () => {
     const southOfRectangle = { x: 4000, y: -500 }
 
-    expectStops(chimneyTurnStops(closedRectangleWalls(), southOfRectangle), QUARTERS)
+    expectStops(chimneyTurnStops(floorOf(closedRectangleWalls()), southOfRectangle), QUARTERS)
   })
 
   it('follows the direction of a lone wall for a point beside it', () => {
@@ -85,11 +86,11 @@ describe('chimneyTurnStops', () => {
     const wall = createWall(ORIGIN, end, { id: 'lone', thickness: WALL_THICKNESS_MM })
     const beside = rotatePoint({ x: length / 2, y: 500 }, ORIGIN, THIRTY_DEGREES)
 
-    expectStops(chimneyTurnStops([wall], beside), TURNED_BY_THIRTY)
+    expectStops(chimneyTurnStops(floorOf([wall]), beside), TURNED_BY_THIRTY)
   })
 
   it('lists the four quarter turns from zero when the floor has no walls', () => {
-    expectStops(chimneyTurnStops([], MIDDLE_OF_RECTANGLE), QUARTERS)
+    expectStops(chimneyTurnStops(floorOf([]), MIDDLE_OF_RECTANGLE), QUARTERS)
   })
 
   it('takes the stops of the inner room for a point inside a hole of the outer room', () => {
@@ -98,7 +99,7 @@ describe('chimneyTurnStops', () => {
       ...ringOfWalls('inner', MIDDLE_OF_RECTANGLE, { side: 2000, turn: THIRTY_DEGREES }),
     ]
 
-    expectStops(chimneyTurnStops(walls, MIDDLE_OF_RECTANGLE), TURNED_BY_THIRTY)
+    expectStops(chimneyTurnStops(floorOf(walls), MIDDLE_OF_RECTANGLE), TURNED_BY_THIRTY)
   })
 
   it('adds the directions of an inner ring to the stops of the room around it', () => {
@@ -107,7 +108,7 @@ describe('chimneyTurnStops', () => {
       ...ringOfWalls('inner', MIDDLE_OF_RECTANGLE, { side: 2000, turn: THIRTY_DEGREES }),
     ]
 
-    expectStops(chimneyTurnStops(walls, { x: 1000, y: 1000 }), AROUND_INNER_RING)
+    expectStops(chimneyTurnStops(floorOf(walls), { x: 1000, y: 1000 }), AROUND_INNER_RING)
   })
 })
 

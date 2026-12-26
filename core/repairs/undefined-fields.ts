@@ -2,7 +2,8 @@ import type { DataRemovingRepair } from './data-removing-repair'
 import { removeFromKnownObjects } from './known-walk'
 import type { KnownObject } from './known-walk'
 
-function undefinedKeysOf({ value, defined }: KnownObject): string[] {
+/** The keys of a known object that the format does not define at its place. */
+export function undefinedKeysOf({ value, defined }: KnownObject): string[] {
   return Object.keys(value).filter((key) => !defined.some((type) => Object.hasOwn(type.keys, key)))
 }
 

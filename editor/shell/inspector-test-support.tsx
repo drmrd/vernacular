@@ -31,7 +31,7 @@ export interface InspectorFixture {
   dimensions?: Dimension[]
   openings?: Opening[]
   /** An optional second floor (id `u`), stacked above the ground floor. */
-  upperFloor?: { walls?: Wall[]; openings?: Opening[] }
+  upperFloor?: { walls?: Wall[]; openings?: Opening[]; dimensions?: Dimension[] }
 }
 
 function buildFixtureProject({
@@ -58,6 +58,7 @@ function buildFixtureProject({
   if (upperFloor !== undefined) {
     const upper = createFloor('U', { id: 'u', walls: upperFloor.walls ?? [] })
     upper.openings = upperFloor.openings ?? []
+    upper.dimensions = upperFloor.dimensions ?? []
     project.floors.push(upper)
   }
   if (roomRecords !== undefined) project.roomRecords = roomRecords

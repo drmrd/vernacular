@@ -132,6 +132,16 @@ describe('commitCalibration consumes the entered known distance', () => {
     expect(notify).not.toHaveBeenCalled()
   })
 
+  it('scales the underlay to a distance typed as feet, a hyphen, and inches', () => {
+    const { dispatch } = attemptCalibration(calibrationGraph(), `10'-6"`)
+
+    const command = dispatch.mock.calls[0]![0] as {
+      params: { placement: { millimetersPerPixel: number } }
+    }
+    // The 500 mm segment spans 50 pixels at the armed scale of 10 mm per pixel.
+    expect(command.params.placement.millimetersPerPixel).toBeCloseTo(3200.4 / 50, 9)
+  })
+
   it('tells the user the known distance is missing when the supplied text is blank, and never prompts', () => {
     const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue(null)
 

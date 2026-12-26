@@ -56,6 +56,7 @@ export function renderInspector(
     siblingBays?: readonly Bay[]
     opening?: Opening
     wallHasOneRoomSide?: boolean
+    wallHeightMm?: number
   } = {},
 ) {
   const {
@@ -63,6 +64,7 @@ export function renderInspector(
     siblingBays = [],
     opening = buildOpening(),
     wallHasOneRoomSide,
+    wallHeightMm,
   } = overrides
   render(
     <OpeningInspector
@@ -73,6 +75,7 @@ export function renderInspector(
       siblingBays={siblingBays}
       dispatch={dispatch as never}
       wallHasOneRoomSide={wallHasOneRoomSide}
+      {...(wallHeightMm === undefined ? {} : { wallHeightMm })}
     />,
   )
 }

@@ -6,16 +6,15 @@ import {
   distance,
   dot,
   effectiveWallThickness,
+  isPointFootprint,
   junctionFills,
   linePath,
-  openingVoidContour,
   pathEnd,
   pathStart,
   planToWorld,
   subtract,
   wallFootprints,
   wallHeight,
-  type Contour,
   type GraphEdge,
   type JunctionFill,
   type OpeningSceneNode,
@@ -29,21 +28,19 @@ import type { MaterialProvider } from '../materials/material-provider'
 import {
   reverseTriangleWinding,
   thicknessSpanningQuad,
-  type Triangle,
   type GeometrySection,
 } from './geometry-utils'
-import { tessellateContourLoop } from './contour-tessellation'
 import { buildJunctionFill } from './junction-fill-builder'
 import { opposingFaceNormals, withWallFaceUvs } from './surface-uvs'
 import { buildWallPrism, wallFaceSection } from './wall-prism'
 import { buildSectionMesh } from './wall-surface-table'
+import type { ElevationSegment } from './wall-aperture-union'
+import { standingEndSegments } from './wall-opening-clip'
 import {
-  aperturesIntersect,
-  contourSegments,
-  wallOutsideApertures,
-  type ElevationSegment,
-} from './wall-aperture-union'
-import { clipAtRunEnd, standingEndSegments } from './wall-opening-clip'
+  outlineRectangle,
+  triangulatedWallOutline,
+  type TriangulatedOutline,
+} from './wall-opening-outline'
 import { openingsByEdge, type EdgeOpening } from './wall-opening-runs'
 import { addHeadBands } from './wall-head-band'
 import { markWallSpan } from './wall-span'
@@ -62,7 +59,9 @@ export interface WallBuildInput {
  * a wall segment: a split wall (one {@link WallSceneNode} spanning several edges)
  * yields one mesh per edge, all carrying the wall node's entity id. An edge with
  * no openings takes the solid prism path; an edge that hosts one or more openings
- * takes the profile path, cutting each opening's void out of the long faces.
+ * takes the profile path, cutting each opening's void out of the long faces. An edge
+ * that is buried in other walls has a footprint of one point and takes the solid path,
+ * because the profile path would draw it at the full thickness of its wall.
  */
 export function buildWalls(input: WallBuildInput): THREE.Group {
   const group = new THREE.Group()
@@ -80,7 +79,7 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
     const openings = cuts.get(edge) ?? []
     const footprint = footprints[index] as WallFootprint
     const mesh =
-      openings.length === 0
+      openings.length === 0 || isPointFootprint(footprint)
         ? buildWallPrism(node, footprint, input.materials)
         : buildOpeningWallMesh({ edge, wall: node, openings, footprint }, input)
     const edgePath = node.path
@@ -112,9 +111,10 @@ export function buildFloorWalls({ walls, openings, materials }: FloorWallsInput)
 }
 
 /**
- * One junction-fill mesh per junction where three or more walls meet, each rising
- * to the tallest wall incident to that junction. A fill whose incident walls all
- * resolve to no wall node is skipped (no height to rise to).
+ * One mesh for each junction fill, rising to the tallest wall incident to its
+ * junction; a junction where three or more walls meet can have more than one fill.
+ * A fill whose incident walls all resolve to no wall node is skipped (no height to
+ * rise to).
  */
 function buildJunctionFills(
   input: WallBuildInput,
@@ -213,24 +213,32 @@ function footprintCorner(footprint: WallFootprint, atA: boolean, plusSide: boole
 }
 
 /**
- * The along distance for an outline point, remapping only the outer-boundary end
- * columns to the mitered footprint. A point at `u = 0` takes the `a`-end miter for
- * its side (interior/`+normal` -> `aPlus`, exterior/`-normal` -> `aMinus`); a point
- * at `u = length` takes the `b`-end miter; interior void corners keep their `u`. The
- * mitered corner sits on the same face line, so only its along distance shifts.
+ * The along distance for an outline point on the `side` face, whose ends are the
+ * mitered footprint corners (interior/`+normal` -> `aPlus` and `bPlus`,
+ * exterior/`-normal` -> `aMinus` and `bMinus`). A point on an end of the edge goes to
+ * the mitered corner of that end; every other point keeps its `u`, up to those corners.
+ * The mitered corner sits on the same face line, so only the along distance shifts.
  *
- * Void corners are always strictly interior (0 < u < length), so only the outer
- * outline's end columns reach u = 0 or u = length and need the miter remap.
+ * A miter can cut the face back past the points of a curved head next to the end. They
+ * stop at the corner, because a point left outside it would fold the face over.
+ *
+ * A void corner exactly on an end follows the miter too, so a point meant to be on an
+ * end must be exactly on it.
  */
 function mappedAlong(frame: EdgeFrame, u: number, side: number): number {
-  if (u !== 0 && u !== frame.length) return u
-  return dot(subtract(footprintCorner(frame.footprint, u === 0, side > 0), frame.a), frame.along)
+  const cornerAlong = (atA: boolean): number =>
+    dot(subtract(footprintCorner(frame.footprint, atA, side > 0), frame.a), frame.along)
+  const start = cornerAlong(true)
+  const end = cornerAlong(false)
+  if (u === 0) return start
+  if (u === frame.length) return end
+  return Math.min(Math.max(u, start), end)
 }
 
 /**
  * Maps an edge-local `(u, v)` point onto one wall face: `side` is `+1` for the
  * `+normal` face and `-1` for the `-normal` face, each half the thickness off the
- * centerline. The outer-boundary end columns follow the mitered footprint via
+ * centerline. The points follow the mitered ends of the face via
  * {@link mappedAlong}. Every vertex routes through `planToWorld`, sharing the axis map.
  */
 function edgeLocalToWorld(frame: EdgeFrame, uv: THREE.Vector2, side: number): THREE.Vector3 {
@@ -245,46 +253,8 @@ function edgeLocalToWorld(frame: EdgeFrame, uv: THREE.Vector2, side: number): TH
 }
 
 /**
- * The void hole loop in the edge-local `(u, v)` frame: the contour flattened to a
- * point loop (arc heads sampled into short chords by {@link tessellateContourLoop}),
- * with the contour-local `x` shifted to the opening's distance along the edge. A
- * straight (all-line) contour yields its four corners unchanged.
- */
-function voidHoleLoop(contour: Contour, positionAlongEdge: number): THREE.Vector2[] {
-  return tessellateContourLoop(contour).map(
-    (point) => new THREE.Vector2(positionAlongEdge + point.x, point.y),
-  )
-}
-
-/** The outer elevation rectangle's corners, `[base, baseEnd, topEnd, top]`. */
-type ElevationCorners = [THREE.Vector2, THREE.Vector2, THREE.Vector2, THREE.Vector2]
-
-/** The outer elevation rectangle `[0, length] x [0, height]` in edge-local space. */
-function outlineRectangle(frame: EdgeFrame): ElevationCorners {
-  return [
-    new THREE.Vector2(0, 0),
-    new THREE.Vector2(frame.length, 0),
-    new THREE.Vector2(frame.length, frame.height),
-    new THREE.Vector2(0, frame.height),
-  ]
-}
-
-/**
- * A triangulated elevation outline: the concatenated point list (outline followed
- * by each hole loop) and the triangle index triples into it. `holeLoops` keeps the
- * void corner loops so the reveal builder lines the cut without recomputing them.
- */
-interface TriangulatedOutline {
-  points: THREE.Vector2[]
-  triangles: Triangle[]
-  reveals: ElevationSegment[]
-  clippedEnds: Set<number>
-}
-
-/**
  * World positions for one long face: the triangulated outline-minus-voids placed
- * on `side`. Triangles index into the outline's point list (outline followed by
- * each hole loop).
+ * on `side`. Triangles index into the outline's point list.
  */
 function longFacePositions(frame: EdgeFrame, outline: TriangulatedOutline, side: number): number[] {
   const positions: number[] = []
@@ -359,7 +329,10 @@ function openingWallSections(
   const sections: GeometrySection[] = [
     wallFaceSection(wallId, 'left', longFacePositions(frame, reversed, SIDE_INTERIOR)),
     wallFaceSection(wallId, 'right', longFacePositions(frame, outline, SIDE_EXTERIOR)),
-    { role: 'top', positions: outerCapPositions(frame, topEnd, top) },
+    {
+      role: 'top',
+      positions: outline.topSegments.flatMap(([from, to]) => outerCapPositions(frame, from, to)),
+    },
     { role: 'base', positions: outerCapPositions(frame, base, baseEnd) },
     // The two vertical end caps (u = 0 and u = length) share the exterior-face
     // material but are a section of their own, separate from the exterior long
@@ -387,37 +360,12 @@ interface OpeningWall {
   footprint: WallFootprint
 }
 
-/** Triangulates the wall's elevation outline with each opening's void cut as a hole. */
-function triangulatedWallOutline(frame: EdgeFrame, openings: EdgeOpening[]): TriangulatedOutline {
-  const outline = outlineRectangle(frame)
-  const clippedEnds = new Set(openings.flatMap((entry) => entry.clippedEnds))
-  const holeLoops = openings.map((entry) => {
-    const loop = voidHoleLoop(openingVoidContour(entry.opening), entry.positionAlongEdge)
-    return entry.clippedEnds.reduce(clipAtRunEnd, loop)
-  })
-  const sharedAperture = holeLoops.some((loop, index) =>
-    holeLoops.some(
-      (other, next) =>
-        next > index &&
-        openings[next]!.opening.hostWallId !== openings[index]!.opening.hostWallId &&
-        aperturesIntersect(loop, other),
-    ),
-  )
-  if (sharedAperture) return { ...wallOutsideApertures(outline, holeLoops), clippedEnds }
-  return {
-    points: [...outline, ...holeLoops.flat()],
-    triangles: THREE.ShapeUtils.triangulateShape(outline, holeLoops) as Triangle[],
-    reveals: holeLoops.flatMap(contourSegments),
-    clippedEnds,
-  }
-}
-
 /**
  * Builds the mesh for an edge that hosts openings: the wall's elevation outline
- * with each opening's void (from {@link openingVoidContour}) cut from it as a
- * hole, triangulated through `THREE.ShapeUtils` into two long faces at plus and
- * minus half the thickness, closed by the outer top, base, and end caps and lined
- * with reveal faces along the cut. Carries the wall node's entity id.
+ * with each opening's void cut from it ({@link triangulatedWallOutline}), drawn as
+ * two long faces at plus and minus half the thickness, closed by the outer top,
+ * base, and end caps and lined with reveal faces along the cut. Carries the wall
+ * node's entity id.
  */
 function buildOpeningWallMesh(target: OpeningWall, input: WallBuildInput): THREE.Mesh {
   // buildWalls reaches this only after edgeWallNode validated both endpoints for

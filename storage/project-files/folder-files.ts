@@ -37,6 +37,8 @@ class FolderAssetCache implements AssetCache {
  */
 export class FolderFiles implements ProjectFiles {
   readonly durable: boolean
+  /** The folder is the only place of its project, so no other store can hold more. */
+  readonly mayMissProjects = false
   private readonly assets: AssetCache
   private readonly hasSharedPool: boolean
 

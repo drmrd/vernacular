@@ -12,7 +12,7 @@ import type {
 import type { DocumentHandle } from '../handle/handle-types'
 import type { SessionPorts } from '../ports'
 import type { SwitchFailure } from './flow-result'
-import { openAsNewProject } from './new-project-copy'
+import { openAsNewProject, type LackingAssets } from './new-project-copy'
 import { repairedCopyOf } from './repaired-copy'
 
 /** A file that the user chose to open, with its name and its bytes. */
@@ -44,11 +44,7 @@ export type ImportFailure =
 
 /** The project now open with the needed assets that its pool lacks, or why nothing changed. */
 export type ImportResult =
-  | {
-      readonly ok: true
-      readonly handle: DocumentHandle
-      readonly missingAssets: readonly string[]
-    }
+  | (LackingAssets & { readonly ok: true; readonly handle: DocumentHandle })
   | { readonly ok: false; readonly failure: SwitchFailure | ImportFailure }
 
 /**
@@ -85,6 +81,7 @@ function archiveFailureOf(archive: ArchiveFailure): ImportFailure {
 /** The project to open and the assets that the file supplied for it. */
 interface CopySource {
   readonly project: Project
+  readonly floorIdsReplaced: boolean
   readonly assets: ReadonlyMap<string, Uint8Array>
 }
 
@@ -105,7 +102,7 @@ function sourceOf(read: ProjectFileRead, file: ImportedFile): SourceRead {
     const offer = repairOfferFor(failure.decode)
     if (offer !== undefined) {
       const assets = failure.supplied?.assets ?? new Map<string, Uint8Array>()
-      return { ok: true, source: { project: repairedCopyOf(offer), assets } }
+      return { ok: true, source: { ...repairedCopyOf(offer), assets } }
     }
   }
   return { ok: false, failure: importFailureOf(failure) }
@@ -129,9 +126,10 @@ export async function importFile(
   if (!read.ok) {
     return read
   }
-  const { project, assets } = read.source
+  const { project, floorIdsReplaced, assets } = read.source
   return openAsNewProject(ports, current, {
     project,
+    floorIdsReplaced,
     packSupplies: file.packSupplies,
     supplied: () => Promise.resolve(assets),
   })

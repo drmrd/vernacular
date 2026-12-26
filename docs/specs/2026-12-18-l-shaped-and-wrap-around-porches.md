@@ -427,14 +427,24 @@ shows the porch with the arm, not the bare rectangle. Escape returns to Select, 
 first corner, and so does a change of the selection. The placement needs the plan, so while only
 the 3D view shows, the button is unavailable and says "Show the plan to add an arm".
 
+The sides of the arm run in the direction of the longest side of the porch, because no other
+direction gives a right-angled outline. The corners snap to the wall faces and to the outline of the
+porch. A first corner on the outline says "Arm corner set on an edge of the porch" (ADR-0323).
+
 An edge of the old outline that survives keeps its id, its roof edge kind, and its flights. When
 the arm splits an edge in two, the part that comes first counterclockwise keeps the id, and the
 other part gets a new id and a copy of both its kinds. The first edge of a slope gives the slope
 its id (section 6.2), so the slope keeps its id and its paint. Every edge is then marked open or
 attached from the walls. An edge that this changes from open to attached, or back, loses its stored
-roof edge kind and takes the default of its new state, so no eave is left against a wall. A flight
-keeps its place in plan, on the edge that is there after the arm joins. A flight whose middle is
-under the new arm is dropped.
+roof edge kind and takes the default of its new state, so no eave is left against a wall.
+
+A shed porch is the exception to the kept roof edge kinds. When an open edge that meets the house has
+a gable, the open edges take the kinds that section 8.4 gives a new shed porch with the joined
+outline. An edge that stays on its line, or that the arm moves outward, keeps a kind that differs
+from its starting one, because the user chose it (ADR-0323).
+
+A flight keeps its place in plan, on the edge that is there after the arm joins. A flight whose
+middle is under the new arm is dropped.
 
 A rectangle that does not touch the selected porch adds nothing and shows "An arm must touch the
 porch". A union that the rules refuse shows "No porch fits that rectangle", and so does a rectangle
@@ -467,8 +477,9 @@ shares no corner with an attached edge. The owner ruled that a porch must not st
 The preset's roof form sets the starting edge kinds. For `hip`, every open edge is an eave, so
 the arm ends are hipped and the corner gets its hip. For `shed`, the open edges that touch an
 attached edge (the arm ends) are gables and the others are eaves, so each arm is a shed against
-its wall and the corner still gets its hip. When every open edge touches an attached edge, all of
-them are eaves, because a roof needs one.
+its wall and the corner still gets its hip. Open edges under one roof slope get one kind, so when
+one of them is an arm end, all of them are gables (ADR-0323). When every open edge touches an
+attached edge, all of them are eaves, because a roof needs one.
 
 ## 9. Resizing and moving
 
@@ -485,6 +496,8 @@ middle of each edge. A rectangle shows the eight handles of #1515. An L shows tw
 
 A drag keeps every corner square. A step that the rules refuse changes nothing: the porch stays at
 the last outline that held, as a rectangle does, and it is not moved on to the limit of the rules.
+An edge handle can still reach the line of a parallel side, which folds the arm away: a drag snaps
+to that line within the snap radius, and an arrow key goes on to it from a refused step (ADR-0289).
 So a drag cannot cross the outline over itself or squeeze an arm thinner than a pier. After each
 move the wall edges are marked again and the flights are fitted, as for a rectangle. An edge that
 the marks change from open to attached, or back, takes the default roof edge kind of its new state.

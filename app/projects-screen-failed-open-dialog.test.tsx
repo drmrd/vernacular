@@ -1,12 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DID_NOT_OPEN } from '../editor/projects'
 import { formatFaultsOf, withMixedPaintEntries } from '../core/repairs/repairs-test-kit'
 import { TEST_BUILD, failSaves } from '../session/handle/handle-test-kit'
 import {
   FAILED_ID,
-  expectOpenProject,
   clickCardOf,
   filesUnder,
   findCardLink,
@@ -50,6 +49,10 @@ const STORAGE_CAUSE = 'The storage did not answer.'
 
 setUpProjectsScreenTests()
 const downloads = recordDownloads()
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('The failed-open dialog on the Projects page', () => {
   it('shows the dialog at the start when the most recent project did not open', async () => {
@@ -124,7 +127,7 @@ describe('The failed-open dialog on the Projects page', () => {
     expect(downloads.fileNames[0]).toMatch(UNCHECKED_SUFFIX)
   })
 
-  it('shows "Try again" when the storage did not answer, and a try that works opens the project', async () => {
+  it('offers "Reload page" when the storage did not answer, and the button reloads the page', async () => {
     const ports = await durablePortsWith(FIRST_ID)
     vi.spyOn(ports.workspace, 'read').mockRejectedValueOnce(new Error('disk fault'))
     renderAppAt(ports, PROJECTS_ADDRESS)
@@ -132,10 +135,12 @@ describe('The failed-open dialog on the Projects page', () => {
     const dialog = await findTheFailedOpenDialog()
     expect(dialog).toHaveTextContent(STORAGE_CAUSE)
 
-    await clickInTheDialog(dialog, 'Try again')
+    const reload = vi.fn()
+    vi.stubGlobal('location', { reload })
 
-    await expectOpenProject(nameOf(FIRST_ID))
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await clickInTheDialog(dialog, 'Reload page')
+
+    expect(reload).toHaveBeenCalledOnce()
   })
 
   it('the details name the build and the faults of the project', async () => {

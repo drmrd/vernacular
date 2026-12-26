@@ -165,6 +165,11 @@ export interface OpeningSceneNode extends ElementSceneNode {
    * Effective thickness of the wall that owns the stretch at the opening's center.
    */
   hostThickness: number
+  /**
+   * Height of the wall that hosts the opening, in millimeters above the floor. Nodes from
+   * `deriveOpeningNode` always carry it; a hand-built node without it has no limit.
+   */
+  hostHeight?: number
   orientation: OpeningOrientation
   /**
    * Id of the authored host wall, which sets the opening's position and direction.
@@ -285,7 +290,7 @@ export function deriveUnderlayNodesForFloor(floor: Floor): UnderlaySceneNode[] {
 }
 
 export function deriveOpeningNode(
-  floor: FloorFields<'id'>,
+  floor: FloorFields<'id' | 'defaultCeilingHeight'>,
   opening: Opening,
   hostWall: Wall | FacetWall,
 ): OpeningSceneNode {
@@ -305,6 +310,7 @@ export function deriveOpeningNode(
     height: opening.height,
     sillHeight: opening.sillHeight,
     hostThickness: effectiveWallThickness(hostWall),
+    hostHeight: floor.defaultCeilingHeight,
     orientation: opening.orientation,
     ...(opening.entrance === true ? { entrance: true } : {}),
     ...(projection === undefined ? {} : { projection }),
@@ -312,7 +318,7 @@ export function deriveOpeningNode(
 }
 
 export function projectOpeningNode(
-  floor: FloorFields<'id'>,
+  floor: FloorFields<'id' | 'defaultCeilingHeight'>,
   { opening, hostWall, thickness }: OpeningWithHost,
   rooms: readonly RoomSceneNode[],
 ): OpeningSceneNode {

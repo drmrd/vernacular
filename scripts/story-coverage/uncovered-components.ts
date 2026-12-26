@@ -186,6 +186,12 @@ export const UNCOVERED_COMPONENTS: {
       'draws nothing of its own: it wraps the failure view that fills the slot in the element that marks the failure kind, and the views it wraps have stories (see ADR-0111).',
   },
   {
+    component: 'SceneDepthRange',
+    file: 'bridge/react/scene-depth-range.tsx',
+    reason:
+      'keeps the near and far planes of the live camera on the scene bounds through useFrame and renders no DOM (it returns null); it requires a live R3F Canvas and a Three.js camera, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
+  },
+  {
     component: 'FailureProbe',
     file: 'bridge/react/scene-failure-probe-test-support.tsx',
     reason:
@@ -384,6 +390,12 @@ export const UNCOVERED_COMPONENTS: {
     file: 'editor/plan/follows-owner-test-support.tsx',
     reason:
       'a test harness that renders a field again with each value of its test owner so the live field tests can follow it; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
+  },
+  {
+    component: 'PlanPressChoosers',
+    file: 'editor/plan/plan-press-choosers-test-support.tsx',
+    reason:
+      'a test harness with buttons that arm a chair and a window as the library panel and the opening chooser do, so the plan press tests can choose what to place; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
   },
   {
     component: 'PlanHarness',

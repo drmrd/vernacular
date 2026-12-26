@@ -4,7 +4,12 @@ import { PLAN_DOWN, qualitySettingsFor, type ToneMappingOperator } from '../../c
 import { applyToneMappingOperator } from '../../engine'
 import { SceneLighting } from './scene-lighting'
 import { SceneRendererCanvas } from './scene-renderer-canvas'
-import { defer, settle, type Deferred } from './scene-renderer-canvas-test-support'
+import {
+  defer,
+  installCanvasLayout,
+  settle,
+  type Deferred,
+} from './scene-renderer-canvas-test-support'
 
 // The real 3D library Canvas runs its real configure here, with the wrapper's own props, so the
 // test sees the operator the library leaves on the renderer. Only the engine's renderer factory
@@ -41,8 +46,6 @@ function operatorValue(operator: ToneMappingOperator): number {
   return target.toneMapping
 }
 
-const CANVAS_SIZE = 64
-
 interface ToneMappedRenderer {
   toneMapping: number
   outputColorSpace: string
@@ -66,31 +69,6 @@ function buildFakeRenderer(started: Deferred<void>): ToneMappedRenderer {
     shadowMap: { enabled: false, type: 0 },
     init: () => started.promise,
   }
-}
-
-// jsdom has no layout. The library's Canvas configures only once its container measures larger
-// than zero, so the observer fires on observe and the container reports a fixed size.
-function installLayout(): void {
-  class FakeResizeObserver {
-    constructor(private readonly callback: () => void) {}
-    observe() {
-      this.callback()
-    }
-    unobserve() {}
-    disconnect() {}
-  }
-  vi.stubGlobal('ResizeObserver', FakeResizeObserver)
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-    x: 0,
-    y: 0,
-    top: 0,
-    left: 0,
-    right: CANVAS_SIZE,
-    bottom: CANVAS_SIZE,
-    width: CANVAS_SIZE,
-    height: CANVAS_SIZE,
-    toJSON: () => ({}),
-  })
 }
 
 interface ViewStyleCase {
@@ -122,7 +100,7 @@ describe('the scene canvas tone-mapping operator', () => {
   let started: Deferred<void>
 
   beforeEach(() => {
-    installLayout()
+    installCanvasLayout()
     started = defer<void>()
     renderer = buildFakeRenderer(started)
     collaborators.factory = () => renderer

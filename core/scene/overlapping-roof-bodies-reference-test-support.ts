@@ -2,6 +2,7 @@ import { floorAboveOf } from '../model/floor-above'
 import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
 import { resolveGradeElevation } from '../model/site'
+import { standsOverStory } from '../model/story-below'
 import type { Project } from '../model/types'
 import { placedBodiesOfProject } from './overlapping-roof-bodies'
 import { porchSceneNode, type PorchSceneNode } from './porch-scene-node'
@@ -37,6 +38,7 @@ export function nodesAmongAllBodies(project: Project): NodesAmongAllBodies {
       const context = {
         floor,
         gradeElevation,
+        overStory: standsOverStory(project.floors, floor, gradeElevation),
         ...(floorAboveId === undefined ? {} : { floorAboveId }),
         ...(joined.length === 0 ? {} : { joined }),
       }

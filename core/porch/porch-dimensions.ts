@@ -10,7 +10,7 @@ export const PORCH_DECK_THICKNESS_MM = 150
 /** How far the apron stands behind the outer faces of the piers, under the edge of the deck. */
 export const PORCH_APRON_SETBACK_MM = 25
 
-/** How far the edge of the deck stands behind the outer faces of piers that rise above it. */
+/** How far the edge of the deck stands behind the outer faces of piers that rise through it. */
 export const PORCH_DECK_SETBACK_MM = 10
 
 /**

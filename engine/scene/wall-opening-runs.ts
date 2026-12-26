@@ -1,4 +1,5 @@
 import {
+  WALL_BOUNDARY_MATCH_MM,
   distance,
   dot,
   edgeCarriesWall,
@@ -41,7 +42,8 @@ function cutsForOpening(
     const clippedEnds: number[] = []
     for (const vertex of [edge.a, edge.b]) {
       const along = vertex === edge.a ? 0 : length
-      if (Math.abs(along - positionAlongEdge) >= opening.width / 2) continue
+      const reach = opening.width / 2 - WALL_BOUNDARY_MATCH_MM
+      if (Math.abs(along - positionAlongEdge) >= reach) continue
       const neighbor = graph.edges.find(
         (other) =>
           (other.a === vertex || other.b === vertex) &&

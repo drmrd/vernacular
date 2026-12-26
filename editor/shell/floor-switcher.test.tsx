@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -178,5 +179,58 @@ describe('FloorSwitcher floor creation and rename', () => {
     await user.type(input, 'Cellar{Enter}')
 
     expect(onRenameFloor).toHaveBeenCalledWith('f1', 'Cellar')
+  })
+})
+
+async function startRenameUnderStrictMode() {
+  const onRenameFloor = vi.fn()
+  const user = userEvent.setup()
+  const switcher = (activeFloorId: string) => (
+    <StrictMode>
+      <FloorSwitcher
+        floors={floors}
+        activeFloorId={activeFloorId}
+        onSelectFloor={vi.fn()}
+        onAddFloor={vi.fn()}
+        onRenameFloor={onRenameFloor}
+      />
+    </StrictMode>
+  )
+  const { rerender } = render(switcher('f1'))
+  await user.click(screen.getByRole('button', { name: /rename floor/i }))
+  const input = screen.getByRole('textbox', { name: /floor name/i })
+  await user.clear(input)
+  await user.type(input, 'Cellar')
+  const activate = (id: string) => rerender(switcher(id))
+  return { user, input, activate, onRenameFloor }
+}
+
+describe('FloorSwitcher end of a rename', () => {
+  it('reports the typed name once, for the floor of the rename, when the active floor changes', async () => {
+    const { input, activate, onRenameFloor } = await startRenameUnderStrictMode()
+
+    activate('f2')
+
+    expect(onRenameFloor.mock.calls).toEqual([['f1', 'Cellar']])
+    expect(input).not.toBeInTheDocument()
+  })
+
+  it('reports the typed name once with Save name', async () => {
+    const { user, input, onRenameFloor } = await startRenameUnderStrictMode()
+
+    await user.click(screen.getByRole('button', { name: /save name/i }))
+
+    expect(onRenameFloor.mock.calls).toEqual([['f1', 'Cellar']])
+    expect(input).not.toBeInTheDocument()
+  })
+
+  it('reports no name after Escape, also when the active floor changes later', async () => {
+    const { user, input, activate, onRenameFloor } = await startRenameUnderStrictMode()
+
+    await user.keyboard('{Escape}')
+    expect(input).not.toBeInTheDocument()
+    activate('f2')
+
+    expect(onRenameFloor).not.toHaveBeenCalled()
   })
 })

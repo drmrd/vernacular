@@ -1,4 +1,4 @@
-import { encodeDocument } from '../../core'
+import { encodeDocument, type AssetReference } from '../../core'
 import { projectReferring } from '../../storage/zip/zip-test-kit'
 import { bytesOf } from '../../tests/fixtures/projects/versions/fixture-documents'
 import {
@@ -23,6 +23,12 @@ export function placeSecondFile(ports: TestPorts, id: string, bytes: Uint8Array)
 export function documentReferring(contentHashes: readonly string[]): Uint8Array {
   const references = contentHashes.map((contentHash) => ({ scope: 'user' as const, contentHash }))
   return encodeDocument(projectReferring(references), undefined).bytes
+}
+
+/** The stored bytes of a document of this build, named `name`, with a piece of furniture for `reference`. */
+export function documentPlacing(reference: AssetReference, name: string): Uint8Array {
+  const project = projectReferring([reference])
+  return encodeDocument({ ...project, meta: { ...project.meta, name } }, undefined).bytes
 }
 
 /** The stored bytes of a document that a newer build wrote, with a piece of furniture that uses `contentHash`. */

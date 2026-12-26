@@ -3,7 +3,7 @@ import {
   drawnBays,
   keptOnHostWall,
   moveOpening,
-  pointInPolygon,
+  openingsAsDrawn,
   type Bay,
   type Opening,
   type OpeningSceneNode,
@@ -12,10 +12,12 @@ import {
   type Wall,
 } from '../../core'
 import type { EditorSession } from '../../bridge'
-import { openingCorners, rawOpeningId } from './opening-geometry'
+import { rawOpeningId } from './opening-geometry'
 import { openingDragPosition } from './opening-drag'
+import { isClickTarget, type ClickTargetAt } from './plan-click-target'
 import { useDragRefusal } from './use-drag-refusal'
 import type { PlanDragHandlers } from './use-plan-drag'
+import type { PlanSelection } from './use-plan-selection'
 import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
@@ -25,6 +27,10 @@ interface OpeningEditingDeps {
   session: EditorSession
   // The single editable opening under the select tool, or null when none is.
   selectedOpening: OpeningSceneNode | null
+  /** The element that a click at a point selects. */
+  clickTargetAt: ClickTargetAt
+  /** Acts on a press that is released before it becomes a drag. */
+  clickAt?: PlanSelection['clickAt']
   viewport: Viewport
   /** A change of the tool or of the active floor discards a drag in progress. */
   scope: DragScope
@@ -35,8 +41,8 @@ interface MoveTarget {
   // The opening where its wall holds it, which is where the plan draws it.
   opening: Opening
   hostWall: Wall
-  // The openings and the drawn bays on the dragged opening's floor, used to clamp the move against
-  // same-wall neighbors; `clampOpeningMove` filters by host wall and id.
+  // The openings and the bays of the dragged opening's floor, where the floor draws them, used to
+  // clamp the move against same-wall neighbors; `clampOpeningMove` filters by host wall and id.
   siblings: readonly Opening[]
   bays: readonly Bay[]
 }
@@ -55,7 +61,7 @@ function resolveMoveTarget(project: Readonly<Project>, node: OpeningSceneNode): 
     node,
     opening: keptOnHostWall(opening, [hostWall]),
     hostWall,
-    siblings: floor.openings,
+    siblings: openingsAsDrawn(floor.openings, floor.walls),
     bays: drawnBays(floor),
   }
 }
@@ -72,13 +78,15 @@ function moveStep(target: MoveTarget, world: Point): DragStep<MoveTarget> {
 }
 
 /**
- * The footprint drag of the single selected opening under the select tool: a press inside the
- * opening footprint takes it, each step moves it along its wall in the session, and the release
+ * The footprint drag of the single selected opening under the select tool: a press takes it when
+ * a click there would select it, each step moves it along its wall in the session, and the release
  * commits the move as one undo step. A step that a rule refuses says why over the plan.
  */
 export function useOpeningEditing({
   session,
   selectedOpening,
+  clickTargetAt,
+  clickAt,
   viewport,
   scope,
 }: OpeningEditingDeps): PlanDragHandlers {
@@ -89,10 +97,11 @@ export function useOpeningEditing({
     scope,
     // The press finds the document as committed, so the clamp holds against it for the whole drag.
     grab: (press) =>
-      selectedOpening && pointInPolygon(press, openingCorners(selectedOpening))
+      selectedOpening && isClickTarget(clickTargetAt, selectedOpening.element, press)
         ? resolveMoveTarget(session.getProject(), selectedOpening)
         : null,
     step: moveStep,
+    click: clickAt,
     ...useDragRefusal(),
   }).handlers
 }

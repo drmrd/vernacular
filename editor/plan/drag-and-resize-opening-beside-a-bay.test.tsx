@@ -13,6 +13,7 @@ import {
 import { sampleBay } from '../../core/bay/bay-test-support'
 import { createEditorSession } from '../../session/testing'
 import { useOpeningEditing } from './use-opening-editing'
+import { clickTargetOver } from './click-target-test-support'
 import { useOpeningResizing } from './use-opening-resizing'
 import { worldToScreen, type Viewport } from './viewport'
 
@@ -87,6 +88,7 @@ function selectedDoor(session: ReturnType<typeof sessionWithDoorAndBay>) {
   const graph = session.getSceneGraph()
   return {
     graph,
+    clickTargetAt: clickTargetOver(graph, VIEWPORT),
     selectedOpening: graph.openings.find(
       (node) => node.id === `${OPENING_NODE_PREFIX}${OPENING_ID}`,
     )!,

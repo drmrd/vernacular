@@ -80,3 +80,31 @@ test('a right-to-left marquee grabs a wall it only crosses', async ({ page }) =>
   })
   await expect(selectedWalls(page)).toHaveCount(1)
 })
+
+test('a Shift-click takes a selected wall out of a group and a second one puts it back', async ({
+  page,
+}) => {
+  await gotoEditor(page)
+  const box = await canvasBox(page)
+  const firstX = box.width * 0.3
+  const secondX = box.width * 0.6
+  const top = box.height * 0.3
+  const bottom = box.height * 0.6
+  await drawWall(page, { x: firstX, y: top }, { x: firstX, y: bottom })
+  await drawWall(page, { x: secondX, y: top }, { x: secondX, y: bottom })
+  await expectWallCount(page, 2)
+  await selectors.selectTool(page).click()
+  await marquee(page, {
+    modifiers: ['Shift'],
+    from: { x: box.width * 0.2, y: box.height * 0.2 },
+    to: { x: box.width * 0.7, y: box.height * 0.7 },
+  })
+  await expect(selectedWalls(page)).toHaveCount(2)
+
+  const second = { x: secondX, y: (top + bottom) / 2 }
+  await selectors.planCanvas(page).click({ position: second, modifiers: ['Shift'] })
+  await expect(selectedWalls(page)).toHaveCount(1)
+
+  await selectors.planCanvas(page).click({ position: second, modifiers: ['Shift'] })
+  await expect(selectedWalls(page)).toHaveCount(2)
+})

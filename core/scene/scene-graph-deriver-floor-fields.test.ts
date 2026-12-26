@@ -9,8 +9,8 @@ import { GROUND_FLOOR_ID, UPPER_FLOOR_ID, twoFurnishedFloors } from './two-floor
 
 /** A room node also reads the floor below it, for the depth of its floor structure. */
 const KINDS_THAT_IGNORE_THE_FLOOR_BELOW = ['wall', 'opening', 'furniture']
-const KINDS_THAT_READ_ONLY_THE_ID = ['opening', 'furniture', 'underlay', 'dimension']
-const KINDS_THAT_READ_THE_CEILING_HEIGHT = ['wall', 'room']
+const KINDS_THAT_READ_ONLY_THE_ID = ['furniture', 'underlay', 'dimension']
+const KINDS_THAT_READ_THE_CEILING_HEIGHT = ['wall', 'opening', 'room']
 const EVERY_KIND = [
   'wall',
   'room',
@@ -219,12 +219,10 @@ describe('a warm scene graph deriver that follows a floor ceiling height command
     next: SceneGraph,
     previous: SceneGraph,
   ) {
-    for (const kindId of ['wall', 'room']) {
+    for (const kindId of KINDS_THAT_READ_THE_CEILING_HEIGHT) {
       expectOtherNodes({ next: next, previous: previous }, kindId, GROUND_FLOOR_ID)
     }
-    for (const kindId of ['opening', 'furniture']) {
-      expectSameNodes({ next: next, previous: previous }, kindId, GROUND_FLOOR_ID)
-    }
+    expectSameNodes({ next: next, previous: previous }, 'furniture', GROUND_FLOOR_ID)
     for (const kindId of KINDS_THAT_IGNORE_THE_FLOOR_BELOW)
       expectSameNodes({ next: next, previous: previous }, kindId, UPPER_FLOOR_ID)
     expectOtherNodes({ next: next, previous: previous }, 'room', UPPER_FLOOR_ID)

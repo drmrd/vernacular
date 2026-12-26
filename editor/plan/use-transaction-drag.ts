@@ -4,7 +4,7 @@ import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { createDragTransaction, type DragTransaction } from './drag-transaction'
 import { rejectionMessage } from './rejection-message'
-import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import { usePlanDrag, type PlanDragHandlers, type ReleaseModifiers } from './use-plan-drag'
 import type { Viewport } from './viewport'
 
 const ESCAPE_KEY = 'Escape'
@@ -38,6 +38,8 @@ export interface TransactionDragOptions<Held> {
    * sentence of the rule that refused the last step, which a commit of the steps before it keeps.
    */
   shown?: (held: Held, outcome: DispatchOutcome, refusal: string | null) => void
+  /** Acts, at the point of the press, on a press that was released before it became a drag. */
+  click?: ((pressedAt: Point, modifiers: ReleaseModifiers) => void) | undefined
   /** Runs when Escape or a pointer cancel ends the drag. */
   cancelled?: () => void
 }
@@ -55,6 +57,7 @@ export interface TransactionDrag<Held> {
 
 interface Holding<Held> {
   held: Held
+  pressedAt: Point
   /** Holds the drag in the session from the first step until the release. */
   transaction: DragTransaction
   /** Where the pointer last moved the drag to, or undefined before the first move. */
@@ -130,7 +133,7 @@ function sendStep<Held>(
 export function useTransactionDrag<Held>(
   options: TransactionDragOptions<Held>,
 ): TransactionDrag<Held> {
-  const { session, description, viewport, scope, grab, shown, cancelled } = options
+  const { session, description, viewport, scope, grab, shown, click, cancelled } = options
   const stepTo = (holding: Holding<Held>, at: Point) => sendStep(holding, at, options)
   const { held, update, letGo, handlers } = usePlanDrag<Holding<Held>>({
     viewport,
@@ -138,7 +141,7 @@ export function useTransactionDrag<Held>(
       const grabbed = grab(at)
       if (grabbed === null) return null
       const transaction = createDragTransaction(session, description)
-      return { held: grabbed, transaction, refusal: null }
+      return { held: grabbed, pressedAt: at, transaction, refusal: null }
     },
     move: stepTo,
     drop: (holding, at) => {
@@ -147,6 +150,7 @@ export function useTransactionDrag<Held>(
       const outcome = holding.transaction.commit()
       shown?.(last.held, outcome, last.refusal)
     },
+    click: ({ pressedAt }, _releasedAt, modifiers) => click?.(pressedAt, modifiers),
     cancel: ({ transaction }) => {
       transaction.cancel()
       cancelled?.()

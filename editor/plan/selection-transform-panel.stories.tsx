@@ -14,14 +14,12 @@ export default meta
 type Story = StoryObj<typeof SelectionTransformPanel>
 
 // Plan space is y-up, so a counter-clockwise quarter turn is a positive angle.
-const FLOOR_ID = 'floor-1'
 const ENTITY_IDS = ['w1', 'd1']
 const CENTER: Point = { x: 50, y: 0 }
 const QUARTER_TURN = Math.PI / 2
 
 export const Default: Story = {
   args: {
-    floorId: FLOOR_ID,
     entityIds: ENTITY_IDS,
     center: CENTER,
     dispatch: fn(),
@@ -36,8 +34,7 @@ export const Default: Story = {
       typeof ROTATE_ENTITIES
     >
     await expect(command.type).toBe(ROTATE_ENTITIES)
-    await expect(command.params).toEqual({
-      floorId: FLOOR_ID,
+    await expect(command.params).toStrictEqual({
       entityIds: ENTITY_IDS,
       pivot: CENTER,
       radians: QUARTER_TURN,

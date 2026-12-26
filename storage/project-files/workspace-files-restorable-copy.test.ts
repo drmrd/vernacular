@@ -58,6 +58,7 @@ function failingReads(inner: DirectoryPort, fails: (path: string) => boolean): D
     list: (prefix) => inner.list(prefix),
     modifiedAt: (path) => inner.modifiedAt(path),
     removeTree: (prefix) => inner.removeTree(prefix),
+    byteLengthOf: (path) => inner.byteLengthOf(path),
   }
 }
 

@@ -110,7 +110,6 @@ export function mountKeyboardOwners({ session, selection, floorId }: Editor): vo
       session,
       selection,
       clipboard,
-      selectedIds: selection.getSelectedIds(),
       tool: 'select',
       activeFloorId: floorId,
     })
@@ -147,7 +146,6 @@ export function mountSelectionKeyboard(editor: Editor, options: KeyboardMountOpt
         session,
         selection,
         clipboard,
-        selectedIds: selection.getSelectedIds(),
         tool,
         activeFloorId,
       }),
@@ -171,7 +169,6 @@ export function keyContextOf(
     session: editor.session,
     selection: editor.selection,
     clipboard: createClipboardStore(),
-    selectedIds: editor.selection.getSelectedIds(),
     activeFloorId: editor.floorId,
     kinds: BUILTIN_ELEMENT_KINDS,
     ...overrides,

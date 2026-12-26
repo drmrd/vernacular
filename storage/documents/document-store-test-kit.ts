@@ -81,6 +81,10 @@ export class PassThroughDirectory implements DirectoryPort {
     return this.inner.list(prefix)
   }
 
+  byteLengthOf(path: string): Promise<number | undefined> {
+    return this.inner.byteLengthOf(path)
+  }
+
   modifiedAt(path: string): Promise<string | undefined> {
     return this.inner.modifiedAt(path)
   }

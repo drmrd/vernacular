@@ -1,9 +1,9 @@
 import {
   chimneyTurnStops,
   nextTurnStop,
+  type BayFloor,
   type ChimneyPose,
   type TurnDirection,
-  type Wall,
 } from '../../../core'
 
 /**
@@ -11,9 +11,9 @@ import {
  * The tool's ghost and a placed stack both turn by it.
  */
 export function rotationAfterTurn(
-  walls: readonly Wall[],
+  floor: BayFloor,
   { position, rotation }: ChimneyPose,
   direction: TurnDirection,
 ): number {
-  return nextTurnStop(rotation, chimneyTurnStops(walls, position), direction)
+  return nextTurnStop(rotation, chimneyTurnStops(floor, position), direction)
 }

@@ -44,8 +44,6 @@ import {
 } from './projects-screen-test-support'
 
 const OTHER_TAB_SENTENCE = 'This project is open in another tab.'
-const NOT_SAVED_SENTENCE =
-  'The changes of the open project could not be saved, so nothing was deleted.'
 const FOLDER_NOT_SAVED_SENTENCE =
   'The changes of the open project could not be saved, so the folder stays in the list.'
 const PACK_SCOPE = 'pack:vernacular-starter@1.0.0'
@@ -199,7 +197,7 @@ describe('A delete from the card of a project on the Projects page', () => {
     expect(await storedIds(ports)).toContain(SECOND_ID)
   })
 
-  it('says that the changes of the open project were not saved, and keeps both cards, when its save fails', async () => {
+  it('removes the card of the open project with no alert, although its save fails', async () => {
     const ports = await durablePortsWith(FIRST_ID, SECOND_ID)
     const { bar } = await openFirstProjectOn(ports)
     failSaves(ports.workspace)
@@ -209,9 +207,10 @@ describe('A delete from the card of a project on the Projects page', () => {
 
     await chooseDeleteAndAnswer(FIRST_NAME, 'Delete project')
 
-    expect(await findThePageAlert()).toHaveTextContent(NOT_SAVED_SENTENCE)
-    expect(await findCardLink(FIRST_NAME)).toBeInTheDocument()
+    await waitForNoCardNamed(FIRST_NAME)
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(await findCardLink(SECOND_NAME)).toBeInTheDocument()
+    expect(await storedIds(ports)).toEqual([SECOND_ID])
   })
 })
 

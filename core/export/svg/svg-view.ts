@@ -1,11 +1,18 @@
 import type { PlacedPlanPrimitive } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
-import { planBoundsOf, type PlanBounds } from '../../geometry/plan-bounds'
+import {
+  expandBounds,
+  planBoundsOf,
+  requiredPlanBounds,
+  type PlanBounds,
+} from '../../geometry/plan-bounds'
 import { pathEnd, pathStart } from '../../geometry/wall-path'
 import type { Point } from '../../model/types'
 import { openingFootprint } from '../../topology/openings'
+import { effectiveWallThickness } from '../../scene/construction-profile'
 import { openingProjectionBox } from '../../scene/opening-projection'
-import type { SceneGraph } from '../../scene/scene-graph'
+import type { SceneGraph, WallSceneNode } from '../../scene/scene-graph'
+import { svgPlanLabelBounds, type SvgPlanLabel } from './svg-plan-labels'
 
 /** Default margin around the plan content, in world millimeters. */
 const MARGIN_MM_DEFAULT = 100
@@ -25,12 +32,18 @@ export interface SvgViewOptions {
   marginMm?: number
 }
 
-/** Collect every world point the plan SVG draws, across all geometry sources. */
+/** The box around a wall's stroke, whose round ends reach past the centerline by half the thickness. */
+function wallBounds(wall: WallSceneNode): PlanBounds {
+  const centerline = requiredPlanBounds([pathStart(wall.path), pathEnd(wall.path)])
+  return expandBounds(centerline, effectiveWallThickness(wall) / 2)
+}
+
+/** Collect the points that bound the plan SVG's shapes and lines, across all geometry sources. */
 function drawnPlanPoints(graph: SceneGraph, drawn: readonly PlacedPlanPrimitive[]): Point[] {
   const points: Point[] = []
   for (const wall of graph.walls) {
-    const path = wall.path
-    points.push(pathStart(path), pathEnd(path))
+    const { min, max } = wallBounds(wall)
+    points.push(min, max)
   }
   for (const room of graph.rooms) {
     points.push(...room.polygon)
@@ -60,15 +73,18 @@ function drawnPlanPoints(graph: SceneGraph, drawn: readonly PlacedPlanPrimitive[
 }
 
 /**
- * The content bounds of everything the plan SVG draws: wall endpoints, room
- * polygons, opening footprints and the boxes of projecting windows, dimension
- * geometry, and every point of every drawn element primitive. null for an empty plan.
+ * The content bounds of everything the plan SVG draws: walls at their full
+ * thickness, room polygons, opening footprints and the boxes of projecting
+ * windows, dimension geometry, every point of every drawn element primitive,
+ * and the given lines of text. null for an empty plan.
  */
 export function planContentBounds(
   graph: SceneGraph,
   drawn: readonly PlacedPlanPrimitive[],
+  labels: readonly SvgPlanLabel[] = [],
 ): PlanBounds | null {
-  return planBoundsOf(drawnPlanPoints(graph, drawn))
+  const labelCorners = labels.map(svgPlanLabelBounds).flatMap(({ min, max }) => [min, max])
+  return planBoundsOf([...drawnPlanPoints(graph, drawn), ...labelCorners])
 }
 
 /** Build the view for the given content bounds. An empty plan yields a minimal margin-only view. */

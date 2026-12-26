@@ -48,7 +48,8 @@ export function cameraViewport(
  * Snaps the camera to an explicit {@link CameraPose}: position, near/far clip
  * planes, up vector, and look-at target. Sets the up vector before `lookAt`
  * because three derives the camera orientation from up. A pose without an `up`
- * resets the camera to world up (+Y).
+ * uses world up (+Y). A pose's own up only aims the camera: world up returns
+ * afterward, because the orbit and walk controls turn the camera with `lookAt`.
  */
 export function applyCameraPose(camera: FittableCamera, pose: CameraPose): void {
   const up = pose.up ?? WORLD_UP
@@ -57,6 +58,7 @@ export function applyCameraPose(camera: FittableCamera, pose: CameraPose): void 
   camera.far = pose.far
   camera.up?.set(up.x, up.y, up.z)
   camera.lookAt(pose.target.x, pose.target.y, pose.target.z)
+  if (pose.up) camera.up?.set(WORLD_UP.x, WORLD_UP.y, WORLD_UP.z)
   camera.updateProjectionMatrix()
 }
 

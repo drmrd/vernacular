@@ -1,9 +1,10 @@
-import type { KeyboardEvent, ReactElement } from 'react'
-import { Field, isComposingKey } from '../design-system'
+import type { ReactElement } from 'react'
+import { answerEntryKey, Field } from '../design-system'
 import { useErrorUntilFollow } from '../elements/use-error-until-follow'
 import { useFollowingText } from '../elements/use-following-text'
 import { useTurnedReadOnly } from '../elements/use-turned-read-only'
 import { DEG_TO_RAD, formatDegrees } from './angles'
+import { parsePlainDecimal } from './plain-decimal'
 import { commitRefusal, type CommitOutcome } from './rejection-message'
 import { useLiveEdit, type ApplyCommand } from './use-live-edit'
 import { useLiveEntry, type EntryReading, type LiveEntryEdit } from './use-live-entry'
@@ -31,12 +32,11 @@ export interface AngleFieldProps {
 }
 
 const REFUSED_ANGLE_HINT = 'Enter an angle in degrees, such as 45'
-const SIGNED_PLAIN_DECIMAL = /^-?(\d+\.?\d*|\.\d+)$/
 
 /** The angle in radians for the typed degrees, or undefined when the text is no plain decimal. */
 function angleOf(text: string): number | undefined {
-  const trimmed = text.trim()
-  const angle = SIGNED_PLAIN_DECIMAL.test(trimmed) ? Number(trimmed) * DEG_TO_RAD : NaN
+  const degrees = parsePlainDecimal(text)
+  const angle = degrees === undefined ? NaN : degrees * DEG_TO_RAD
   return Number.isFinite(angle) ? angle : undefined
 }
 
@@ -101,31 +101,27 @@ function useAngleEntry(props: AngleFieldProps) {
     settle()
   }
 
-  return { text, error, typeEntry, commit, blur, live }
+  return { text, error, typeEntry, commit, blur, showStored: draft.showStored, live }
 }
 
 /**
  * The shared free-angle entry field for an inspector: it renders an angle in
- * degrees, since that is what people type, and commits it back in radians, the
- * unit the model and the rotation commands carry. An entry that is no plain
- * decimal, an empty one included, commits nothing: the text stays, marked
- * invalid with a hint, and the last good angle stands. An entry that reads as
- * the angle shown commits nothing either: the text is rounded, so committing it
- * would shift a finer angle (30.46 typed over a shown 30.46 leaves 30.456
- * alone). An angle that a rule refuses stays in the field too, marked, with the
- * sentence of the rule. The text follows a new `rotation` unless an edit is pending, so a
- * half-typed entry survives an unrelated re-render.
+ * degrees, since that is what people type, but takes and gives radians. An owner
+ * whose model stores degrees converts on the way in with `DEG_TO_RAD` and on the
+ * way out with `storedDegrees`. An entry that is no plain decimal, an empty one
+ * included, commits nothing: the text stays, marked invalid with a hint, and the
+ * last good angle stands. An entry that reads as the angle shown commits nothing
+ * either: the text is rounded, so committing it would shift a finer angle (30.46
+ * typed over a shown 30.46 leaves 30.456 alone). An angle that a rule refuses
+ * stays in the field too, marked, with the sentence of the rule. Escape drops an
+ * entry that is not applied, with its hint, and shows the stored angle. The text
+ * follows a new `rotation` unless an edit is pending, so a half-typed entry
+ * survives an unrelated re-render.
  */
 export function AngleField(props: AngleFieldProps): ReactElement {
   const { inputId, label = 'Angle (deg)', notice, readOnly } = props
   const entry = useAngleEntry(props)
   const errorRole = entry.error === null ? undefined : (entry.live.errorRole ?? 'alert')
-
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (event.key === 'Enter' && !isComposingKey(event)) {
-      entry.commit()
-    }
-  }
 
   return (
     <Field htmlFor={inputId} label={label} hint={entry.error ?? notice} hintRole={errorRole}>
@@ -136,7 +132,9 @@ export function AngleField(props: AngleFieldProps): ReactElement {
         readOnly={readOnly}
         aria-invalid={entry.error === null ? undefined : 'true'}
         onChange={(event) => entry.typeEntry(event.target.value)}
-        onKeyDown={handleKeyDown}
+        onKeyDown={(event) =>
+          answerEntryKey(event, { enter: entry.commit, escape: entry.showStored })
+        }
         onBlur={entry.blur}
         {...entry.live.inputHandlers}
       />

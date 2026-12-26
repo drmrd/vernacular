@@ -1,4 +1,4 @@
-import type { Bay, BayFacetWindow } from '../model/bay'
+import type { Bay } from '../model/bay'
 import { BAY_MESSAGES, type BayMessage } from './bay-messages'
 
 /** A rule on the values that a bay stores, whatever wall it stands on. */
@@ -12,8 +12,13 @@ export function isPositive(value: number): boolean {
   return Number.isFinite(value) && value > 0
 }
 
-function isZeroOrMore(value: number): boolean {
+export function isZeroOrMore(value: number): boolean {
   return Number.isFinite(value) && value >= 0
+}
+
+/** The shortfall of a rule that is either kept or broken, with nothing between. */
+export function keptOrBroken(isKept: boolean): number {
+  return isKept ? 0 : Infinity
 }
 
 /** A rule that a bay either keeps or breaks. A value that the bay does not store breaks nothing. */
@@ -26,7 +31,7 @@ export function valueRule(
     message,
     shortfall: (bay) => {
       const value = valueOf(bay)
-      return value === undefined || isAllowed(value) ? 0 : Infinity
+      return keptOrBroken(value === undefined || isAllowed(value))
     },
   }
 }
@@ -39,12 +44,3 @@ export const BAY_VALUE_RULES: readonly BayRule[] = [
   valueRule(BAY_MESSAGES.sillBelowTheFloor, (bay) => bay.glazing?.sillHeight, isZeroOrMore),
   valueRule(BAY_MESSAGES.jambBelowZero, (bay) => bay.glazing?.jamb, isZeroOrMore),
 ]
-
-/** The message of the height or the sill that a window cannot have, or undefined for none. */
-export function checkWindowHeights({
-  height,
-  sillHeight,
-}: Pick<BayFacetWindow, 'height' | 'sillHeight'>): BayMessage | undefined {
-  if (!isPositive(height)) return BAY_MESSAGES.windowHeightNotPositive
-  return isZeroOrMore(sillHeight) ? undefined : BAY_MESSAGES.sillBelowTheFloor
-}

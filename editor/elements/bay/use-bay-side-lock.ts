@@ -16,9 +16,11 @@ const FOLLOWS_LEFT_SIDE = 'Follows the left side while both sides are kept equal
 /** The key that a bay stores the angle of a side under. */
 export const ANGLE_KEY = { start: 'sideAngle', end: 'endSideAngle' } as const
 
-/** The angle of a side in degrees. Only a canted bay has the fields, and it stores an angle. */
+const SQUARE_SIDE_DEGREES = 90
+
+/** The angle of a side in degrees. A side with no stored angle stands square to the wall. */
 export function angleOf(bay: Bay, end: BaySideEnd): number {
-  return (end === 'start' ? bay.sideAngle : (bay.endSideAngle ?? bay.sideAngle)) as number
+  return sideAngles(bay)?.[end] ?? SQUARE_SIDE_DEGREES
 }
 
 export interface BaySideLock {

@@ -1,6 +1,7 @@
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
 import type { Porch } from '../model/porch'
 import { resolveGradeElevation } from '../model/site'
+import { standsOverStory } from '../model/story-below'
 import { acceptedPorch } from '../porch/porch-rules'
 import {
   placedBodiesOfContext,
@@ -23,6 +24,7 @@ interface CachedPorchNode {
   floorElevation: number
   defaultCeilingHeight: number
   gradeElevation: number
+  overStory: boolean
   floorAboveId: string | undefined
   overlapping: readonly OverlappingBody[]
   node: PorchSceneNode
@@ -30,13 +32,14 @@ interface CachedPorchNode {
 
 /** A porch's node context with the bodies whose footprint boxes overlap those of its roof bodies. */
 interface PorchAmongBodies extends PorchNodeContext {
+  overStory: boolean
   overlapping: readonly OverlappingBody[]
 }
 
 /**
  * Whether `cached` was built from what the node reads: the same porch object, the floor's id,
- * elevation, and ceiling height, grade, and the floor above, by value, and the same overlapping
- * bodies.
+ * elevation, and ceiling height, grade, whether the floor stands over another story, and the floor
+ * above, by value, and the same overlapping bodies.
  */
 function isCurrent(cached: CachedPorchNode, porch: Porch, context: PorchAmongBodies): boolean {
   const { floor, gradeElevation } = context
@@ -46,6 +49,7 @@ function isCurrent(cached: CachedPorchNode, porch: Porch, context: PorchAmongBod
     cached.floorElevation === floor.elevation &&
     cached.defaultCeilingHeight === floor.defaultCeilingHeight &&
     cached.gradeElevation === gradeElevation &&
+    cached.overStory === context.overStory &&
     cached.floorAboveId === context.floorAboveId &&
     sameOverlapping(cached.overlapping, context.overlapping)
   )
@@ -60,13 +64,14 @@ function memoizedPorchNode(
   if (cached !== undefined && isCurrent(cached, porch, context)) return cached
   const accepted = acceptedPorch(porch)
   if (accepted === undefined) return undefined
-  const { floor, gradeElevation, floorAboveId, overlapping } = context
+  const { floor, gradeElevation, overStory, floorAboveId, overlapping } = context
   return {
     porch,
     floorId: floor.id,
     floorElevation: floor.elevation,
     defaultCeilingHeight: floor.defaultCeilingHeight,
     gradeElevation,
+    overStory,
     floorAboveId,
     overlapping,
     node: porchSceneNodeOf(porch, accepted, context),
@@ -86,6 +91,7 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
         const entry = memoizedPorchNode(cache.get(porch.id), porch, {
           floor,
           gradeElevation,
+          overStory: standsOverStory(project.floors, floor, gradeElevation),
           ...(floorAboveId === undefined ? {} : { floorAboveId }),
           joined,
           overlapping,

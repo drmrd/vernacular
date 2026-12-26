@@ -47,9 +47,9 @@ function depthBiasParameters(bias: {
 export const SLAB_TOP_DEPTH_BIAS = { factor: 1, units: 1 } as const
 
 /**
- * The polygon-offset fields that push the slab top back in depth (see SLAB_TOP_DEPTH_BIAS). Both
- * the neutral 'top' role and the painted floor branch source the bias from here so the convention
- * lives in one place rather than diverging per material path.
+ * The polygon-offset fields that push the slab top back in depth (see SLAB_TOP_DEPTH_BIAS). The
+ * 'top' role spreads these, and a finished surface keeps them because it starts from the parameters
+ * of its role.
  */
 export function slabTopDepthBiasParameters(): THREE.MeshStandardMaterialParameters {
   return depthBiasParameters(SLAB_TOP_DEPTH_BIAS)
@@ -135,17 +135,30 @@ export function slabBaseDepthBiasParameters(): THREE.MeshStandardMaterialParamet
   return depthBiasParameters(SLAB_BASE_DEPTH_BIAS)
 }
 
+/**
+ * The edge overlay draws a line across the floors of a box gutter where two troughs meet at a
+ * miter. The line lies in the plane of both floors, so the floors take the first rung behind it. A
+ * plane of its own holds this contest, so the rung does not continue the Y = 0 ladder. The sides
+ * and the ends of the lining stay unbiased: they stand 1 mm in front of a wall or a fascia, and an
+ * offset would let that surface show through them.
+ */
+export const GUTTER_FLOOR_DEPTH_BIAS = { factor: 1, units: 1 } as const
+
 export function gutterLiningRole(liner: GutterLiner): SurfaceRole {
   return `gutterLining-${liner}`
+}
+
+export function gutterFloorRole(liner: GutterLiner): SurfaceRole {
+  return `gutterFloor-${liner}`
 }
 
 /**
  * The standard-material parameters for each surface role that departs from the neutral default.
  * Glass is transparent and writes no depth so it blends without occluding the room behind it; the
  * fill parts are thin boxes whose face orientation depends on the opening normal sign, so leaf and
- * glass render double-sided rather than pinning a per-opening winding. The 'top', 'slabBase', and
- * 'reveal' roles spread in their depth-bias offsets so the coincident faces they sit behind win the
- * depth contest.
+ * glass render double-sided rather than pinning a per-opening winding. The 'top', 'slabBase',
+ * 'reveal', and gutter floor roles spread in their depth-bias offsets so the coincident faces they
+ * sit behind win the depth contest.
  * The depth-bias helpers are pure and constant-derived, so this table is evaluated once at load.
  */
 const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMaterialParameters>> =
@@ -203,9 +216,13 @@ const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMa
       ...revealDepthBiasParameters(),
     },
     ...Object.fromEntries(
-      Object.values(builtinGutterLiners.entries).map(({ id, color }) => {
+      Object.values(builtinGutterLiners.entries).flatMap(({ id, color }) => {
         const role = gutterLiningRole(id)
-        return [role, { color, name: role }]
+        const floorRole = gutterFloorRole(id)
+        return [
+          [role, { color, name: role }],
+          [floorRole, { color, name: floorRole, ...depthBiasParameters(GUTTER_FLOOR_DEPTH_BIAS) }],
+        ]
       }),
     ),
   }

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import { hoverTarget } from './hover-target'
 import {
   BUILTIN_ELEMENT_KINDS,
@@ -86,11 +87,15 @@ function selectablesOf(graph: SceneGraph): PlanSelectables {
 
 const NO_SELECTION: ReadonlySet<string> = new Set<string>()
 
+function pickAt(world: { x: number; y: number }) {
+  return { world, catchMm: DEFAULT_HIT_TOLERANCE_MM }
+}
+
 describe('hoverTarget', () => {
   it('returns the element under the point when nothing is selected', () => {
     const graph = sceneGraph({ walls: [wall('wall:a', { x: 0, y: 0 }, { x: 1000, y: 0 })] })
 
-    expect(hoverTarget(selectablesOf(graph), { x: 500, y: 0 }, NO_SELECTION)).toEqual({
+    expect(hoverTarget(selectablesOf(graph), pickAt({ x: 500, y: 0 }), NO_SELECTION)).toEqual({
       kind: 'wall',
       id: 'a',
     })
@@ -99,13 +104,15 @@ describe('hoverTarget', () => {
   it('returns null over empty space', () => {
     const graph = sceneGraph({ walls: [wall('wall:a', { x: 0, y: 0 }, { x: 1000, y: 0 })] })
 
-    expect(hoverTarget(selectablesOf(graph), { x: 500, y: 5000 }, NO_SELECTION)).toBeNull()
+    expect(hoverTarget(selectablesOf(graph), pickAt({ x: 500, y: 5000 }), NO_SELECTION)).toBeNull()
   })
 
   it('returns null when the element under the point is already selected', () => {
     const graph = sceneGraph({ walls: [wall('wall:a', { x: 0, y: 0 }, { x: 1000, y: 0 })] })
 
-    expect(hoverTarget(selectablesOf(graph), { x: 500, y: 0 }, new Set(['wall:a']))).toBeNull()
+    expect(
+      hoverTarget(selectablesOf(graph), pickAt({ x: 500, y: 0 }), new Set(['wall:a'])),
+    ).toBeNull()
   })
 
   it('returns null over a stack whose key is already selected', () => {
@@ -113,14 +120,18 @@ describe('hoverTarget', () => {
     const graph = sceneGraph({ elements: { chimney: [node] } })
 
     expect(
-      hoverTarget(selectablesOf(graph), { x: 3000, y: 3000 }, new Set([elementKey(node.element)])),
+      hoverTarget(
+        selectablesOf(graph),
+        pickAt({ x: 3000, y: 3000 }),
+        new Set([elementKey(node.element)]),
+      ),
     ).toBeNull()
   })
 
   it('returns a stack that is not selected', () => {
     const graph = sceneGraph({ elements: { chimney: [stack()] } })
 
-    expect(hoverTarget(selectablesOf(graph), { x: 3000, y: 3000 }, NO_SELECTION)).toEqual({
+    expect(hoverTarget(selectablesOf(graph), pickAt({ x: 3000, y: 3000 }), NO_SELECTION)).toEqual({
       kind: 'chimney',
       id: 'stack',
     })
@@ -140,7 +151,7 @@ describe('hoverTarget', () => {
       openings: [opening('opening:o1', { x: 1000, y: 0 })],
     })
 
-    expect(hoverTarget(selectablesOf(graph), { x: 1000, y: 0 }, NO_SELECTION)).toEqual({
+    expect(hoverTarget(selectablesOf(graph), pickAt({ x: 1000, y: 0 }), NO_SELECTION)).toEqual({
       kind: 'opening',
       id: 'o1',
     })

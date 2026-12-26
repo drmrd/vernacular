@@ -1,5 +1,6 @@
 import type { MutableRefObject } from 'react'
 import type { Point, TurnDirection } from '../../../core'
+import { isRepeatedEnter } from '../../plan/activation-keys'
 import { CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
 import { keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
 import { turnDirectionOf } from '../../plan/turn-key'
@@ -28,7 +29,7 @@ export function useChimneyToolKeys(actions: ChimneyKeyActions): void {
     if (event.key === ENTER_KEY) {
       if (!canPlace) return
       event.preventDefault()
-      placeAt(candidateRef.current, snapBypassed(event))
+      if (!isRepeatedEnter(event)) placeAt(candidateRef.current, snapBypassed(event))
       return
     }
     const direction = turnDirectionOf(event)

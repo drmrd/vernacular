@@ -7,6 +7,9 @@ import type { Contour, ContourSegment, Point } from '../../core'
  */
 const ARC_SEGMENTS_PER_HALF_TURN = 16
 
+/** Fewest segments on each side of an arc's midpoint, so a very flat arc still cuts nearly its whole area. */
+const MIN_SEGMENTS_PER_ARC_SIDE = 3
+
 /** Full turn in radians; an arc's signed sweep is folded into one turn around its center. */
 const FULL_TURN = Math.PI * 2
 
@@ -32,8 +35,9 @@ function signedSweep(start: number, end: number, clockwise: boolean): number {
 /**
  * Flattens one arc segment from `from` (its start corner, already in the loop)
  * into a polyline that excludes `from` and includes every interior sample and the
- * endpoint `segment.to`. The sample count scales with the swept angle so shallow
- * and full arcs both stay smooth.
+ * endpoint `segment.to`. The sample count scales with the swept angle down to a
+ * minimum, so shallow and full arcs both stay smooth. The count is even, so one
+ * sample is the arc's midpoint: the crown of a round or segmental head.
  */
 function arcPolyline(from: Point, segment: ArcSegment): Point[] {
   const { center, to, clockwise } = segment
@@ -41,7 +45,9 @@ function arcPolyline(from: Point, segment: ArcSegment): Point[] {
   const start = Math.atan2(from.y - center.y, from.x - center.x)
   const end = Math.atan2(to.y - center.y, to.x - center.x)
   const sweep = signedSweep(start, end, clockwise)
-  const steps = Math.max(1, Math.ceil((Math.abs(sweep) / HALF_TURN) * ARC_SEGMENTS_PER_HALF_TURN))
+  const sideHalfTurns = Math.abs(sweep) / 2 / HALF_TURN
+  const sideSteps = Math.ceil(sideHalfTurns * ARC_SEGMENTS_PER_HALF_TURN)
+  const steps = 2 * Math.max(MIN_SEGMENTS_PER_ARC_SIDE, sideSteps)
   const points: Point[] = []
   for (let step = 1; step <= steps; step += 1) {
     const angle = start + (sweep * step) / steps

@@ -8,9 +8,12 @@ import { deflateSync } from 'fflate'
 import {
   createEmptyProject,
   createFloor,
+  colorFromHex,
   createFurnitureInstance,
   createUnderlay,
   encodeDocument,
+  surfaceKey,
+  tiledImageTreatment,
   type AssetReference,
   type Project,
 } from '../../core'
@@ -345,6 +348,13 @@ export function projectReferring(
   floor.underlays = images.map((image) => createUnderlay({ image, ...TEST_IMAGE_PIXELS }))
   project.floors = [floor]
   return project
+}
+
+/** `project` with the texture of `texture` as the finish of its first floor. */
+export function withFloorFinish(project: Project, texture: AssetReference): Project {
+  const surface = surfaceKey({ kind: 'floor', floorId: project.floors[0]!.id })
+  const finish = tiledImageTreatment(texture, { tint: colorFromHex('#5b7f3a') })
+  return { ...project, paint: { [surface]: finish } }
 }
 
 /** The archive of `project`: its document as the codec writes it, then the entries of `assets`. */

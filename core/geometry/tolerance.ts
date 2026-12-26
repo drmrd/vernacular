@@ -206,10 +206,17 @@ export const FILL_CORNER_MATCH_MM = 1e-6
 export const VOID_SAME_POINT_MM = 1e-9
 
 /**
- * At or below this distance from a wall, the walker is pushed out along the wall's normal
- * (core/scene/walk-collision.ts).
+ * At or below this distance from a wall, the walker is pushed out along the wall's normal. A
+ * walk step may also end this much deeper than it began, so that rounding beside a slanted wall
+ * does not refuse it (core/scene/walk-collision.ts).
  */
 export const WALK_CONTACT_MM = 1e-6
+
+/**
+ * A walk step may leave the walker this far inside the clearance of a wall or a solid; a step
+ * that ends deeper, and deeper than it began, is refused (core/scene/walk-collision.ts).
+ */
+export const WALK_OVERLAP_MM = 1
 
 /**
  * Two front-direction scores, or an outwardness and zero, within this of each other tie; owned
@@ -227,8 +234,11 @@ export const FRONT_DIRECTION_TIE = 1e-9
 export const SIDE_COSINE_TIE = 1e-9
 
 /**
- * A void edge whose two ends both lie within this of the wall outline's base, top, or an end
- * counts as on that outline and gets no reveal face (engine/scene/wall-builder.ts).
+ * A hole point within this of the wall outline's top or an end, or of a jamb of an earlier hole,
+ * is moved exactly onto it (engine/scene/wall-opening-outline.ts). A void edge whose two ends
+ * both lie within this of the outline's base, top, or an end counts as on that outline and gets
+ * no reveal face (engine/scene/wall-builder.ts). An opening must pass an end of a stretch by more
+ * than this to be cut from the next stretch too (engine/scene/wall-opening-runs.ts).
  */
 export const WALL_BOUNDARY_MATCH_MM = 1e-6
 
@@ -284,3 +294,10 @@ export const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01
  * the stop it started on.
  */
 export const TURN_STOP_TOLERANCE_RAD = 1e-4
+
+/**
+ * Two wall pieces whose angle has a sine at most this, about 1 degree, count as one straight wall
+ * (core/chimney/chimney-corner-pose.ts), so a joint drawn slightly crooked is not taken for a
+ * corner.
+ */
+export const STRAIGHT_WALL_SINE = 0.0175

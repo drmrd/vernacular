@@ -31,7 +31,9 @@ function inOrderAlongLine(edges: readonly OutlineEdge[]): OutlineEdge[] {
  * The open edges of each roof side: two open edges belong to one roof side when one body side lies
  * along both.
  */
-function openEdgesByRoofSide(pieces: readonly (readonly RoofPieceSide[])[]): OutlineEdge[][] {
+export function openEdgesByRoofSide(
+  pieces: readonly (readonly RoofPieceSide[])[],
+): OutlineEdge[][] {
   const roofSides = pieces
     .flat()
     .filter(({ first }) => first.kind === 'open')

@@ -28,7 +28,7 @@ async function findFolderStore(ports: SessionPorts, id: string): Promise<FoundSt
   if (files === 'missing' || files === 'denied') {
     return folderRefusal(files)
   }
-  return { ok: true, store: new DocumentStore(files) }
+  return { ok: true, store: new DocumentStore(files, { appVersion: ports.build }) }
 }
 
 /** Finds the store of the request's location. It never rejects. */

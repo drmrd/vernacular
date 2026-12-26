@@ -20,7 +20,8 @@ export interface ProjectUpgrade {
   /** Learns what the read of the index gave; undefined when that read rejected. */
   noteIndexRead(records: readonly ProjectRecord[] | undefined): void
   /**
-   * Learns the ids that the store lists, and drops a remembered id that the store does not hold.
+   * Learns the ids that the store lists, and drops a remembered id that the store does not hold,
+   * unless the workspace may miss projects.
    */
   noteListing(listedIds: ReadonlySet<string>): void
   /**
@@ -95,8 +96,11 @@ export function startUpgrade(ports: SessionPorts): ProjectUpgrade {
       markDue = rememberedId !== undefined && holdsNoWorkspaceRecordOf(rememberedId, records)
     },
     noteListing(listedIds) {
-      const notListed = rememberedId !== undefined && !listedIds.has(rememberedId)
-      if (notListed && !hasSwitchedToMemory(ports.index)) {
+      const gone =
+        rememberedId !== undefined &&
+        !listedIds.has(rememberedId) &&
+        !ports.workspace.mayMissProjects
+      if (gone && !hasSwitchedToMemory(ports.index)) {
         removeLegacyActiveProjectId()
       }
     },

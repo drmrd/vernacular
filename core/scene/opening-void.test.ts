@@ -177,3 +177,18 @@ describe('openingVoidContour curved heads', () => {
     expect(contour.segments.at(-1)).toEqual({ kind: 'line', to: { x: -half, y: sillHeight } })
   })
 })
+
+describe('openingVoidContour of a window higher than its curved head', () => {
+  it.each([
+    { type: 'round-top-window', rise: 450 },
+    { type: 'arched-window', rise: 225 },
+    { type: 'lancet-window', rise: Math.sqrt(3) * 450 },
+  ])('keeps the usual rise of the head of type $type', ({ type, rise }) => {
+    const window = curvedOpening(type, { width: 900, height: 1500, sillHeight: 800 })
+
+    const contour = openingVoidContour(window)
+
+    expect(contour.segments[0]?.to.y).toBeCloseTo(800 + 1500 - rise)
+    expect(contour.segments.at(-2)?.to).toEqual({ x: 450, y: 800 })
+  })
+})

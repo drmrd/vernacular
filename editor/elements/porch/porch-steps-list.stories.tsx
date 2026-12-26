@@ -18,7 +18,6 @@ const meta: Meta<typeof PorchStepsList> = {
     porch: samplePorch(),
     units: 'imperial',
     northBearing: undefined,
-    noRisers: false,
     canAdd: true,
     onCommitSteps: fn(),
     onRemove: fn(),
@@ -37,16 +36,6 @@ export const TwoFlights: Story = {
     await expect(screen.getByRole('group', { name: 'East steps' })).toBeVisible()
     await expect(screen.getByRole('button', { name: 'Add steps' })).toBeVisible()
     await expect(screen.queryByRole('status')).not.toBeInTheDocument()
-  },
-}
-
-export const NoRisers: Story = {
-  args: { noRisers: true },
-  play: async ({ canvasElement }) => {
-    const screen = within(canvasElement)
-    await expect(screen.getByRole('status')).toHaveTextContent(
-      'The deck is at or below the ground, so these steps have no risers',
-    )
   },
 }
 

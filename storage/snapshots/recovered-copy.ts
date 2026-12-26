@@ -92,8 +92,7 @@ export async function writeRecoveredCopy(
 ): Promise<void> {
   const name = recoveredNameOf(snapshot.timestamp)
   const path = `${autosaveDirectory}/${name}`
-  const alreadyThere = await directory.readFile(path)
-  if (alreadyThere?.length) {
+  if (await directory.byteLengthOf(path)) {
     await moveOtherRecoveredCopiesToBackups(directory, autosaveDirectory, name)
     return
   }

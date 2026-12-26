@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_METRIC_PREFERENCES, type Point } from '../../../core'
 import {
-  L_SHAPED_ROOM_CENTROID,
+  L_SHAPED_ROOM_ANCHOR,
   lShapedRoomNode,
   roomNode,
 } from '../../plan/overlay-element-fixtures-test-support'
@@ -43,7 +43,7 @@ describe('roomEditor measure', () => {
 })
 
 describe('roomEditor anchor', () => {
-  it('anchors a room at the centroid of its polygon, not at the center of its bounds', () => {
-    expect(roomEditor.anchor?.(lShapedRoomNode())).toEqual(L_SHAPED_ROOM_CENTROID)
+  it('anchors a room on its floor, not at the center of its bounds', () => {
+    expect(roomEditor.anchor?.(lShapedRoomNode())).toEqual(L_SHAPED_ROOM_ANCHOR)
   })
 })

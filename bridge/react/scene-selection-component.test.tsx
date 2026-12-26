@@ -79,7 +79,7 @@ describe('SceneSelection', () => {
     render(
       <SelectionProvider store={selection}>
         <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-          <SceneSelection root={emptyRoot()} pick={pick} />
+          <SceneSelection root={emptyRoot()} sceneVersion={0} pick={pick} />
         </SurfaceSelectionProvider>
       </SelectionProvider>,
     )
@@ -97,7 +97,7 @@ describe('SceneSelection', () => {
     render(
       <SelectionProvider store={selection}>
         <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-          <SceneSelection root={emptyRoot()} pick={vi.fn<SceneView['pick']>()} />
+          <SceneSelection root={emptyRoot()} sceneVersion={0} pick={vi.fn<SceneView['pick']>()} />
         </SurfaceSelectionProvider>
       </SelectionProvider>,
     )

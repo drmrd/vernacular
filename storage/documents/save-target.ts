@@ -27,7 +27,9 @@ export async function encodeForSave(
   project: Project,
   options?: CodecOptions,
 ): Promise<SaveTarget> {
-  const previous = await directory.readFile(PROJECT_FILE)
+  const stored = await directory.readFile(PROJECT_FILE)
+  // An interrupted first save leaves an empty file, which has nothing to graft onto or to keep.
+  const previous = stored?.length === 0 ? undefined : stored
   const encoded = encodeDocument(project, previous, options)
   const dropped = encoded.graftDropped
   if (dropped?.kind !== 'newer-version') {

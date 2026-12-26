@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import type { Point, Wall } from '../model/types'
 import { wallFootprints } from '../topology/wall-footprint'
 import { buildWallGraph } from '../topology/wall-graph'
+import { isSimplePolygon } from '../topology/junction-fill-test-support'
 import { distance } from './point'
-import { segmentIntersection } from './segment'
+import { polygonArea } from './polygon'
 import { dot, subtract } from './vector'
 import type { WallFaceGap, WallFaceRun, WallFaceStretch } from './wall-face'
 import { wallFaceGeometry } from './wall-face'
@@ -25,6 +26,9 @@ const MITER_REACH_MM = HALF_MM * (1 + Math.SQRT2)
 
 /** A doorway hard against the acute corner, the way old houses routinely place one. */
 const CORNER_DOORWAY: WallFaceGap = { from: 900, to: 950 }
+
+/** The material of the east arm past that doorway: the triangle that the miter cuts off there. */
+const PAST_DOORWAY_MM2 = 7290
 
 /** A doorway in the clear middle of the same run, well short of either miter. */
 const MID_RUN_DOORWAY: WallFaceGap = { from: 200, to: 300 }
@@ -68,35 +72,6 @@ const acuteCornerRun = (gaps: readonly WallFaceGap[]): WallFaceRun => {
   }
 }
 
-/** The two non-adjacent edges of a four-corner ring, as pairs of corner indexes. */
-const OPPOSED_EDGES = [
-  [0, 1, 2, 3],
-  [1, 2, 3, 0],
-] as const
-
-const ringEdge = (ring: readonly Point[], from: number, to: number): [Point, Point] => [
-  required(ring[from], 'a poche corner'),
-  required(ring[to], 'a poche corner'),
-]
-
-/**
- * A simple ring does not cross itself. Adjacent edges always touch at the corner
- * they share, so only the two non-adjacent pairs can cross, and a crossing there
- * is a bow tie: the fill then paints the wrong region.
- */
-const expectSimplePoche = ({ poche }: WallFaceStretch): void => {
-  for (const [first, second, third, fourth] of OPPOSED_EDGES) {
-    const edge = ringEdge(poche, first, second)
-    const opposed = ringEdge(poche, third, fourth)
-    // A face cut back onto its own corner collapses the ring to a triangle. The
-    // collapsed edge shares a corner with its opposite, which touches rather
-    // than crosses, so it is not a bow tie and does not belong in this check.
-    if (distance(...edge) < COINCIDENT_TOLERANCE_MM) continue
-    if (distance(...opposed) < COINCIDENT_TOLERANCE_MM) continue
-    expect(segmentIntersection(...edge, ...opposed)).toBeNull()
-  }
-}
-
 /**
  * Positive when both face lines of a stretch advance the same way along the run
  * axis. Negative means one face runs backward while the other runs forward, the
@@ -107,8 +82,15 @@ const faceAgreement = ({ plusFace, minusFace }: WallFaceStretch): number =>
 
 const expectStretchIsSimple = (stretch: WallFaceStretch): void => {
   expect(faceAgreement(stretch)).toBeGreaterThanOrEqual(0)
-  expectSimplePoche(stretch)
+  expect(isSimplePolygon([...stretch.poche])).toBe(true)
 }
+
+const areaOf = ({ poche }: WallFaceStretch): number => Math.abs(polygonArea(poche))
+
+const faceLengths = ({ plusFace, minusFace }: WallFaceStretch): number[] => [
+  distance(...plusFace),
+  distance(...minusFace),
+]
 
 describe('wallFaceGeometry where an opening reaches a mitred corner', () => {
   it('keeps every poche ring simple when a doorway jamb sits past the pulled-back miter', () => {
@@ -126,5 +108,72 @@ describe('wallFaceGeometry where an opening reaches a mitred corner', () => {
 
     expect(stretches).toHaveLength(2)
     for (const stretch of stretches) expectStretchIsSimple(stretch)
+  })
+
+  it('keeps the material between a jamb and the miter as a triangle with one standing face', () => {
+    const run = acuteCornerRun([CORNER_DOORWAY])
+
+    const pastDoorway = required(wallFaceGeometry(run)[1], 'the stretch past the doorway')
+
+    expect(pastDoorway.poche).toHaveLength(3)
+    expect(areaOf(pastDoorway)).toBeCloseTo(PAST_DOORWAY_MM2, 0)
+    for (const { x } of pastDoorway.poche) {
+      expect(x).toBeGreaterThanOrEqual(CORNER_DOORWAY.to - COINCIDENT_TOLERANCE_MM)
+    }
+    expect(faceLengths(pastDoorway)).toEqual([
+      expect.closeTo(0, COORDINATE_DIGITS),
+      expect.closeTo(ARM_LENGTH_MM + MITER_REACH_MM - CORNER_DOORWAY.to, COORDINATE_DIGITS),
+    ])
+  })
+
+  it('keeps that triangle on a run that starts at the miter', () => {
+    const { start, end, corners } = acuteCornerRun([])
+    const backward: WallFaceRun = {
+      start: end,
+      end: start,
+      corners: {
+        aPlus: corners.bMinus,
+        aMinus: corners.bPlus,
+        bPlus: corners.aMinus,
+        bMinus: corners.aPlus,
+      },
+      gaps: [{ from: ARM_LENGTH_MM - CORNER_DOORWAY.to, to: ARM_LENGTH_MM - CORNER_DOORWAY.from }],
+    }
+
+    const besideMiter = required(wallFaceGeometry(backward)[0], 'the stretch beside the miter')
+
+    expect(besideMiter.poche).toHaveLength(3)
+    expect(areaOf(besideMiter)).toBeCloseTo(PAST_DOORWAY_MM2, 0)
+  })
+
+  it('keeps a run whose one face the miters at both ends use up', () => {
+    const apex: Point = { x: ARM_LENGTH_MM / 2, y: HALF_MM }
+
+    const stretches = wallFaceGeometry({
+      start: { x: 0, y: 0 },
+      end: { x: ARM_LENGTH_MM, y: 0 },
+      corners: {
+        aPlus: apex,
+        bPlus: apex,
+        aMinus: { x: 0, y: -HALF_MM },
+        bMinus: { x: ARM_LENGTH_MM, y: -HALF_MM },
+      },
+    })
+
+    expect(stretches.map(areaOf)).toEqual([
+      expect.closeTo((ARM_LENGTH_MM * THICKNESS_MM) / 2, COORDINATE_DIGITS),
+    ])
+  })
+
+  it('drops a stretch that ends before either face begins', () => {
+    const run = acuteCornerRun([CORNER_DOORWAY])
+    const pulledBack: Point = { x: CORNER_DOORWAY.from, y: -HALF_MM }
+
+    const stretches = wallFaceGeometry({
+      ...run,
+      corners: { ...run.corners, bMinus: pulledBack },
+    })
+
+    expect(stretches).toHaveLength(1)
   })
 })

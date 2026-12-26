@@ -1,5 +1,6 @@
 import type { Point } from '../model/types'
 
+import { clipToHalfPlanes, reversed } from './convex-clip'
 import { lineIntersection } from './segment'
 import { WALL_FACE_DEGENERATE_LENGTH_MM } from './tolerance'
 import { dot, leftPerp, shift, subtract, unit } from './vector'
@@ -35,14 +36,15 @@ export interface WallFaceGap {
  * One solid stretch of wall drawn in plan: the two face lines a plan drawing
  * strokes as cut lines, and the closed poche ring filled between them. The poche
  * traces the plus face from the stretch's start to its end, then the minus face
- * back, so its four corners wind consistently and carry no repeated closing point.
- * Both faces of a returned stretch stand and run the same way along the run, so the
- * ring stays a simple quadrilateral that a fill routine can paint.
+ * back, so its corners wind consistently and carry no repeated closing point. It has
+ * four corners where both faces stand. Beside a jamb that a miter has pulled one face
+ * back past, only the other face stands: the first has no length there, and the ring is
+ * the part of the run between the jamb and the miter.
  */
 export interface WallFaceStretch {
   plusFace: readonly [Point, Point]
   minusFace: readonly [Point, Point]
-  poche: readonly [Point, Point, Point, Point]
+  poche: readonly Point[]
 }
 
 /**
@@ -55,6 +57,8 @@ export interface WallFaceRun {
   corners: WallFaceCorners
   gaps?: readonly WallFaceGap[]
 }
+
+const BOTH_FACES = 2
 
 /** A solid stretch as centerline distances from the run's start, `from` below `to`. */
 interface SolidSpan {
@@ -95,10 +99,7 @@ interface RunFaces {
  * The plan symbology of one wall run: a face pair and a poche ring per solid
  * stretch, in order from the run's start. A run with no gaps yields a single
  * stretch spanning the whole run; each gap splits the run further, and a gap that
- * swallows an end or the whole run drops the stretches it leaves empty. A stretch
- * that a miter has pinched down to one standing face goes with them: the ring holds
- * four corners, so it cannot carry the triangle left where one face runs out before
- * the stretch does.
+ * swallows an end or the whole run drops the stretches it leaves empty.
  *
  * The corners are passed through untouched wherever a stretch reaches an end of the
  * run, rather than recomputed from the centerline and a half-thickness. The corners
@@ -117,7 +118,7 @@ export function wallFaceGeometry(run: WallFaceRun): WallFaceStretch[] {
   }
   return solidSpans(runLength, run.gaps ?? [])
     .map((span) => stretchFor(faces, span))
-    .filter(hasTwoStandingFaces)
+    .filter((stretch) => standingFaces(stretch).length > 0)
 }
 
 /** One face line paired with `frame`, carrying where its own corners fall on the axis. */
@@ -134,17 +135,12 @@ function distanceAlongAxis(frame: CenterlineFrame, point: Point): number {
   return dot(subtract(point, frame.origin), frame.along)
 }
 
-/**
- * True while both faces of `stretch` still stand. A stretch pressed up against an
- * acute miter can lose one of them: the miter takes that face's corner back past the
- * stretch, so the face cuts down to a point and the material left is a triangle
- * rather than the quadrilateral a poche ring can hold.
- */
-function hasTwoStandingFaces(stretch: WallFaceStretch): boolean {
-  return (
-    faceLength(stretch.plusFace) > WALL_FACE_DEGENERATE_LENGTH_MM &&
-    faceLength(stretch.minusFace) > WALL_FACE_DEGENERATE_LENGTH_MM
-  )
+/** The face lines of a stretch that have a length, the plus face first: the ones a plan strokes. */
+export function standingFaces({
+  plusFace,
+  minusFace,
+}: Pick<WallFaceStretch, 'plusFace' | 'minusFace'>): (readonly [Point, Point])[] {
+  return [plusFace, minusFace].filter((face) => faceLength(face) > WALL_FACE_DEGENERATE_LENGTH_MM)
 }
 
 /** How long one cut face line is. */
@@ -163,11 +159,32 @@ function stretchFor(faces: RunFaces, span: SolidSpan): WallFaceStretch {
     facePointAt(faces.minus, span.from),
     facePointAt(faces.minus, span.to),
   ]
-  return {
-    plusFace,
-    minusFace,
-    poche: [plusFace[0], plusFace[1], minusFace[1], minusFace[0]],
-  }
+  const poche =
+    standingFaces({ plusFace, minusFace }).length === BOTH_FACES
+      ? ringBetween(plusFace, minusFace)
+      : cutBetweenJambs(faces, span)
+  return { plusFace, minusFace, poche }
+}
+
+/** The ring along the plus face and back along the minus face. */
+function ringBetween(
+  plusFace: readonly [Point, Point],
+  minusFace: readonly [Point, Point],
+): Point[] {
+  return [plusFace[0], plusFace[1], minusFace[1], minusFace[0]]
+}
+
+/**
+ * The part of the whole run inside `span`. Its corners at a miter do not lie square to each other,
+ * so where one face has no length in the span the ring follows the miter to the jamb.
+ */
+function cutBetweenJambs({ plus, minus }: RunFaces, span: SolidSpan): Point[] {
+  const { origin, along } = plus
+  const start = dot(origin, along)
+  return clipToHalfPlanes(ringBetween(plus.face, minus.face), [
+    ...(span.from > 0 ? [{ normal: along, offset: start + span.from }] : []),
+    ...(span.to < plus.length ? [reversed({ normal: along, offset: start + span.to })] : []),
+  ])
 }
 
 /**
@@ -227,7 +244,7 @@ function recordSpan(spans: SolidSpan[], span: SolidSpan): void {
  * merged where they overlap or touch, so walking them start to end yields the solid
  * spans in one pass.
  */
-function normalizedGaps(runLength: number, gaps: readonly WallFaceGap[]): WallFaceGap[] {
+export function normalizedGaps(runLength: number, gaps: readonly WallFaceGap[]): WallFaceGap[] {
   const ordered = gaps
     .map((gap) => ({
       from: clampToRun(Math.min(gap.from, gap.to), runLength),

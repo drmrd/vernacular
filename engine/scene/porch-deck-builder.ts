@@ -6,8 +6,8 @@ import type { MaterialProvider, SurfaceRole } from '../materials/material-provid
 import { reversedVertexOrder } from './geometry-utils'
 import { PORCH_PART_ROLES } from './porch-part-roles'
 import { singleSurfaceMesh } from './single-surface-mesh'
-import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
-import { levelFans, outlineSheets, sheetOf, type Sheet } from './upright-sheets'
+import { planSurfaceUvs } from './surface-uvs'
+import { levelFans, outlineSheets, sheetOf, sheetUvs, type Sheet } from './upright-sheets'
 
 const TRIM_ROLE: SurfaceRole = 'trim'
 
@@ -28,7 +28,7 @@ function trimMesh(
       positions: [...sheets.flatMap((sheet) => sheet.positions), ...underside],
       ref: trim,
       uvsFor: (placement) => [
-        ...sheets.flatMap((sheet) => wallFaceUvs(sheet.positions, sheet.outwardNormal, placement)),
+        ...sheetUvs(sheets, placement),
         ...planSurfaceUvs(underside, 'down', placement),
       ],
     },

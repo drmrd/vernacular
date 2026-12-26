@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { DEFAULT_IMPERIAL_PREFERENCES, DEFAULT_METRIC_PREFERENCES, MM_PER_FOOT } from '../../core'
+import {
+  DEFAULT_IMPERIAL_PREFERENCES,
+  DEFAULT_METRIC_PREFERENCES,
+  MM_PER_FOOT,
+  MM_PER_INCH,
+} from '../../core'
 import { rulerLabelSpacingMm } from './ruler-label-spacing'
 import { RULER_MIN_LABEL_GAP_PX } from './ruler'
 
@@ -26,6 +31,18 @@ describe('rulerLabelSpacingMm', () => {
     expect(Number.isInteger(spacing / MM_PER_FOOT)).toBe(true)
     expect(spacing / MM_PER_FOOT).toBe(20)
     expect(NICE_FEET).toContain(spacing / MM_PER_FOOT)
+  })
+
+  it.each([
+    { scale: 0.3, inches: 12 },
+    { scale: 0.5, inches: 6 },
+    { scale: 1, inches: 3 },
+    { scale: 2, inches: 2 },
+    { scale: 4, inches: 1 },
+  ])('spaces imperial labels $inches in apart at a scale of $scale', ({ scale, inches }) => {
+    const spacing = rulerLabelSpacingMm(DEFAULT_IMPERIAL_PREFERENCES, scale)
+
+    expect(spacing).toBeCloseTo(inches * MM_PER_INCH, 9)
   })
 
   it('snaps metric spacing to the smallest 1-2-5 decade of millimetres that clears the label gap', () => {

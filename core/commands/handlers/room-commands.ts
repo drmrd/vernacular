@@ -1,3 +1,4 @@
+import { roomNameOf } from '../../model/room-name'
 import { requireRoomCeilingHeight } from '../../model/room-rules'
 import type {
   PeriodId,
@@ -8,7 +9,7 @@ import type {
   RoomRecord,
   StyleTag,
 } from '../../model/types'
-import { facetHostsOf } from '../../topology/room-records'
+import { facetHostsOf, holdsAnyField } from '../../topology/room-records'
 import { bindingOfRoom } from '../../topology/room-records-rebind'
 import { derivePlanRooms } from '../../topology/wall-network'
 import { floorNetworkFor } from '../../topology/wall-network-memo'
@@ -72,21 +73,6 @@ export function setRoomCustomPolygon(
 // optional field to allow `undefined` under `exactOptionalPropertyTypes`.
 type RoomOverridePatch = { [Field in keyof RoomOverride]?: RoomOverride[Field] | undefined }
 
-type BindingKey = Exclude<keyof RoomRecord, keyof RoomOverride>
-
-const BINDING_KEYS: ReadonlySet<string> = new Set<BindingKey>([
-  'id',
-  'floorId',
-  'boundary',
-  'anchor',
-])
-
-function holdsAnyField(record: RoomOverridePatch): boolean {
-  return Object.entries(record).some(
-    ([key, value]) => !BINDING_KEYS.has(key) && value !== undefined,
-  )
-}
-
 /** A record with the target's id and no fields, bound to the room the target names. */
 function newRoomRecord(state: Project, target: RoomTarget): RoomRecord {
   const [found] = state.floors.flatMap((floor) => {
@@ -119,7 +105,7 @@ function updateRoomRecord(state: Project, target: RoomTarget, patch: RoomOverrid
 
 const setRoomNameHandler: CommandHandler<Project, SetRoomNameParams> = {
   apply(state, params) {
-    updateRoomRecord(state, params.target, { name: params.name })
+    updateRoomRecord(state, params.target, { name: roomNameOf(params.name) })
   },
 }
 

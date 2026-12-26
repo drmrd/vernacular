@@ -1,6 +1,6 @@
-import { useState, type KeyboardEvent } from 'react'
+import type { ReactElement } from 'react'
 import { setRoomName, type RoomTarget } from '../../core'
-import { Field, isComposingKey } from '../design-system'
+import { NameField } from './name-field'
 
 export interface RoomNameEditorProps {
   target: RoomTarget
@@ -8,30 +8,12 @@ export interface RoomNameEditorProps {
   dispatch: (command: ReturnType<typeof setRoomName>) => void
 }
 
-export function RoomNameEditor({ target, name, dispatch }: RoomNameEditorProps) {
-  const [text, setText] = useState(name)
-  const inputId = `room-name-${target.roomId}`
-
-  function commit() {
-    dispatch(setRoomName(target, text))
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter' && !isComposingKey(event)) {
-      commit()
-    }
-  }
-
+export function RoomNameEditor({ target, name, dispatch }: RoomNameEditorProps): ReactElement {
   return (
-    <Field htmlFor={inputId} label="Name">
-      <input
-        id={inputId}
-        type="text"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={handleKeyDown}
-        onBlur={commit}
-      />
-    </Field>
+    <NameField
+      inputId={`room-name-${target.roomId}`}
+      name={name}
+      onCommit={(typed) => dispatch(setRoomName(target, typed))}
+    />
   )
 }

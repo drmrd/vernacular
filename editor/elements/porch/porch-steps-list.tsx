@@ -11,8 +11,6 @@ export interface PorchStepsListProps {
   porch: Porch
   units: UnitSystem
   northBearing: number | undefined
-  /** True when a flight has no riser because the deck is at or below the grade. */
-  noRisers: boolean
   /** False when no open side has room for a flight, as `startingFlightPlace` finds. */
   canAdd: boolean
   /**
@@ -115,7 +113,6 @@ export function PorchStepsList({
   porch,
   units,
   northBearing,
-  noRisers,
   onCommitSteps,
   onRemove,
   ...adding
@@ -143,9 +140,6 @@ export function PorchStepsList({
             }}
           />
         ))}
-        {noRisers && (
-          <p role="status">The deck is at or below the ground, so these steps have no risers</p>
-        )}
         <AddStepsButton {...adding} buttonRef={addButtonRef} />
       </Stack>
     </div>

@@ -1,7 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { vi } from 'vitest'
-import { createActiveFloorStore, type EditorSession } from '../../bridge'
-import { createEmptyProject, createFloor, createWall, type Point, type Wall } from '../../core'
+import {
+  createActiveFloorStore,
+  createSelectionStore,
+  type ActiveFloorStore,
+  type EditorSession,
+  type SelectionStore,
+} from '../../bridge'
+import {
+  createEmptyProject,
+  createFloor,
+  createWall,
+  removeFloor,
+  type Point,
+  type Wall,
+} from '../../core'
 import { createEditorSession } from '../../session/testing'
 import type { ActiveToolValue, ToolId } from '../tools/active-tool-context'
 import { PlanHarness } from './plan-view-wall-harness-test-support'
@@ -14,6 +27,9 @@ const HOST_END_MM = 150
 const CANVAS_WIDTH = 800
 const CANVAS_HEIGHT = 600
 const PLAN_OFFSET = 200
+
+/** What the plan says when Backspace takes no wall back. */
+export const NEWER_CHANGE = 'Another change is newer than this wall. Use Undo to go back.'
 
 export function point(x: number, y = 0): Point {
   return { x, y }
@@ -50,8 +66,10 @@ function placeViewport(view: ViewportValue | undefined): ViewportValue {
   return view
 }
 
-function wallQueries(session: EditorSession) {
+function planQueries(session: EditorSession, selection: SelectionStore) {
   return {
+    session,
+    selection,
     walls(): readonly Wall[] {
       return session.getProject().floors[0]?.walls ?? []
     },
@@ -64,16 +82,32 @@ function wallQueries(session: EditorSession) {
   }
 }
 
+function floorControls(session: EditorSession, activeFloor: ActiveFloorStore) {
+  return {
+    changeFloor() {
+      act(() => activeFloor.setActiveFloorId(UPPER))
+    },
+    removeUpperFloor() {
+      act(() => {
+        session.dispatch(removeFloor(UPPER))
+      })
+    },
+    activeFloorId: () => activeFloor.getActiveFloorId(),
+  }
+}
+
 /** Mounts the whole plan under the wall tool on a ground floor holding `walls`. */
 export function mountPlan(walls: Wall[] = [hostWall()]) {
   const session = createEditorSession(projectWith(walls))
   const activeFloor = createActiveFloorStore(GROUND)
+  const selection = createSelectionStore()
   let view: ViewportValue | undefined
   let tools: ActiveToolValue | undefined
   const { unmount } = render(
     <PlanHarness
       session={session}
       activeFloor={activeFloor}
+      selection={selection}
       report={(value) => (view = value)}
       reportTool={(value) => (tools = value)}
     />,
@@ -95,20 +129,18 @@ export function mountPlan(walls: Wall[] = [hostWall()]) {
     doubleClickAt(x: number) {
       fireEvent.doubleClick(canvas, clientPoint(x))
     },
-    ...wallQueries(session),
+    ...planQueries(session, selection),
     changeTool(tool: ToolId = 'select') {
       act(() => tools?.setTool(tool))
     },
-    changeFloor() {
-      act(() => activeFloor.setActiveFloorId(UPPER))
-    },
+    ...floorControls(session, activeFloor),
     unmount,
   }
 }
 
 /** Presses a key and reports whether the window listeners left it unclaimed. */
-export function press(key: string): boolean {
-  return fireEvent.keyDown(window, { key })
+export function press(key: string, init: KeyboardEventInit = {}): boolean {
+  return fireEvent.keyDown(window, { ...init, key })
 }
 
 export function announcementRegion(): HTMLElement {

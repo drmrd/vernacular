@@ -11,7 +11,10 @@ import {
   PARTITION_START,
   WEST_HALF_POINT,
   GROUND_FLOOR_ID,
+  UPPER_FLOOR_ID,
   loopFloor,
+  onlyRoomOn,
+  twoLoopsWithSideLessRecords,
   twoLoopsWithoutRecords,
   PARLOR_RECORD_ID,
   dispatcherFor,
@@ -98,7 +101,7 @@ describe('a room record through the edits of the room records table', () => {
   it('stays on its room when the whole plan is turned a quarter turn', () => {
     const project = twoLoopsWithOneRecord()
 
-    dispatcherFor(project).dispatch(rotateEntities(GROUND_FLOOR_ID, WALL_IDS, ORIGIN, QUARTER_TURN))
+    dispatcherFor(project).dispatch(rotateEntities(WALL_IDS, ORIGIN, QUARTER_TURN))
 
     expectParlorOnTheOnlyRoom(project)
   })
@@ -194,5 +197,28 @@ describe('a room record through a partition between two named rooms', () => {
     expect(recordIdAt(project, WEST_HALF_POINT)).toBe(WEST_RECORD_ID)
     expect(recordIdAt(project, EAST_HALF_POINT)).toBe(EAST_RECORD_ID)
     expect(groundGeometry(project).setAside.unboundRecordIds).toEqual([])
+  })
+})
+
+describe('the room records of two floors through one rotate command', () => {
+  it('stay each on the room of its own floor, and one undo gives the earlier records', () => {
+    const project = twoLoopsWithSideLessRecords()
+    const recordsBefore = structuredClone(project.roomRecords)
+    const dispatcher = dispatcherFor(project)
+    const wallIds = project.floors.flatMap(({ walls }) => walls.map(({ id }) => id))
+
+    dispatcher.dispatch(rotateEntities(wallIds, ORIGIN, QUARTER_TURN))
+
+    for (const floorId of [GROUND_FLOOR_ID, UPPER_FLOOR_ID]) {
+      const room = onlyRoomOn(project, floorId)
+      const recordId = `${PARLOR_RECORD_ID}-${floorId}`
+      expect(room.recordId).toBe(recordId)
+      expect(holdsAnchor(room, project.roomRecords!.find(({ id }) => id === recordId)!)).toBe(true)
+    }
+    expect(project.roomRecords).not.toEqual(recordsBefore)
+
+    dispatcher.undo()
+
+    expect(project.roomRecords).toEqual(recordsBefore)
   })
 })

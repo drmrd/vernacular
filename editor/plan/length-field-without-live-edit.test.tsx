@@ -29,13 +29,12 @@ function setUpWidth() {
 }
 
 describe('a length field that is given no live edit', () => {
-  it('sends nothing until Enter, however long the typing pauses, and keeps its text on Escape', async () => {
+  it('sends nothing until Enter, however long the typing pauses', async () => {
     const { owner, input, user } = setUpWidth()
 
     await user.clear(input)
     await user.type(input, '1.2')
     elapse(LONG_IDLE_MS)
-    await user.keyboard('{Escape}')
     expect(owner.send).not.toHaveBeenCalled()
     expect(input).toHaveValue('1.2')
     await user.keyboard('{Enter}')

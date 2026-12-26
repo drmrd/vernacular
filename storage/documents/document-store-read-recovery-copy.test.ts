@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CURRENT_SCHEMA_VERSION } from '../../core'
-import { soundDocument } from '../../core/repairs/repairs-test-kit'
+import { soundDocument, withMixedPaintEntries } from '../../core/repairs/repairs-test-kit'
 import { bytesOf, metaOf } from '../../tests/fixtures/projects/versions/fixture-documents'
 import type { DirectoryPort } from '../fs/directory-port'
 import { InMemoryDirectory } from '../fs/in-memory-directory'
@@ -135,10 +135,13 @@ describe('reading a listed recovery copy of a stored project back as a project',
     expect(read).toEqual({ ok: false, reason: 'changed' })
   })
 
-  it('refuses a copy that does not open', async () => {
+  it.each([
+    ['is not JSON', NOT_JSON],
+    ['breaks a rule of the format', bytesOf(withMixedPaintEntries())],
+  ])('refuses a copy that does not open because it %s', async (_why, bytes) => {
     const root = await rootHolding(NOT_JSON)
-    const notJson = await writeBackup(root, 'last-valid', NOT_JSON)
-    const chosen = await listed(root, notJson)
+    const broken = await writeBackup(root, 'last-valid', new Uint8Array(bytes))
+    const chosen = await listed(root, broken)
 
     const read = await storeOver(root).readRecoveryCopy('a', chosen)
 

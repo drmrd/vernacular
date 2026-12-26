@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { rotatePoint } from '../geometry/point'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
+import { radiansOf } from './chimney-sharp-corner-test-support'
 import {
   closedRectangleWalls,
   expectPose,
@@ -11,6 +12,7 @@ import {
   SNAP_RADIUS_MM,
   tJunctionFaces,
   WALL_THICKNESS_MM,
+  floorOf,
 } from './chimney-wall-test-support'
 import { chimneyPoseAgainstWall, type ChimneyWallSnapQuery } from './chimney-wall-snap'
 import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
@@ -19,7 +21,7 @@ const CANT_RADIANS = Math.PI / 4
 const FACE_OFFSET_MM = WALL_THICKNESS_MM / 2
 
 function queryOver(walls: readonly Wall[]): ChimneyWallSnapQuery {
-  return { faces: wallFaceLines(walls), toleranceMm: SNAP_RADIUS_MM }
+  return { faces: wallFaceLines(floorOf(walls)), toleranceMm: SNAP_RADIUS_MM }
 }
 
 function footprintCorners(position: Point, rotation: number): Point[] {
@@ -75,6 +77,29 @@ describe('chimneyPoseAgainstWall at the corners of a rectangle', () => {
 
     expectPose(pose, { x: 300, y: 405 }, 0)
   })
+
+  const besideTheCorners = [
+    { pointer: { x: 300, y: 130 }, position: { x: 300, y: 405 }, rotation: 0 },
+    { pointer: { x: 7700, y: 130 }, position: { x: 7700, y: 405 }, rotation: 0 },
+    { pointer: { x: 130, y: 300 }, position: { x: 405, y: 300 }, rotation: Math.PI / 2 },
+    { pointer: { x: 7870, y: 5700 }, position: { x: 7595, y: 5700 }, rotation: Math.PI / 2 },
+  ]
+
+  it.each(
+    [7, 37, 123, 200].flatMap((turnDegrees) =>
+      besideTheCorners.map((beside) => ({ ...beside, turnDegrees })),
+    ),
+  )(
+    'sets the stack flush on the side beyond the snap radius in a room turned by $turnDegrees degrees, from $pointer.x, $pointer.y',
+    ({ pointer, position, rotation, turnDegrees }) => {
+      const turn = radiansOf(turnDegrees)
+      const turned = (point: Point): Point => rotatePoint(point, { x: 0, y: 0 }, turn)
+
+      const pose = chimneyPoseAgainstWall(turned(pointer), queryOver(closedRectangleWalls(turn)))
+
+      expectPose(pose, turned(position), (rotation + turn) % Math.PI)
+    },
+  )
 })
 
 describe('chimneyPoseAgainstWall at a 135 degree corner', () => {

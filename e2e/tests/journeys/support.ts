@@ -238,6 +238,34 @@ export async function startNewProject(page: Page): Promise<void> {
   await expect(selectors.savedStatus(page)).toHaveCount(0)
 }
 
+// Shows the page of projects over whatever is open.
+export async function showProjectsPage(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.location.hash = '#/projects'
+  })
+  await expect(selectors.projectsPage(page)).toBeVisible()
+}
+
+// Deletes the project of the card with the given name, and waits until its card is gone.
+export async function deleteFromCard(page: Page, name: string): Promise<void> {
+  await selectors.cardActionsButton(page, name).click()
+  await selectors.cardMenuItem(page, 'Delete').click()
+  const dialog = page.getByRole('alertdialog', { name: `Delete "${name}"?` })
+  await dialog.getByRole('button', { name: 'Delete project' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(selectors.projectCard(page, name)).toHaveCount(0)
+}
+
+// Gives the project of the card with the given name another name, and waits for its card.
+export async function renameFromCard(page: Page, from: string, to: string): Promise<void> {
+  await selectors.cardActionsButton(page, from).click()
+  await selectors.cardMenuItem(page, 'Rename').click()
+  const form = selectors.projectCard(page, from).getByRole('textbox', { name: 'Project name' })
+  await form.fill(to)
+  await page.getByRole('button', { name: 'Save name' }).click()
+  await expect(selectors.projectCard(page, to)).toBeVisible()
+}
+
 // The fragment of the page address, with its leading `#`, or the empty text when it has none.
 export function addressFragment(page: Page): string {
   return new URL(page.url()).hash

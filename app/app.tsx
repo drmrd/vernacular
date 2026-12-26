@@ -39,6 +39,7 @@ import type { HistoryNavigation } from './use-history-navigation'
 import { useDegradedStorageBanner } from './use-degraded-storage-banner'
 import { useProjectBoot } from './use-project-boot'
 import { useSessionKey } from './use-session-key'
+import { useStaleSaveNotice } from './use-stale-save-notice'
 import { useDiscardPrompt } from './use-discard-prompt'
 import type { RunFlow } from './use-open-project'
 import { requestedDesignLanguage, searchParam, searchParams } from './url-seams'
@@ -120,6 +121,7 @@ function AppWorkspace(props: AppProps) {
   const { navigation, libraryAssets, ports } = boot
   const { screen } = navigation
   const capabilities = useStorageCapabilities()
+  useStaleSaveNotice(navigation.handle)
   useDegradedStorageBanner(durabilityOfWork(navigation.handle, ports), capabilities)
   // Lives above the editor, which unmounts while the page shows over the open project.
   const [offeredRecovery] = useState(() => new WeakSet<DocumentHandle>())

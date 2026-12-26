@@ -35,7 +35,7 @@ sourceFiles:
     storage/zip/read-archive.ts,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-12-25
 ---
 
 # ADR-0003: Provider pattern for storage with cloud-sync seam
@@ -67,6 +67,12 @@ updated: 2026-11-21
 > failure `unsupported-file`, and `UnsupportedProjectFileError` is gone. In production code
 > `ProjectNotFoundError` remains only for a replace of a stored project whose document is gone
 > (`DocumentStore.replaceStored`).
+
+> Decided on 2026-12-24. The choice between the two durable browser stores no longer hides the
+> projects of the other one. A start on the origin private file system also reads the projects that
+> IndexedDB holds, and a start that could not open the file system keeps the records of its projects.
+> See
+> [[ADR-0318-stored-projects-stay-reachable-when-a-store-or-a-write-fails]].
 
 Accepted. The three provider interfaces, a Map-backed `InMemoryProjectStore`
 reference implementation, and a durable `IndexedDbProjectStore` are implemented
@@ -221,6 +227,10 @@ the available and unavailable branches are unit-tested, unlike the e2e-only
 `IndexedDbProjectStore`. The full rationale, including the deliberately omitted
 private-browsing heuristic and the degraded-environment boot warning, lives in
 ADR-0022.
+
+> Note of 2026-12-25: the request for persistence now exists, as a function of its own in
+> `storage/lasting-storage.ts`, called at the first save into the browser store. The probe
+> stays read-only.
 
 ## Autosave path
 

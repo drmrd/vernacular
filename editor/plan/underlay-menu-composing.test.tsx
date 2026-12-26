@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Underlay } from '../../core'
+import { renderWithSession } from './underlay-test-support'
 import { UnderlayMenu } from './underlay-menu'
 
 afterEach(cleanup)
@@ -11,7 +12,7 @@ const COMPOSITION_KEY_CODE = 229
 
 async function openFlyoutOnKnownDistanceField() {
   const underlay = { id: 'u1', opacity: 0.5, visible: true } as Underlay
-  render(
+  renderWithSession(
     <UnderlayMenu
       floorId="ground"
       underlays={[underlay]}

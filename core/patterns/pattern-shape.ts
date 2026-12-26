@@ -8,6 +8,8 @@ export interface PatternShape {
   readonly cell: PatternCell
   /** Whether a point in the cell, in millimeters, lies on a line. */
   readonly isLine: CellLineTest
+  /** The width of the joint, seam, or slat line in millimeters. */
+  readonly lineWidth: number
   /** The motif's own repeat length in millimeters: course height, seam spacing, or block size. */
   readonly unitSize: number
 }
@@ -18,18 +20,21 @@ export function patternShape(motif: PatternMotif): PatternShape {
       return {
         cell: coursesCellSize(motif),
         isLine: isCoursesLine(motif),
+        lineWidth: motif.jointWidth,
         unitSize: motif.courseHeight,
       }
     case 'seams':
       return {
         cell: seamsCellSize(motif),
         isLine: isSeamsLine(motif),
+        lineWidth: motif.seamWidth,
         unitSize: motif.seamSpacing,
       }
     case 'blocks':
       return {
         cell: blocksCellSize(motif),
         isLine: isBlocksLine(motif),
+        lineWidth: motif.lineWidth,
         unitSize: motif.blockSize,
       }
   }

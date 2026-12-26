@@ -327,3 +327,19 @@ test.describe('The joint between two stories', () => {
     await expect(canvas).toHaveScreenshot('scene-story-joint-painted-webgl.png', PIECE_TOLERANCE)
   })
 })
+
+test.describe('The house with a shed roof over an upper porch', () => {
+  // An invented two-story house, seen from below the high front of its shed roof: the shingles
+  // show from underneath. The one-story wing has a shed roof whose high gable is not square to its
+  // eave, and no strip of that wall stands above its roofing. Each story has a porch; the piers of
+  // the upper one end on its deck, and no skirt covers the porch below.
+  test('renders the underside of a shed roof over a porch on each story to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(
+      page,
+      '&scene=shed-roof-upper-porch&paint=roof-finishes',
+      snapshotOfPieces('scene-shed-roof-upper-porch-webgl.png'),
+    )
+  })
+})

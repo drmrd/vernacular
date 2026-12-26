@@ -149,6 +149,30 @@ export function frameReader(page: Page): FrameReader {
   }
 }
 
+// Serialized into the page, so it stands alone: gives the PNG data URL of a frame, mirrored left
+// for right.
+async function mirrorInPage(url: string): Promise<string> {
+  const image = new Image()
+  image.src = url
+  await image.decode()
+  const surface = document.createElement('canvas')
+  surface.width = image.width
+  surface.height = image.height
+  const context = surface.getContext('2d')
+  if (context === null) throw new Error('no 2d context for the frame surface')
+  context.translate(image.width, 0)
+  context.scale(-1, 1)
+  context.drawImage(image, 0, 0)
+  return surface.toDataURL('image/png')
+}
+
+/** The frame mirrored left for right, as a PNG. */
+export async function mirroredFrame(page: Page, frame: Buffer): Promise<Buffer> {
+  const url = `data:image/png;base64,${frame.toString('base64')}`
+  const mirrored = await page.evaluate(mirrorInPage, url)
+  return Buffer.from(mirrored.slice(mirrored.indexOf(',') + 1), 'base64')
+}
+
 // Grows a region by a margin on every side, kept inside a frame of the given size.
 export function padRegion(region: Region, margin: number, bounds: Region): Region {
   const x = Math.max(bounds.x, region.x - margin)

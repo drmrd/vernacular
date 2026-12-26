@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import {
   removeUnderlay,
   setUnderlayOpacity,
@@ -7,6 +8,7 @@ import {
   type Underlay,
 } from '../../core'
 import { Button, Field } from '../design-system'
+import { useLiveEdit } from './use-live-edit'
 
 const OPACITY_STEP = 0.05
 const PERCENT = 100
@@ -41,17 +43,7 @@ export function UnderlayRow(props: UnderlayRowProps) {
     <fieldset>
       <legend>{label}</legend>
       <Field htmlFor={opacityInputId} label="Opacity">
-        <input
-          id={opacityInputId}
-          type="range"
-          min={UNDERLAY_OPACITY_RANGE.min}
-          max={UNDERLAY_OPACITY_RANGE.max}
-          step={OPACITY_STEP}
-          value={underlay.opacity}
-          onChange={(event) =>
-            dispatch(setUnderlayOpacity(floorId, underlay.id, Number(event.target.value)))
-          }
-        />
+        <OpacitySlider id={opacityInputId} floorId={floorId} underlay={underlay} />
         <span aria-hidden="true">{Math.round(underlay.opacity * PERCENT)}%</span>
       </Field>
       <Field htmlFor={visibleInputId} label="Visible">
@@ -66,6 +58,35 @@ export function UnderlayRow(props: UnderlayRowProps) {
       {calibrating ? <CalibrationDistanceEntry underlay={underlay} {...calibration} /> : null}
       <Button onClick={() => dispatch(removeUnderlay(floorId, underlay.id))}>Remove</Button>
     </fieldset>
+  )
+}
+
+type OpacitySliderProps = Pick<UnderlayRowProps, 'floorId' | 'underlay'> & { id: string }
+
+function OpacitySlider({ id, floorId, underlay }: OpacitySliderProps) {
+  const liveEdit = useLiveEdit()
+  const slider = useRef<HTMLInputElement>(null)
+  // React's onChange follows `input`. Only the native `change` event marks the end of a drag.
+  useEffect(() => {
+    const input = slider.current
+    const commit = () => liveEdit.commit()
+    input?.addEventListener('change', commit)
+    return () => input?.removeEventListener('change', commit)
+  }, [liveEdit])
+  return (
+    <input
+      ref={slider}
+      id={id}
+      type="range"
+      min={UNDERLAY_OPACITY_RANGE.min}
+      max={UNDERLAY_OPACITY_RANGE.max}
+      step={OPACITY_STEP}
+      value={underlay.opacity}
+      onChange={(event) =>
+        liveEdit.apply(setUnderlayOpacity(floorId, underlay.id, Number(event.target.value)))
+      }
+      onBlur={() => liveEdit.commit()}
+    />
   )
 }
 

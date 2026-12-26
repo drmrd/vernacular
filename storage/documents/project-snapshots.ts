@@ -9,6 +9,8 @@ export interface ProjectSnapshots {
   /** Removes the snapshot files and nothing else. */
   prune(): Promise<void>
   isRecoverable(): Promise<boolean>
+  /** Whether a recovered copy or a rolling snapshot decodes. Rejects when a read rejects. */
+  hasRestorableCopy(): Promise<boolean>
   /** The timestamp of the copy restore brings back, or undefined when none. */
   restorableCopyTime(): Promise<number | undefined>
   /**
@@ -49,6 +51,7 @@ export function createProjectSnapshots(
     writeSnapshot: (project) => store.writeSnapshot(project),
     prune: () => store.prune(),
     isRecoverable: () => store.isRecoverable(),
+    hasRestorableCopy: () => store.hasRestorableCopy(),
     restorableCopyTime: () => store.restorableCopyTime(),
     restore: () => store.restoreDecoded(),
     setAsideRefused: () => store.setAsideRefused(),

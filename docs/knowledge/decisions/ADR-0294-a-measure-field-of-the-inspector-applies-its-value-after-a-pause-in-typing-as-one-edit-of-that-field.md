@@ -11,6 +11,7 @@ related:
     decisions/ADR-0179-domain-rules-in-command-handlers,
     decisions/ADR-0289-a-selected-element-shows-the-handles-its-element-editor-defines,
     decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
+    decisions/ADR-0319-a-typed-entry-keeps-its-text-unit-and-focus-until-it-is-applied-and-an-empty-room-name-is-no-name,
   ]
 sourceFiles:
   [
@@ -31,7 +32,7 @@ sourceFiles:
     app/use-before-unload-guard.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0294: A measure field of the inspector applies its value after a pause in typing, as one edit of that field
@@ -111,6 +112,14 @@ touch screen, a second field with no blur of the first.
    inspector while nothing is selected
    ([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]).
 
+   Note, 2026-12-24: [[ADR-0319-a-typed-entry-keeps-its-text-unit-and-focus-until-it-is-applied-and-an-empty-room-name-is-no-name]]
+   says how the fields that still apply at Enter or blur keep an entry: a picked unit does not drop it,
+   Escape gives back the stored value, and a press on the plan applies it first.
+
+   Note, 2026-12-25: the opacity slider of an underlay uses `useLiveEdit` too, so one drag is one undo
+   step. It has no typed text to wait for and applies each value at once, with no pause. The edit is
+   committed on the native `change` event, on blur, and on unmount.
+
 8. **The browser asks before the page is left while a change in progress is open.** The plan shows the
    typed value, but no save writes an open transaction (ADR-0282, decision 5), so a reload before Enter
    would drop it without a word. The leave warning of
@@ -152,8 +161,6 @@ touch screen, a second field with no blur of the first.
 - The fields named in decision 7 as not live need a follow-up. A bay field builds its command from the
   live bay, so its result would depend on the values it passed through. It has to build from the bay as
   it was before the edit.
-- The opacity slider of an underlay still makes one undo step for each value it passes through. It can
-  use `useLiveEdit`.
 - A length field that is not live shows a refusal with no `status` or `alert` role.
 - A plate height that follows the walls becomes a set height once another height was applied, even if
   the user types the wall height again before Enter. Escape or "Use wall height" gives the link back.

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { scopeSceneToLayer } from './edit-layer-scope'
+import { isOnLayer, scopeSceneToLayer } from './edit-layer-scope'
 import {
+  BUILTIN_ELEMENT_KINDS,
   linePath,
   type DimensionSceneNode,
   type FurnitureSceneNode,
@@ -210,6 +211,38 @@ describe('scopeSceneToLayer', () => {
       expect(scoped.nodes).toEqual(scene.nodes)
       expect(scoped.underlays).toEqual(scene.underlays)
       expect(scoped.stairs).toEqual(scene.stairs)
+    },
+  )
+})
+
+const LAYERS = ['all', 'walls', 'openings', 'furniture', 'annotations'] as const
+
+// The kinds with a collection of their own in the scene graph; a layer can empty only these.
+const COLLECTION_OF_KIND = {
+  wall: 'walls',
+  room: 'rooms',
+  opening: 'openings',
+  dimension: 'dimensions',
+  stair: 'stairs',
+  furniture: 'furniture',
+  underlay: 'underlays',
+} as const
+
+const KIND_ON_LAYER = BUILTIN_ELEMENT_KINDS.kinds.flatMap(({ id }) =>
+  LAYERS.map((layer) => [id, layer] as const),
+)
+
+describe('isOnLayer', () => {
+  it.each(KIND_ON_LAYER)(
+    'says a "%s" is off the "%s" layer exactly when the scope empties it',
+    (kindId, layer) => {
+      const collection = Reflect.get(COLLECTION_OF_KIND, kindId) as
+        | (typeof COLLECTION_OF_KIND)[keyof typeof COLLECTION_OF_KIND]
+        | undefined
+      const scoped = scopeSceneToLayer(fullScene(), layer)
+      const emptied = collection !== undefined && scoped[collection].length === 0
+
+      expect(isOnLayer(kindId, layer)).toBe(!emptied)
     },
   )
 })

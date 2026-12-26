@@ -301,7 +301,7 @@ describe('the transform commands', () => {
   })
 
   it('do not compile with a wrong parameter', () => {
-    const params = { floorId: FLOOR, entityIds: OPENING, pivot: { x: 0, y: 0 }, radians: 1 }
+    const params = { entityIds: OPENING, pivot: { x: 0, y: 0 }, radians: 1 }
     // @ts-expect-error a rotation takes a list of ids
     accepted({ type: transforms.ROTATE_ENTITIES, params, description: 'Rotate' })
   })

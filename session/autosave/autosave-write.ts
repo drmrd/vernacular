@@ -1,4 +1,5 @@
 import type { Project } from '../../core'
+import { committedSnapshot } from '../editor-session/committed-snapshot'
 import { callGuarded, callGuardedAsync } from '../guarded-call'
 import type { AutosaveConfig, AutosaveStatus } from './create-autosave'
 import type { TrackedWriteQueue } from './tracked-write-queue'
@@ -115,11 +116,11 @@ export function createStatusReporter(config: AutosaveConfig): (status: AutosaveS
 }
 
 /**
- * Reads the project and the count of changes, then stores the project. Gives the count of changes
- * read at the start.
+ * Copies the project and reads the count of changes, then stores the copy. Gives the count of
+ * changes read at the start.
  */
 async function startAndStore(config: AutosaveConfig, progress: WriteProgress): Promise<number> {
-  const project = config.session.getCommittedProject()
+  const project = committedSnapshot(config.session)
   const startedFrom = progress.changes
   progress.runningFrom = startedFrom
   try {
@@ -131,11 +132,12 @@ async function startAndStore(config: AutosaveConfig, progress: WriteProgress): P
 }
 
 /**
- * The write that the queue of an autosave runs. It reads the project and the count of changes when
- * it starts, before it yields, so a write that waited stores the later state. A write that fails
- * for any reason marks the last write as failed, reports error, and rejects with its own error; a
- * write that succeeds clears that mark. After dispose it saves nothing and reports nothing. A
- * callback that throws goes to console.error and never changes the outcome of the write.
+ * The write that the queue of an autosave runs. It copies the project and reads the count of changes
+ * when it starts, before it yields, so a write that waited stores the later state, and a change made
+ * while it runs does not reach it. A write that fails for any reason marks the last write as failed,
+ * reports error, and rejects with its own error; a write that succeeds clears that mark. After
+ * dispose it saves nothing and reports nothing. A callback that throws goes to console.error and
+ * never changes the outcome of the write.
  */
 export function createAutosaveWrite(
   config: AutosaveConfig,

@@ -43,6 +43,11 @@ export function outlineSheets(outline: Point[], bottom: number, top: number): Sh
   )
 }
 
+/** The texture coordinates of `sheets`, in the order of their positions. */
+export function sheetUvs(sheets: Sheet[], placement: SurfaceImagePlacement): number[] {
+  return sheets.flatMap((sheet) => wallFaceUvs(sheet.positions, sheet.outwardNormal, placement))
+}
+
 /** The vertex positions of a prism's faces, with a way to texture them. */
 export interface PrismFaces {
   positions: number[]
@@ -57,7 +62,7 @@ export function prismFaces(outline: Point[], bottom: number, top: number): Prism
   return {
     positions: [...sheets.flatMap((sheet) => sheet.positions), ...cap, ...underside],
     uvsFor: (placement) => [
-      ...sheets.flatMap((sheet) => wallFaceUvs(sheet.positions, sheet.outwardNormal, placement)),
+      ...sheetUvs(sheets, placement),
       ...planSurfaceUvs(cap, 'up', placement),
       ...planSurfaceUvs(underside, 'down', placement),
     ],

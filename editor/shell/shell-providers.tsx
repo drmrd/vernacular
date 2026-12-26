@@ -7,6 +7,7 @@ import {
   createSceneSessionStore,
   createSurfaceSelectionStore,
   EnvironmentSessionProvider,
+  followActiveFloor,
   PerceivedColorProvider,
   ScenePlacementProvider,
   SceneSessionProvider,
@@ -49,7 +50,7 @@ import { ViewportProvider, type ViewportInitialContent } from '../plan/viewport-
 import { PointerReadoutProvider } from '../plan/pointer-readout'
 import { ViewModeProvider, usePlanShown, useViewMode } from '../viewport/view-mode'
 import { ViewOverlayProvider } from '../viewport/view-overlay-context'
-import { ToastRegion } from '../design-system'
+import { ToastRegion, useNotifications } from '../design-system'
 import { DEFAULT_TOOL, useActiveTool } from '../tools/active-tool-context'
 import { ArmedToolSessionHost } from '../tools/armed-tool-session'
 import { ToolFeedbackProvider } from '../tools/tool-feedback-provider'
@@ -90,6 +91,24 @@ function FloorSwitchSelectionClearer() {
       selection.clear()
     })
   }, [activeFloorStore, selection])
+  return null
+}
+
+const REMOVED_FLOOR_TOAST_ID = 'removed-floor'
+
+// A render-nothing layer that moves to a floor that exists when the active floor is removed. Its
+// message replaces the one before it, which would name a floor that is no longer shown.
+function RemovedFloorFollower() {
+  const session = useEditorSession()
+  const activeFloorStore = useActiveFloorStore()
+  const { info } = useNotifications()
+  useEffect(() => {
+    return followActiveFloor(session, activeFloorStore, ({ name }) => {
+      info(`The floor you were on was removed. Now showing ${name}.`, {
+        id: REMOVED_FLOOR_TOAST_ID,
+      })
+    })
+  }, [session, activeFloorStore, info])
   return null
 }
 
@@ -189,6 +208,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
       <SurfaceSelectionProvider store={surfaceSelection}>
         <EntitySurfaceBridge />
         <FloorSwitchSelectionClearer />
+        <RemovedFloorFollower />
         <HiddenPlanToolDisarmer />
         <SelectionScopeKeeper />
         <ToolSentenceEnder />

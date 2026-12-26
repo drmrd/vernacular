@@ -1,13 +1,10 @@
-import { cornersOf, nextOf, previousOf } from '../geometry/convex-loop-rules'
-import { hasInsideCorner } from '../geometry/right-angle-loop'
 import type { Porch, PorchEdge } from '../model/porch'
 import type { Floor, PeriodId, Point } from '../model/types'
 import { porchPresetFor, type PorchPreset } from '../registries/porch-presets'
-import { edgeKindsForForm, type RoofForm } from '../roof/roof-form'
 import { createPorch, type NewPorchOptions } from './create-porch'
 import { withAttachedEdges } from './porch-attachment'
-import { defaultRoofEdgeKind, porchRoofEdge } from './porch-roof'
 import { woundPorchOutline } from './porch-winding'
+import { withStartingRoofEdgeKinds } from './starting-roof-edges'
 
 export interface StartingPorchInput {
   readonly id: string
@@ -15,34 +12,6 @@ export interface StartingPorchInput {
   readonly corners: readonly Point[]
   readonly walls: Floor['walls']
   readonly period: PeriodId
-}
-
-function meetsAttachedEdge(outline: readonly PorchEdge[], edge: PorchEdge): boolean {
-  const index = outline.indexOf(edge)
-  return [previousOf, nextOf].some((neighbor) => neighbor(outline, index, edge).kind === 'attached')
-}
-
-/** The open edges that share no corner with an attached edge, or all open edges when none qualify. */
-function openEdgesClearOfTheHouse(outline: readonly PorchEdge[]): PorchEdge[] {
-  const open = outline.filter((edge) => edge.kind === 'open')
-  const clear = open.filter((edge) => !meetsAttachedEdge(outline, edge))
-  return clear.length > 0 ? clear : open
-}
-
-/** An eave on every open edge, but for a shed a gable where an arm ends against the house. */
-function withRoofEdgeKindsOfArms(edges: readonly PorchEdge[], form: RoofForm): PorchEdge[] {
-  const clear = openEdgesClearOfTheHouse(edges)
-  return edges.map((edge) => {
-    const endsArm = form === 'shed' && edge.kind === 'open' && !clear.includes(edge)
-    return { ...edge, roofEdge: endsArm ? 'gable' : defaultRoofEdgeKind(edge) }
-  })
-}
-
-function withRoofEdgeKinds(edges: readonly PorchEdge[], form: RoofForm): PorchEdge[] {
-  if (hasInsideCorner(cornersOf(edges))) return withRoofEdgeKindsOfArms(edges, form)
-  const kinds = edgeKindsForForm(edges.map(porchRoofEdge), form)
-  // The fallback only satisfies noUncheckedIndexedAccess; edgeKindsForForm keys every edge.
-  return edges.map((edge) => ({ ...edge, roofEdge: kinds[edge.id] ?? porchRoofEdge(edge).kind }))
 }
 
 function presetOptions(
@@ -66,7 +35,8 @@ export function startingPorch(input: StartingPorchInput): Porch {
     (start, index): PorchEdge => ({ id: `${input.id}-edge-${index}`, start, kind: 'open' }),
   )
   const marked = withAttachedEdges(woundPorchOutline(drawn).edges, input.walls)
-  const edges = preset.roof === undefined ? marked : withRoofEdgeKinds(marked, preset.roof.form)
+  const edges =
+    preset.roof === undefined ? marked : withStartingRoofEdgeKinds(marked, preset.roof.form)
   return createPorch({
     id: input.id,
     edges,

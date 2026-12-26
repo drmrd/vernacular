@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { packCatalogOf } from './action-test-support'
+import { packCatalogOf, texturePackOf } from './action-test-support'
 import { loadPackSupplies } from './pack-supplies'
 
 const PACK_HASH = 'd'.repeat(64)
@@ -44,6 +44,27 @@ describe('loadPackSupplies', () => {
   it('accepts every reference when the catalog of the library fails', async () => {
     const supplies = await loadPackSupplies({
       catalog: () => Promise.reject(new Error(CATALOG_FAILURE)),
+      catalogTextures: () => Promise.resolve([]),
+    })
+
+    expect(supplies?.({ scope: INSTALLED_PACK, contentHash: OTHER_HASH })).toBe(true)
+  })
+
+  it('accepts the hash of a texture that a pack lists, and no other', async () => {
+    const reference = { scope: INSTALLED_PACK, contentHash: PACK_HASH } as const
+
+    const supplies = await loadPackSupplies(texturePackOf(reference, { listed: true }))
+
+    expect(supplies?.({ scope: NEWER_PACK, contentHash: PACK_HASH })).toBe(true)
+    expect(supplies?.({ scope: INSTALLED_PACK, contentHash: OTHER_HASH })).toBe(false)
+  })
+
+  it('accepts every reference when the texture listing of the library fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const supplies = await loadPackSupplies({
+      catalog: () => Promise.resolve([]),
+      catalogTextures: () => Promise.reject(new Error(CATALOG_FAILURE)),
     })
 
     expect(supplies?.({ scope: INSTALLED_PACK, contentHash: OTHER_HASH })).toBe(true)
@@ -53,7 +74,10 @@ describe('loadPackSupplies', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const failure = new Error(CATALOG_FAILURE)
 
-    const supplies = await loadPackSupplies({ catalog: () => Promise.reject(failure) })
+    const supplies = await loadPackSupplies({
+      catalog: () => Promise.reject(failure),
+      catalogTextures: () => Promise.resolve([]),
+    })
 
     expect(warn).toHaveBeenCalledTimes(1)
     const [sentence, logged] = warn.mock.calls[0] ?? []

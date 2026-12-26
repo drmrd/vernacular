@@ -1,8 +1,7 @@
 import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
 import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { isDegeneratePolygon } from '../geometry/polygon'
-import { overlapLength } from '../geometry/rectangle-union'
-import { sideSpan, spanOnSide, type Stretch } from '../geometry/stretch'
+import { liesAlong, type Stretch } from '../geometry/stretch'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
@@ -27,8 +26,7 @@ function abuttingSides(roof: Roof): AbuttingSide[] {
 function liesAlongWall(side: Stretch, porch: Porch): boolean {
   return porch.outline.some((edge, index) => {
     const end = nextOf(porch.outline, index, edge).start
-    const span = edge.kind === 'attached' && spanOnSide(side, { start: edge.start, end })
-    return span && overlapLength(sideSpan(side), span) > LENGTH_TOLERANCE_MM
+    return edge.kind === 'attached' && liesAlong(side, { start: edge.start, end })
   })
 }
 

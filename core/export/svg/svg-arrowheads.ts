@@ -1,10 +1,20 @@
 import type { DimensionGeometry } from '../../geometry/dimension'
 import type { Point } from '../../model/types'
 import { svgLine } from './svg-document'
+import { SVG_PLAN_LAYER_STROKE_WIDTH_MM } from './svg-plan-palette'
 import type { SvgView } from './svg-view'
 
 /** Dimension line, extension, and arrowhead ink, mirroring the on-screen dimension. */
-export const DIMENSION_INK = '#222222'
+const DIMENSION_INK = '#222222'
+
+/* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
+/** Stroke of the dimension line, its extensions, and its arrowheads. */
+export const DIMENSION_STROKE = {
+  stroke: DIMENSION_INK,
+  'stroke-width': SVG_PLAN_LAYER_STROKE_WIDTH_MM.annotation,
+}
+/* eslint-enable @typescript-eslint/naming-convention */
+
 /** Arrowhead barb length in world millimeters (SVG user units are millimeters). */
 const ARROWHEAD_LENGTH_MM = 120
 /** Divisor of pi giving the arrowhead barb half-angle (a 22.5 degree barb). */
@@ -40,6 +50,6 @@ function arrowheadBarb(tip: Point, barbAngle: number): string {
     y1: tip.y,
     x2: tip.x + Math.cos(barbAngle) * ARROWHEAD_LENGTH_MM,
     y2: tip.y + Math.sin(barbAngle) * ARROWHEAD_LENGTH_MM,
-    attributes: { stroke: DIMENSION_INK },
+    attributes: DIMENSION_STROKE,
   })
 }

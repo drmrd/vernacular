@@ -42,20 +42,67 @@ interface LoadImageDeps extends LoadImageOptions {
 const MISSING_FLOOR_MESSAGE = 'Add a floor before loading an underlay.'
 const UNREADABLE_IMAGE_MESSAGE = 'That image could not be loaded. Choose a PNG or JPEG file.'
 
-// Persist the underlay's source bytes through the asset cache, best-effort: a
-// failed put is logged but does not block placing the underlay (the in-memory
-// bitmap still renders for this session). The durable write closes the
-// "zero state loss" gap when the backend persists assets (ADR-0042).
+const UNSTORED_IMAGE_MESSAGE =
+  'This image could not be stored, so it will be lost when you reload the page or open another project. ' +
+  'Free some storage space, then load the image again.'
+
+// Persist the underlay's source bytes through the asset cache. Best-effort: a failed
+// put does not block placing the underlay, because the in-memory bitmap still renders
+// for this session. Resolves to whether the bytes are stored (ADR-0042).
 async function persistUnderlayBytes(
   assets: AssetCache,
   contentHash: string,
   bytes: ArrayBuffer,
-): Promise<void> {
+): Promise<boolean> {
   try {
     await assets.put(contentHash, new Uint8Array(bytes))
+    return true
   } catch (error) {
     console.error('Failed to persist underlay image bytes', error)
+    return false
   }
+}
+
+type StoreAnswer = 'stored' | 'missing' | 'unknown'
+
+async function askStore(assets: AssetCache, contentHash: string): Promise<StoreAnswer> {
+  try {
+    return (await assets.has(contentHash)) ? 'stored' : 'missing'
+  } catch {
+    return 'unknown'
+  }
+}
+
+interface StoreOutcome {
+  isStored: boolean
+  /** An earlier load decoded the image, and this one does not find it already stored. */
+  wasLeftUnstored: boolean
+}
+
+// The put runs also when the store already has the image: the store does not check the bytes it
+// holds, so loading a damaged image again is how the user repairs it. A put that fails, on a
+// full disk for example, leaves the stored file in place, so that image still counts as stored.
+async function storeImageBytes(
+  { cache, assets }: LoadImageDeps,
+  contentHash: string,
+  bytes: ArrayBuffer,
+): Promise<StoreOutcome> {
+  const wasDecoded = cache.has(contentHash)
+  const answer = await askStore(assets, contentHash)
+  const isStored = (await persistUnderlayBytes(assets, contentHash, bytes)) || answer === 'stored'
+  return { isStored, wasLeftUnstored: wasDecoded && (answer === 'missing' || !isStored) }
+}
+
+function floorShowsImage(session: EditorSession, floorId: string, contentHash: string): boolean {
+  return session
+    .getProject()
+    .floors.some(
+      (floor) =>
+        floor.id === floorId &&
+        floor.underlays.some(
+          ({ source }) => source.kind === 'raster' && source.image.contentHash === contentHash,
+        ),
+    )
 }
 
 // Decode the chosen file, cache the bitmap under its content hash, persist the
@@ -65,7 +112,10 @@ async function persistUnderlayBytes(
 // is told to add one. The image bytes are read once: the same buffer feeds the
 // content hash, the bitmap decode, and the durable write. A failed read, hash, or
 // decode is logged and reported to the user through notify, and so is the sentence of a rule
-// that refuses the placement.
+// that refuses the placement. A placed image whose bytes were not stored is reported too.
+// Loading that image again stores its bytes and places no second copy, because the user may
+// have calibrated the first and traced on it. Without a cached bitmap the load does place,
+// since only the dispatch repaints the plan.
 export async function loadImageFile(file: File, deps: LoadImageDeps): Promise<void> {
   const floorId = deps.activeFloorId ?? deps.session.getProject().floors[0]?.id
   if (floorId === undefined) {
@@ -76,12 +126,17 @@ export async function loadImageFile(file: File, deps: LoadImageDeps): Promise<vo
     const bytes = await file.arrayBuffer()
     const contentHash = await sha256Hex(bytes)
     const bitmap = await createImageBitmap(new Blob([bytes], { type: file.type }))
+    const { isStored, wasLeftUnstored } = await storeImageBytes(deps, contentHash, bytes)
     deps.cache.set(contentHash, bitmap)
-    await persistUnderlayBytes(deps.assets, contentHash, bytes)
+    if (wasLeftUnstored && floorShowsImage(deps.session, floorId, contentHash)) {
+      if (!isStored) deps.notify(UNSTORED_IMAGE_MESSAGE)
+      return
+    }
     const image: AssetReference = { scope: 'project', contentHash }
     const underlay = createUnderlay({ image, width: bitmap.width, height: bitmap.height })
     const refusal = rejectionMessage(deps.session.dispatch(placeUnderlay(floorId, underlay)))
     if (refusal !== null) deps.notify(refusal)
+    else if (!isStored) deps.notify(UNSTORED_IMAGE_MESSAGE)
   } catch (error) {
     console.error('Failed to load underlay image', error)
     deps.notify(UNREADABLE_IMAGE_MESSAGE)

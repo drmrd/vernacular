@@ -35,6 +35,10 @@ export interface RectangleToolOptions {
    * is drawn while the corner moves. Absent, or undefined for the rectangle: the rectangle is drawn.
    */
   readonly outlineOf?: (rectangle: RoofRectangle, floorId: string) => readonly Point[] | undefined
+  /** The direction of every rectangle. Absent: that of the wall face a corner snapped to. */
+  readonly along?: Point | undefined
+  /** More outlines that a corner snaps to, beside the wall faces. */
+  readonly outlines?: readonly (readonly Point[])[]
 }
 
 /**
@@ -45,9 +49,9 @@ export interface RectangleToolOptions {
  */
 export function useRectangleTool(
   corners: OutlineCorners,
-  { armed, floorId, sentences, place, outlineOf }: RectangleToolOptions,
+  { armed, floorId, sentences, place, outlineOf, along, outlines }: RectangleToolOptions,
 ): ToolPointerHandlers {
-  const snap = useCornerSnap(floorId)
+  const snap = useCornerSnap(floorId, outlines)
 
   function setCorner(corner: OutlineCorner): void {
     if (floorId === null) return corners.show({ notice: sentences.noFloor })
@@ -61,7 +65,7 @@ export function useRectangleTool(
       corners.show({ announcement: sentences.cornerSet(corner) })
       return
     }
-    const rectangle = rectangleFromCorners(first, corner)
+    const rectangle = rectangleFromCorners(first, corner, along)
     const result = place(rectangle, floorId)
     if (result !== undefined) showPlacement(corners, result, roofRectangleCorners(rectangle))
   }
@@ -69,7 +73,7 @@ export function useRectangleTool(
   function outlineTo(corner: OutlineCorner) {
     const first = corners.first()
     if (first === undefined || floorId === null) return undefined
-    const rectangle = rectangleFromCorners(first, corner)
+    const rectangle = rectangleFromCorners(first, corner, along)
     return outlineOf?.(rectangle, floorId) ?? roofRectangleCorners(rectangle)
   }
 

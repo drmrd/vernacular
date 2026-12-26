@@ -113,6 +113,20 @@ describe('room-records schema migration', () => {
     expect(recordsOf(result).map((record) => record.floorId)).toEqual([GROUND_ID, UPPER_ID])
   })
 
+  it('gives the rooms of two floors that share an id that id, whichever has the walls', () => {
+    const floors = [
+      floorOf(GROUND_ID, ['wall-a', 'wall-b', 'wall-c', 'wall-d']),
+      floorOf(GROUND_ID, ['wall-e', 'wall-f', 'wall-g', 'wall-h']),
+    ]
+
+    const result = migrated(
+      { [HALL_KEY]: { name: 'Hall' }, [BEDROOM_KEY]: { name: 'Bedroom' } },
+      floors,
+    )
+
+    expect(recordsOf(result).map((record) => record.floorId)).toEqual([GROUND_ID, GROUND_ID])
+  })
+
   it('keeps every field of the override on its record', () => {
     const result = migrated({ [HALL_KEY]: FULL_OVERRIDE })
 

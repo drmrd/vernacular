@@ -1,4 +1,3 @@
-import type { NotificationApi } from '../editor/design-system'
 import {
   openKeepingBothFiles,
   openSecondFileAsNew,
@@ -10,7 +9,7 @@ import {
   type KeptFileResult,
   type SessionPorts,
 } from '../session'
-import { missingAssetsText } from './open-failure-text'
+import { runWithAssetWarning, type OpenAsNewContext } from './open-as-new-with-asset-warning'
 import type { HistoryNavigation } from './use-history-navigation'
 import type { FlowOutcome } from './use-open-project'
 
@@ -24,6 +23,11 @@ export type ChoiceRun = (choice: KeptFileChoice) => Promise<Answer>
 
 /** The runs of the page that a choice goes through. */
 export type PageRunners = Pick<HistoryNavigation, 'runPageAction' | 'runPageFlow'>
+
+/** What the choices run on: the page, the packs that supply assets, and the notifications. */
+export interface ChoicesContext extends Pick<OpenAsNewContext, 'packs' | 'notifications'> {
+  readonly navigation: PageRunners
+}
 
 /** Another step of the page runs, so nothing was changed: the dialog reads the files again. */
 const NOTHING_CHANGED = { ok: false, failure: { kind: 'files-changed' } } as const
@@ -47,19 +51,13 @@ async function openMainFile(navigation: PageRunners, choice: KeptFileChoice): Pr
  * that lacks assets shows a warning.
  */
 async function openAsNew(
-  navigation: PageRunners,
-  notifications: NotificationApi,
+  { navigation, packs, notifications }: ChoicesContext,
   choice: KeptFileChoice,
 ): Promise<Answer> {
-  let missingAssets: readonly string[] = []
-  const result = await navigation.runPageFlow<KeptFileRefusal>(async (ports, current) => {
-    const opened = await openSecondFileAsNew(ports, current, choice)
-    missingAssets = opened.ok ? opened.missingAssets : []
-    return opened
-  })
-  if (result?.ok === true && missingAssets.length > 0) {
-    notifications.warning(missingAssetsText(missingAssets.length))
-  }
+  const result = await runWithAssetWarning<KeptFileRefusal>(
+    { runPageFlow: navigation.runPageFlow, packs, notifications },
+    (ports, current, supplied) => openSecondFileAsNew(ports, current, { ...choice, ...supplied }),
+  )
   return result ?? NOTHING_CHANGED
 }
 
@@ -122,10 +120,11 @@ export interface Choices {
   readonly remove: ChoiceRun
 }
 
-export function choicesOn(navigation: PageRunners, notifications: NotificationApi): Choices {
+export function choicesOn(context: ChoicesContext): Choices {
+  const { navigation } = context
   return {
     openKeepingBoth: (choice) => openMainFile(navigation, choice),
-    openAsNew: (choice) => openAsNew(navigation, notifications, choice),
+    openAsNew: (choice) => openAsNew(context, choice),
     replace: changing(navigation, replaceWithSecondFile),
     remove: changing(navigation, removeSecondFile),
   }

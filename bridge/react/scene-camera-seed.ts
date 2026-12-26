@@ -2,9 +2,8 @@ import type { CameraPose, Vector3 } from '../../core'
 
 /**
  * The camera the canvas opens on: the position the viewer left behind when the session
- * holds one, otherwise the framed scene's own pose. The near and far planes always come
- * from the pose, because they follow the size of the model rather than the vantage the
- * viewer chose. The tuple annotation is what React Three Fiber's camera prop expects; an
+ * holds one, otherwise the framed scene's own pose. The pose gives the opening near and far
+ * planes, and `SceneDepthRange` then corrects them for a saved position. The tuple annotation is what React Three Fiber's camera prop expects; an
  * inferred number[] would not satisfy it.
  */
 export function initialCamera(

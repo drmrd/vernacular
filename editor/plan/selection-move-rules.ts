@@ -1,6 +1,6 @@
 import { elementKey, UNDERLAY_KIND_ID, type Point, type WallSceneNode } from '../../core'
 import type { PreviewSegment } from './draw-plan'
-import { planClickTarget } from './plan-click-target'
+import { planClickTarget, type PlanPick } from './plan-click-target'
 import { moveGhostSegments, type MoveGhostScene } from './move-ghost'
 import { snapPoint } from './snap'
 import type { SnapPreferences } from './snap-preferences'
@@ -12,16 +12,16 @@ import type { Viewport } from './viewport'
 export type SelectionGrabScene = MoveGhostScene
 
 /**
- * The ghost that a press at `world` begins, or null when the press begins no drag of the
+ * The ghost that the press `pick` begins, or null when the press begins no drag of the
  * selection: it hit nothing, it hit an underlay, it hit an element that is not selected, or
  * the selection has no ghost.
  */
 export function selectionGrabGhost(
   scene: SelectionGrabScene,
   selectedIds: ReadonlySet<string>,
-  world: Point,
+  pick: PlanPick,
 ): readonly PreviewSegment[] | null {
-  const hit = planClickTarget(scene, world)
+  const hit = planClickTarget(scene, pick.world, pick.catchMm)
   // A press on an underlay is left to the underlay's own move, so it never grabs the selection.
   if (hit === null || hit.kind === UNDERLAY_KIND_ID || !selectedIds.has(elementKey(hit))) {
     return null

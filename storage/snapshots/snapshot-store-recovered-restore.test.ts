@@ -205,6 +205,7 @@ function unreadableAt(inner: DirectoryPort, unreadablePath: string): DirectoryPo
     list: (prefix) => inner.list(prefix),
     modifiedAt: (path) => inner.modifiedAt(path),
     removeTree: (prefix) => inner.removeTree(prefix),
+    byteLengthOf: (path) => inner.byteLengthOf(path),
   }
 }
 

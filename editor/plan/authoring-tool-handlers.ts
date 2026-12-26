@@ -17,6 +17,7 @@ import {
   cancelDimensionTool,
   type DimensionToolState,
 } from './dimension-tool'
+import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import { claimKeystroke } from './keyboard-guard'
 import { placeOpeningNear } from './use-opening-placement'
 
@@ -168,7 +169,12 @@ function dropOpening(ctx: OpeningKeyContext): void {
     return
   }
   ctx.event.preventDefault()
-  const plan = { session: ctx.session, selection: ctx.selection, graph: ctx.graph }
+  const plan = {
+    session: ctx.session,
+    selection: ctx.selection,
+    graph: ctx.graph,
+    catchMm: DEFAULT_HIT_TOLERANCE_MM,
+  }
   const refusal = placeOpeningNear(plan, ctx.candidate, ctx.placementType)
   ctx.setPlacementRefusal(refusal)
   ctx.setAnnouncement(refusal === null ? openingAnnouncement(ctx.placementType) : '')

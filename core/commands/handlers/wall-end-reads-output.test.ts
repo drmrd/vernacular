@@ -75,7 +75,7 @@ describe('moving and copying walls on a sloped plan', () => {
     const pivot = point(1500, -750)
     const radians = 0.7
 
-    const walls = wallsAfter(rotateEntities('ground', SELECTED, pivot, radians))
+    const walls = wallsAfter(rotateEntities(SELECTED, pivot, radians))
 
     expect(walls).toStrictEqual(
       slopedWalls().map((wall) => withEnds(wall, (end) => rotatePoint(end, pivot, radians))),
@@ -103,6 +103,6 @@ describe('moving and copying walls on a sloped plan', () => {
     { selected: SELECTED, center: point(4250, 7000) },
     { selected: ['cross', 'span'], center: point(1000, 1000) },
   ])('centers the selection $selected on the box of its ends', ({ selected, center }) => {
-    expect(selectionCenter(slopedFloor(), selected)).toStrictEqual(center)
+    expect(selectionCenter([slopedFloor()], selected)).toStrictEqual(center)
   })
 })

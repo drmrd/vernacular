@@ -7,7 +7,6 @@ import './selection-transform-panel.css'
 const QUARTER_TURN = Math.PI / 2
 
 export interface SelectionTransformPanelProps {
-  floorId: string
   entityIds: readonly string[]
   center: Point
   dispatch: (command: ProjectCommand) => void
@@ -49,13 +48,12 @@ function AngleForm({ onRotate }: { onRotate: (radians: number) => void }): React
 }
 
 export function SelectionTransformPanel({
-  floorId,
   entityIds,
   center,
   dispatch,
 }: SelectionTransformPanelProps): ReactElement {
   function rotateBy(radians: number): void {
-    dispatch(rotateEntities(floorId, [...entityIds], center, radians))
+    dispatch(rotateEntities([...entityIds], center, radians))
   }
 
   return (
