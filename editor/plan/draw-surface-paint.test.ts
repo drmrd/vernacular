@@ -104,8 +104,9 @@ describe('drawSurfacePaint', () => {
 
     expect(drawn().paintedPaths).toHaveLength(0)
     expect(withHighlight.paintedPaths.length).toBeGreaterThan(0)
-    // The line along the wall is told apart from the finish by its color.
-    expect(both.strokes.some((stroke) => stroke.style !== SAGE_HEX)).toBe(true)
+    // The finish is a fill, so the only stroke left is the line along the wall.
+    expect(both.strokes.map((stroke) => stroke.style)).toEqual([ACCENT_HEX])
+    expect(boxesIn(both, SAGE_HEX)).toEqual([finishStrip(-FACE_MM), finishStrip(FACE_MM)])
   })
 
   it.each([
