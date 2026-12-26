@@ -168,6 +168,18 @@ const BESIDE_ANOTHER_OPENING: readonly Case[] = [
     ...between([-550, 530], [-600, 530]),
   },
   {
+    name: 'a neighbor whose taller stored lintel would be level with the lintel',
+    site: beside(
+      neighbor(1060, { sillHeight: 0, height: 1850, lintel: { kind: 'stone', height: 300 } }),
+    ),
+    ...between([-550, 530], [-600, 530]),
+  },
+  {
+    name: 'a neighbor whose taller stored sill would be level with the sill',
+    site: beside(neighbor(1060, { sillHeight: 1100, sill: { kind: 'stone', height: 250 } })),
+    ...between([-550, 530], [-600, 530]),
+  },
+  {
     name: 'a neighbor level with neither stone',
     site: beside(neighbor(1060, { sillHeight: 0, height: 700 })),
     ...PLAIN,
