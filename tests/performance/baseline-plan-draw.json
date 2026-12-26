@@ -1,62 +1,62 @@
 {
   "floor-1": {
-    "total": 2248,
+    "total": 2362,
     "byMethod": {
       "arc": 5,
       "beginPath": 435,
       "clearRect": 1,
-      "closePath": 114,
-      "fill": 11,
+      "closePath": 152,
+      "fill": 49,
       "fillRect": 2,
       "fillText": 76,
-      "lineTo": 699,
+      "lineTo": 775,
       "moveTo": 481,
-      "stroke": 424
+      "stroke": 386
     }
   },
   "floor-2": {
-    "total": 2248,
+    "total": 2362,
     "byMethod": {
       "arc": 5,
       "beginPath": 435,
       "clearRect": 1,
-      "closePath": 114,
-      "fill": 11,
+      "closePath": 152,
+      "fill": 49,
       "fillRect": 2,
       "fillText": 76,
-      "lineTo": 699,
+      "lineTo": 775,
       "moveTo": 481,
-      "stroke": 424
+      "stroke": 386
     }
   },
   "floor-3": {
-    "total": 2248,
+    "total": 2362,
     "byMethod": {
       "arc": 5,
       "beginPath": 435,
       "clearRect": 1,
-      "closePath": 114,
-      "fill": 11,
+      "closePath": 152,
+      "fill": 49,
       "fillRect": 2,
       "fillText": 76,
-      "lineTo": 699,
+      "lineTo": 775,
       "moveTo": 481,
-      "stroke": 424
+      "stroke": 386
     }
   },
   "floor-4": {
-    "total": 2154,
+    "total": 2268,
     "byMethod": {
       "arc": 5,
       "beginPath": 413,
       "clearRect": 1,
-      "closePath": 112,
-      "fill": 11,
+      "closePath": 150,
+      "fill": 49,
       "fillRect": 2,
       "fillText": 76,
-      "lineTo": 673,
+      "lineTo": 749,
       "moveTo": 459,
-      "stroke": 402
+      "stroke": 364
     }
   }
 }

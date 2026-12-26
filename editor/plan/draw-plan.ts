@@ -54,6 +54,7 @@ import {
 } from './plan-wall-graph'
 import type { SnapResult } from './snap'
 import { worldToScreen, type Viewport } from './viewport'
+import type { StripWalls } from './wall-face-strips'
 
 export { drawRulers } from './ruler'
 
@@ -224,7 +225,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   // The wall network is resolved once and shared by the two wall passes below.
   // Both passes read the same mitred, opening-broken geometry, so building the
   // graph twice would cost the same work and risk the passes disagreeing.
-  const { wallEdges, solid, jambThickness, coverage } = drawableWalls(options)
+  const { wallEdges, stripWalls, solid, jambThickness, coverage } = drawableWalls(options)
   // Underlays paint first so they sit beneath the grid and the plan.
   drawUnderlays(ctx, options.underlays, options.viewport)
   if (options.grid) drawGrid(ctx, options)
@@ -232,11 +233,11 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   drawElementLayer(ctx, options, 'belowWalls')
   // Stairs sit on top of the floor fills but below the wall strokes, like a room.
   drawStairs(ctx, options)
-  // The wall pass straddles the surface-paint layer: the poche is the solid the
-  // paint is applied to, so a band reads as a finish laid over the wall's cut
-  // cavity, while the face lines are the cut plane itself and stay on top.
+  // The wall pass straddles the surface-paint layer: a finish is a strip beside the
+  // wall that starts at the face line, so the face lines, the cut plane itself, stay
+  // on top of its inner edge.
   drawWallPoche(ctx, solid, options)
-  drawSurfacePaintLayer(ctx, wallEdges, options)
+  drawSurfacePaintLayer(ctx, { wallEdges, stripWalls }, options)
   drawWallFaces(ctx, wallEdges, options)
   drawSelectedOpenStretches(ctx, options)
   // A chimney stack and its like draw with the walls, before the openings that break them.
@@ -419,7 +420,7 @@ function drawStairs(ctx: PlanDrawingContext, options: DrawPlanOptions): void {
 }
 
 /**
- * Fill the cut material of every wall and junction beneath the surface-paint bands. All rings are
+ * Fill the cut material of every wall and junction beneath the surface-paint strips. All rings are
  * one path: filled one by one, two rings that share an edge leave a pale seam along it.
  */
 function drawWallPoche(
@@ -441,7 +442,7 @@ interface FacePainter {
   ink: string
 }
 
-/** Stroke the standing face lines of every wall stretch above the surface-paint bands. */
+/** Stroke the standing face lines of every wall stretch above the surface-paint strips. */
 function drawWallFaces(
   ctx: PlanDrawingContext,
   edges: readonly DrawableWallEdge[],
@@ -531,18 +532,19 @@ function drawableWalls(options: DrawPlanOptions) {
       (options.selectedIds.has(wall.id) || inSelectedElement(wall, options.selectedNodeIds))
     return { centerline, stretches: stretches[index]!, selected }
   })
+  const stripWalls: StripWalls = { graph, walls: options.walls, thicknessByEdge, gapsByEdge }
   const jambThickness = jambThicknessFor(graph, thicknessByEdge)
-  return { wallEdges, solid, jambThickness, coverage: geometry?.coverage }
+  return { wallEdges, stripWalls, solid, jambThickness, coverage: geometry?.coverage }
 }
 
-/** The scene nodes behind the plan's drawable openings, the form both wall layers project onto their walls. */
+/** The scene nodes behind the plan's drawable openings, the form the wall pass projects onto their walls. */
 function openingNodesOf(options: DrawPlanOptions): OpeningSceneNode[] {
   return (options.openings ?? []).map((opening) => opening.node)
 }
 
 /**
- * Use the graph runs for overlapping walls. Other bands keep their authored endpoints at junctions.
- * The runs stop at an open stretch, so they carry none.
+ * The walls that the centerline of an active wall is stroked over: the graph runs of overlapping
+ * walls, and every other wall as authored. The runs stop at an open stretch, so they carry none.
  */
 function paintWallRuns(walls: readonly WallSceneNode[], edges: readonly DrawableWallEdge[]) {
   const overlappingIds = new Set<string>()
@@ -563,30 +565,26 @@ function paintWallRuns(walls: readonly WallSceneNode[], edges: readonly Drawable
   return walls.flatMap((wall) => {
     const wallId = strippedWallId(wall)
     if (!overlappingIds.has(wallId)) return [wall]
-    return (runsByWallId.get(wallId) ?? []).map(({ start, end, covers }) => ({
+    return (runsByWallId.get(wallId) ?? []).map(({ start, end }) => ({
       ...wall,
       path: linePath(start, end),
       openStretches: [],
-      covers,
     }))
   })
 }
 
-/** Paint the surface-paint face bands and the active-surface highlight beneath the wall strokes. */
+/** Paint the finish strips and the surface highlights beneath the wall strokes. */
 function drawSurfacePaintLayer(
   ctx: PlanDrawingContext,
-  edges: readonly DrawableWallEdge[],
+  network: { wallEdges: readonly DrawableWallEdge[]; stripWalls: StripWalls },
   options: DrawPlanOptions,
 ): void {
   if (options.surfacePaint === undefined) return
   const { walls, viewport } = options
-  // The bands break at the same jambs the poche and face lines do, so the layer
-  // needs the openings as well as the walls.
-  const openings = openingNodesOf(options)
   drawSurfacePaint(ctx, {
-    walls: paintWallRuns(walls, edges),
+    walls: paintWallRuns(walls, network.wallEdges),
+    stripWalls: network.stripWalls,
     viewport,
-    openings,
     ...options.surfacePaint,
   })
 }

@@ -223,7 +223,7 @@ function clampToExtent(distanceAlong: number, extent: FaceExtent): number {
 }
 
 /** The solid material left between the run's gaps, dropping degenerate stretches. */
-function solidSpans(runLength: number, gaps: readonly WallFaceGap[]): SolidSpan[] {
+export function solidSpans(runLength: number, gaps: readonly WallFaceGap[]): SolidSpan[] {
   const spans: SolidSpan[] = []
   let cursor = 0
   for (const gap of normalizedGaps(runLength, gaps)) {
