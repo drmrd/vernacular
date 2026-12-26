@@ -197,3 +197,14 @@ describe('a width of 0 or less typed at the inner face of a box bay on thick wal
     },
   )
 })
+
+describe('a width just above 0 typed at the inner face of a box bay on thick walls', () => {
+  it('is stored as any other width, at the width the face shows plus the walls', () => {
+    const typed = { face: 'inner', measure: 'width', value: 10 } as const
+
+    const result = bayFromFaceMeasure(ONE_DEPTH_BOX, THICKEST_MM, typed)
+
+    expectStored(result, { width: 610 })
+    expect(checkBaySize(result, THICKEST_HOST_WALL)).toBeUndefined()
+  })
+})
