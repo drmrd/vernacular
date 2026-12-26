@@ -12,6 +12,9 @@ import {
   setOpeningSillOrLintel,
 } from '../handlers/opening-commands'
 import { setRoomCeilingHeight } from '../handlers/room-commands'
+import { assignSurfaceTreatment } from '../handlers/paint-commands'
+import { colorFromHex } from '../../color/color'
+import { patternTreatment } from '../../model/paint'
 import { FIXTURE_IDS } from './extensions-fixture'
 import { entry, type RuleBreakingSample } from './rule-breaking-entry'
 import { BAY_RULE_SAMPLES } from './bay-rule-samples'
@@ -25,6 +28,7 @@ const FLOOR = ids.groundFloor
 const VALID_WIDTH_MM = 900
 const VALID_HEIGHT_MM = 2000
 const NEGATIVE_MM = -1
+const NO_SIZE_PLANKS = patternTreatment('plank', 0, [colorFromHex('#c8b89a')])
 
 /** The command that breaks each rule that has a sample; a rule may have several. */
 export const RULE_BREAKING_SAMPLES = [
@@ -63,7 +67,7 @@ function site(name: string, spec: SiteSpec, command: RuleBreakingSample): Length
   return { site: name, ...spec, valueMm, command }
 }
 
-/** Every handler check of a length: fourteen of them, over wall, furniture, opening, and room. */
+/** Every handler check of a length: fifteen of them, over wall, furniture, opening, room, and paint. */
 export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
   site('set wall thickness', POSITIVE('Thickness'), () => setWallThickness(FLOOR, ids.mainWall, 0)),
   site('resize furniture, width', POSITIVE('Width'), () =>
@@ -112,4 +116,7 @@ export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
     }),
   ),
   site('set room ceiling height', POSITIVE('Ceiling height'), () => setRoomCeilingHeight(ROOM, 0)),
+  site('size of a pattern', POSITIVE('Size'), () =>
+    assignSurfaceTreatment({ kind: 'floor', floorId: FLOOR }, NO_SIZE_PLANKS),
+  ),
 ]
