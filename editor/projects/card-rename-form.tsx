@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react'
 import { isBlankName } from '../../core'
-import { Button, Field, isComposingKey, isRepeatedEnter, useFocusOnOpen } from '../design-system'
+import { answerRenameKey, Button, Field, useFocusOnOpen } from '../design-system'
 
 export interface CardRenameFormProps {
   readonly name: string
@@ -46,15 +46,7 @@ export function CardRenameForm(props: CardRenameFormProps): ReactElement {
     <form
       className="card-rename-form"
       onSubmit={submit}
-      onKeyDown={(event) => {
-        if (isRepeatedEnter(event)) {
-          event.preventDefault()
-        }
-        // An Escape that cancels an input method candidate is not a cancel of the rename.
-        if (event.key === 'Escape' && !isComposingKey(event)) {
-          onCancel()
-        }
-      }}
+      onKeyDown={(event) => answerRenameKey(event, onCancel)}
     >
       <Field htmlFor={inputId} label="Project name">
         <input

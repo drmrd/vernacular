@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+} from 'react'
+import { isComposingKey } from './composing-key'
+import { isRepeatedEnter } from './held-key'
 
 /** The ref of a text field that takes the focus, with its text selected, when it mounts. */
 export function useFocusOnOpen(): RefObject<HTMLInputElement | null> {
@@ -27,4 +35,15 @@ export function useOpenerFocus<E extends HTMLElement>(): {
     isOwed.current = true
   }
   return { ref, giveBack }
+}
+
+/** The keys of a rename form. Escape cancels it, and a held Enter does not submit it. */
+export function answerRenameKey(event: ReactKeyboardEvent, onCancel: () => void): void {
+  if (isRepeatedEnter(event)) {
+    event.preventDefault()
+  }
+  // An Escape that cancels an input method candidate is not a cancel of the rename.
+  if (event.key === 'Escape' && !isComposingKey(event)) {
+    onCancel()
+  }
 }

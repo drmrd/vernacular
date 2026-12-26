@@ -1,10 +1,9 @@
 import { useState, type FormEvent, type ReactElement } from 'react'
 import {
+  answerRenameKey,
   Button,
   Field,
   IconButton,
-  isComposingKey,
-  isRepeatedEnter,
   useFocusOnOpen,
   useMenuButton,
   useOpenerFocus,
@@ -113,15 +112,7 @@ function ProjectRenameForm({
           value={draft}
           ref={inputRef}
           onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (isRepeatedEnter(event)) {
-              event.preventDefault()
-            }
-            // An Escape that cancels an input method candidate is not a cancel of the rename.
-            if (event.key === 'Escape' && !isComposingKey(event)) {
-              onCancel()
-            }
-          }}
+          onKeyDown={(event) => answerRenameKey(event, onCancel)}
         />
       </Field>
       <Button type="submit">Save name</Button>
