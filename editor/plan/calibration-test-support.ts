@@ -56,7 +56,7 @@ export function placeSketch(plan: CalibrationPlan): string {
 /** Arms a calibration of an underlay against a known distance, as the underlay panel does. */
 export function armImage(plan: CalibrationPlan, underlayId: string, knownDistance: string): void {
   act(() => plan.shell.underlay!.startCalibration(underlayId))
-  act(() => plan.shell.underlay!.setKnownDistanceText(knownDistance))
+  act(() => plan.shell.underlay!.setKnownDistance({ text: knownDistance }))
 }
 
 /** The first underlay of the ground floor, as the project holds it now. */

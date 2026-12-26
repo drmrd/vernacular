@@ -138,18 +138,17 @@ describe('UnderlayMenu flyout dismissal and image loading', () => {
         onLoadImage={vi.fn()}
         onCalibrate={vi.fn()}
         armedUnderlayId="u1"
-        knownDistance=""
-        onKnownDistanceChange={vi.fn()}
+        knownDistance={{ value: { text: '' }, units: 'metric', onChange: vi.fn() }}
       />,
     )
 
     const trigger = screen.getByRole('button', { name: /underlay/i })
     await user.click(trigger)
-    expect(screen.getByLabelText(/known distance/i)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Known distance' })).toBeInTheDocument()
 
     fireEvent.pointerDown(document.body)
 
-    expect(screen.getByLabelText(/known distance/i)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Known distance' })).toBeInTheDocument()
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
   })
 
@@ -214,19 +213,18 @@ describe('UnderlayMenu underlay rows and calibration', () => {
         onLoadImage={vi.fn()}
         onCalibrate={vi.fn()}
         armedUnderlayId="u1"
-        knownDistance=""
-        onKnownDistanceChange={onChange}
+        knownDistance={{ value: { text: '' }, units: 'metric', onChange: onChange }}
       />,
     )
 
     await user.click(screen.getByRole('button', { name: /underlay/i }))
 
-    const distanceInput = screen.getByLabelText(/known distance/i)
+    const distanceInput = screen.getByRole('textbox', { name: 'Known distance' })
     expect(screen.getByText('Set a known distance to scale the image')).toBeInTheDocument()
 
     fireEvent.change(distanceInput, { target: { value: '12 ft' } })
 
-    expect(onChange).toHaveBeenCalledWith('12 ft')
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ text: '12 ft' }))
   })
 
   it('shows no calibration distance entry when no underlay is armed', async () => {
@@ -241,8 +239,7 @@ describe('UnderlayMenu underlay rows and calibration', () => {
         onLoadImage={vi.fn()}
         onCalibrate={vi.fn()}
         armedUnderlayId={null}
-        knownDistance=""
-        onKnownDistanceChange={vi.fn()}
+        knownDistance={{ value: { text: '' }, units: 'metric', onChange: vi.fn() }}
       />,
     )
 

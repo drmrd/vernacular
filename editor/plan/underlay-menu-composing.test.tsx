@@ -20,13 +20,12 @@ async function openFlyoutOnKnownDistanceField() {
       onLoadImage={vi.fn()}
       onCalibrate={vi.fn()}
       armedUnderlayId="u1"
-      knownDistance=""
-      onKnownDistanceChange={vi.fn()}
+      knownDistance={{ value: { text: '' }, units: 'metric', onChange: vi.fn() }}
     />,
   )
   const trigger = screen.getByRole('button', { name: /underlay/i })
   await userEvent.click(trigger)
-  const input = screen.getByLabelText(/known distance/i)
+  const input = screen.getByRole('textbox', { name: 'Known distance' })
   input.focus()
   return { trigger, input }
 }

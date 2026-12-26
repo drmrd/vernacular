@@ -177,14 +177,14 @@ describe('one calibration after another', () => {
     const user = userEvent.setup()
     const { plan } = mountSketch(<UnderlayMenuPanel />)
     await calibrateFromThePanel(user)
-    await user.type(screen.getByLabelText(/known distance/i), KNOWN_DISTANCE)
+    await user.type(screen.getByRole('textbox', { name: 'Known distance' }), KNOWN_DISTANCE)
 
     clickPixel(plan, { x: 100, y: 100 })
     clickPixel(plan, { x: 400, y: 100 })
     expect(scaleOf(plan)).toBeCloseTo(10)
 
     await calibrateFromThePanel(user)
-    expect(screen.getByLabelText(/known distance/i)).toHaveValue(KNOWN_DISTANCE)
+    expect(screen.getByRole('textbox', { name: 'Known distance' })).toHaveValue(KNOWN_DISTANCE)
     clickPixel(plan, { x: 100, y: 100 })
     clickPixel(plan, { x: 250, y: 100 })
     expect(scaleOf(plan)).toBeCloseTo(20)
@@ -217,7 +217,7 @@ describe('a calibration with a blank distance', () => {
     expect(plan.shell.tools!.tool).toBe('calibrate')
     expect(scaleOf(plan)).toBe(1)
 
-    act(() => plan.shell.underlay!.setKnownDistanceText(KNOWN_DISTANCE))
+    act(() => plan.shell.underlay!.setKnownDistance({ text: KNOWN_DISTANCE }))
     clickPixel(plan, { x: 100, y: 100 })
     clickPixel(plan, { x: 250, y: 100 })
 

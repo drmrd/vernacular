@@ -15,6 +15,8 @@ vi.mock('./use-underlay', () => ({
     ({
       loadImage,
       startCalibration: vi.fn(),
+      knownDistance: { text: '' },
+      setKnownDistance: vi.fn(),
       resolveDrawables: () => [],
     }) as unknown as UnderlayContextValue,
 }))
