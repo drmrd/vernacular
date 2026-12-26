@@ -6,6 +6,7 @@ import {
   linePath,
   pathEnd,
   pathStart,
+  standingFaces,
   uncoveredPartsOf,
   type OpeningSceneNode,
   type PlacedPlanPrimitive,
@@ -439,7 +440,7 @@ interface FacePainter {
   ink: string
 }
 
-/** Stroke both face lines of every wall stretch above the surface-paint bands. */
+/** Stroke the standing face lines of every wall stretch above the surface-paint bands. */
 function drawWallFaces(
   ctx: PlanDrawingContext,
   edges: readonly DrawableWallEdge[],
@@ -450,8 +451,7 @@ function drawWallFaces(
     const ink = edge.selected ? palette.selection : palette.wall
     const facePainter: FacePainter = { viewport: options.viewport, ink }
     for (const stretch of edge.stretches) {
-      strokeFaceLine(ctx, stretch.plusFace, facePainter)
-      strokeFaceLine(ctx, stretch.minusFace, facePainter)
+      for (const face of standingFaces(stretch)) strokeFaceLine(ctx, face, facePainter)
     }
   }
 }

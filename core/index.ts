@@ -886,7 +886,7 @@ export type {
   WallFaceRun,
   WallFaceStretch,
 } from './geometry/wall-face'
-export { wallFaceGeometry } from './geometry/wall-face'
+export { standingFaces, wallFaceGeometry } from './geometry/wall-face'
 export type { OpeningGeometry } from './topology/openings'
 export {
   deriveOpeningGeometry,
