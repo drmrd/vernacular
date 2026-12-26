@@ -216,7 +216,8 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     needs: check
-    timeout-minutes: 60
+    # A pull request with 126 cycles took 39 minutes, and one with about 200 passes an hour.
+    timeout-minutes: 120
     permissions:
       contents: read
     steps:
