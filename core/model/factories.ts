@@ -63,7 +63,8 @@ export const CURRENT_SCHEMA_VERSION = 19
  * rewords the description of Project.paint for the keys of one room's own finish and adds no field
  * and no migration. Revision 8 adds the optional Opening.sill and Opening.lintel fields.
  * Revision 9 rewords the description of Project.paint for the keys of the cladding of a wall and
- * of a story and adds no field and no migration.
+ * of a story, and the surface treatment description for cladding patterns and the meaning of
+ * their `scale`. It adds no field and no migration.
  */
 export const CURRENT_SCHEMA_REVISION = 9
 

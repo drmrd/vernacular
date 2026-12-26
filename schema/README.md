@@ -61,7 +61,8 @@ depth, and a liner. Revision 7 adds no field: it rewords the description of `pai
 keys of one room's own floor or ceiling finish. Revision 8 adds the optional `sill` and `lintel` of
 an opening, each either none or a stone with an optional height, projection, and extension past the
 jambs. Revision 9 adds no field: it rewords the description of `paint` to cover the keys of the
-cladding of one wall and of a whole story.
+cladding of one wall and of a whole story, and the description of the surface treatment to cover
+cladding patterns and the meaning of their `scale`.
 
 ## `$id`
 
