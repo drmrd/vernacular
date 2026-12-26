@@ -4,10 +4,16 @@ import { bayFromFaceMeasure } from './bay-from-face-measure'
 import { checkBaySize } from './bay-rules'
 import { HOUSE_WALL_THICKNESS_MM, houseWall, southBay } from './bay-house-test-support'
 import { SKEWED_BOX, SKEWED_CANTED } from './bay-two-depths-face-test-support'
+import { expectStored } from './bay-typed-measure-test-support'
 
 const HOST = HOUSE_WALL_THICKNESS_MM
 const SQUARE_SIDE_DEGREES = 90
 const HOST_WALL = houseWall('south', { x: 0, y: 0 }, { x: 8000, y: 0 })
+const THICK_MM = 450
+const THICK_HOST_WALL = { ...HOST_WALL, thickness: THICK_MM }
+const THIN_FACET_MM = 100
+/** A narrow canted bay whose two sides cross before the front at the sizes typed below. */
+const CROSSING = southBay({ width: 1200, endSideAngle: 75, endDepth: 500 })
 
 function startSideAngle(value: number): number | undefined {
   return bayFromFaceMeasure(southBay(), HOST, { face: 'outer', measure: 'startSide', value })
@@ -67,4 +73,51 @@ describe('a measure typed on a bay with two depths that the bay cannot have', ()
       expect(checkBaySize(result, HOST_WALL)).toBe(BAY_MESSAGES.depthTooSmall)
     },
   )
+})
+
+describe('a measure typed that makes the sides of a bay with two depths cross', () => {
+  it.each([
+    {
+      size: 'a depth on a skewed canted bay',
+      bay: SKEWED_CANTED.bay,
+      measure: 'depth',
+      value: 1303,
+    },
+    { size: 'a depth on a narrow bay', bay: CROSSING, measure: 'depth', value: 1018 },
+    { size: 'a width on a narrow bay', bay: CROSSING, measure: 'width', value: 610 },
+  ] as const)('is refused as a short front for $size', ({ bay, measure, value }) => {
+    const result = bayFromFaceMeasure(bay, HOST, { face: 'inner', measure, value })
+
+    expect(checkBaySize(result, HOST_WALL)).toBe(BAY_MESSAGES.frontTooShort)
+  })
+
+  // A bay of one depth, with walls 50 mm thinner than its host, reads its stored depth plus 25 mm
+  // at the inner face and less 25 mm at the outer face.
+  it.each([
+    { face: 'inner', depth: 993, endDepth: 905.123 },
+    { face: 'outer', depth: 1043, endDepth: 930.877 },
+  ] as const)(
+    'stores the depth readings asked for, moved as for one depth, at the $face face',
+    ({ face, depth, endDepth }) => {
+      const bay = { ...CROSSING, wallThickness: THIN_FACET_MM }
+
+      const result = bayFromFaceMeasure(bay, HOST, { face, measure: 'depth', value: 1018 })
+
+      expectStored(result, { width: 1200, depth, endDepth })
+      expect(checkBaySize(result, HOST_WALL)).toBe(BAY_MESSAGES.frontTooShort)
+    },
+  )
+})
+
+describe('a front length below zero typed at the inner face of a bay on thick walls', () => {
+  it.each([
+    { name: 'one depth', overrides: {}, value: -20, refusal: BAY_MESSAGES.frontTooShort },
+    { name: 'two depths', overrides: { endDepth: 925 }, value: -34, refusal: expect.any(String) },
+  ])('is refused on a bay with $name', ({ overrides, value, refusal }) => {
+    const bay = southBay({ width: 1200, depth: 900, sideAngle: 75, ...overrides })
+
+    const result = bayFromFaceMeasure(bay, THICK_MM, { face: 'inner', measure: 'front', value })
+
+    expect(checkBaySize(result, THICK_HOST_WALL)).toEqual(refusal)
+  })
 })
