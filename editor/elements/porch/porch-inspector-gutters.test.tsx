@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, screen, within } from '@testing-library/react'
-import type { PeriodId, Porch, RoofGutter } from '../../../core'
+import type { RoofGutter } from '../../../core'
 import {
   PORCH_GUTTER,
   withPorchGutters,
@@ -8,28 +8,22 @@ import {
 } from '../../../core/porch/porch-gutter-samples-test-support'
 import { entryBayPorch } from '../../../core/porch/porch-inside-corner-samples-test-support'
 import { porchWithoutRoof, samplePorch } from '../../../core/porch/porch-samples-test-support'
-import { renderElementInspector } from '../element-editor-test-support'
-import { porchEditor } from './porch-editor'
 import {
   allEavesBox,
   gutterGroup,
   onEveryOpenSide,
   pressAllEaves,
+  renderPorchOfPeriod,
   roofGroup,
   storedGutters,
+  VICTORIAN,
 } from './porch-gutter-inspector-test-support'
-import {
-  PORCH_FLOOR_ID,
-  PORCH_REF,
-  projectWithPorches,
-  renderPorch,
-} from './porch-inspector-test-support'
+import { PORCH_REF, renderPorch } from './porch-inspector-test-support'
 
 afterEach(cleanup)
 
 const HINT =
   'A box gutter is a lined trough set into the top of the roof along an eave. It does not show from the ground.'
-const VICTORIAN: RoofGutter = { kind: 'box', width: 200, depth: 125, liner: 'terne' }
 const OWN_GUTTER: RoofGutter = { kind: 'box', width: 175, depth: 90, liner: 'copper' }
 const ENTRY_BAY_OPEN_EDGES = [
   'front-west',
@@ -40,17 +34,6 @@ const ENTRY_BAY_OPEN_EDGES = [
   'east-end',
   'west-end',
 ]
-
-/** Renders the porch on a floor with its own period, in a project of another period. */
-function renderPorchOfPeriod(porch: Porch, period: PeriodId) {
-  const project = projectWithPorches([porch])
-  project.floors = project.floors.map((floor) => ({ ...floor, periodOverride: period }))
-  return renderElementInspector(porchEditor, {
-    project,
-    element: PORCH_REF,
-    activeFloorId: PORCH_FLOOR_ID,
-  })
-}
 
 describe('Porch inspector "Gutters" group', () => {
   it('sits in the Roof group after Overhang and says what a box gutter is', () => {
