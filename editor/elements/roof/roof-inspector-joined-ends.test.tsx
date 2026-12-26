@@ -1,22 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {
-  removeRoof,
-  twoPlaneRoofPresetFor,
-  type Project,
-  type Roof,
-  type RoofEdgeKind,
-} from '../../../core'
+import { removeRoof, twoPlaneRoofPresetFor, type Roof, type RoofEdgeKind } from '../../../core'
 import { hip, withSides } from '../../../core/roof/ends-joining-another-roof-test-support'
 import { legARoof, legBRoof } from '../../../core/roof/joined-roof-samples-test-support'
 import { TERNE_GUTTER } from './roof-gutter-inspector-test-support'
 import {
   UPPER_FLOOR_ID,
   chooseForm,
+  expectPressed,
   formLabels,
   pressedForms,
   renderRoofInspector,
+  storedKinds,
   storedRoof,
 } from './roof-inspector-two-plane-test-support'
 
@@ -55,27 +51,23 @@ function renderBarOfH(kinds: Parameters<typeof withSides>[1] = {}) {
 }
 
 /**
- * The bar with gables on its east and west ends and a third roof across its south side. Three sides
- * join, so both gables stand on joined ends and the gable form is still offered with a north gable.
+ * A block with gables on its east and west ends, between two wings and behind a range across its
+ * south side. Each of the three covers more than half of the side it lies on, so three sides join,
+ * both gables stand on joined ends, and the gable form is still offered with a north gable.
  */
-function renderBarJoinedOnThreeSides(values: Partial<Roof> = {}) {
-  const bar = { ...barWith({ east: 'gable', west: 'gable' }), ...values }
-  const southRange = hip('south-range', [0, -4000, 14000, 5000])
-  return renderRoofInspector(bar, { otherRoofs: [...wingsOfH(), southRange] })
-}
-
-function storedKinds(project: Project): RoofEdgeKind[] {
-  return (storedRoof(project)?.outline ?? []).map((edge) => edge.kind)
+function renderBlockJoinedOnThreeSides(values: Partial<Roof> = {}) {
+  const gabled = withSides(hip('block', [0, 0, 6000, 5000]), { east: 'gable', west: 'gable' })
+  const otherRoofs = [
+    hip('west-wing', [0, -3000, 2600, 8000]),
+    hip('east-wing', [3400, -3000, 6000, 8000]),
+    hip('south-range', [-3000, 0, 9000, 3100]),
+  ]
+  return renderRoofInspector({ ...gabled, ...values }, { otherRoofs })
 }
 
 async function turnRidge() {
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Turn ridge' }))
-}
-
-function expectPressed(form: string) {
-  expect(pressedForms()).toEqual([form])
-  expect(screen.queryByText('Mixed')).not.toBeInTheDocument()
 }
 
 describe('Roof inspector form buttons on a roof that runs into another roof', () => {
@@ -225,7 +217,7 @@ describe('Roof inspector press on the form a wing already shows', () => {
 
 describe('Roof inspector press on the form of a roof whose gables all stand on joined ends', () => {
   it('moves the gable to the free end on a press on "Gable", in one undo step', async () => {
-    const { session } = renderBarJoinedOnThreeSides()
+    const { session } = renderBlockJoinedOnThreeSides()
     expectPressed('Gable')
 
     await chooseForm('Gable')
@@ -238,7 +230,10 @@ describe('Roof inspector press on the form of a roof whose gables all stand on j
   })
 
   it('moves the gable of a gambrel to the free end and keeps its pitch and profile', async () => {
-    const { session } = renderBarJoinedOnThreeSides({ pitch: STEEP_PITCH, profile: STEEP_PROFILE })
+    const { session } = renderBlockJoinedOnThreeSides({
+      pitch: STEEP_PITCH,
+      profile: STEEP_PROFILE,
+    })
     expectPressed('Gambrel')
 
     await chooseForm('Gambrel')
@@ -251,8 +246,10 @@ describe('Roof inspector press on the form of a roof whose gables all stand on j
     act(() => session.undo())
     expect(session.canUndo()).toBe(false)
   })
+})
 
-  it('moves the gables of a short link between two wings to both of its free sides', async () => {
+describe('Roof inspector press on the form of a link that laps two wings by a meter', () => {
+  it('leaves its gables as they are, because neither of its ends joins a wing', async () => {
     const link = withSides(hip('link', [4000, 2000, 10000, 10000]), {
       east: 'gable',
       west: 'gable',
@@ -262,10 +259,8 @@ describe('Roof inspector press on the form of a roof whose gables all stand on j
 
     await chooseForm('Gable')
 
-    expect(storedKinds(session.getProject())).toEqual(GABLES_ON_BOTH_ENDS)
-    expectPressed('Gable')
-    act(() => session.undo())
     expect(storedKinds(session.getProject())).toEqual(GABLES_ON_EAST_AND_WEST)
+    expectPressed('Gable')
     expect(session.canUndo()).toBe(false)
   })
 })
