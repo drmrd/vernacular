@@ -14,6 +14,7 @@ related:
     decisions/ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle,
     decisions/ADR-0288-a-new-chimney-stack-snaps-flush-to-a-wall-face-and-r-turns-it-square-to-its-room,
     decisions/ADR-0291-a-box-gutter-is-a-lined-trough-set-into-the-top-of-a-roof-along-an-eave-edge,
+    decisions/ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn,
     decisions/ADR-0322-how-the-3d-view-draws-gable-walls-upper-porches-rigged-models-and-its-camera,
   ]
 sourceFiles:
@@ -148,20 +149,22 @@ No correction changes the plan file.
     dropped each face whole by the middle of its quad.
 12. **Two gable walls that meet at a corner are mitered.** This happens on the high side of a shed
     with a gable on the next edge. The faces of the two walls end where they cross. Where the faces
-    cross farther from the crossing of the center lines than four times the smaller half thickness
-    (`MITER_LIMIT`, ADR-0080), the walls below end square where their center lines cross. The gable
-    walls then end square at that same point, which is not the corner of the outline when the walls
-    stand inside it. This holds only where the two walls below join there. Where they do not join,
-    or where no wall stands below, the gable walls end square at the corner of the outline: the
-    center lines of nearly parallel walls can cross meters away from it. The roof slope cuts the
-    tops of both walls (ADR-0322), so the tops meet on the miter at one height. Each wall stays a
-    closed solid there, and the two end faces touch where nobody sees them. The bottoms may differ,
-    because another roof can raise one wall. The lower wall's end face then shows below the raised
-    wall, and only under that other roof. Touching faces are safe here. The end faces have the
-    `junction` surface role, which is opaque and front-side. Only one of the two faces the camera,
-    and the outer faces of the walls cover both where they touch. Nothing fades or cuts a gable
-    wall, and nothing draws this role double-sided. The slab sides of ADR-0150 are different: a
-    cutaway, a low camera, a see-through floor finish, or a highlight can draw both of them.
+    cross farther from the crossing of the center lines than the miter limit of plan walls, the
+    walls below end square where their center lines cross. That limit is four times the larger half
+    thickness, and four times the smaller one where the walls turn by less than 45 degrees
+    (`MITER_LIMIT`; ADR-0320, rule 8). The gable walls then end square at that same point, which is
+    not the corner of the outline when the walls stand inside it. This holds only where the two
+    walls below join there. Where they do not join, or where no wall stands below, the gable walls
+    end square at the corner of the outline: the center lines of nearly parallel walls can cross
+    meters away from it. The roof slope cuts the tops of both walls (ADR-0322), so the tops meet on
+    the miter at one height. Each wall stays a closed solid there, and the two end faces touch where
+    nobody sees them. The bottoms may differ, because another roof can raise one wall. The lower
+    wall's end face then shows below the raised wall, and only under that other roof. Touching faces
+    are safe here. The end faces have the `junction` surface role, which is opaque and front-side.
+    Only one of the two faces the camera, and the outer faces of the walls cover both where they
+    touch. Nothing fades or cuts a gable wall, and nothing draws this role double-sided. The slab
+    sides of ADR-0150 are different: a cutaway, a low camera, a see-through floor finish, or a
+    highlight can draw both of them.
 13. **The back of a gutter lining stands 1 mm inside the trough.** The front and the ends already
     did. When the gutter is as wide as the overhang, the back lies in the plane of the house wall
     and the two faces fight. The rule is the same for every width.
