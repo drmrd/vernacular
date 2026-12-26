@@ -48,6 +48,8 @@ export interface OrbitController {
   setTarget(target: Vector3): void
   /** The point the camera orbits around and pans with, as a plain core value (a copy). */
   getTarget(): Vector3
+  /** Puts the pivot just ahead of the camera on its line of sight; the view does not change (ADR-0330). */
+  aimAhead(): void
   setEnabled(enabled: boolean): void
   update(): void
   /** Calls `listener` when the controls move the camera. Returns a function that stops listening. */
@@ -72,6 +74,13 @@ export function createOrbitController(camera: Camera, domElement: HTMLElement): 
     },
     getTarget() {
       return { x: controls.target.x, y: controls.target.y, z: controls.target.z }
+    },
+    aimAhead() {
+      camera
+        .getWorldDirection(controls.target)
+        .multiplyScalar(LEAST_PIVOT_DISTANCE_MM)
+        .add(camera.position)
+      controls.update()
     },
     setEnabled(enabled) {
       controls.enabled = enabled
