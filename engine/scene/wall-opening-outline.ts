@@ -68,7 +68,7 @@ function matchedToLine(value: number, lines: number[]): number {
  * or a jamb of an earlier hole, lies exactly on it: along a turned wall the two differ by
  * rounding, which would leave a sliver of wall between them.
  */
-function matchedHoleLoops(frame: WallElevation, openings: EdgeOpening[]): THREE.Vector2[][] {
+export function matchedHoleLoops(frame: WallElevation, openings: EdgeOpening[]): THREE.Vector2[][] {
   const holeLoops: THREE.Vector2[][] = []
   for (const { opening, positionAlongEdge, clippedEnds } of openings) {
     const uprights = [0, frame.length, ...holeLoops.flat().map((point) => point.x)]

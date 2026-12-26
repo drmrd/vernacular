@@ -20,6 +20,9 @@ const FEWEST_FACE_CORNERS = 3
 export interface CutSolidSide {
   from: Point
   to: Point
+  /** The height of the top at each end; at a step, that of one of the two parts that meet there. */
+  heightAtFrom: number
+  heightAtTo: number
   positions: number[]
 }
 
@@ -75,7 +78,7 @@ function cornersAlong(from: RoofPoint, to: RoofPoint, sharedPoints: Point[]): Fa
 }
 
 /** The values with each one left out that is the same as an earlier one that stays. */
-function distinct<Value>(
+export function distinct<Value>(
   values: readonly Value[],
   areSame: (first: Value, second: Value) => boolean,
 ): Value[] {
@@ -193,7 +196,8 @@ function sidesUnder(parts: FaceCorner[][], heights: Map<Point, number[]>): CutSo
       ...cornersBetween({ plan: to.plan, height: footAtTo }, to.height, heights.get(to.plan)!),
       ...cornersBetween(from, footAtFrom, heights.get(from.plan)!),
     ])
-    return [{ from: from.plan, to: to.plan, positions }]
+    const ends = { from: from.plan, to: to.plan }
+    return [{ ...ends, heightAtFrom: from.height, heightAtTo: to.height, positions }]
   })
 }
 

@@ -40,6 +40,12 @@ import {
   triangulatedWallOutline,
   type TriangulatedOutline,
 } from './wall-opening-outline'
+import {
+  SIDE_EXTERIOR,
+  SIDE_INTERIOR,
+  cutOpeningWallSections,
+  type EdgeFrame,
+} from './wall-opening-cut-top'
 import { openingsByEdge, type EdgeOpening } from './wall-opening-runs'
 import { addHeadBands } from './wall-head-band'
 import { markWallSpan } from './wall-span'
@@ -170,27 +176,6 @@ function edgeWallNode(
   const b = vertices[edge.b]
   if (wall === undefined || a === undefined || b === undefined) return null
   return { ...wall, path: linePath(a, b) }
-}
-
-/** Half the centerline thickness lands the face on either wall surface. */
-const SIDE_INTERIOR = 1
-const SIDE_EXTERIOR = -1
-
-/**
- * The edge-local frame the profile path works in: distance along the edge (`u`,
- * from vertex `a`) by height (`v`). `along` and `normal` are the unit axes, and
- * `normal` is the left-hand normal of `along` (matching `core/topology/openings`).
- * `footprint` is the edge's mitered ground plan, so the outer boundary follows the
- * miter rather than squaring its ends.
- */
-interface EdgeFrame {
-  a: Point
-  along: Point
-  normal: Point
-  length: number
-  height: number
-  thickness: number
-  footprint: WallFootprint
 }
 
 /** Derives the edge-local frame for the edge segment `a -> b` the `target` carries,
@@ -367,7 +352,8 @@ interface OpeningWall {
  * The sections of an edge that hosts openings: the wall's elevation outline
  * with each opening's void cut from it ({@link triangulatedWallOutline}), drawn as
  * two long faces at plus and minus half the thickness, closed by the outer top,
- * base, and end caps and lined with reveal faces along the cut.
+ * base, and end caps and lined with reveal faces along the cut. Where a roof cuts
+ * the wall, its top and its faces end at the cut instead (ADR-0297).
  */
 function openingPieceSections(target: OpeningWall, graph: PlanarGraph): GeometrySection[] {
   // buildWalls reaches this only after edgeWallNode validated both endpoints for
@@ -375,7 +361,9 @@ function openingPieceSections(target: OpeningWall, graph: PlanarGraph): Geometry
   const a = graph.vertices[target.edge.a] as Point
   const b = graph.vertices[target.edge.b] as Point
   const frame = edgeFrame(a, b, target)
-  const outline = triangulatedWallOutline(frame, target.openings)
   const wallId = target.wall.id.slice(WALL_NODE_PREFIX.length)
-  return openingWallSections(frame, outline, wallId)
+  return (
+    cutOpeningWallSections(frame, target.wall, target.openings) ??
+    openingWallSections(frame, triangulatedWallOutline(frame, target.openings), wallId)
+  )
 }

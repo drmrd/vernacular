@@ -1,0 +1,210 @@
+import * as THREE from 'three'
+
+import {
+  LENGTH_TOLERANCE_MM,
+  WALL_NODE_PREFIX,
+  distanceToSegment,
+  dot,
+  planToWorld,
+  shift,
+  subtract,
+  type Point,
+  type WallFootprint,
+  type WallSceneNode,
+} from '../../core'
+
+import {
+  COMPONENTS_PER_VERTEX,
+  reverseTriangleWinding,
+  thicknessSpanningQuad,
+  type GeometrySection,
+} from './geometry-utils'
+import { contourSegments, wallOutsideApertures, type ElevationSegment } from './wall-aperture-union'
+import { cutSolidOver, distinct, type CutSolidSide } from './wall-cut-top'
+import { matchedHoleLoops } from './wall-opening-outline'
+import type { EdgeOpening } from './wall-opening-runs'
+import { wallFaceSection } from './wall-prism'
+
+const CORNERS_PER_TRIANGLE = 3
+
+/** Half the centerline thickness lands the face on either wall surface. */
+export const SIDE_INTERIOR = 1
+export const SIDE_EXTERIOR = -1
+
+/**
+ * The edge-local frame the profile path works in: distance along the edge (`u`,
+ * from vertex `a`) by height (`v`). `along` and `normal` are the unit axes, and
+ * `normal` is the left-hand normal of `along` (matching `core/topology/openings`).
+ * `footprint` is the edge's mitered ground plan, so the outer boundary follows the
+ * miter rather than squaring its ends.
+ */
+export interface EdgeFrame {
+  a: Point
+  along: Point
+  normal: Point
+  length: number
+  height: number
+  thickness: number
+  footprint: WallFootprint
+}
+
+/** Whether the upright face of the cut solid stands on the long face of the wall on `side`. */
+function standsOnFace(frame: EdgeFrame, { from, to }: CutSolidSide, side: number): boolean {
+  const offset = (side * frame.thickness) / 2
+  return [from, to].every(
+    (point) =>
+      Math.abs(dot(subtract(point, frame.a), frame.normal) - offset) <= LENGTH_TOLERANCE_MM,
+  )
+}
+
+/** The upright face of the cut solid as a counterclockwise loop from the base to its top line. */
+function panelLoop(frame: EdgeFrame, panel: CutSolidSide): THREE.Vector2[] {
+  const topCorner = (point: Point, height: number): THREE.Vector2 =>
+    new THREE.Vector2(dot(subtract(point, frame.a), frame.along), height)
+  const [start, end] = [
+    topCorner(panel.from, panel.heightAtFrom),
+    topCorner(panel.to, panel.heightAtTo),
+  ].sort((first, second) => first.x - second.x) as [THREE.Vector2, THREE.Vector2]
+  return [new THREE.Vector2(start.x, 0), new THREE.Vector2(end.x, 0), end, start]
+}
+
+function toWorld(frame: EdgeFrame, { x, y }: THREE.Vector2, side: number): THREE.Vector3 {
+  const onCenterline = shift(frame.a, frame.along, x)
+  const world = planToWorld(shift(onCenterline, frame.normal, (side * frame.thickness) / 2), y)
+  return new THREE.Vector3(world.x, world.y, world.z)
+}
+
+/** The part of one long face that is under its top line and outside the voids. */
+function longFacePositions(frame: EdgeFrame, loops: THREE.Vector2[][], side: number): number[] {
+  const { points, triangles } = wallOutsideApertures([], loops)
+  const outward = side === SIDE_INTERIOR ? reverseTriangleWinding(triangles) : triangles
+  return outward.flat().flatMap((index) => toWorld(frame, points[index]!, side).toArray())
+}
+
+/** A clockwise loop around all the panels. It takes one from the winding inside it. */
+function surroundingLoop(panels: THREE.Vector2[][]): THREE.Vector2[] {
+  const { min, max } = new THREE.Box2().setFromPoints(panels.flat())
+  return [min, new THREE.Vector2(min.x, max.y), max, new THREE.Vector2(max.x, min.y)]
+}
+
+function liesOnLoop([from, to]: ElevationSegment, loop: THREE.Vector2[]): boolean {
+  const middle = from.clone().lerp(to, 1 / 2)
+  return contourSegments(loop).some(
+    ([start, end]) => distanceToSegment(middle, start, end) <= LENGTH_TOLERANCE_MM,
+  )
+}
+
+/**
+ * The faces that line the voids where wall stands beside them on both long faces, so up to the lower
+ * of the two top lines. The panels of both faces wind to two there and the loop around them takes
+ * one off, which leaves solid wall only where both faces have a panel.
+ */
+function revealPositions(
+  frame: EdgeFrame,
+  panels: THREE.Vector2[][],
+  voids: THREE.Vector2[][],
+): number[] {
+  const { reveals } = wallOutsideApertures([], [...panels, surroundingLoop(panels), ...voids])
+  return reveals
+    .filter((segment) => voids.some((loop) => liesOnLoop(segment, loop)))
+    .flatMap(([from, to]) =>
+      thicknessSpanningQuad([
+        toWorld(frame, from, SIDE_INTERIOR),
+        toWorld(frame, to, SIDE_INTERIOR),
+        toWorld(frame, to, SIDE_EXTERIOR),
+        toWorld(frame, from, SIDE_EXTERIOR),
+      ]),
+    )
+}
+
+function verticesOf(positions: number[]): THREE.Vector3[] {
+  return Array.from({ length: positions.length / COMPONENTS_PER_VERTEX }, (_, index) =>
+    new THREE.Vector3().fromArray(positions, index * COMPONENTS_PER_VERTEX),
+  )
+}
+
+function coincide(first: THREE.Vector3, second: THREE.Vector3): boolean {
+  return first.distanceTo(second) <= LENGTH_TOLERANCE_MM
+}
+
+/** The start of a triangle's edge and the shared corners inside that edge, in order along it. */
+function cornersAlongEdge(
+  from: THREE.Vector3,
+  to: THREE.Vector3,
+  corners: THREE.Vector3[],
+): THREE.Vector3[] {
+  const edge = new THREE.Line3(from, to)
+  const nearest = new THREE.Vector3()
+  const inside = corners.filter(
+    (corner) =>
+      corner !== from &&
+      corner !== to &&
+      coincide(edge.closestPointToPoint(corner, true, nearest), corner),
+  )
+  return [from, ...inside.sort((first, second) => from.distanceTo(first) - from.distanceTo(second))]
+}
+
+/** The triangle split around its middle at each shared corner on its edges; nothing without area. */
+function splitAtCorners(triangle: THREE.Vector3[], corners: THREE.Vector3[]): THREE.Vector3[] {
+  if (new Set(triangle).size < CORNERS_PER_TRIANGLE) return []
+  const ring = triangle.flatMap((from, index) =>
+    cornersAlongEdge(from, triangle[(index + 1) % CORNERS_PER_TRIANGLE]!, corners),
+  )
+  if (ring.length === CORNERS_PER_TRIANGLE) return triangle
+  const middle = new THREE.Triangle(
+    ...(triangle as [THREE.Vector3, THREE.Vector3, THREE.Vector3]),
+  ).getMidpoint(new THREE.Vector3())
+  return ring.flatMap((corner, index) => [middle, corner, ring[(index + 1) % ring.length]!])
+}
+
+/** The sections with a corner of each face wherever another face has one on its edge, so no crack opens. */
+function withSharedCorners(sections: GeometrySection[]): GeometrySection[] {
+  const corners = distinct(
+    sections.flatMap(({ positions }) => verticesOf(positions)),
+    coincide,
+  )
+  return sections.map((section) => {
+    const vertices = verticesOf(section.positions).map(
+      (vertex) => corners.find((corner) => coincide(corner, vertex))!,
+    )
+    const split = vertices.flatMap((_, index) =>
+      index % CORNERS_PER_TRIANGLE === 0
+        ? splitAtCorners(vertices.slice(index, index + CORNERS_PER_TRIANGLE), corners)
+        : [],
+    )
+    return { ...section, positions: split.flatMap((vertex) => vertex.toArray()) }
+  })
+}
+
+/**
+ * The sections of a wall with openings whose top is cut by a roof (ADR-0297): each long face ends at
+ * its own top line, which clips the voids. Undefined where no cut reaches the wall.
+ */
+export function cutOpeningWallSections(
+  frame: EdgeFrame,
+  wall: WallSceneNode,
+  openings: EdgeOpening[],
+): GeometrySection[] | undefined {
+  const { aPlus, bPlus, bMinus, aMinus } = frame.footprint
+  const cut = cutSolidOver([aPlus, bPlus, bMinus, aMinus], frame.height, wall.topCut ?? [])
+  if (cut === undefined) return undefined
+  const wallId = wall.id.slice(WALL_NODE_PREFIX.length)
+  const voids = matchedHoleLoops(frame, openings)
+  const [left, right] = [SIDE_INTERIOR, SIDE_EXTERIOR].map((side) =>
+    cut.sides.filter((panel) => standsOnFace(frame, panel, side)),
+  ) as [CutSolidSide[], CutSolidSide[]]
+  const endsAndSteps = cut.sides.filter((panel) => !left.includes(panel) && !right.includes(panel))
+  const leftPanels = left.map((panel) => panelLoop(frame, panel))
+  const rightPanels = right.map((panel) => panelLoop(frame, panel))
+  const leftFace = longFacePositions(frame, [...leftPanels, ...voids], SIDE_INTERIOR)
+  const rightFace = longFacePositions(frame, [...rightPanels, ...voids], SIDE_EXTERIOR)
+  const sections: GeometrySection[] = [
+    wallFaceSection(wallId, 'left', leftFace),
+    wallFaceSection(wallId, 'right', rightFace),
+    { role: 'top', positions: cut.top },
+    { role: 'base', positions: cut.base },
+    { role: 'exteriorFace', positions: endsAndSteps.flatMap(({ positions }) => positions) },
+    { role: 'reveal', positions: revealPositions(frame, [...leftPanels, ...rightPanels], voids) },
+  ]
+  return withSharedCorners(sections).filter(({ positions }) => positions.length > 0)
+}
