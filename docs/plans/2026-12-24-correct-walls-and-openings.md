@@ -349,6 +349,16 @@ Added on 2026-12-26, after the review of the finished branch. It replaces "45 de
 
 ---
 
+### Note of 2026-12-26: the plan shows a wedge where walls meet
+
+Task 6 lets a thin wall share its corners with a thick one, so a thin wall that ends on a thick one stops at the near face, and the core of the junction stays open. The 3D walls close it with `junctionFills`; the plan did not. A partition of 114 mm on a wall of 600 mm left 34,200 mm² open. Walls of like thickness had the wedge before: 6,498 mm² for 114 mm on 114 mm.
+
+`cutWalls` (`core/topology/wall-cut.ts`) now gives the plan the pieces and the cores together, clear of openings across the junction, and the plan fills them as one path. `wallFaceGeometry` also keeps the triangle between a jamb and a miter. ADR-0160 states the rules in its update of this date.
+
+Left as they are: a thick wall that ends at a slant on a thinner one is cut at the far face of the thinner wall, in the plan and in 3D; the fill of the 3D walls does not stop at an opening that lies across the junction.
+
+---
+
 ## After the cycles (coordinator)
 
 **Scene baselines.** Run the scene-webgl project once and look at each difference before a refresh.
