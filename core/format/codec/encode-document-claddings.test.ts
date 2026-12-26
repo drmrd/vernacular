@@ -41,7 +41,8 @@ const STONE_COURSE_MM = 350
 const UNKNOWN_CLADDING_ID = 'woven-willow'
 
 const CLAD_WALL_ID = `${GROUND_FLOOR_ID}-south`
-const WALL_KEY = `wall-face:${CLAD_WALL_ID}:left:exterior`
+const BARE_WALL_ID = `${GROUND_FLOOR_ID}-east`
+const WALL_KEY = `wall-face:${CLAD_WALL_ID}:right:exterior`
 const STORY_KEY = `story-exterior:${GROUND_FLOOR_ID}`
 
 const WALL_CLADDING = patternTreatment('clapboard', CLAPBOARD_EXPOSURE_MM, [
@@ -52,24 +53,29 @@ const STORY_CLADDING = patternTreatment('coursed-stone', STONE_COURSE_MM, [
   colorFromHex('#d8d2c4'),
 ])
 
-/** A cladding of its own on one side of one wall, and one on the story of that wall. */
+/** A cladding of its own outdoors on one wall, and one on the story of that wall. */
 function cladProject(): Project {
   const project = twoLoopsWithoutRecords()
   const dispatcher = dispatcherFor(project)
-  const wall = exteriorRegionRef(CLAD_WALL_ID, 'left')
+  const wall = exteriorRegionRef(CLAD_WALL_ID, 'right')
   const story = { kind: 'story-exterior' as const, floorId: GROUND_FLOOR_ID }
   dispatcher.dispatch(assignSurfaceTreatment(wall, WALL_CLADDING))
   dispatcher.dispatch(assignSurfaceTreatment(story, STORY_CLADDING))
   return project
 }
 
-/** What the outdoor faces of each side of the wall are drawn with. */
+/** What the outdoor face of a wall of the loop is drawn with; its right side is outdoors. */
+function outdoorFinishOf(project: Project, wallId: string) {
+  const list = outdoorFaceDrawList(wallId, 'right', GROUND_FLOOR_ID)
+  return project.paint?.[surfaceKey(surfaceDrawnAs(project.paint, list))]
+}
+
+/** What the clad wall and a wall with no cladding of its own show outdoors. */
 function outdoorFinishes(project: Project) {
-  const shownOn = (side: 'left' | 'right') => {
-    const list = outdoorFaceDrawList(CLAD_WALL_ID, side, GROUND_FLOOR_ID)
-    return project.paint?.[surfaceKey(surfaceDrawnAs(project.paint, list))]
+  return {
+    south: outdoorFinishOf(project, CLAD_WALL_ID),
+    east: outdoorFinishOf(project, BARE_WALL_ID),
   }
-  return { left: shownOn('left'), right: shownOn('right') }
 }
 
 describe('the schema revision with claddings', () => {
@@ -101,9 +107,9 @@ describe('the claddings of a wall and of a story in a document', () => {
     expect(meta.schemaRevision).toBeGreaterThanOrEqual(REVISION_WITH_CLADDINGS)
   })
 
-  it('come back from an encode and a decode, and each face of the wall shows the same', () => {
+  it('come back from an encode and a decode, and each wall shows the same outdoors', () => {
     const project = cladProject()
-    const shown = { left: WALL_CLADDING, right: STORY_CLADDING }
+    const shown = { south: WALL_CLADDING, east: STORY_CLADDING }
     expect(outdoorFinishes(project)).toEqual(shown)
 
     const decoded = valueOf(decodeDocument(encodeDocument(project, undefined).bytes)).project
