@@ -3,7 +3,22 @@ import {
   advanceCalibrationTool,
   calibrationPreviewSegment,
   IDLE_CALIBRATION_TOOL,
+  pixelToWorld,
+  worldToPixel,
 } from './calibration-tool'
+import type { UnderlayPlacement } from '../../core'
+
+const PLACEMENT: UnderlayPlacement = {
+  offset: { x: 1000, y: 500 },
+  millimetersPerPixel: 10,
+  rotation: 0,
+}
+// The same image after an undo has put it at another place and scale.
+const PLACEMENT_AFTER_UNDO: UnderlayPlacement = {
+  offset: { x: 0, y: 0 },
+  millimetersPerPixel: 5,
+  rotation: 0,
+}
 
 describe('advanceCalibrationTool', () => {
   it('records the start on the first click without emitting a segment', () => {
@@ -30,14 +45,39 @@ describe('advanceCalibrationTool', () => {
   })
 })
 
-describe('calibrationPreviewSegment', () => {
-  it('previews from the recorded start to the cursor while measuring and nothing while idle', () => {
-    const measuring = advanceCalibrationTool(IDLE_CALIBRATION_TOOL, { x: 100, y: 100 }).state
+describe('the conversions between the plan and the image', () => {
+  it('reads a plan point as the pixel of the image under it', () => {
+    expect(worldToPixel({ x: 1200, y: 900 }, PLACEMENT)).toEqual({ x: 20, y: 40 })
+  })
 
-    expect(calibrationPreviewSegment(measuring, { x: 500, y: 240 })).toEqual({
-      start: { x: 100, y: 100 },
-      end: { x: 500, y: 240 },
+  it('places a pixel of the image where it is on the plan', () => {
+    expect(pixelToWorld({ x: 20, y: 40 }, PLACEMENT)).toEqual({ x: 1200, y: 900 })
+  })
+})
+
+describe('calibrationPreviewSegment', () => {
+  const measuring = advanceCalibrationTool(IDLE_CALIBRATION_TOOL, { x: 20, y: 40 }).state
+  const pointer = { x: 5000, y: 2400 }
+
+  it('runs from where the first pixel is on the plan to the pointer', () => {
+    expect(calibrationPreviewSegment(measuring, pointer, PLACEMENT)).toEqual({
+      start: { x: 1200, y: 900 },
+      end: pointer,
     })
-    expect(calibrationPreviewSegment(IDLE_CALIBRATION_TOOL, { x: 500, y: 240 })).toBeUndefined()
+  })
+
+  it('starts at the new place of the first pixel once the image has changed', () => {
+    expect(calibrationPreviewSegment(measuring, pointer, PLACEMENT_AFTER_UNDO)).toEqual({
+      start: { x: 100, y: 200 },
+      end: pointer,
+    })
+  })
+
+  it('shows nothing while idle', () => {
+    expect(calibrationPreviewSegment(IDLE_CALIBRATION_TOOL, pointer, PLACEMENT)).toBeUndefined()
+  })
+
+  it('shows nothing when the image has no placement', () => {
+    expect(calibrationPreviewSegment(measuring, pointer, undefined)).toBeUndefined()
   })
 })

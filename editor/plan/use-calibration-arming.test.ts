@@ -189,3 +189,46 @@ describe('useCalibrationArming leaves Escape on a focused list to the list', () 
     },
   )
 })
+
+function armedWithSpy(tool: ToolId) {
+  const setTool = vi.fn()
+  const view = renderHook((current: ToolId) => useCalibrationArming({ tool: current, setTool }), {
+    initialProps: tool,
+  })
+  act(() => {
+    view.result.current.startCalibration(FIRST_UNDERLAY)
+  })
+  return { view, setTool }
+}
+
+describe('useCalibrationArming ends a calibration', () => {
+  it('returns to the Select tool and drops the armed underlay when it stops', () => {
+    const { view, setTool } = armedWithSpy('calibrate')
+
+    act(() => {
+      view.result.current.stopCalibration()
+    })
+
+    expect(setTool).toHaveBeenLastCalledWith('select')
+    expect(view.result.current.armedUnderlayId).toBeNull()
+  })
+
+  it('leaves another tool in place when it stops under that tool', () => {
+    const { view, setTool } = armedWithSpy('draw-wall')
+
+    act(() => {
+      view.result.current.stopCalibration()
+    })
+
+    expect(setTool).not.toHaveBeenCalledWith('select')
+  })
+
+  it('sets no tool of its own when another tool takes over', () => {
+    const { view, setTool } = armedWithSpy('calibrate')
+
+    view.rerender('draw-wall')
+
+    expect(view.result.current.armedUnderlayId).toBeNull()
+    expect(setTool).not.toHaveBeenCalledWith('select')
+  })
+})
