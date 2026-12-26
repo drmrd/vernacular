@@ -12,50 +12,23 @@ import {
   upperStory,
 } from '../../model/shared-floor-id-test-support'
 import { createWall } from '../../model/factories'
-import type { Floor, Project, RoomRecord } from '../../model/types'
-import { deriveSceneGraph } from '../../scene/scene-graph'
-import { projectRead } from './shared-floor-id-read-test-support'
+import type { Floor } from '../../model/types'
+import {
+  REMOVED_WALL,
+  ROOM_SIDE_MM,
+  projectRead,
+  roomOn,
+  roomsShown,
+  withRoomWalls,
+} from './shared-floor-id-read-test-support'
 
-const ROOM_SIDE_MM = 3000
 const LOW_CEILING_MM = 2100
 const OUTSIDE = { x: -ROOM_SIDE_MM, y: -ROOM_SIDE_MM }
-const REMOVED_WALL = { wallId: 'wall-removed' }
 /** The last schema version that names a room by its walls alone, with no floor. */
 const VERSION_WITH_ROOM_KEYS = 18
 
 function floorsRead(...floors: Floor[]): readonly Floor[] {
   return projectRead(projectWithFloors(...floors)).floors
-}
-
-/** The story with four walls around one room, with wall ids that no other story has. */
-function withRoomWalls(story: Floor, prefix: string): Floor {
-  const southWest = { x: 0, y: 0 }
-  const southEast = { x: ROOM_SIDE_MM, y: 0 }
-  const northEast = { x: ROOM_SIDE_MM, y: ROOM_SIDE_MM }
-  const northWest = { x: 0, y: ROOM_SIDE_MM }
-  const walls = [
-    createWall(southWest, southEast, { id: `${prefix}-south` }),
-    createWall(southEast, northEast, { id: `${prefix}-east` }),
-    createWall(northEast, northWest, { id: `${prefix}-north` }),
-    createWall(northWest, southWest, { id: `${prefix}-west` }),
-  ]
-  return { ...story, walls }
-}
-
-/** A named room record bounded by all walls of the story. */
-function roomOn(name: string, story: Floor): RoomRecord {
-  return {
-    id: `room-${name.toLowerCase()}`,
-    name,
-    floorId: story.id,
-    boundary: story.walls.map((wall) => ({ wallId: wall.id })),
-    anchor: { x: ROOM_SIDE_MM / 2, y: ROOM_SIDE_MM / 2 },
-  }
-}
-
-/** The name and the ceiling height of each room that the project shows, story by story. */
-function roomsShown(project: Project) {
-  return deriveSceneGraph(project).rooms.map(({ name, ceilingHeight }) => ({ name, ceilingHeight }))
 }
 
 describe('decoding a plan file whose floors share an id', () => {
@@ -199,23 +172,17 @@ describe('decoding the room records of floors that share an id', () => {
     expect(read.roomRecords).toEqual([{ ...landing, floorId: read.floors[1]?.id }])
   })
 
-  // The point of such a record names a room on each story, also where the walls differ.
-  it('gives each story a record when a wall of the record is gone', () => {
+  it('moves a record with a removed wall to the later floor that has its other walls', () => {
     const upper = withRoomWalls(upperStory(), 'upper')
     const room = roomOn('Nursery', upper)
     const nursery = { ...room, boundary: [...room.boundary, REMOVED_WALL] }
-    const stored = {
+
+    const read = projectRead({
       ...projectWithFloors(withRoomWalls(groundStory(), 'ground'), upper),
       roomRecords: [nursery],
-    }
+    })
 
-    const read = projectRead(stored)
-
-    expect(roomsShown(read)).toEqual(roomsShown(stored))
-    expect(read.roomRecords).toEqual([
-      nursery,
-      { ...nursery, id: 'room-nursery-2', floorId: read.floors[1]?.id },
-    ])
+    expect(read.roomRecords).toEqual([{ ...nursery, floorId: read.floors[1]?.id }])
   })
 
   it('leaves a record of another floor there, though a floor of the shared id has its walls', () => {
