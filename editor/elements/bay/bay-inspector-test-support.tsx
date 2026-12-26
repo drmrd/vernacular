@@ -21,7 +21,7 @@ import { chooseBayMeasureFace } from './bay-measure-face-store'
 
 export const BAY_REF = { kind: BAY_KIND_ID, id: 'bay-1' }
 
-/** The accessible name of the button that keeps the two sides of a canted bay equal. */
+/** The accessible name of the button that keeps the two sides of a canted or box bay equal. */
 export const LOCK_NAME = 'Keep both sides equal'
 
 export function lockButton(): HTMLElement {

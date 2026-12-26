@@ -100,6 +100,15 @@ describe('the two sides of a box bay whose lock is released', () => {
     expect(screen.getByLabelText('Right side')).not.toHaveAttribute('readonly')
   })
 
+  it('drops a second angle from a box bay at a press of the lock and says nothing', async () => {
+    const { session } = renderBayInspector(box({ endSideAngle: 60 }))
+
+    await pressLock()
+
+    expect(storedBay(session)).toEqual(box())
+    expect(statusText()).toBe('')
+  })
+
   it('shows each depth of a skewed box at its own side, and the greater one as Depth', () => {
     renderBayInspector(skewedBox())
 
@@ -135,6 +144,15 @@ describe('the lock of a box bay when it is pressed for unequal sides', () => {
     act(() => session.undo())
     expect(storedBay(session)).toEqual(skewedBox())
     expect(session.canUndo()).toBe(false)
+  })
+
+  it('says so when the sides differ by only 2 mm', async () => {
+    const { session } = renderBayInspector(box({ endDepth: 452 }))
+
+    await pressLock()
+
+    expect(storedBay(session)).not.toHaveProperty('endDepth')
+    expect(statusText()).toBe('Right side set to 0.452 m to match the left side.')
   })
 
   it('reads both sides at the inner face when that face is chosen', async () => {
