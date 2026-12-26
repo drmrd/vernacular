@@ -20,7 +20,10 @@ export interface StandInBehavior {
     readonly isSameEntry?: Failure
     readonly query?: Failure
     readonly request?: Failure
+    readonly keys?: Failure
   }
+  /** The names that the listing of the folder gives. */
+  readonly names?: readonly string[]
 }
 
 /** Gives the answer, or fails the way the failure says. */
@@ -36,6 +39,8 @@ export class StandInHandle {
   readonly name = 'folder'
   readonly queried: unknown[] = []
   readonly requested: unknown[] = []
+  /** How many times an entry of the listing was asked for. */
+  entriesAsked = 0
 
   constructor(
     private readonly entry: string,
@@ -55,6 +60,21 @@ export class StandInHandle {
   requestPermission(descriptor: unknown): Promise<PermissionState> {
     this.requested.push(descriptor)
     return settle(this.behavior.failing?.request, this.behavior.request ?? 'granted')
+  }
+
+  keys(): AsyncIterableIterator<string> {
+    const failure = this.behavior.failing?.keys
+    if (failure?.synchronously === true) throw failure.error
+    const names = (this.behavior.names ?? []).values()
+    const listing: AsyncIterableIterator<string> = {
+      next: () => {
+        this.entriesAsked += 1
+        const step = names.next()
+        return settle<IteratorResult<string>>(failure, step)
+      },
+      [Symbol.asyncIterator]: () => listing,
+    }
+    return listing
   }
 
   asHandle(): FileSystemDirectoryHandle {
