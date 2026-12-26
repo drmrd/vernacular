@@ -145,6 +145,28 @@ describe('the key that closed a focus trap, while it is held', () => {
     expect(heard).toHaveBeenCalledTimes(1)
   })
 
+  // A dialog can disable the control that has the focus, which leaves the focus on the body.
+  it('is not heard at the window after a repeat of an Escape from the body closed it', async () => {
+    const user = userEvent.setup()
+    render(<Opener />)
+    const opener = screen.getByRole('button', { name: 'Ask' })
+    await user.click(opener)
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    cancel.blur()
+    expect(document.body).toHaveFocus()
+    await user.keyboard('{Escape>}')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(cancel).toHaveFocus()
+    repeatOn(cancel, 'Escape')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(opener).toHaveFocus()
+    const heard = pressesAtTheWindow('Escape')
+
+    repeatOn(opener, 'Escape')
+
+    expect(heard).not.toHaveBeenCalled()
+  })
+
   it.each(closingKeys)('lets %s act again once it is released', async (key) => {
     const { user, opener } = await closedWithAHeld(key)
     const heard = pressesAtTheWindow(key)
