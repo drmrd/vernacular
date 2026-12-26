@@ -2,7 +2,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, subtract } from '../geometry/vector'
 import type { SillOrLintelPart } from '../registries/sills-and-lintels'
 import type { OpeningFillExtent } from './opening-fill'
-import type { OpeningStoneChoice, StoneSize } from './opening-stone-choice'
+import { openingStoneChoice, type OpeningStoneChoice, type StoneSize } from './opening-stone-choice'
 import type { OpeningSceneNode } from './scene-graph'
 
 /**
@@ -84,13 +84,13 @@ function plainUp(
   return part === 'sill' ? { min: bottom - height, max: bottom } : { min: head, max: head + height }
 }
 
-/** The height of the void of an opening together with a stone of `height` on it. */
-function voidAndStoneUp(
-  node: OpeningSceneNode,
-  part: SillOrLintelPart,
-  height: number,
-): OpeningFillExtent {
+/**
+ * The height of the void of an opening together with its own stone of `part`. A part that
+ * follows the cladding counts as stone.
+ */
+function voidAndStoneUp(node: OpeningSceneNode, part: SillOrLintelPart): OpeningFillExtent {
   const { min: bottom, max: head } = voidUp(node)
+  const height = openingStoneChoice(node, true)[part]?.height ?? 0
   const stone = plainUp(node, part, height)
   return { min: Math.min(bottom, stone.min), max: Math.max(head, stone.max) }
 }
@@ -110,20 +110,18 @@ function isBlockedByNeighbor(
 }
 
 /**
- * The stretches along the wall that the neighbors beside the opening leave to its stone. A
- * neighbor counts with a stone of the same height on it, so that two level stones meet halfway.
+ * The stretches along the wall that the neighbors beside the opening leave to its stone, which
+ * lies at the height `up`. A neighbor counts with its own stone of the same part on it, so that
+ * two level stones meet halfway.
  */
 function stretchesBesideNeighbors(
   node: OpeningSceneNode,
-  { part, size }: { part: SillOrLintelPart; size: StoneSize },
+  { part, up }: { part: SillOrLintelPart; up: OpeningFillExtent },
   neighbors: readonly OpeningSceneNode[],
 ): OpeningFillExtent[] {
   const own = voidAlong(node, node)
-  const up = plainUp(node, part, size.height)
   return neighbors
-    .filter(
-      (other) => isBeside(other, node) && overlap(voidAndStoneUp(other, part, size.height), up),
-    )
+    .filter((other) => isBeside(other, node) && overlap(voidAndStoneUp(other, part), up))
     .map((other) => upToMiddleOfGap(own, voidAlong(other, node)))
 }
 
@@ -137,7 +135,7 @@ function stoneOfPart(
   if (isBlockedByNeighbor(node, plain, site.neighbors)) return []
 
   const halfLength = node.width / 2 + size.extension
-  const stretches = stretchesBesideNeighbors(node, { part, size }, site.neighbors)
+  const stretches = stretchesBesideNeighbors(node, { part, up: plain }, site.neighbors)
   const along = [site.reach, ...stretches].reduce(sharedExtent, {
     min: -halfLength,
     max: halfLength,
