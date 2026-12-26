@@ -23,10 +23,11 @@ const GEOMETRY_CAMERA_POSES = new Map<HarnessScene, CameraPose>([
  * The single place the harness camera is chosen. Precedence: a named environment
  * state's own `cameraPose` (an interior view through a window) wins; failing that, a
  * per-geometry override (the adjacent-rooms view of the shared slab underside from
- * below the floor datum, ADR-0150, the view over its wall tops onto two floor finishes, the view
- * down into a box gutter, a view of one side of the every-roof building, a view of the story joint
- * from outside or inside, or the view up at a shed roof over an upper porch); failing both,
- * undefined, so the state auto-frames its own bounds. Every other geometry frames its own bounds.
+ * below the floor datum, ADR-0150, the view of the adjacent rooms from over their wall tops, for
+ * two floor finishes, the view down into a box gutter, a view of one side of the every-roof
+ * building, a view of the story joint from outside or inside, or the view up at a shed roof over an
+ * upper porch); failing both, undefined, so the state auto-frames its own bounds. Every other
+ * geometry frames its own bounds.
  */
 export function resolveHarnessCameraPose(
   scene: HarnessScene,

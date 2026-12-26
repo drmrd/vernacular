@@ -109,6 +109,18 @@ export function buildAdjacentRoomsFixture(): SceneGraph {
   return deriveSceneGraph(adjacentRoomsProject())
 }
 
+/** The record of the left room, which gives that room a surface of its own to finish. */
+const LEFT_ROOM_RECORD: NonNullable<Project['roomRecords']>[number] = {
+  id: 'left-room',
+  floorId: FLOOR_ID,
+  boundary: ['south-left', SHARED_WALL_ID, 'north-left', 'west'].map((wallId) => ({ wallId })),
+}
+
+/** The two adjacent rooms again, the left one with a record, so it can show its own finish. */
+export function buildAdjacentRoomsFinishesFixture(): SceneGraph {
+  return deriveSceneGraph({ ...adjacentRoomsProject(), roomRecords: [LEFT_ROOM_RECORD] })
+}
+
 // The below-datum vantage that exposes the shared slab boundary. planToWorld maps
 // plan (x, y) to world (x, height, -y), so the shared wall centerline is world
 // x = 4000, the building spans world z in [-3000, 0], and the doorway centers on
@@ -135,18 +147,6 @@ const CAMERA_SIDE_X = 1600
 const CAMERA_NEAR_MM = 100
 /** Far plane: past the far wall of this fixed-size scene. */
 const CAMERA_FAR_MM = 40000
-
-/** The record of the left room, which gives that room a surface of its own to finish. */
-const LEFT_ROOM_RECORD: NonNullable<Project['roomRecords']>[number] = {
-  id: 'left-room',
-  floorId: FLOOR_ID,
-  boundary: ['south-left', SHARED_WALL_ID, 'north-left', 'west'].map((wallId) => ({ wallId })),
-}
-
-/** The two adjacent rooms again, the left one with a record, so it can show its own finish. */
-export function buildAdjacentRoomsFinishesFixture(): SceneGraph {
-  return deriveSceneGraph({ ...adjacentRoomsProject(), roomRecords: [LEFT_ROOM_RECORD] })
-}
 
 /** The canonical camera pose for the adjacent-rooms harness state (see the note above). */
 export const ADJACENT_ROOMS_CAMERA_POSE: CameraPose = {

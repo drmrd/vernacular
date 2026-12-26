@@ -99,7 +99,7 @@ function finishContrastPaintStore(): Record<string, SurfaceTreatment> {
 function floorPaintStore(hex: string): Record<string, SurfaceTreatment> {
   return {
     [surfaceKey({ kind: 'floor', floorId: HARNESS_FLOOR_ID })]: solidTreatment(
-      colorFromHex(`#${hex}`),
+      colorFromHex(hex),
       'matte',
     ),
   }
@@ -196,7 +196,7 @@ const ROOM_FINISHES_RECORD_ID = 'left-room'
 
 function roomFinishesPaintStore(): Record<string, SurfaceTreatment> {
   return {
-    ...floorPaintStore(DEMO_FLOOR_HEX.slice(1)),
+    ...floorPaintStore(DEMO_FLOOR_HEX),
     [roomSurfaceKey('room-floor', ROOM_FINISHES_RECORD_ID)]: solidTreatment(
       colorFromHex(ROOM_FINISHES_ROOM_HEX),
       'matte',
@@ -289,9 +289,8 @@ const PREFIXED_PAINT_STORES: ReadonlyMap<
  * walls of that house, a bare six-hex-digit value paints just the floor with that color,
  * `exterior:` and six hex digits paint the exterior side of the four walls a matte of that color,
  * `tiled-image:<role>:<asset reference>,...` gives each named role's surfaces a tiled-image finish
- * with the harness tint
- * (`HARNESS_TILED_IMAGE_TINT_HEX`), `floor-pattern:<id>` finishes the floor in the built-in
- * floor pattern of that id, and anything else (including no parameter) leaves paint
+ * with the harness tint (`HARNESS_TILED_IMAGE_TINT_HEX`), `floor-pattern:<id>` finishes the floor
+ * in the built-in floor pattern of that id, and anything else (including no parameter) leaves paint
  * unset.
  */
 export function resolveHarnessPaint(
@@ -303,5 +302,5 @@ export function resolveHarnessPaint(
   const prefixEnd = paintParam.indexOf(':') + 1
   const prefixed = PREFIXED_PAINT_STORES.get(paintParam.slice(0, prefixEnd))
   if (prefixed !== undefined) return prefixed(paintParam.slice(prefixEnd))
-  return SIX_HEX_DIGITS.test(paintParam) ? floorPaintStore(paintParam) : undefined
+  return SIX_HEX_DIGITS.test(paintParam) ? floorPaintStore(`#${paintParam}`) : undefined
 }
