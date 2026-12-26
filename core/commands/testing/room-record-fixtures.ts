@@ -1,6 +1,6 @@
 import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import { createEmptyProject, createFloor, createWall } from '../../model/factories'
-import type { Floor, Point, Project, RoomOverride, RoomRecord } from '../../model/types'
+import type { Floor, Point, Project, RoomOverride, RoomRecord, Wall } from '../../model/types'
 import { deriveFloorPlanGeometry } from '../../topology/floor-plan-geometry'
 import type { PlanRoom } from '../../topology/wall-face-records'
 import { CommandRegistry } from '../command-registry'
@@ -38,6 +38,23 @@ export function loopFloor(floorId: string): Floor {
       createWall(northWest, southWest, { id: `${floorId}-west` }),
     ],
   })
+}
+
+/** The corners of the rectangle between a south-west and a north-east corner. */
+export function rectangleCorners(southWest: Point, northEast: Point): Point[] {
+  return [
+    southWest,
+    { x: northEast.x, y: southWest.y },
+    northEast,
+    { x: southWest.x, y: northEast.y },
+  ]
+}
+
+/** A closed run of walls through the corners, with ids that count from zero after the prefix. */
+export function closedWalls(prefix: string, corners: readonly Point[]): Wall[] {
+  return corners.map((start, index) =>
+    createWall(start, corners[(index + 1) % corners.length]!, { id: `${prefix}-${String(index)}` }),
+  )
 }
 
 /** A record of the only room of the floor as the floor is drawn now. */
