@@ -52,7 +52,10 @@ function refusedDecode(decode: DecodeFailure): ReadForOpen {
 }
 
 /** A project that the store does not hold yet. */
-function createdProject(create: () => Project, floorIdsReplaced?: boolean): ReadForOpen {
+function createdProject({
+  create,
+  floorIdsReplaced,
+}: Required<Pick<OpenRequest, 'create'>> & Pick<OpenRequest, 'floorIdsReplaced'>): ReadForOpen {
   const opened = openedProject(create(), { floorIdsReplaced })
   return { ok: true, opened, stored: false, lastChangedAt: undefined }
 }
@@ -66,7 +69,7 @@ async function createdOverEmptyFile(
   store: DocumentStore,
   request: OpenRequest,
 ): Promise<ReadForOpen | undefined> {
-  const { id, location, create } = request
+  const { id, location, create, floorIdsReplaced } = request
   if (location.kind !== 'workspace' || create === undefined) {
     return undefined
   }
@@ -74,7 +77,7 @@ async function createdOverEmptyFile(
     return undefined
   }
   await callGuardedAsync(() => store.removeEmptyPlanFile(id))
-  return createdProject(create)
+  return createdProject({ create, floorIdsReplaced })
 }
 
 async function readStored(store: DocumentStore, request: OpenRequest): Promise<ReadForOpen> {
@@ -92,7 +95,7 @@ async function readStored(store: DocumentStore, request: OpenRequest): Promise<R
   if (read.failure.kind === 'not-found') {
     return request.create === undefined
       ? { ok: false, failure: { kind: 'not-found' } }
-      : createdProject(request.create, request.floorIdsReplaced)
+      : createdProject({ create: request.create, floorIdsReplaced: request.floorIdsReplaced })
   }
   const refused = refusedDecode(read.failure.decode)
   return read.failure.emptyFile
