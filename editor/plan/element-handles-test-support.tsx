@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { vi } from 'vitest'
 import {
   type ActiveFloorStore,
@@ -152,9 +153,11 @@ interface PlanParts {
   readonly selection: SelectionStore
   readonly activeFloor: ActiveFloorStore
   readonly probed: Probed
+  readonly beside: ReactNode
 }
 
-function renderPlan({ registry, session, selection, activeFloor, probed }: PlanParts): void {
+function renderPlan(parts: PlanParts): void {
+  const { registry, session, selection, activeFloor, probed, beside } = parts
   render(
     <ElementEditorsProvider value={registry}>
       <NotificationProvider>
@@ -169,6 +172,7 @@ function renderPlan({ registry, session, selection, activeFloor, probed }: PlanP
                         {planProbeElement(probed)}
                         <ToolRail />
                         <PlanView />
+                        {beside}
                       </ShellProviders>
                     </EditLayerProvider>
                   </ActiveToolProvider>
@@ -204,11 +208,13 @@ function registryWithTestHandles(
  * recording canvas, and snapping is off, so a pointer move reaches the editor at the point it names.
  * `upperFloor` adds an empty floor above, for a test that changes the active floor, and
  * `refusedFromX` makes the test editor give a command that the project refuses from that x on.
+ * `beside` is drawn beside the plan inside the shell providers, for a probe of their state.
  */
 export function mountRoofsWithTestHandles({
   upperFloor = false,
+  beside,
   ...handleOptions
-}: { upperFloor?: boolean } & CornerHandleOptions = {}) {
+}: { upperFloor?: boolean; beside?: ReactNode } & CornerHandleOptions = {}) {
   const recorder = recordingContext()
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recorder.ctx as never)
   const calls: EditorCalls = { southStartSeen: [] }
@@ -218,7 +224,7 @@ export function mountRoofsWithTestHandles({
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(GROUND_FLOOR_ID)
   const probed: Probed = {}
-  renderPlan({ registry, session, selection, activeFloor, probed })
+  renderPlan({ registry, session, selection, activeFloor, probed, beside })
   const pointer = planPointer(probed, activeFloor)
   pointer.turnSnappingOff()
   const held = heldPointer(probed)
