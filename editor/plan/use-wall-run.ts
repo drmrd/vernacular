@@ -25,8 +25,9 @@ export interface WallRun {
   state: WallToolState
   placeCorner: (point: Point) => WallCornerOutcome
   finish: () => void
-  // Backspace. Changes nothing when another change is newer than the last wall of the run.
-  stepBack: () => void
+  // Backspace. Changes nothing and returns false when another change is newer than the last
+  // wall of the run.
+  stepBack: () => boolean
   // True when a run was open.
   cancel: () => boolean
 }
@@ -126,10 +127,12 @@ function useStepBack(run: LiveRun, session: EditorSession): WallRun['stepBack'] 
     const live = run.live()
     const wall = live?.at(-1)?.wall
     if (wall?.step !== undefined) {
-      session.revert(wall.step)
-    } else if (live !== undefined && wall === undefined) {
+      return session.revert(wall.step).status === 'applied'
+    }
+    if (live !== undefined && wall === undefined) {
       run.keep(withoutLastCorner(run.record(), live))
     }
+    return true
   }, [run, session])
 }
 

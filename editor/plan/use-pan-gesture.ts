@@ -1,5 +1,5 @@
 import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react'
-import { eventToCanvas, PRIMARY_BUTTON } from './plan-pointer'
+import { eventToCanvas, isPrimaryPress } from './plan-pointer'
 import type { CanvasPointerEvent } from './use-plan-gesture'
 import { panBy, type ScreenPoint, type Viewport } from './viewport'
 
@@ -31,7 +31,7 @@ const pointDelta = (from: ScreenPoint, to: ScreenPoint): ScreenPoint => ({
 
 /** A pan starts on a middle-button drag or a spacebar-held primary-button drag. */
 function isPanGesture(event: CanvasPointerEvent, spaceHeld: RefObject<boolean>): boolean {
-  return event.button === MIDDLE_BUTTON || (event.button === PRIMARY_BUTTON && spaceHeld.current)
+  return event.button === MIDDLE_BUTTON || (spaceHeld.current && isPrimaryPress(event))
 }
 
 function releaseCapture({ currentTarget, pointerId }: CanvasPointerEvent): void {

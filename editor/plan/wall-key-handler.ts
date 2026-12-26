@@ -23,7 +23,9 @@ function placeCornerAtCandidate(ctx: WallKeyContext): void {
 
 function stepBackWallRun(ctx: WallKeyContext): void {
   ctx.event.preventDefault()
-  ctx.wallRun.stepBack()
+  if (!ctx.wallRun.stepBack()) {
+    ctx.setAnnouncement('Undo the newer change first')
+  }
 }
 
 // Abandon an open run, claiming the key so the Escape ladder stops here and leaves
