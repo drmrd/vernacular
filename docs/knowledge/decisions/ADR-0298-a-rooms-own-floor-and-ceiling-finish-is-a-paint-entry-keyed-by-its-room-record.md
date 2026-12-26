@@ -29,7 +29,7 @@ sourceFiles:
     schema/19/revision-7/vernacular.schema.json,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # ADR-0298: A room's own floor and ceiling finish is a paint entry keyed by its room record
@@ -96,6 +96,13 @@ nowhere until a new wall closes the room.
 The first finish changes the room's id. A second paint command that was built from the view before
 that still names the old id, and it changes nothing. It would otherwise store a second record for the
 same room, and a finish that no view shows.
+
+A paint command can also name a stored record that no room holds now, such as the one set aside when
+two rooms merged. It was built from a view that still showed the former room, and it changes nothing
+either. The merged room would not show the new finish, and the former room would have it when the
+wall is drawn again, although nobody saw it go there. The finish the record already has stays
+stored. A command that removes the finish of such a record still works, because it leaves nothing
+behind that no view shows.
 
 ### Format
 
