@@ -1,5 +1,5 @@
 import { useRef, useState, type MouseEvent, type ReactElement } from 'react'
-import type { AssumedUnit, UnitSystem } from '../../core'
+import type { UnitSystem } from '../../core'
 import { Field, isComposingKey } from '../design-system'
 import { entryUnitOf, inUnit, readKnownDistance, type KnownDistance } from './known-distance'
 import { UnitPicker } from './length-field'
@@ -59,7 +59,7 @@ export function KnownDistanceField(props: KnownDistanceEntry & { inputId: string
         label={LABEL}
         system={units}
         entryUnit={entryUnitOf(value, units)}
-        onSelect={(unit) => onChange(inUnit(value, units, unit as AssumedUnit))}
+        onSelect={(unit) => onChange(inUnit(value, units, unit))}
         onPress={keepInputFocus}
       />
     </div>

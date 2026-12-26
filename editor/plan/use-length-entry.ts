@@ -101,7 +101,7 @@ function readLength(text: string, entryUnit: AssumedUnit): EntryReading {
   }
 }
 
-function readableMm(text: string, entryUnit: AssumedUnit): number | undefined {
+export function readableMm(text: string, entryUnit: AssumedUnit): number | undefined {
   const reading = readLength(text, entryUnit)
   return 'value' in reading ? reading.value : undefined
 }
