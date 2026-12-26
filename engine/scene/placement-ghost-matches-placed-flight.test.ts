@@ -25,6 +25,8 @@ const FLOOR_ID = 'floor-1'
 const NEAR_THE_EAST_SIDE = { x: 6030, y: 1200 }
 const SNAP_RADIUS_MM = 60
 const BOX_PRECISION = 0
+/** The same precision as `BOX_PRECISION`, as a distance between two vertices. */
+const SAME_VERTEX_MM = 0.5
 const GHOST_COLOR = '#c8a25a'
 
 const RAISED_CONTEXT: PorchContext = {
@@ -57,33 +59,61 @@ function boxCorners(box: THREE.Box3): number[] {
   return [...box.min.toArray(), ...box.max.toArray()]
 }
 
+/** The ghost of a new flight on the east side of `empty`, and the same flight once placed. */
+function ghostAndPlacedFlight(empty: ReturnType<typeof samplePorch>) {
+  const candidate = snappedCandidate(empty)
+  const ghost = createPlacementGhostGroup()
+  reconcilePlacementGhost(ghost, {
+    prisms: flightGhostPrisms(candidate, RAISED_CONTEXT),
+    color: GHOST_COLOR,
+    snapped: true,
+  })
+
+  const steps = withNewPorchSteps(empty, candidate.place)
+  if (steps === undefined) throw new Error('the east side has no room for a flight')
+  const node = porchSceneNode(
+    { ...empty, steps },
+    {
+      floor: createFloor('Raised', {
+        id: FLOOR_ID,
+        elevation: FLOOR_ELEVATION_MM,
+        defaultCeilingHeight: RAISED_CONTEXT.floor.defaultCeilingHeight,
+      }),
+      gradeElevation: RAISED_CONTEXT.gradeElevation,
+    },
+  )
+  const floorGroup = new THREE.Group()
+  floorGroup.position.y = FLOOR_ELEVATION_MM
+  floorGroup.add(buildPorchSteps(node, new RecordingProvider()))
+  return { ghost, node, floorGroup }
+}
+
+function worldVerticesOf(root: THREE.Object3D): THREE.Vector3[] {
+  root.updateMatrixWorld(true)
+  const vertices: THREE.Vector3[] = []
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return
+    const positions = object.geometry.getAttribute('position')
+    for (let index = 0; index < positions.count; index += 1) {
+      const vertex = new THREE.Vector3().fromBufferAttribute(positions, index)
+      vertices.push(vertex.applyMatrix4(object.matrixWorld))
+    }
+  })
+  return vertices
+}
+
+function verticesMissingFrom(
+  others: readonly THREE.Vector3[],
+  vertices: readonly THREE.Vector3[],
+): number[][] {
+  return vertices
+    .filter((vertex) => others.every((other) => other.distanceTo(vertex) > SAME_VERTEX_MM))
+    .map((vertex) => vertex.toArray())
+}
+
 describe('the ghost of a flight of porch steps and the steps once placed', () => {
   it('fill the same box of the world, on a floor above the ground', () => {
-    const empty = samplePorch({ steps: [] })
-    const candidate = snappedCandidate(empty)
-    const ghost = createPlacementGhostGroup()
-    reconcilePlacementGhost(ghost, {
-      prisms: flightGhostPrisms(candidate, RAISED_CONTEXT),
-      color: GHOST_COLOR,
-      snapped: true,
-    })
-
-    const steps = withNewPorchSteps(empty, candidate.place)
-    if (steps === undefined) throw new Error('the east side has no room for a flight')
-    const node = porchSceneNode(
-      { ...empty, steps },
-      {
-        floor: createFloor('Raised', {
-          id: FLOOR_ID,
-          elevation: FLOOR_ELEVATION_MM,
-          defaultCeilingHeight: RAISED_CONTEXT.floor.defaultCeilingHeight,
-        }),
-        gradeElevation: RAISED_CONTEXT.gradeElevation,
-      },
-    )
-    const floorGroup = new THREE.Group()
-    floorGroup.position.y = FLOOR_ELEVATION_MM
-    floorGroup.add(buildPorchSteps(node, new RecordingProvider()))
+    const { ghost, node, floorGroup } = ghostAndPlacedFlight(samplePorch({ steps: [] }))
 
     const placed = boxCorners(worldBoxOf(floorGroup))
     const previewed = boxCorners(worldBoxOf(ghost))
@@ -93,5 +123,17 @@ describe('the ghost of a flight of porch steps and the steps once placed', () =>
     previewed.forEach((value, index) => {
       expect(value).toBeCloseTo(placed[index] as number, BOX_PRECISION)
     })
+  })
+
+  it('have the same vertices, slab for slab and base for base, for a stone flight', () => {
+    const empty = samplePorch({ steps: [], deckMaterial: 'stone' })
+
+    const { ghost, floorGroup } = ghostAndPlacedFlight(empty)
+
+    const placed = worldVerticesOf(floorGroup)
+    const previewed = worldVerticesOf(ghost)
+    expect(placed.length).toBeGreaterThan(0)
+    expect(verticesMissingFrom(previewed, placed)).toEqual([])
+    expect(verticesMissingFrom(placed, previewed)).toEqual([])
   })
 })
