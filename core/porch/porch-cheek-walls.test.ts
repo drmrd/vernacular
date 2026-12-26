@@ -3,11 +3,7 @@ import { polygonArea } from '../geometry/polygon'
 import { cheekWallThickness, flightBlocks } from '../index'
 import type { Porch, PorchCheekWalls } from '../model/porch'
 import {
-  about,
-  across,
   extent,
-  flightOf,
-  GRADE_MM,
   RUN_MM,
   sampleLines,
   SLOPE_STARTS_MM,
@@ -17,6 +13,7 @@ import {
   unwalled,
   walled,
 } from './porch-cheek-walls-test-support'
+import { about, across, flightOf, GRADE_MM } from './porch-flight-test-support'
 import { porchEdgeStations } from './porch-stations'
 import { flightFoot } from './porch-steps'
 
