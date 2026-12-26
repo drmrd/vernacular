@@ -51,6 +51,19 @@ describe('opening the Underlay flyout', () => {
   })
 })
 
+describe('a press on the list of the Underlay flyout, beside its rows', () => {
+  it('leaves the focus inside, so that Escape closes the flyout', async () => {
+    const user = renderLauncher()
+    await user.click(launcher())
+
+    await user.click(screen.getByRole('menu'))
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(launcher()).toHaveFocus()
+  })
+})
+
 const WAYS: [string, (user: UserEvent) => Promise<void>][] = [
   ['a click', (user) => user.click(loadImage())],
   [

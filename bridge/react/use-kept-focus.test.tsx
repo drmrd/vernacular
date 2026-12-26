@@ -10,9 +10,10 @@ const ENTRIES = ['Wall 1', 'Wall 2']
 interface EntryListProps {
   readonly entries: readonly string[]
   readonly place: (lost: HTMLElement) => void
+  readonly isNaming?: boolean
 }
 
-function EntryList({ entries, place }: EntryListProps) {
+function EntryList({ entries, place, isNaming = false }: EntryListProps) {
   const kept = useKeptFocus<HTMLDivElement>(place)
   return (
     <>
@@ -22,6 +23,7 @@ function EntryList({ entries, place }: EntryListProps) {
         ))}
       </div>
       <button>Elsewhere</button>
+      {isNaming ? <input aria-label="New name" autoFocus /> : null}
     </>
   )
 }
@@ -32,8 +34,11 @@ function renderEntries() {
   const view = render(<EntryList entries={ENTRIES} place={place} />)
   const keepOnly = (...entries: string[]) =>
     view.rerender(<EntryList entries={entries} place={place} />)
+  /** Removes the first entry and mounts a field that takes the focus, in one commit. */
+  const replaceFirstWithAField = () =>
+    view.rerender(<EntryList entries={ENTRIES.slice(1)} place={place} isNaming />)
   const button = (name: string) => screen.getByRole('button', { name })
-  return { user, place, keepOnly, button }
+  return { user, place, keepOnly, replaceFirstWithAField, button }
 }
 
 describe('useKeptFocus', () => {
@@ -70,6 +75,16 @@ describe('useKeptFocus', () => {
     keepOnly('Wall 2')
 
     expect(place).not.toHaveBeenCalled()
+  })
+
+  it('takes no focus from a field that mounts as the focused child is removed', async () => {
+    const { user, place, replaceFirstWithAField, button } = renderEntries()
+    await user.click(button('Wall 1'))
+
+    replaceFirstWithAField()
+
+    expect(place).not.toHaveBeenCalled()
+    expect(screen.getByRole('textbox', { name: 'New name' })).toHaveFocus()
   })
 
   it('does nothing when another child is removed', async () => {
