@@ -83,6 +83,16 @@ describe('PatternPicker "Plain color" choice', () => {
     expect(first).toHaveAttribute('value', 'plain-color')
   })
 
+  it.each(FAMILIES)('is in one radio group with the $family', ({ surface }) => {
+    render(picker(surface, undefined))
+
+    const group = plainColor().name
+    expect(group).not.toBe('')
+    const names = screen.getAllByRole<HTMLInputElement>('radio').map((radio) => radio.name)
+    expect(names.length).toBeGreaterThan(1)
+    expect(new Set(names)).toEqual(new Set([group]))
+  })
+
   it.each(FAMILIES)('is checked among the $family with no finish', ({ surface }) => {
     render(picker(surface, undefined))
 
