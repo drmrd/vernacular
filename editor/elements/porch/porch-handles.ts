@@ -2,6 +2,7 @@ import {
   acceptedPorch,
   distanceToSegment,
   dot,
+  edgeEnd,
   leftNormal,
   porchHandleChangeRefusal,
   porchHandles,
@@ -122,10 +123,10 @@ function levelPoints(gesture: HandleGesture, point: Point): Point[] {
 function edgeHandleAt(project: Project, ref: ElementRef, point: Point): string | undefined {
   const outline = hostedPorch(project, ref)?.porch.outline ?? []
   const [nearest] = outline
-    .map(({ id, start }, index) => {
-      const end = (outline[index + 1] ?? outline[0])?.start ?? start
-      return { edgeId: id, gap: distanceToSegment(point, start, end) }
-    })
+    .map((edge) => ({
+      edgeId: edge.id,
+      gap: distanceToSegment(point, edge.start, edgeEnd(outline, edge)),
+    }))
     .sort((one, other) => one.gap - other.gap)
   return nearest && porchHandleId({ kind: 'edge', edgeId: nearest.edgeId })
 }

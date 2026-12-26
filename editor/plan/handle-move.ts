@@ -4,6 +4,7 @@ import {
   LENGTH_TOLERANCE_MM,
   subtract,
   translatePoint,
+  unit,
   type ElementRef,
   type Point,
   type ProjectCommand,
@@ -75,8 +76,8 @@ export function nearestLevelPoint(
 export function pressedPoint(move: HandleMove, from: Point, step: Point): Point {
   const point = translatePoint(from, step)
   if (move.editing.moveHandle(move.gesture, point) !== undefined) return point
-  const leastDot = LENGTH_TOLERANCE_MM * distance(from, point)
-  const isAhead = (level: Point): boolean => dot(subtract(level, from), step) > leastDot
+  const isAhead = (level: Point): boolean =>
+    dot(subtract(level, from), unit(step)) > LENGTH_TOLERANCE_MM
   return nearestLevelPoint(move, from, isAhead) ?? point
 }
 
