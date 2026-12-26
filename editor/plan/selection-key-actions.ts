@@ -106,8 +106,8 @@ function cutLeftOutNotice(count: number): string {
 }
 
 // Writes what the selection gives to both clipboards and returns it. A selection that gives
-// nothing leaves the clipboards as they were, and a notice says why. An undo leaves the elements it
-// removes in the selection, where the user no longer sees them, so they do not count here.
+// nothing leaves the clipboards as they were, and a notice says why. An element that the open
+// transaction removed stays in the selection until its commit, so it does not count here.
 function takeSelection(
   ctx: SelectionKeyContext,
 ): Extract<ClipboardTake, { status: 'taken' }> | undefined {

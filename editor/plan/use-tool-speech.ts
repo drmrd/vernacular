@@ -8,8 +8,8 @@ import type { OverlayEntity } from './overlay-entities'
  * plan changes after it was shown, so the selection is heard; a notice stays. The selection that
  * arrives in the same commit as a new attempt is the tool's own, so it does not end the sentence.
  *
- * The comparison reads the selected entities and not the selection store, because an undo removes a
- * placed element from the plan and leaves its reference in the store.
+ * The comparison reads the selected entities and not the selection store, because the plan shows only
+ * the elements of its floor, and the store keeps a removed element while a transaction is open.
  */
 export function useToolSpeech(selected: readonly OverlayEntity[]): string {
   const { feedback, attempt } = useToolFeedback()
