@@ -219,7 +219,8 @@ beside floors and roofing, and its entries carry a `material`. `PatternMotif` ga
 record asks of a motif kind. `patternFamilyFor` takes the surface ref and not the kind. A color pick on a surface
 with a pattern will set the first color of the pattern and keep the pattern, where today it stores
 a solid color. That last change reaches floors and roofs, so the pattern picker of every family
-gains a "Plain color" choice as the way back to a solid color. None of this is built yet.
+gains a "Plain color" choice as the way back to a solid color. All of this is now built except the
+`bond` motif.
 
 ## Update (2026-12-25): a raster has enough pixels for its finest line
 

@@ -187,6 +187,11 @@ The color picker now shows which color is stored. The chip of that color is pres
 inspectors and the paint panel use the same picker, so they show it too. A pattern brings its own
 colors, so with a pattern no chip is pressed.
 
+Note (2026-12-26): a surface with a pattern now presses the chip that matches the first color of the
+pattern, and a color pick changes that color and keeps the pattern. See
+[[ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story]],
+decision 8.
+
 ### Owner decisions
 
 1. The snap place: flush against the face on the pointer's side, and into the corner near a
