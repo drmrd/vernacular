@@ -1,10 +1,10 @@
 import { battensCellSize, battensLineTest, type BattensMotif } from './battens-raster'
-import { blocksCellSize, blocksLineTest } from './blocks-raster'
-import { coursesCellSize, coursesLineTest } from './courses-raster'
+import { blocksCellSize, blocksLineTest, type BlocksMotif } from './blocks-raster'
+import { coursesCellSize, coursesLineTest, type CoursesMotif } from './courses-raster'
 import { lapsCellSize, lapsLineTest, type LapsMotif } from './laps-raster'
 import type { CellLineTest, LeastLine, PatternCell, PatternMotif } from './pattern-motif'
 import { plainCellSize, plainLineTest } from './plain-raster'
-import { seamsCellSize, seamsLineTest } from './seams-raster'
+import { seamsCellSize, seamsLineTest, type SeamsMotif } from './seams-raster'
 
 export interface PatternShape {
   /** The repeat cell in millimeters at the motif's own unit size. */
@@ -19,7 +19,35 @@ export interface PatternShape {
 
 function plainShape(): PatternShape {
   const cell = plainCellSize()
-  return { cell, lineTest: plainLineTest, lineWidth: cell.width, unitSize: cell.width }
+  const lineWidth = cell.width // no line to resolve, so the raster keeps its smallest side
+  return { cell, lineTest: plainLineTest, lineWidth, unitSize: cell.width }
+}
+
+function coursesShape(motif: CoursesMotif): PatternShape {
+  return {
+    cell: coursesCellSize(motif),
+    lineTest: (leastLine) => coursesLineTest(motif, leastLine),
+    lineWidth: motif.jointWidth,
+    unitSize: motif.courseHeight,
+  }
+}
+
+function seamsShape(motif: SeamsMotif): PatternShape {
+  return {
+    cell: seamsCellSize(motif),
+    lineTest: (leastLine) => seamsLineTest(motif, leastLine),
+    lineWidth: motif.seamWidth,
+    unitSize: motif.seamSpacing,
+  }
+}
+
+function blocksShape(motif: BlocksMotif): PatternShape {
+  return {
+    cell: blocksCellSize(motif),
+    lineTest: (leastLine) => blocksLineTest(motif, leastLine),
+    lineWidth: motif.lineWidth,
+    unitSize: motif.blockSize,
+  }
 }
 
 function lapsShape(motif: LapsMotif): PatternShape {
@@ -43,26 +71,11 @@ function battensShape(motif: BattensMotif): PatternShape {
 export function patternShape(motif: PatternMotif): PatternShape {
   switch (motif.kind) {
     case 'courses':
-      return {
-        cell: coursesCellSize(motif),
-        lineTest: (leastLine) => coursesLineTest(motif, leastLine),
-        lineWidth: motif.jointWidth,
-        unitSize: motif.courseHeight,
-      }
+      return coursesShape(motif)
     case 'seams':
-      return {
-        cell: seamsCellSize(motif),
-        lineTest: (leastLine) => seamsLineTest(motif, leastLine),
-        lineWidth: motif.seamWidth,
-        unitSize: motif.seamSpacing,
-      }
+      return seamsShape(motif)
     case 'blocks':
-      return {
-        cell: blocksCellSize(motif),
-        lineTest: (leastLine) => blocksLineTest(motif, leastLine),
-        lineWidth: motif.lineWidth,
-        unitSize: motif.blockSize,
-      }
+      return blocksShape(motif)
     case 'plain':
       return plainShape()
     case 'laps':
