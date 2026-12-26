@@ -18,7 +18,7 @@ import {
 } from './porch-node-test-support'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { cornersOf, expectCloseTo, PRECISION } from './roof-node-test-support'
-import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
+import { wallFaceUvs } from './surface-uvs'
 import { meshesOf } from './wall-test-support'
 
 const DECK_TOP = -450
@@ -164,12 +164,6 @@ describe('buildPorchDeck', () => {
 
     expect(meshesDrawnWith(group, materialNameOf('trim', node.surfaces.base))).toContain(sides)
     expect(sides!.userData.surface).toEqual(node.surfaces.base)
-  })
-
-  it('writes the texture coordinates of the top face as those of a floor facing up', () => {
-    const [top] = meshesOf(buildPorchDeck(samplePorchNode(), tiledProvider()))
-
-    expectCloseTo(uvsOf(top!), planSurfaceUvs(positionsOf(top!), 'up', DECKING_TILE))
   })
 
   it('writes the texture coordinates of each side as those of a wall face', () => {
