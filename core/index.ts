@@ -1622,6 +1622,8 @@ export {
   fittedWindow,
 } from './bay/bay-window-rules'
 export { bayTypeNamed } from './bay/bay-type-named'
+export type { EqualSidesFrom } from './bay/bay-with-equal-sides'
+export { bayWithEqualSides } from './bay/bay-with-equal-sides'
 export { bowSegmentCount } from './bay/bow-arc'
 export { startingBayPreset } from './bay/bay-starting-preset'
 export type { NewBayOptions } from './bay/create-bay'
