@@ -29,7 +29,7 @@ export interface FailedOpenDialogProps {
   /** The sentences of the offered repair. Absent or empty: no offer shows. */
   readonly repairSentences?: readonly string[] | undefined
   readonly onClose: () => void
-  /** Absent: no Export control. */
+  /** Export shows only when given, and never for `storage-unavailable` or a file. */
   readonly onExport?: (() => void) | undefined
   /** "Try again" shows only for `folder-unavailable`, and only when given. */
   readonly onTryAgain?: (() => void) | undefined
@@ -159,7 +159,8 @@ function Controls({
   onTryAgain,
   onOpenWithRepair,
 }: FailedOpenDialogProps & { readonly repairSentences: readonly string[] }): ReactElement {
-  // A retry inside the page does not look for the storage again, so only a reload can help.
+  // The app looks for its storage only at a start, so a retry in the page cannot find one that was
+  // missing then.
   const offersReload = cause === 'storage-unavailable'
   const offersRetry = onTryAgain !== undefined && cause === 'folder-unavailable'
   const offersRepair = repairSentences.length > 0 && onOpenWithRepair !== undefined
