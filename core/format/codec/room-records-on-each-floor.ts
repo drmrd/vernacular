@@ -15,7 +15,7 @@ interface Story {
 }
 
 /**
- * The records of floors that shared an id, each on every floor where it named a room. The first of
+ * The records of floors that shared an id, each on every floor that it belongs to. The first of
  * those floors keeps the record, and each other one gets a copy under a new id, which follows from
  * the document. A copy stands beside its original, because the order decides between two records of
  * one room.
@@ -55,19 +55,26 @@ function storyOf(floor: Floor, sharedId: string, records: readonly RoomRecord[])
 }
 
 /**
- * The floors with a room that the record names. A record that names no room, say because the walls
- * no longer close, goes to the floors that have all its walls, or else to the first floor.
+ * The floors that a record belongs to: those with the most of its walls, and each other one that has
+ * some of them and a room that the record names. The point of a record can lie in a room of any
+ * story, so it settles the floor only when no floor has a wall of the record. A record that names no
+ * room then goes to the first floor.
  */
 function floorsNamedBy(record: RoomRecord, stories: readonly Story[]): readonly Floor[] {
-  const floors = stories.map(({ floor }) => floor)
-  const withRoom = stories.filter(({ recordIds }) => recordIds.has(record.id))
-  if (withRoom.length > 0) return withRoom.map(({ floor }) => floor)
-  const withWalls = floors.filter((floor) => holdsBoundary(floor, record))
-  return withWalls.length > 0 ? withWalls : floors.slice(0, 1)
+  const namesRoomOf = ({ recordIds }: Story): boolean => recordIds.has(record.id)
+  const withWalls = stories
+    .map((story) => ({ story, wallCount: boundaryWallCount(story.floor, record) }))
+    .filter(({ wallCount }) => wallCount > 0)
+  const most = Math.max(...withWalls.map(({ wallCount }) => wallCount))
+  const byWalls = withWalls
+    .filter(({ story, wallCount }) => wallCount === most || namesRoomOf(story))
+    .map(({ story }) => story)
+  const chosen = byWalls.length > 0 ? byWalls : stories.filter(namesRoomOf)
+  return (chosen.length > 0 ? chosen : stories.slice(0, 1)).map(({ floor }) => floor)
 }
 
-/** Whether every wall that bounded the room of the record is on the floor. */
-function holdsBoundary(floor: Floor, { boundary }: RoomRecord): boolean {
-  const wallIds = new Set(floor.walls.map(({ id }) => id))
-  return boundary.every(({ wallId }) => wallIds.has(wallId))
+/** How many walls of the floor bounded the room of the record. */
+function boundaryWallCount(floor: Floor, { boundary }: RoomRecord): number {
+  const boundaryIds = new Set(boundary.map(({ wallId }) => wallId))
+  return floor.walls.filter(({ id }) => boundaryIds.has(id)).length
 }

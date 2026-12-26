@@ -13,7 +13,7 @@ export interface OwnFloorIds {
 /**
  * Gives each floor that repeats the id of an earlier floor an id of its own, since every lookup and
  * command names a floor by its id alone. The first floor keeps the id, so what refers to the id
- * refers to that floor, with two exceptions: each floor gets the room records that name a room of it,
+ * refers to that floor, with two exceptions: each floor gets the room records that belong to it,
  * and the finishes of the floor and the ceiling. The new ids follow from the document, so each read
  * of one file gives the same ids.
  */
