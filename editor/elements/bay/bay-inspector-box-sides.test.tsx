@@ -193,6 +193,28 @@ describe('the lock of a box bay when it is pressed for sides that read the same'
     expect(storedBay(session)).not.toHaveProperty('endDepth')
     expect(statusText()).toBe('')
   })
+
+  it('says nothing when the two solved side angles differ only by the noise of the solve', async () => {
+    const { session } = renderBayInspector(box())
+    await pressLock()
+    await enter('Right side', '0.6')
+    await enter('Right side', '0.45')
+    await chooseType('Canted bay')
+    await enter('Right side', '0.5')
+    await enter('Left side', '0.5')
+    expect(textOf('Left side angle')).toBe('64.16')
+    expect(textOf('Right side angle')).toBe('64.16')
+    const solved = storedBay(session)
+    expect(solved?.endSideAngle).toBeCloseTo(solved?.sideAngle as number, 6)
+    // Without a difference in the last digits the two angles would compare as equal.
+    expect(solved?.endSideAngle).not.toBe(solved?.sideAngle)
+
+    await pressLock()
+
+    expect(storedBay(session)).not.toHaveProperty('endSideAngle')
+    expect(storedBay(session)).not.toHaveProperty('endDepth')
+    expect(statusText()).toBe('')
+  })
 })
 
 describe('the released lock of a box bay whose type is changed', () => {
