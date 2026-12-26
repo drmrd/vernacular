@@ -199,11 +199,14 @@ describe.each(GHOST_TOOLS)('R with $name beside a walk', ({ mount }) => {
     expect(onOpenDoors).not.toHaveBeenCalled()
   })
 
-  it('does neither with Control, which stays with the browser', async () => {
+  it.each([
+    { modifier: 'Control', init: { ctrlKey: true } },
+    { modifier: 'Command', init: { metaKey: true } },
+  ])('does neither with $modifier, which stays with the browser', async ({ init }) => {
     mountWalk()
     const tool = await mount()
 
-    expect(send({ ctrlKey: true })).toBe(false)
+    expect(send(init)).toBe(false)
 
     tool.expectUnturned()
     expect(onOpenDoors).not.toHaveBeenCalled()
