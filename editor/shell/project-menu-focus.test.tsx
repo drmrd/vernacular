@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { ProjectMenu } from './project-menu'
 
@@ -36,5 +36,24 @@ describe('the focus during a rename of the project', () => {
     await end(user, field)
 
     expect(screen.getByRole('button', { name: 'Project' })).toHaveFocus()
+  })
+})
+
+// user-event never marks a keydown as a repeat, so the repeat is fired by hand.
+describe('Enter in Project name', () => {
+  it('does not submit the form while it is held', async () => {
+    const { field } = await startRename()
+
+    const isDefaultAllowed = fireEvent.keyDown(field, { key: 'Enter', repeat: true })
+
+    expect(isDefaultAllowed).toBe(false)
+  })
+
+  it('keeps its default for a fresh press', async () => {
+    const { field } = await startRename()
+
+    const isDefaultAllowed = fireEvent.keyDown(field, { key: 'Enter' })
+
+    expect(isDefaultAllowed).toBe(true)
   })
 })

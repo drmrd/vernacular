@@ -8,6 +8,7 @@ import {
   type EnvironmentScene,
   type ProjectCommand,
 } from '../../core'
+import { pressesAtTheWindow } from '../design-system/window-keys-test-support'
 import { EnvironmentScenes } from './environment-scenes'
 
 afterEach(cleanup)
@@ -119,5 +120,62 @@ describe('the end of a rename of a saved scene', () => {
     await user.type(field, `${NEW_NAME}{Enter}`)
 
     expect(screen.getByRole('button', { name: `Rename ${NEW_NAME}` })).toHaveFocus()
+  })
+})
+
+const renameButton = () => screen.getByRole('button', { name: `Rename ${WINTER.name}` })
+
+// user-event never marks a keydown as a repeat, so the repeats are fired by hand.
+describe('a held key in a rename of a saved scene', () => {
+  it('does not submit the name field with a held Enter', async () => {
+    const { field } = await startRename([WINTER], WINTER)
+
+    const isDefaultAllowed = fireEvent.keyDown(field, { key: 'Enter', repeat: true })
+
+    expect(isDefaultAllowed).toBe(false)
+  })
+
+  it('keeps the default of a fresh Enter in the name field', async () => {
+    const { field } = await startRename([WINTER], WINTER)
+
+    const isDefaultAllowed = fireEvent.keyDown(field, { key: 'Enter' })
+
+    expect(isDefaultAllowed).toBe(true)
+  })
+
+  it('does not press the Rename button of the scene with a held Enter', () => {
+    render(<ScenesThatRename />)
+
+    const isDefaultAllowed = fireEvent.keyDown(renameButton(), { key: 'Enter', repeat: true })
+
+    expect(isDefaultAllowed).toBe(false)
+  })
+
+  it('keeps the default of a fresh Enter on the Rename button of the scene', () => {
+    render(<ScenesThatRename />)
+
+    const isDefaultAllowed = fireEvent.keyDown(renameButton(), { key: 'Enter' })
+
+    expect(isDefaultAllowed).toBe(true)
+  })
+
+  it('keeps an Escape that cancelled the rename from the window while it is held', async () => {
+    const { user, field } = await startRename([WINTER], WINTER)
+    await user.type(field, '{Escape}')
+    const heard = pressesAtTheWindow('Escape')
+
+    fireEvent.keyDown(renameButton(), { key: 'Escape', repeat: true })
+
+    expect(heard).not.toHaveBeenCalled()
+  })
+
+  it('lets a fresh Escape on the Rename button reach the window', async () => {
+    const { user, field } = await startRename([WINTER], WINTER)
+    await user.type(field, '{Escape}')
+    const heard = pressesAtTheWindow('Escape')
+
+    await user.keyboard('{Escape}')
+
+    expect(heard).toHaveBeenCalledTimes(1)
   })
 })
