@@ -6,8 +6,6 @@ import type { Point, RoomRecord, Wall } from '../model/types'
 /** One wall is not a room, so a single face that moves carries no anchor. */
 const FEWEST_FACES_THAT_CARRY = 2
 
-const HALF = 0.5
-
 /** Where `point` goes when it moves with the wall. Undefined when the wall stayed or changed its length. */
 function pointMovedWithWall(point: Point, before: Wall, after: Wall): Point | undefined {
   const stayed = pointsCoincide(before.start, after.start) && pointsCoincide(before.end, after.end)
@@ -40,6 +38,6 @@ export function carriedAnchor(
   })
   return movedAnchors.find((moved) => {
     const faceCount = movedAnchors.filter((other) => pointsCoincide(moved, other)).length
-    return faceCount >= FEWEST_FACES_THAT_CARRY && faceCount > boundary.length * HALF
+    return faceCount >= FEWEST_FACES_THAT_CARRY && faceCount * 2 > boundary.length
   })
 }

@@ -35,6 +35,20 @@ function carryAnchorsWithWalls(
   return carriedRecordIds
 }
 
+/** Anchors the unanchored records of the changed floors against the floors from before the edit. */
+function anchorRecordsAgainstFloorsBefore(
+  state: Project,
+  floorsBefore: Project['floors'],
+  changedFloorIds: readonly string[],
+): void {
+  const changedFloorHasUnanchoredRecord = (state.roomRecords ?? []).some(
+    ({ anchor, floorId }) => anchor === undefined && changedFloorIds.some((id) => id === floorId),
+  )
+  if (!changedFloorHasUnanchoredRecord) return
+  const anchored = anchorUnanchoredRecords({ ...state, floors: floorsBefore }, changedFloorIds)
+  if (anchored.roomRecords !== undefined) state.roomRecords = anchored.roomRecords
+}
+
 /**
  * The handler followed by rebindRoomRecords for each floor whose walls array the handler replaced,
  * all inside the same command, so one undo reverts the wall change and the rebound records
@@ -55,21 +69,12 @@ export function withRoomRecordBinding<P>(
       handler.apply(state, params)
       const changedFloorIds = idsOfFloorsWithReplacedWalls(state.floors, wallsBefore)
       if (changedFloorIds.length === 0) return
-      const editedFloorHasUnanchoredRecord = (recordsBefore ?? []).some(
-        ({ anchor, floorId }) =>
-          anchor === undefined && changedFloorIds.some((id) => id === floorId),
-      )
+      let carriedRecordIds: ReadonlySet<string> | undefined
       const handlerLeftRecords = state.roomRecords === recordsBefore
-      if (handlerLeftRecords && editedFloorHasUnanchoredRecord) {
-        const anchored = anchorUnanchoredRecords(
-          { ...state, floors: floorsBefore },
-          changedFloorIds,
-        )
-        if (anchored.roomRecords !== undefined) state.roomRecords = anchored.roomRecords
+      if (handlerLeftRecords) {
+        anchorRecordsAgainstFloorsBefore(state, floorsBefore, changedFloorIds)
+        carriedRecordIds = carryAnchorsWithWalls(state, wallsBefore, changedFloorIds)
       }
-      const carriedRecordIds = handlerLeftRecords
-        ? carryAnchorsWithWalls(state, wallsBefore, changedFloorIds)
-        : undefined
       const { roomRecords } = rebindRoomRecords(state, changedFloorIds, carriedRecordIds)
       if (roomRecords !== undefined && roomRecords !== state.roomRecords) {
         state.roomRecords = roomRecords
