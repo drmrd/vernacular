@@ -1,6 +1,5 @@
-import { useId } from 'react'
+import { useId, type ReactElement } from 'react'
 import {
-  boxGutterPresetFor,
   resolvePeriod,
   roofGutterFit,
   setRoofEdgeGutters,
@@ -9,12 +8,16 @@ import {
   type RoofEdge,
   type RoofGutter,
   type RoofGutterFit,
+  type UnitSystem,
 } from '../../../core'
 import { SectionLabel, Stack } from '../../design-system'
+import type { CommitOutcome } from '../../plan/rejection-message'
+import type { ApplyCommand } from '../../plan/use-live-edit'
 import type { ElementInspectorProps } from '../element-editor'
-import { gutteredEaves, newGutterLike } from './guttered-eaves'
+import { gutteredEaves, gutterOfPeriod, newGutterLike } from './guttered-eaves'
 import { SharedGutterFields } from './roof-gutter-fields'
 import { RoofGutterSides } from './roof-gutter-sides'
+import { roofSideNames } from './roof-side-names'
 
 const GUTTERS = 'Gutters'
 const GUTTERS_HINT =
@@ -27,11 +30,6 @@ const FIT_NOTICES = new Map<RoofGutterFit, string>([
   ],
   ['no-overhang', 'The eaves have no overhang, so the roof shows no gutter.'],
 ])
-
-function gutterOfPeriod(project: Project, floorId: string): RoofGutter {
-  const { width, depth, liner } = boxGutterPresetFor(resolvePeriod(project, floorId))
-  return { kind: 'box', width, depth, liner }
-}
 
 interface AllEavesCheckboxProps {
   eaves: readonly RoofEdge[]
@@ -64,9 +62,60 @@ function AllEavesCheckbox({ eaves, newGutter, onChange }: AllEavesCheckboxProps)
   )
 }
 
-function GutterFitNotice({ roof }: { roof: Roof }) {
-  const notice = FIT_NOTICES.get(roofGutterFit(roof))
+function GutterFitNotice({ fit }: { fit: RoofGutterFit }) {
+  const notice = FIT_NOTICES.get(fit)
   return notice === undefined ? null : <p role="status">{notice}</p>
+}
+
+export interface GutterGroupProps {
+  /** Ends the id of each field: the id of the roof or of the porch. */
+  ownerId: string
+  /** The eave sides, each with the gutter it has. */
+  eaves: readonly RoofEdge[]
+  /** The name of each side by its id. */
+  names: ReadonlyMap<string, string>
+  fit: RoofGutterFit
+  units: UnitSystem
+  /** The gutter that a bare side gets. */
+  newGutter: RoofGutter
+  /** Changes a size through `apply`, the live edit of its field. A press has no `apply`. */
+  onChange: (gutters: Record<string, RoofGutter | null>, apply?: ApplyCommand) => CommitOutcome
+}
+
+/** The box gutters of a roof or a porch: on all eaves at once, the size they share, and side by side. */
+export function GutterGroup(props: GutterGroupProps): ReactElement {
+  const { ownerId, eaves, names, fit, units, newGutter, onChange } = props
+  const hintId = useId()
+  const guttered = gutteredEaves(eaves)
+  return (
+    <div role="group" aria-label={GUTTERS} aria-describedby={hintId}>
+      <Stack gap="space-1">
+        <SectionLabel aria-hidden="true">{GUTTERS}</SectionLabel>
+        <p id={hintId} className="ds-field__hint">
+          {GUTTERS_HINT}
+        </p>
+        <AllEavesCheckbox eaves={eaves} newGutter={newGutter} onChange={onChange} />
+        <GutterFitNotice fit={fit} />
+        <SharedGutterFields
+          key={ownerId}
+          ownerId={ownerId}
+          eaves={guttered}
+          units={units}
+          onChange={onChange}
+        />
+        <RoofGutterSides
+          key={`sides-${ownerId}`}
+          ownerId={ownerId}
+          eaves={eaves}
+          names={names}
+          guttered={guttered}
+          units={units}
+          newGutter={newGutter}
+          onChange={onChange}
+        />
+      </Stack>
+    </div>
+  )
 }
 
 interface RoofGutterGroupProps {
@@ -76,43 +125,23 @@ interface RoofGutterGroupProps {
   dispatch: ElementInspectorProps['dispatch']
 }
 
-/** The box gutters of a roof: on all eaves at once, the size they share, and side by side. */
+/** The box gutters of a house roof. */
 export function RoofGutterGroup({ roof, floorId, project, dispatch }: RoofGutterGroupProps) {
-  const hintId = useId()
   const eaves = roof.outline.filter(({ kind }) => kind === 'eave')
-  const guttered = gutteredEaves(eaves)
-  const newGutter = newGutterLike(guttered, gutterOfPeriod(project, floorId))
+  const preset = gutterOfPeriod(resolvePeriod(project, floorId))
   const changeGutters = (
     gutters: Record<string, RoofGutter | null>,
     apply: ElementInspectorProps['dispatch'] = dispatch,
   ) => apply(setRoofEdgeGutters(floorId, roof.id, gutters))
   return (
-    <div role="group" aria-label={GUTTERS} aria-describedby={hintId}>
-      <Stack gap="space-1">
-        <SectionLabel aria-hidden="true">{GUTTERS}</SectionLabel>
-        <p id={hintId} className="ds-field__hint">
-          {GUTTERS_HINT}
-        </p>
-        <AllEavesCheckbox eaves={eaves} newGutter={newGutter} onChange={changeGutters} />
-        <GutterFitNotice roof={roof} />
-        <SharedGutterFields
-          key={roof.id}
-          roofId={roof.id}
-          eaves={guttered}
-          units={project.meta.units}
-          onChange={changeGutters}
-        />
-        <RoofGutterSides
-          key={`sides-${roof.id}`}
-          roof={roof}
-          eaves={eaves}
-          guttered={guttered}
-          units={project.meta.units}
-          northBearing={project.site?.northBearing}
-          newGutter={newGutter}
-          onChange={changeGutters}
-        />
-      </Stack>
-    </div>
+    <GutterGroup
+      ownerId={roof.id}
+      eaves={eaves}
+      names={roofSideNames(roof, project.site?.northBearing)}
+      fit={roofGutterFit(roof)}
+      units={project.meta.units}
+      newGutter={newGutterLike(gutteredEaves(eaves), preset)}
+      onChange={changeGutters}
+    />
   )
 }

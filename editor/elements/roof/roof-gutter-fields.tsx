@@ -90,14 +90,15 @@ export function GutterFields({ idSuffix, labels, gutter, units, onChange }: Gutt
 }
 
 interface SharedGutterFieldsProps {
-  roofId: string
+  /** Ends the id of each field: the id of the roof or of the porch. */
+  ownerId: string
   eaves: readonly GutteredEave[]
   units: UnitSystem
   onChange: (gutters: Record<string, RoofGutter>, apply?: ApplyCommand) => CommitOutcome
 }
 
-/** Edits every gutter of a roof at once, while they are all the same. */
-export function SharedGutterFields({ roofId, eaves, units, onChange }: SharedGutterFieldsProps) {
+/** Edits every gutter of a roof or a porch at once, while they are all the same. */
+export function SharedGutterFields({ ownerId, eaves, units, onChange }: SharedGutterFieldsProps) {
   if (eaves.length === 0) return null
   const gutter = sharedGutter(eaves)
   if (gutter === undefined) return <p className="ds-field__hint">{GUTTERS_DIFFER}</p>
@@ -105,7 +106,7 @@ export function SharedGutterFields({ roofId, eaves, units, onChange }: SharedGut
     onChange(Object.fromEntries(eaves.map(({ id }) => [id, { ...gutter, ...changes }])), apply)
   return (
     <GutterFields
-      idSuffix={roofId}
+      idSuffix={ownerId}
       labels={SHARED_LABELS}
       gutter={gutter}
       units={units}
