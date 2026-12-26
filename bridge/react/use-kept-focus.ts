@@ -7,13 +7,15 @@ interface KeptFocusHandlers<E extends HTMLElement> {
 
 /**
  * Spread the handlers on a container. When a commit removes the focused element inside it and the
- * focus is on the page body, `place` is called in that commit with the removed element.
+ * focus is on the page body, `place` is called in that commit with the removed element. Only a
+ * commit of the calling component is checked: call it in the component whose render removes the
+ * elements.
  */
 export function useKeptFocus<E extends HTMLElement>(
   place: (lost: HTMLElement) => void,
 ): KeptFocusHandlers<E> {
   const focused = useRef<HTMLElement | null>(null)
-  // React sends no blur for an element that a commit removes, so each commit is checked.
+  // React sends no blur for an element that a commit removes, so each commit of the caller is checked.
   useLayoutEffect(() => {
     const lost = focused.current
     if (lost === null || lost.isConnected) {
