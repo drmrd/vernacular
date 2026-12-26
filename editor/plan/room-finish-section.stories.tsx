@@ -76,11 +76,14 @@ export const Default: Story = {
 }
 
 export const RoomWithItsOwnFloorFinish: Story = {
-  args: floorFinishes({ own: ROOM_TREATMENT, story: STORY_TREATMENT }),
-  play: async ({ canvasElement }) => {
-    const { screen, expectPressed } = canvasOf(canvasElement)
+  args: { ...floorFinishes({ own: ROOM_TREATMENT, story: STORY_TREATMENT }), dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const { screen, button, expectPressed } = canvasOf(canvasElement)
     await expectPressed(ROOM_COLOR!.name)
     await expect(screen.getByText('This room has its own floor finish.')).toBeInTheDocument()
+
+    await userEvent.click(button('Same as all rooms'))
+    await expect(args.dispatch).toHaveBeenCalledTimes(1)
   },
 }
 

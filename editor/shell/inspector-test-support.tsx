@@ -22,6 +22,7 @@ import {
 import { ElementEditorsProvider } from '../elements/element-editors-context'
 import type { ElementEditorRegistry } from '../elements/element-editor'
 import { Inspector } from './inspector'
+import { PaintTarget } from './paint-target-test-support'
 
 /** The single-floor plan an inspector test renders against. Every part is optional. */
 export interface InspectorFixture {
@@ -70,13 +71,14 @@ function buildFixtureProject({
  * Render the Inspector over a ready project, wired through the real session, selection,
  * active-floor, and surface-selection stores, so tests drive it the way the editor does.
  * The first floor of the project starts active. With `editors`, the inspector looks the
- * selected kind up in that registry; without it, the inspector uses the built-in one.
+ * selected kind up in that registry; without it, the inspector uses the built-in one. With
+ * `followsPaintTarget`, the active surface moves with the selection as it does in the shell.
  * Returns the stores to drive it with and the editor session, so a test can undo or redo
  * the way the editor does.
  */
 export function renderInspectorOn(
   project: Project,
-  options: { editors?: ElementEditorRegistry } = {},
+  options: { editors?: ElementEditorRegistry; followsPaintTarget?: boolean } = {},
 ) {
   const session = createEditorSession(project)
   const selection = createSelectionStore()
@@ -84,6 +86,7 @@ export function renderInspectorOn(
   const surfaceSelection = createSurfaceSelectionStore()
   const inspector = (
     <SurfaceSelectionProvider store={surfaceSelection}>
+      {options.followsPaintTarget === true && <PaintTarget />}
       <Inspector />
     </SurfaceSelectionProvider>
   )
