@@ -181,26 +181,35 @@ surface of the format.
   stays in the Document until a command changes the outline, the edge kinds, the gutters, or the
   parameters of the roof, which removes it.
 - **Porch**: `id`, an `outline`, `deckDrop`, and a `steps` list, with an optional `name`,
-  `plateHeight`, `wallTie`, `supports`, `railing`, `roof`, and `extensions`. The `outline` is a
-  loop of at least three edges, stored counterclockwise, that is convex, or right-angled with one
-  or more inside corners and no crossing (schema version 19, revision 3; ADR-0281). Revision 3
+  `deckMaterial`, `plateHeight`, `wallTie`, `supports`, `railing`, `roof`, and `extensions`. The
+  `outline` is a loop of at least three edges, stored counterclockwise, that is convex, or
+  right-angled with one or more inside corners and no crossing (schema version 19, revision 3;
+  ADR-0281). Revision 3
   changes only the description of this field. Each edge has an `id`, a `start` corner in plan
   millimeters (the edge runs to the next edge's start), and a `kind` of `attached` (along the
   house) or `open` (facing the yard), with an optional `roofEdge` of `eave`, `gable`, or
   `abutting` that overrides the roof edge kind (absent: `abutting` for an attached edge and `eave`
   for an open one). `deckDrop` is how far the deck surface sits below the finished floor of the
-  floor that holds the porch. `plateHeight` is the height of the beam top and the roof plate above
-  that finished floor, and a missing `plateHeight` means that floor's `defaultCeilingHeight`. It
-  applies with a roof or without one. `wallTie` is `column` or `ledger` and says how an open edge
-  meets an attached edge: on a column set in from the wall, or on a ledger at it. A missing
-  `wallTie` means `column`. `supports` has a `shape` of `round` or `square`, a `columnWidth`, a
+  floor that holds the porch. `deckMaterial` is the registry id of what the deck is made of, `wood`
+  or `masonry` in the built-in registry of porch materials (schema version 19, revision 13;
+  ADR-0302). The schema does not list the ids. A missing `deckMaterial` means `wood`, and a reader
+  draws an id that it does not know as wood and keeps the id when it saves. An application at
+  revision 12 or lower keeps the material of the deck and of each flight and draws them all as
+  wood. `plateHeight` is the height of the beam top and the roof plate above that finished floor,
+  and a missing `plateHeight` means that floor's `defaultCeilingHeight`. It applies with a roof or
+  without one. `wallTie` is `column` or `ledger` and says how an open edge meets an attached edge:
+  on a column set in from the wall, or on a ledger at it. A missing `wallTie` means `column`.
+  `supports` has a `shape` of `round` or `square`, a `columnWidth`, a
   `maximumSpacing`, a `pierHeight`, and a `pierWidth`. A porch with no `supports` has no columns,
   piers, or beam. `railing` has a `height`, and a porch with no `railing` has none. Each entry of
   `steps` has an `id`, an `edgeId`, a `position` along that edge to the center of the flight, a
-  `width`, and a `treadDepth`. `roof` has a `pitch` and an `overhang`, and a porch with no `roof`
-  is an open deck. `roof` may also have a `profile`, with the shape and the rules of the
-  `profile` of a Roof (schema version 19, revision 4; ADR-0290). The roof of a porch with a
-  convex `outline` is the one roof body that these fields give. The roof of a porch with inside corners is one roof body for each maximal rectangle
+  `width`, and a `treadDepth`, with an optional `material`: the registry id of what the flight is
+  made of, under the rules of `deckMaterial` (revision 13). It does not follow the deck, so a flight
+  with no `material` is wood on a masonry deck too. `roof` has a `pitch` and an `overhang`, and a
+  porch with no `roof` is an open deck. `roof` may also have a `profile`, with the shape and the
+  rules of the `profile` of a Roof (schema version 19, revision 4; ADR-0290). The roof of a porch
+  with a convex `outline` is the one roof body that these fields give. The roof of a porch with
+  inside corners is one roof body for each maximal rectangle
   of the `outline`, a rectangle inside it that cannot grow on any side. A rectangle with a side
   that lies along an `attached` edge and an `open` edge is divided where the wall ends, into a part
   along the wall and a part along the open edge, so that no side of a roof body lies along both. A

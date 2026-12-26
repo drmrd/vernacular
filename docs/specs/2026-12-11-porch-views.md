@@ -4,7 +4,7 @@ Date: 2026-12-11
 Status: proposed; the owner ruled on the seven decisions of section 12 on 2026-12-11
 Issues: #79 (porches), which stays open until the last pull request of the plan lands. The work
 uses the element kind descriptors (#688) and the scene view object (#689). It leaves finishes to
-#1272 and the choice of deck and step materials to #1334.
+#1272. The choice of deck and step materials came later, with #1334.
 Decision records: ADR-0260 (the porch is one element kind and its node carries its roof), written
 with this document. It builds on ADR-0245, ADR-0246, ADR-0257, ADR-0258, and ADR-0259.
 Revised 2026-12-18 for the Porch tool (#1515): ADR-0287 (the tool, the starting flight, and "Add
@@ -67,10 +67,17 @@ Every part casts and receives shadows, and the edge overlay applies to it as it 
 A click on any part selects the porch (once selection by element reference has landed). The
 camera framing counts the top of the porch.
 
-Until finishes land (#1272), each part draws in a neutral color. The deck top and the steps are
-a gray-brown, the piers take the masonry color, the roof takes the roofing color, and every other
-part takes the trim color (section 5.1). What a deck, a stoop, or a flight is made of is a later
-choice (#1334).
+A part with no finish draws in a neutral color. The top of a wood deck and a wood flight are a
+gray-brown, the piers take the masonry color, the roof takes the roofing color, and every other
+part takes the trim color (section 5.1).
+
+The deck and each flight of steps are made of wood or of masonry, in any combination (#1334,
+ADR-0302). A stoop is a deck with no supports, so its material is the material of its deck. A deck
+or a flight that names no material is wood. A flight does not follow its deck: a change to one
+leaves the other as it is. A new flight starts in the material of the deck. The top and the base of
+a masonry deck and every masonry flight take the masonry color, where the base is the sides of the
+deck, its underside, and the aprons. A finish on a part shows in place of the neutral color and
+stays when the material changes.
 
 With "Show roof" off, and in the one-floor view, the roof and the ceiling of a porch hide with
 the house roofs. The deck, the supports, the railing, and the steps stay (section 5.4).
@@ -130,15 +137,21 @@ A selected porch shows:
 - the deck drop;
 - the plate height, with a control that returns it to the wall height of the floor;
 - the wall tie (a column at the wall, or a ledger on it);
+- the deck material, a select that lists the porch materials;
 - the supports: on or off, round or square, column width, largest spacing, pier height, pier
   width;
 - the railing: on or off, and its height;
 - the roof: on or off, its form, pitch (the lower pitch when the roof has a profile), break height
   and upper pitch when it has one, and overhang. A mansard has a profile, and so does a mixed roof
   that kept it after a side was set to gable. The pitch fields read as the roof inspector's do;
-- the list of steps, each with its position along its edge, its width, and its tread depth, a
-  "Remove" button on each flight, and an "Add steps" button (section 8);
+- the list of steps, each with its position along its edge, its width, its tread depth, and its
+  material, a "Remove" button on each flight, and an "Add steps" button (section 8);
 - the porch area, read only.
+
+The two material fields are "Deck material" and, on each flight, "Material". A choice is one undo
+step. A file can hold a material that the build does not know. The select then shows it first, as
+"Unknown material (stone)" for a stored `stone`, over the hint "Drawn as wood", and the file keeps
+it until the user chooses another (ADR-0302).
 
 Every field has a label. A value the porch rules refuse leaves the porch as it was, and the
 field shows the rule's message, as the length fields do today. A checkbox, a choice, or a button
@@ -224,9 +237,13 @@ export interface PorchSurfaces {
   piers: SurfaceRef // porch-part:<id>:piers
   steps: SurfaceRef // porch-part:<id>:steps
   railing: SurfaceRef // porch-part:<id>:railing
-  trim: SurfaceRef // porch-part:<id>:trim (beam, apron, deck sides)
+  trim: SurfaceRef // porch-part:<id>:trim (beam, soffit, fascia, gable end)
+  base: SurfaceRef // porch-part:<id>:base (apron, deck sides, deck underside)
 }
 ```
+
+One flight of the steps has the reference `porch-part:<id>:steps:<stepsId>`, which the builder makes
+from the id of the flight (ADR-0302).
 
 The node's `element` is `{ kind: 'porch', id: porchId }`, so `elementKey(node.element)` equals
 the node id. Heights on the node are above the host floor's finished floor, as
@@ -288,35 +305,48 @@ changed porch rebuilds only its own group. `top` is `node.top`. The builder also
 Each part has its own pure build function in `engine/scene/`, so each stays small and has its
 own tests:
 
-| Function             | Builds                                  | Role and reference                      |
-| -------------------- | --------------------------------------- | --------------------------------------- |
-| `buildPorchDeck`     | the deck slab and the aprons            | top face: decking, `floor`; rest: trim  |
-| `buildPorchSupports` | columns, piers, and beams               | trim, `columns`; masonry, `piers`; trim |
-| `buildPorchRailing`  | rails and balusters, one mesh for a run | trim, `railing`                         |
-| `buildPorchSteps`    | the steps of each flight                | decking, `steps`                        |
-| `buildPorchCover`    | the ceiling and the roof                | trim, `ceiling`; the roof functions     |
+| Function             | Builds                                  | Role and reference                                   |
+| -------------------- | --------------------------------------- | ---------------------------------------------------- |
+| `buildPorchDeck`     | the deck slab and the aprons            | top: by material, `floor`; rest: by material, `base` |
+| `buildPorchSupports` | columns, piers, and beams               | trim, `columns`; masonry, `piers`; trim              |
+| `buildPorchRailing`  | rails and balusters, one mesh for a run | trim, `railing`                                      |
+| `buildPorchSteps`    | the steps of each flight                | by material, `steps` for each flight                 |
+| `buildPorchCover`    | the ceiling and the roof                | trim, `ceiling`; the roof functions                  |
 
 `buildPorchCover` calls `buildRoofPlanes`, `buildGableWalls`, and `buildRoofTrim` of the element
 plan with `node.roof`. No roof file changes.
 
 `decking` is a fourth neutral role beside the roofing, trim, and masonry roles of the element
 plan (decision 2). It is a gray-brown, `0x9a8f80`, which is a first color that the owner may
-change. The build functions of the deck and the steps do not name the role. Each reads it from
-its own entry in `PORCH_PART_ROLES`, a table with one entry for the deck and one for the steps.
-Both entries hold `decking` today. When a porch can say what its deck and each flight are made
-of (#1334), the entry of a part becomes a lookup from that material, with wood giving `decking`
-and masonry giving `masonry`, and the build functions stay as they are.
+change.
+
+The build functions of the deck and the steps read their roles from two tables keyed by material
+in `engine/scene/porch-material-roles.ts` (ADR-0302). The compiler rejects a material that has no
+row.
+
+| Material | Top of the deck, and a flight (`PORCH_MATERIAL_ROLES`) | Base of the deck (`PORCH_BASE_ROLES`) |
+| -------- | ------------------------------------------------------ | ------------------------------------- |
+| wood     | `decking`                                              | `trim`                                |
+| masonry  | `masonry`                                              | `masonry`                             |
+
+The derived deck and each derived flight carry the material they resolve to, and an absent or
+unknown id resolves to wood. The base is a part with a finish of its own. On a wood deck, a base
+with no finish takes the finish of the trim. On a masonry deck it does not. Each flight has a
+surface of its own under the surface of the steps, and a flight with no finish takes the finish of
+the steps.
 
 ### 5.2 Rules the parts follow
 
 - Every mesh that takes a finish carries `userData.surface`. A pick on a column gives the
-  `columns` reference, and a pick on the deck top gives the `floor` reference.
+  `columns` reference, a pick on the deck top gives the `floor` reference, and a pick on an apron
+  gives the `base` reference.
 - A part with no height builds no mesh: a column clipped to nothing by a tall pier, a pier of
   height 0, an apron on a deck at the grade.
 - A round column is a cylinder with a fixed number of sides. A square column and a pier are
   boxes turned to the axis of the porch.
 - The deck is two meshes, so its top face can take the floor finish while its sides and
-  underside take the trim. An apron is an upright sheet that faces out, as a fascia is.
+  underside take the finish of the base. An apron is an upright sheet that faces out, as a fascia
+  is.
 - Steps are solid: each tread is a block from the bottom of the flight to the top of the tread.
 - The rails and balusters of one railing run share one mesh, and so do the treads of one
   flight. A long railing then costs one draw call, where a mesh for each baluster would cost
@@ -587,9 +617,10 @@ The acceptance lines of section 14.2 of the roofs and porches spec map to this w
 - **Finishes (#1272).** Paint entries for the porch references, the finish section of the
   inspector, the tint of a finished deck in the plan, and the texture frames of the floor,
   ceiling, steps, and piers.
-- **Deck and step materials (#1334).** The owner wants wood and masonry decks, stoops, and
-  stairs in any combination, and expects other materials after those. Until then the deck and
-  the steps both take `decking` (section 5.1).
+- **Stone steps (#1653).** A flight whose shape depends on its material, with thicker treads, a
+  nosing, and a solid base down to the grade. The owner expects other materials after wood and
+  masonry too. Each is a new entry in the registry of porch materials and a row in the tables of
+  section 5.1 (ADR-0302).
 - **The pass that hides overlapping roof parts** (roofs design, slice 3). Until then a porch
   roof passes through a house roof or a wall it meets.
 - **Placing each pier, column, and flank station by hand (#1331).** The owner ruled on
@@ -675,7 +706,8 @@ The owner said: "We'll need to support wood and masonry decks, stoops, and stair
 combination eventually, so that should be part of the future plan. (And others, too, I'm sure.)
 For now, whichever of #1 and #3 sets us up better for that end state is ok." Option 1 was taken
 because it adds the role and leaves the choice for each part in one place. A later material
-field on a part then maps wood to `decking` and masonry to `masonry`. That end state is #1334.
+field on a part then maps wood to `decking` and masonry to `masonry`. That end state is #1334, and
+section 5.1 describes it as ADR-0302 decided it.
 
 The element plan adds three roles: roofing, trim, and masonry. A porch deck fits none of them.
 
