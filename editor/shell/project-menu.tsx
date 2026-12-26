@@ -130,7 +130,7 @@ interface ProjectMenuListProps {
   menu: MenuButton<HTMLDivElement>
 }
 
-// The open menu list: each entry runs its handler, then closes the menu.
+// The open menu list: each entry closes the menu and runs its handler.
 function ProjectMenuList({ items, menu }: ProjectMenuListProps): ReactElement {
   return (
     <ul className="project-menu__list" {...menu.menuProps}>
@@ -139,10 +139,7 @@ function ProjectMenuList({ items, menu }: ProjectMenuListProps): ReactElement {
           <Button
             role="menuitem"
             className="project-menu__row"
-            onClick={() => {
-              item.onSelect()
-              menu.close()
-            }}
+            onClick={() => menu.choose(item.onSelect)}
           >
             {item.label}
           </Button>

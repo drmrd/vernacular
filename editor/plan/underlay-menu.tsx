@@ -1,35 +1,10 @@
-import { useEffect, useRef, useState, type FC, type RefObject } from 'react'
+import { useEffect, useRef, useState, type FC, type KeyboardEvent, type RefObject } from 'react'
 
+import { useKeptFocus } from '../../bridge'
 import { Button, isComposingKey } from '../design-system'
 import { UnderlayRow, type UnderlayPanelProps } from './underlay-panel'
 import '../design-system/menu-surface.css'
 import './underlay-menu.css'
-
-interface DismissOnEscapeOptions {
-  active: boolean
-  close: () => void
-}
-
-// Close the flyout when Escape is pressed, mirroring the dropdown dismissal
-// pattern used elsewhere in the shell. The listener is attached only while the
-// caller reports the dismissal as active.
-function useDismissOnEscape({ active, close }: DismissOnEscapeOptions): void {
-  useEffect(() => {
-    if (!active) {
-      return
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      // An Escape inside a text composition belongs to the input method.
-      if (event.key === 'Escape' && !isComposingKey(event)) {
-        close()
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [active, close])
-}
 
 interface DismissOnOutsidePointerOptions {
   active: boolean
@@ -62,6 +37,35 @@ function useDismissOnOutsidePointer({
   }, [active, rootRef, close])
 }
 
+// "Load image" takes the focus when the flyout opens, and again when the focused
+// control goes away, as the row of a removed underlay does.
+function useLoadImageFocus() {
+  const loadImageRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => loadImageRef.current?.focus(), [])
+  const keptFocus = useKeptFocus<HTMLUListElement>(() => loadImageRef.current?.focus())
+  return { loadImageRef, keptFocus }
+}
+
+// Forward the two co-dependent calibration props together or not at all,
+// satisfying exactOptionalPropertyTypes without splitting them apart.
+function calibrationPropsOf({
+  knownDistance,
+  onKnownDistanceChange,
+}: Pick<UnderlayPanelProps, 'knownDistance' | 'onKnownDistanceChange'>) {
+  return knownDistance !== undefined && onKnownDistanceChange !== undefined
+    ? { knownDistance, onKnownDistanceChange }
+    : {}
+}
+
+// Escape goes no further than the open flyout, so that it does not also cancel the
+// work on the plan. An Escape inside a text composition belongs to the input method.
+function answerEscape(event: KeyboardEvent, close: () => void): void {
+  if (event.key === 'Escape' && !isComposingKey(event)) {
+    event.stopPropagation()
+    close()
+  }
+}
+
 interface UnderlayMenuListProps extends UnderlayPanelProps {
   onLoadImageClick: () => void
 }
@@ -74,19 +78,19 @@ const UnderlayMenuList: FC<UnderlayMenuListProps> = ({
   onCalibrate,
   onLoadImageClick,
   armedUnderlayId,
-  knownDistance,
-  onKnownDistanceChange,
+  ...calibration
 }) => {
-  // Forward the two co-dependent calibration props together or not at all,
-  // satisfying exactOptionalPropertyTypes without splitting them apart.
-  const calibrationProps =
-    knownDistance !== undefined && onKnownDistanceChange !== undefined
-      ? { knownDistance, onKnownDistanceChange }
-      : {}
+  const { loadImageRef, keptFocus } = useLoadImageFocus()
   return (
-    <ul className="underlay-menu__list ds-menu-surface" role="menu">
+    // The tabindex keeps the focus inside the flyout when its padding is pressed.
+    <ul className="underlay-menu__list ds-menu-surface" role="menu" tabIndex={-1} {...keptFocus}>
       <li role="none">
-        <Button role="menuitem" className="ds-menu-surface__row" onClick={onLoadImageClick}>
+        <Button
+          ref={loadImageRef}
+          role="menuitem"
+          className="ds-menu-surface__row"
+          onClick={onLoadImageClick}
+        >
           Load image
         </Button>
       </li>
@@ -99,7 +103,7 @@ const UnderlayMenuList: FC<UnderlayMenuListProps> = ({
             dispatch={dispatch}
             onCalibrate={onCalibrate}
             calibrating={underlay.id === armedUnderlayId}
-            {...calibrationProps}
+            {...calibrationPropsOf(calibration)}
           />
         </li>
       ))}
@@ -114,15 +118,28 @@ export const UnderlayMenu: FC<UnderlayPanelProps> = (props) => {
   const { onLoadImage, armedUnderlayId } = props
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const calibrationIsArmed = armedUnderlayId !== null && armedUnderlayId !== undefined
   const close = () => setOpen(false)
-  useDismissOnEscape({ active: open, close })
+  const closeToButton = () => {
+    buttonRef.current?.focus()
+    close()
+  }
   // An armed calibration is measured by two clicks on the canvas, both of which
   // land outside the menu root, so dismissing on those would cancel it.
   useDismissOnOutsidePointer({ active: open && !calibrationIsArmed, rootRef, close })
   return (
-    <div className="underlay-menu" ref={rootRef}>
-      <Button aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+    <div
+      className="underlay-menu"
+      ref={rootRef}
+      onKeyDown={open ? (event) => answerEscape(event, closeToButton) : undefined}
+    >
+      <Button
+        ref={buttonRef}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
         <span aria-hidden="true">▦</span>
         Underlay
       </Button>
@@ -130,8 +147,8 @@ export const UnderlayMenu: FC<UnderlayPanelProps> = (props) => {
         <UnderlayMenuList
           {...props}
           onLoadImageClick={() => {
+            closeToButton()
             onLoadImage()
-            setOpen(false)
           }}
         />
       ) : null}

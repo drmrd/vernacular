@@ -32,10 +32,7 @@ export function ProjectCardMenu({
               <Button
                 role="menuitem"
                 className="project-card-menu__row"
-                onClick={() => {
-                  onAction(action)
-                  menu.close()
-                }}
+                onClick={() => menu.choose(() => onAction(action))}
               >
                 {actionLabel(action)}
               </Button>
