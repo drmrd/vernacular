@@ -4,7 +4,6 @@ import {
   useCallback,
   useContext,
   useMemo,
-  useRef,
   useState,
   type PointerEvent,
   type ReactNode,
@@ -49,6 +48,20 @@ import type { Viewport } from './viewport'
 // placed underlay survives a reload; the decoded bitmaps themselves are not
 // persisted (they re-decode from the content-addressed bytes).
 type BitmapCache = Map<string, ImageBitmap>
+
+// Held by session and not by the provider: the Projects page unmounts the editor over an open
+// project, and an image whose bytes could not be stored has no copy to decode again.
+const bitmapsBySession = new WeakMap<EditorSession, BitmapCache>()
+
+function bitmapsOf(session: EditorSession): BitmapCache {
+  const kept = bitmapsBySession.get(session)
+  if (kept !== undefined) {
+    return kept
+  }
+  const bitmaps: BitmapCache = new Map()
+  bitmapsBySession.set(session, bitmaps)
+  return bitmaps
+}
 
 /** The arming, plus the two members the provider supplies around it. Extending
  *  rather than restating the arming fields keeps the provider's
@@ -117,11 +130,10 @@ export function UnderlayProvider({ children }: UnderlayProviderProps) {
   const activeTool = useActiveTool()
   const assets = useAssetCache()
   const graph = useSceneGraph()
-  // A ref, not state: caching a decoded bitmap must not itself trigger a render.
+  // A plain map, not state: caching a decoded bitmap must not itself trigger a render.
   // On load the place-underlay dispatch drives the redraw; on resolve-on-open the
   // decode tick below drives it instead (no dispatch happens there).
-  const cacheRef = useRef<BitmapCache>(new Map())
-  const cache = cacheRef.current
+  const cache = bitmapsOf(session)
 
   const loadImage = useLoadImage({ session, cache, assets, notify: error })
   const arming = useCalibrationArming(activeTool)
@@ -132,7 +144,7 @@ export function UnderlayProvider({ children }: UnderlayProviderProps) {
       resolveDrawablesFrom(cache, sceneGraph, floorId),
     // decodeTick busts this memo when a resolve-on-open decode finishes, so a
     // fresh resolveDrawables re-reads the now-populated cache and the underlay
-    // paints; cache is a stable ref, so it never changes this identity on its own.
+    // paints; cache is one map per session, so it changes this identity only with the session.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- decodeTick is the repaint signal
     [cache, decodeTick],
   )
