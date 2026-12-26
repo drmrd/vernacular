@@ -111,9 +111,11 @@ function stylesAlong(recorder: PlanRecorder, line: ScreenLine): string[] {
     .map((segment) => segment.style)
 }
 
-/** The fills painted in the poche neutral, one per solid stretch of wall. */
-function pocheFills(recorder: PlanRecorder): string[] {
-  return recorder.fills.filter((fill) => fill === DEFAULT_PLAN_PALETTE.poche)
+/** The rings filled in the poche neutral, one per solid stretch of wall. */
+function pocheRings(recorder: PlanRecorder): [number, number][][] {
+  return recorder.paintedPaths
+    .filter(({ paint, style }) => paint === 'fill' && style === DEFAULT_PLAN_PALETTE.poche)
+    .flatMap(({ rings }) => rings)
 }
 
 function extraPreviewEndpointReads(wallCount: number): number {
@@ -169,7 +171,7 @@ describe('drawPlan', () => {
     expect(recorder.clearCount()).toBe(1)
     // One solid wall reads as one filled cut cavity bounded by its two face lines,
     // each stroked in the wall ink at its half-thickness offset from the centerline.
-    expect(pocheFills(recorder)).toHaveLength(1)
+    expect(pocheRings(recorder)).toHaveLength(1)
     expect(stylesAlong(recorder, PLUS_FACE)).toContain(DEFAULT_PLAN_PALETTE.wall)
     expect(stylesAlong(recorder, MINUS_FACE)).toContain(DEFAULT_PLAN_PALETTE.wall)
   })
@@ -366,7 +368,7 @@ describe('drawPlan wall symbology', () => {
     expect(stylesAlong(recorder, CENTERLINE)).toEqual([])
   })
 
-  it('breaks the poche into one fill per solid stretch of a wall an opening cuts', () => {
+  it('breaks the poche into one ring per solid stretch of a wall an opening cuts', () => {
     const solid = recordingContext()
     drawPlan(solid.ctx, planOptions())
 
@@ -374,9 +376,9 @@ describe('drawPlan wall symbology', () => {
     drawPlan(broken.ctx, planOptions({ openings: [door] }))
 
     // The door clears the middle of the run, leaving a stub of standing wall at each
-    // end, so the cut cavity is filled twice rather than straight through the door.
-    expect(pocheFills(solid)).toHaveLength(1)
-    expect(pocheFills(broken)).toHaveLength(2)
+    // end, so the cut cavity has two parts rather than straight through the door.
+    expect(pocheRings(solid)).toHaveLength(1)
+    expect(pocheRings(broken)).toHaveLength(2)
   })
 
   it('paints the poche beneath the surface-paint bands and the face lines above them', () => {
@@ -462,9 +464,10 @@ describe('drawPlan opening wall break', () => {
 
     drawPlan(recorder.ctx, planOptions({ openings: [door] }))
 
-    // The wall is already cut geometrically into two stretches, so the two poche
-    // rings are the whole of what the wall and its opening fill.
-    expect(recorder.fills).toEqual([DEFAULT_PLAN_PALETTE.poche, DEFAULT_PLAN_PALETTE.poche])
+    // The wall is already cut geometrically into two stretches, so one path with their
+    // two poche rings is the whole of what the wall and its opening fill.
+    expect(recorder.fills).toEqual([DEFAULT_PLAN_PALETTE.poche])
+    expect(pocheRings(recorder)).toHaveLength(2)
   })
 })
 
