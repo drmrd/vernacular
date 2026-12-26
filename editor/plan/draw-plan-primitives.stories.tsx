@@ -7,7 +7,7 @@ import {
   deriveSceneGraph,
   elementKey,
   elementPlanPrimitives,
-  planPrimitivesWithoutLayer,
+  planPrimitivesWithoutRoofLines,
 } from '../../core'
 import { buildChimneyRoofProject } from '../../bridge/react/roof-harness-fixtures'
 import { drawPlan } from './draw-plan'
@@ -91,9 +91,7 @@ function PlanPrimitivesCanvas({
       height: CANVAS_HEIGHT,
       selectedIds: new Set(),
       palette,
-      elementPrimitives: showRoofLines
-        ? primitives
-        : planPrimitivesWithoutLayer(primitives, 'aboveWalls'),
+      elementPrimitives: showRoofLines ? primitives : planPrimitivesWithoutRoofLines(primitives),
       ...(selectedNodeIds === undefined ? {} : { selectedNodeIds }),
       ...(hoveredNodeIds === undefined ? {} : { hoveredNodeIds }),
     })
@@ -137,7 +135,7 @@ export const OnTheHostFloorInTheDarkTheme: Story = {
   play: async ({ canvasElement }) => expectCanvasShown(canvasElement),
 }
 
-// With the Roof lines toggle off the layer above the walls goes, and the stack stays.
+// With the Roof lines toggle off the roof lines go, and the stack stays.
 export const WithRoofLinesOff: Story = {
   render: () => <PlanPrimitivesCanvas showRoofLines={false} />,
   play: async ({ canvasElement }) => expectCanvasShown(canvasElement),
