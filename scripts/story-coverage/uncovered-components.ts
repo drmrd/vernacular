@@ -336,6 +336,14 @@ export const UNCOVERED_COMPONENTS: {
       'a connected orchestrator that wires the furniture-placement, active-tool, and user-asset-source contexts into the launcher; an isolated browser-mode story is not feasible, so it stays recorded here at the floor (see ADR-0111).',
   },
 
+  // --- editor/paint -------------------------------------------------------
+  {
+    component: 'ColorChoices',
+    file: 'editor/paint/color-choices.tsx',
+    reason:
+      'the search field and the color chips that the color picker is made of; the Editor/ColorPicker story shows them in each of their states, so a story of their own would show the same picture twice (permanent allowlist candidate, see ADR-0111).',
+  },
+
   // --- editor/plan (inspectors, editors, overlays) ------------------------
   {
     component: 'ActiveToolPointerHost',

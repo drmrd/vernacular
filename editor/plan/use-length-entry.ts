@@ -33,6 +33,8 @@ interface LengthEntry {
   changeUnit: (next: string) => void
 }
 
+type StartUnits = Record<UnitSystem, AssumedUnit>
+
 // The unit the user picked and the unit system it was picked under.
 interface UnitChoice {
   system: UnitSystem
@@ -40,14 +42,15 @@ interface UnitChoice {
 }
 
 // The entry unit follows the project's unit system: a unit the user picked holds only while
-// the system it was picked under stays current, otherwise the system's default unit applies.
-function useUnitChoice(system: UnitSystem) {
-  const [choice, setChoice] = useState<UnitChoice>({ system, unit: DEFAULT_ENTRY_UNIT[system] })
+// the system it was picked under stays current, otherwise the system's start unit applies.
+function useUnitChoice(system: UnitSystem, startUnits: StartUnits = DEFAULT_ENTRY_UNIT) {
+  const startUnit = startUnits[system]
+  const [choice, setChoice] = useState<UnitChoice>({ system, unit: startUnit })
   return {
-    entryUnit: choice.system === system ? choice.unit : DEFAULT_ENTRY_UNIT[system],
+    entryUnit: choice.system === system ? choice.unit : startUnit,
     outdated: choice.system !== system,
     pickUnit: (unit: AssumedUnit) => setChoice({ system, unit }),
-    adoptSystemDefault: () => setChoice({ system, unit: DEFAULT_ENTRY_UNIT[system] }),
+    adoptStartUnit: () => setChoice({ system, unit: startUnit }),
   }
 }
 
@@ -56,6 +59,10 @@ interface LengthActions {
   onClear?: (() => CommitOutcome) | undefined
   liveEdit?: LiveEntryEdit | undefined
   readOnly?: boolean | undefined
+}
+
+interface LengthEntryOptions extends LengthActions {
+  startUnits?: StartUnits | undefined
 }
 
 interface CommitSinks extends LengthActions {
@@ -137,13 +144,20 @@ function useEntryText(
 }
 
 // The editable text in the selected entry unit.
-function useTextInUnit(system: UnitSystem, valueMm: number | undefined, actions: LengthActions) {
-  const { entryUnit, outdated, pickUnit, adoptSystemDefault } = useUnitChoice(system)
-  const entry = useEntryText(valueMm, entryUnit, actions)
+function useTextInUnit(
+  system: UnitSystem,
+  valueMm: number | undefined,
+  options: LengthEntryOptions,
+) {
+  const { entryUnit, outdated, pickUnit, adoptStartUnit } = useUnitChoice(
+    system,
+    options.startUnits,
+  )
+  const entry = useEntryText(valueMm, entryUnit, options)
   const { showValue } = entry
   if (outdated) {
     // The project switched unit systems, so the picked unit no longer applies.
-    adoptSystemDefault()
+    adoptStartUnit()
     showValue(valueMm, entryUnit)
   }
   return { ...entry, entryUnit, pickUnit }
@@ -201,16 +215,16 @@ function rewriteInUnit(entry: TextInUnit, unit: AssumedUnit): void {
 export function useLengthEntry(
   system: UnitSystem,
   valueMm: number | undefined,
-  actions: LengthActions,
+  options: LengthEntryOptions,
 ): LengthEntry {
-  const entry = useTextInUnit(system, valueMm, actions)
-  const live = useLiveLengthEntry(valueMm, entry, actions)
+  const entry = useTextInUnit(system, valueMm, options)
+  const live = useLiveLengthEntry(valueMm, entry, options)
 
   function changeUnit(next: string): void {
     // Ignore an unrecognised option so a stray value never formats with a bad unit.
     if (!ENTRY_UNITS[system].includes(next as AssumedUnit)) return
     const nextUnit = next as AssumedUnit
-    if (actions.liveEdit) {
+    if (options.liveEdit) {
       // A touch on a unit button can leave the focus in the input, so no blur has ended the edit.
       live.leave()
       entry.showValue(valueMm, nextUnit)

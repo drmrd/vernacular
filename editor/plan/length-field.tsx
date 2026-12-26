@@ -46,6 +46,8 @@ export interface LengthFieldProps {
   /** Absent shows an empty field, for an optional value that is not set. */
   valueMm: number | undefined
   preferences: UnitPreferences
+  /** The unit the field starts in for each system. Absent means feet and meters. */
+  startUnits?: Record<UnitSystem, AssumedUnit>
   onCommitMm: (mm: number) => CommitOutcome
   /**
    * Offered when emptying the field is meaningful, such as removing an optional value.

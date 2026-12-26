@@ -10,6 +10,7 @@ import {
   withoutPaintEntry,
 } from '../../model/paint'
 import type { Project } from '../../model/types'
+import { assertPositiveLength } from '../../units/length-bounds'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { roomTarget, type RoomTarget } from './room-commands'
@@ -53,8 +54,16 @@ export function assignSurfacePaint(
   return assignSurfaceTreatment(ref, solidTreatment(color, finishId))
 }
 
+/** An entry that already holds a size out of range keeps it, so an old file can still be edited. */
+function requirePatternSize(treatment: SurfaceTreatment, held: SurfaceTreatment | undefined): void {
+  if (treatment.kind !== 'pattern') return
+  if (held?.kind === 'pattern' && held.scale === treatment.scale) return
+  assertPositiveLength(treatment.scale, 'Size')
+}
+
 const assignSurfaceTreatmentHandler: CommandHandler<Project, AssignSurfaceTreatmentParams> = {
   apply(state, params) {
+    requirePatternSize(params.treatment, state.paint?.[params.key])
     if (params.room !== undefined && !ensureRoomRecord(state, params.room)) return
     // Reassign the whole paint slice so the inverse-capture proxy records the
     // root-level change and undo restores the prior reference (including back to
