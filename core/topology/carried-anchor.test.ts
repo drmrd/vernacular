@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { loopFloor, recordOfLoopRoom } from '../commands/testing/room-record-fixtures'
+import {
+  closedWalls,
+  loopFloor,
+  recordOfLoopRoom,
+  rectangleCorners,
+} from '../commands/testing/room-record-fixtures'
 import { rotatePoint, translatePoint } from '../geometry/point'
 import type { Point, RoomRecord, Wall } from '../model/types'
 import { carriedAnchor } from './carried-anchor'
@@ -101,6 +106,19 @@ describe('carriedAnchor', () => {
     ],
   ])('leaves the anchor to the rebind when %s', (_case, after) => {
     expect(carriedAnchor(RECORD, BEFORE, after)).toBeUndefined()
+  })
+
+  it('leaves an anchor in place when the walls that moved do not stand around it', () => {
+    const corners = rectangleCorners({ x: 2000, y: 1000 }, { x: 3000, y: 2000 })
+    const inner = closedWalls('inner', corners)
+    const innerIds = inner.map((wall) => wall.id)
+    const innerFaces = innerIds.map((wallId) => ({ wallId }))
+    const record = { ...RECORD, boundary: [...facesOf(SOUTH, EAST).boundary, ...innerFaces] }
+    const before = [...BEFORE, ...inner]
+
+    const anchor = carriedAnchor(record, before, moved(innerIds, shifted, before))
+
+    expect(anchor).toBeUndefined()
   })
 
   it('does not carry a record with a single face, since one wall is not a room', () => {
