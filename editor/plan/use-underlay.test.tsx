@@ -15,7 +15,7 @@ import {
   createActiveFloorStore,
   type EditorSession,
 } from '../../bridge'
-import { ActiveToolProvider } from '../tools/active-tool-provider'
+import { ActiveToolContext } from '../tools/active-tool-context'
 import { NotificationProvider } from '../design-system'
 import { CALIBRATE_UNDERLAY, type SceneGraph, type UnderlaySceneNode } from '../../core'
 import type { Viewport } from './viewport'
@@ -74,10 +74,8 @@ function calibrationGraph(): SceneGraph {
   })
 }
 
-// Two world points one calibration segment apart; the exact geometry is
-// irrelevant here, only that commitCalibration consumes the supplied known
-// distance text rather than reaching for window.prompt.
-const segment = { start: { x: 1200, y: 500 }, end: { x: 1700, y: 500 } }
+// Two pixels of the image, 50 apart.
+const segment = { start: { x: 20, y: 0 }, end: { x: 70, y: 0 } }
 
 const KNOWN_DISTANCE = '3 m'
 const BLANK_DISTANCE = ''
@@ -138,7 +136,7 @@ describe('commitCalibration consumes the entered known distance', () => {
     const command = dispatch.mock.calls[0]![0] as {
       params: { placement: { millimetersPerPixel: number } }
     }
-    // The 500 mm segment spans 50 pixels at the armed scale of 10 mm per pixel.
+    // The distance is spread over the 50 pixels of the segment.
     expect(command.params.placement.millimetersPerPixel).toBeCloseTo(3200.4 / 50, 9)
   })
 
@@ -239,6 +237,7 @@ function HarnessProbe({
 function mountArmedCalibration(knownDistanceText: string = KNOWN_DISTANCE) {
   const dispatch = vi.fn()
   const notify = vi.fn()
+  const setTool = vi.fn()
   const graph = calibrationGraph()
   const session = {
     dispatch,
@@ -250,7 +249,7 @@ function mountArmedCalibration(knownDistanceText: string = KNOWN_DISTANCE) {
   render(
     <EditorSessionProvider session={session}>
       <ActiveFloorProvider store={createActiveFloorStore(FLOOR_ID)}>
-        <ActiveToolProvider initialTool="calibrate">
+        <ActiveToolContext.Provider value={{ tool: 'calibrate', setTool }}>
           <NotificationProvider>
             <UnderlayProvider>
               <HarnessProbe
@@ -263,7 +262,7 @@ function mountArmedCalibration(knownDistanceText: string = KNOWN_DISTANCE) {
               />
             </UnderlayProvider>
           </NotificationProvider>
-        </ActiveToolProvider>
+        </ActiveToolContext.Provider>
       </ActiveFloorProvider>
     </EditorSessionProvider>,
   )
@@ -272,12 +271,12 @@ function mountArmedCalibration(knownDistanceText: string = KNOWN_DISTANCE) {
     current().underlay.startCalibration(ARMED_ID)
     current().underlay.setKnownDistanceText(knownDistanceText)
   })
-  return { dispatch, notify, current }
+  return { dispatch, notify, setTool, current }
 }
 
 describe('a committed calibration disarms the underlay', () => {
-  it('clears the armed underlay once the second click has dispatched the new scale', () => {
-    const { dispatch, current } = mountArmedCalibration()
+  it('clears the armed underlay and returns to Select after the second click', () => {
+    const { dispatch, setTool, current } = mountArmedCalibration()
 
     act(() => {
       current().layer.calibration.onPointerDown(clickAt(FIRST_CLICK))
@@ -288,12 +287,13 @@ describe('a committed calibration disarms the underlay', () => {
 
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(current().underlay.armedUnderlayId).toBe(null)
+    expect(setTool).toHaveBeenLastCalledWith('select')
   })
 })
 
 describe('a calibration that cannot commit stays armed', () => {
   it('reports the missing known distance on the second click and leaves the underlay armed', () => {
-    const { dispatch, notify, current } = mountArmedCalibration(BLANK_DISTANCE)
+    const { dispatch, notify, setTool, current } = mountArmedCalibration(BLANK_DISTANCE)
 
     act(() => {
       current().layer.calibration.onPointerDown(clickAt(FIRST_CLICK))
@@ -306,12 +306,13 @@ describe('a calibration that cannot commit stays armed', () => {
     expect(notify).toHaveBeenCalledWith(expect.stringMatching(/known distance/i))
     expect(dispatch).not.toHaveBeenCalled()
     expect(current().underlay.armedUnderlayId).toBe(ARMED_ID)
+    expect(setTool).not.toHaveBeenCalledWith('select')
   })
 })
 
 describe('a calibration between two clicks on one point', () => {
   it('says so, sends nothing, and leaves the underlay armed', () => {
-    const { dispatch, notify, current } = mountArmedCalibration()
+    const { dispatch, notify, setTool, current } = mountArmedCalibration()
 
     act(() => {
       current().layer.calibration.onPointerDown(clickAt(FIRST_CLICK))
@@ -323,5 +324,6 @@ describe('a calibration between two clicks on one point', () => {
     expect(notify).toHaveBeenCalledTimes(1)
     expect(dispatch).not.toHaveBeenCalled()
     expect(current().underlay.armedUnderlayId).toBe(ARMED_ID)
+    expect(setTool).not.toHaveBeenCalledWith('select')
   })
 })

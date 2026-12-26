@@ -1,17 +1,8 @@
 import { act } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  createUnderlay,
-  placeUnderlay,
-  type Dimension,
-  type LibraryItem,
-  type Point,
-  type Wall,
-} from '../../core'
-import { useFurniturePlacement, type FurniturePlacementValue } from './furniture-placement-context'
-import { GROUND, mountDragPlan } from './plan-drag-test-support'
+import type { Dimension, LibraryItem, Point, Wall } from '../../core'
+import { armCalibration, mountPlanWith, type CalibrationPlan } from './calibration-test-support'
 import type { PressOptions } from './plan-pointer-test-support'
-import { useUnderlay, type UnderlayContextValue } from './use-underlay'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -39,30 +30,6 @@ const STOOL: LibraryItem = {
   height: 450,
 }
 
-interface Shell {
-  furniture?: FurniturePlacementValue
-  underlay?: UnderlayContextValue
-}
-
-function ShellProbe({ shell }: { shell: Shell }): null {
-  shell.furniture = useFurniturePlacement()
-  shell.underlay = useUnderlay()
-  return null
-}
-
-function mountPlanWith(tool: string) {
-  const shell: Shell = {}
-  const plan = mountDragPlan('furniture', { beside: <ShellProbe shell={shell} /> })
-  plan.changeTool(tool)
-  const click = (at: Point, options: PressOptions = {}): void => {
-    plan.pressDown(at, options)
-    plan.release(at, options)
-  }
-  return { ...plan, shell, click }
-}
-
-type Plan = ReturnType<typeof mountPlanWith>
-
 const whole = ({ x, y }: Point): Point => ({ x: Math.round(x), y: Math.round(y) })
 
 function ends({ start, end }: Wall | Dimension) {
@@ -70,29 +37,14 @@ function ends({ start, end }: Wall | Dimension) {
 }
 
 /** The walls drawn since the mount, after the one wall that the plan starts with. */
-function drawnWalls(plan: Plan) {
+function drawnWalls(plan: CalibrationPlan) {
   return plan.project().floors[0]!.walls.slice(1).map(ends)
 }
 
-function clickAroundAnotherPress(plan: Plan, other: PressOptions): void {
+function clickAroundAnotherPress(plan: CalibrationPlan, other: PressOptions): void {
   plan.click(A)
   plan.click(B, other)
   plan.click(C)
-}
-
-/** Arms a calibration of a new underlay against a known distance of 6 m, and reads its scale. */
-function armCalibration(plan: Plan): () => number {
-  const underlay = createUnderlay({
-    image: { scope: 'project', contentHash: 'sha256-sketch' },
-    width: 400,
-    height: 400,
-  })
-  act(() => {
-    plan.session.dispatch(placeUnderlay(GROUND, underlay))
-  })
-  act(() => plan.shell.underlay!.startCalibration(underlay.id))
-  act(() => plan.shell.underlay!.setKnownDistanceText('6 m'))
-  return () => plan.project().floors[0]!.underlays[0]!.placement.millimetersPerPixel
 }
 
 const PLACING_TOOLS = [
@@ -133,7 +85,7 @@ describe.each(OTHER_BUTTONS)('a press on the plan with $name', ({ button }) => {
 
   it('takes no end of a calibration', () => {
     const plan = mountPlanWith('select')
-    const scale = armCalibration(plan)
+    const scale = armCalibration(plan, '6 m')
     const scaleBefore = scale()
 
     plan.click(A)
