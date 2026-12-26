@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { SceneGraph, UnderlaySceneNode } from '../../core'
 import type { AssetCache } from '../../bridge'
 import type { NotifyUser } from './notify-user'
@@ -80,9 +80,9 @@ export interface ResolveUnderlaysOptions {
   notify: NotifyUser
 }
 
-// Drops a message that comes after the unmount. The effect sets the flag again because StrictMode
-// runs the cleanup once while the component stays.
-function useNotifyWhileMounted(notify: NotifyUser): NotifyUser {
+// False only after the unmount. The effect sets the flag again because StrictMode runs the cleanup
+// once while the component stays.
+function useMountedRef(): RefObject<boolean> {
   const mountedRef = useRef(true)
   useEffect(() => {
     mountedRef.current = true
@@ -90,14 +90,7 @@ function useNotifyWhileMounted(notify: NotifyUser): NotifyUser {
       mountedRef.current = false
     }
   }, [])
-  return useCallback(
-    (message) => {
-      if (mountedRef.current) {
-        notify(message)
-      }
-    },
-    [notify],
-  )
+  return mountedRef
 }
 
 /**
@@ -107,8 +100,8 @@ function useNotifyWhileMounted(notify: NotifyUser): NotifyUser {
  * returned tick so the resolver memo re-runs and the underlay paints. The
  * in-flight set guards against a double decode across re-renders; the failed set
  * keeps each unresolvable underlay to a single report for the hook's lifetime;
- * the cancelled flag guards a post-unmount state set. A graph change sets that flag
- * too, so notifyWhileMounted has its own to keep a late answer from notifying after the unmount.
+ * the mounted flag drops answers that come after the unmount, and a graph change
+ * does not set it.
  */
 export function useResolveUnderlaysOnOpen({
   graph,
@@ -119,10 +112,9 @@ export function useResolveUnderlaysOnOpen({
   const [decodeTick, setDecodeTick] = useState(0)
   const inFlightRef = useRef<Set<string>>(new Set())
   const failedRef = useRef<Set<string>>(new Set())
-  const notifyWhileMounted = useNotifyWhileMounted(notify)
+  const mountedRef = useMountedRef()
 
   useEffect(() => {
-    let cancelled = false
     const inFlight = inFlightRef.current
     const failed = failedRef.current
     const known = new Set<string>([...cache.keys(), ...inFlight, ...failed])
@@ -136,17 +128,18 @@ export function useResolveUnderlaysOnOpen({
       cache,
       inFlight,
       failed,
-      notify: notifyWhileMounted,
+      notify: (message) => {
+        if (mountedRef.current) {
+          notify(message)
+        }
+      },
       onDecoded: () => {
-        if (!cancelled) {
+        if (mountedRef.current) {
           setDecodeTick((tick) => tick + 1)
         }
       },
     })
-    return () => {
-      cancelled = true
-    }
-  }, [graph, assets, cache, notifyWhileMounted])
+  }, [graph, assets, cache, notify, mountedRef])
 
   return decodeTick
 }
