@@ -36,7 +36,7 @@ sourceFiles:
     tests/architecture/app-reaches-stores-through-flows.test.ts,
   ]
 status: current
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # ADR-0318: Stored projects stay reachable when a store or a write fails

@@ -158,9 +158,13 @@ returns on every open until then.
 What was stored under the repeated id counted for every floor that had it, so the repair decides
 where each part goes:
 
-- A room record goes to each floor where it names a room. One that names no room goes to each floor
-  that has all its walls, or else to the first. The first of these floors keeps the record, and the
-  others get copies under new record ids.
+- A room record goes to the floor that has the most of its walls, or to each such floor if several
+  have as many. Another floor that has some of its walls gets the record too if it names a room
+  there: in a copied story with one wall drawn again, the room keeps its name and ceiling height.
+  The point of a record can lie in a room of any story, so it counts by itself only when no floor
+  has a wall of the record. In that case the record goes to each floor where it names a room, or else
+  to the first. The first of the chosen floors keeps the record, and the others get copies under new
+  record ids.
 - The finishes of the floor and the ceiling are copied to each later floor.
 - A stair and a chimney stack are not copied, because the file holds one of each and a copy would add
   a second one to the house. They stay with the first floor, which is the floor that a lookup by the

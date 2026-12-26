@@ -356,9 +356,11 @@ surface of the format.
   for the first floor in `floors`, gives each later floor an id that nothing in the Document uses,
   keeps all of its content, and tells the user (ADR-0190). The rest of the Document that names the
   repeated id goes to these floors:
-  - A room record goes to each of the floors where it names a room, or, when it names none, to each
-    one that has all its walls, or else to the first floor. The first of these floors keeps the
-    record `id`. Each other one gets a copy with a new record `id`.
+  - A room record goes to each floor that has the most of the walls in its `boundary`, and to each
+    other floor that has at least one of them and a room that the record names. If no floor has any
+    of these walls, the record goes to each floor where it names a room, or else to the first floor.
+    The first floor that the record goes to keeps the record `id`. Each other one gets a copy with a
+    new record `id`.
   - The finishes under the `paint` keys `floor:<floorId>` and `ceiling:<floorId>` are copied to each
     later floor.
   - A stair and a chimney stack stay with the first floor, at both ends of the stair if both name
