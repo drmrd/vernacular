@@ -322,6 +322,25 @@ No red-green-blue cycle; `test(e2e):` and `docs:` commits are exempt from the co
 4. A stray gable on a joined end, in a saved project or on a wing gabled before the main roof was drawn, stays until the user presses "Gable" (or "Gambrel") once more. Default: no change to a stored roof by itself. Gables on the flanks of a wide wing are not on a joined end, so that press leaves them; the notice names them, and "Turn ridge" removes them.
 5. A shed keeps its rule, so its high side can still stand on another roof. Default: leave it.
 
+## Note of 2026-12-26: when an end joins another roof
+
+Four defects came out of a search after Tasks 2 to 6: a lap of a few millimeters counted as a join, a
+cross gable 10 mm short of hidden got a dented ridge, in-line roofs depended on the order of the
+presses, and a change from Mansard to Gable read "Mixed". ADR-0303, decision 2, now holds the rule.
+What changes against Task 2 and Task 6:
+
+- A side joins only when the shared part of the two outlines, measured square to the side, is
+  deeper than what the other outline has left beyond the side (by more than `OUTLINE_TOLERANCE_MM`)
+  and at least half the length of the side (within `OUTLINE_TOLERANCE_MM`).
+- A gable on the side must show along more than a quarter of the side.
+- Every roof of the floor is judged with an eave on each side that is not abutting.
+- `endsJoiningAnotherRoof(roof, floor)` judges the roof as passed, when the floor has a roof with
+  its id. It no longer takes the stored roof of that id.
+- The inspector reads the joins for `roofInShape(roof, period, shape)` (in
+  `editor/elements/roof/roof-shape-change.ts`) when a press changes the form.
+
+Cycles: the depth of the lap, the quarter of the gable, the other roofs as hips, the roof as passed.
+
 ## Left out
 
 - Running the abutting edge of a wing on into the main roof (#1661).
