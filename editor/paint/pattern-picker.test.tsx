@@ -4,12 +4,15 @@ import userEvent from '@testing-library/user-event'
 import {
   ASSIGN_SURFACE_TREATMENT,
   assignSurfaceTreatment,
+  builtinCladdingPatterns,
   builtinFloorPatterns,
   builtinRoofingPatterns,
+  exteriorRegionRef,
   getEntry,
   motifUnitSize,
   patternTreatment,
   roomSurfaceKey,
+  treatmentForPattern,
   type SurfaceRef,
   type ProjectCommand,
 } from '../../core'
@@ -26,6 +29,14 @@ const DECK_REF: SurfaceRef = { kind: 'roof-deck', roofId: 'roof-1' }
 const WALL_REF: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
 const ROOM_FLOOR_REF = roomSurfaceAt(twoRoomProject(), LEFT_POINT)
 const ROOM_CEILING_REF = roomSurfaceAt(twoRoomProject(), LEFT_POINT, 'room-ceiling')
+const OUTDOOR_FACE_REF = exteriorRegionRef('wall-1', 'left')
+const STORY_EXTERIOR_REF: SurfaceRef = { kind: 'story-exterior', floorId: 'floor-1' }
+const GABLE_OUTSIDE_REF: SurfaceRef = {
+  kind: 'gable-wall',
+  roofId: 'roof-1',
+  edgeId: 'edge-1',
+  side: 'outside',
+}
 
 function registryFinish(registry: typeof builtinFloorPatterns, id: string) {
   const entry = getEntry(registry, id)!
@@ -168,5 +179,43 @@ describe('PatternPicker', () => {
     )
 
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('PatternPicker claddings', () => {
+  it.each([
+    ['the outdoor face of a wall', OUTDOOR_FACE_REF],
+    ['the outside of a story', STORY_EXTERIOR_REF],
+    ['the outside of a gable wall', GABLE_OUTSIDE_REF],
+  ])('lists the claddings by name for %s under the Cladding legend', (_, surface) => {
+    render(<PatternPicker surface={surface} treatment={undefined} dispatch={vi.fn()} />)
+
+    const radios = within(screen.getByRole('group', { name: 'Cladding' })).getAllByRole('radio')
+    const names = [
+      'Stucco',
+      'Clapboard siding',
+      'Shingle siding',
+      'Board and batten',
+      'Coursed stone',
+    ]
+    expect(radios).toHaveLength(names.length)
+    names.forEach((name, index) => {
+      expect(radios[index]).toHaveAccessibleName(name)
+    })
+  })
+
+  it('assigns a cladding chosen for an outdoor face to that face', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    render(<PatternPicker surface={OUTDOOR_FACE_REF} treatment={undefined} dispatch={dispatch} />)
+
+    await user.click(screen.getByRole('radio', { name: 'Clapboard siding' }))
+
+    const clapboard = getEntry(builtinCladdingPatterns, 'clapboard')!
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof ASSIGN_SURFACE_TREATMENT>
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(sent.type).toBe('paint/assign')
+    expect(sent.params.key).toBe('wall-face:wall-1:left:exterior')
+    expect(sent.params.treatment).toEqual(treatmentForPattern(clapboard))
   })
 })

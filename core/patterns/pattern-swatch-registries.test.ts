@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { builtinCladdingPatterns } from '../registries/claddings'
 import { builtinFloorPatterns } from '../registries/floor-patterns'
 import { builtinRoofingPatterns } from '../registries/roofing'
 import { builtinSurfacePatterns, type SurfacePattern } from '../registries/surface-patterns'
@@ -39,6 +40,7 @@ describe('rasterPatternSwatch of each built-in pattern', () => {
   it.each([
     ['floor', builtinFloorPatterns],
     ['roofing', builtinRoofingPatterns],
+    ['cladding', builtinCladdingPatterns],
   ])('draws no two %s patterns alike in the same two colors', (_, family) => {
     const entries = Object.values(family.entries)
     const pictures = entries.map((entry) =>

@@ -1,26 +1,38 @@
 import { describe, expect, it } from 'vitest'
+import { exteriorRegionRef } from '../paint/outdoor-face-surfaces'
 import type { SurfaceRef } from '../model/paint'
+import { builtinCladdingPatterns } from './claddings'
 import { builtinFloorPatterns } from './floor-patterns'
 import { getEntry } from './registry'
 import { builtinRoofingPatterns } from './roofing'
 import { builtinSurfacePatterns, patternFamilyFor } from './surface-patterns'
 import * as core from '../index'
 
+const floorId = 'floor-1'
+const roofId = 'roof-1'
+const porchId = 'porch-1'
+const wallId = 'wall-1'
+const room = { floorId, roomId: 'room-1' }
+const gable = { kind: 'gable-wall', roofId, edgeId: 'edge-1' } as const
+
 describe('builtinSurfacePatterns', () => {
-  it('finds a floor pattern and a roofing pattern by id', () => {
+  it('finds a floor pattern, a roofing pattern, and a cladding by id', () => {
     expect(getEntry(builtinSurfacePatterns, 'plank')).toBe(getEntry(builtinFloorPatterns, 'plank'))
     expect(getEntry(builtinSurfacePatterns, 'slate')).toBe(
       getEntry(builtinRoofingPatterns, 'slate'),
     )
+    expect(getEntry(builtinSurfacePatterns, 'clapboard')).toBe(
+      getEntry(builtinCladdingPatterns, 'clapboard'),
+    )
   })
 
   it('keeps ids unique across families', () => {
-    const floorIds = Object.keys(builtinFloorPatterns.entries)
-    const roofingIds = Object.keys(builtinRoofingPatterns.entries)
-    expect(floorIds.filter((id) => roofingIds.includes(id))).toEqual([])
-    expect(Object.keys(builtinSurfacePatterns.entries)).toHaveLength(
-      floorIds.length + roofingIds.length,
+    const ids = [builtinFloorPatterns, builtinRoofingPatterns, builtinCladdingPatterns].flatMap(
+      (family) => Object.keys(family.entries),
     )
+
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(Object.keys(builtinSurfacePatterns.entries)).toHaveLength(ids.length)
   })
 
   it('is exported from the core barrel along with patternFamilyFor', () => {
@@ -30,34 +42,43 @@ describe('builtinSurfacePatterns', () => {
 })
 
 describe('patternFamilyFor', () => {
-  it('maps floors to floor patterns and roof planes to roofing patterns', () => {
-    expect(patternFamilyFor('floor')).toBe(builtinFloorPatterns)
-    expect(patternFamilyFor('roof-plane')).toBe(builtinRoofingPatterns)
+  it.each<SurfaceRef>([
+    { kind: 'floor', floorId },
+    { kind: 'room-floor', ...room },
+  ])('offers floor patterns for a $kind', (surface) => {
+    expect(patternFamilyFor(surface)).toBe(builtinFloorPatterns)
   })
 
-  it('maps the deck of a roof to roofing patterns, as a roof plane', () => {
-    expect(patternFamilyFor('roof-deck')).toBe(builtinRoofingPatterns)
+  it.each<SurfaceRef>([
+    { kind: 'roof-plane', roofId },
+    { kind: 'roof-deck', roofId },
+  ])('offers roofing patterns for a $kind', (surface) => {
+    expect(patternFamilyFor(surface)).toBe(builtinRoofingPatterns)
   })
 
-  it('maps the floor of one room to floor patterns, as the floor of a story', () => {
-    expect(patternFamilyFor('room-floor')).toBe(builtinFloorPatterns)
+  it.each<[string, SurfaceRef]>([
+    ['the outdoor face of a wall', exteriorRegionRef(wallId, 'left')],
+    ['the outside of a story', { kind: 'story-exterior', floorId }],
+    ['the outside of a gable wall', { ...gable, side: 'outside' }],
+  ])('offers claddings for %s', (_, surface) => {
+    expect(patternFamilyFor(surface)).toBe(builtinCladdingPatterns)
   })
 
-  const otherKinds: SurfaceRef['kind'][] = [
-    'wall-face',
-    'ceiling',
-    'room-ceiling',
-    'gable-wall',
-    'roof-trim',
-    'roof-gutter',
-    'chimney',
-    'porch-floor',
-    'porch-ceiling',
-    'porch-roof',
-    'porch-roof-deck',
-    'porch-part',
-  ]
-  it.each(otherKinds)('has no pattern family for %s surfaces', (kind) => {
-    expect(patternFamilyFor(kind)).toBeUndefined()
+  it.each<[string, SurfaceRef]>([
+    ['a whole wall side', { kind: 'wall-face', wallId, side: 'left' }],
+    ['another region of a wall', { kind: 'wall-face', wallId, side: 'left', region: 'wainscot' }],
+    ['the inside of a gable wall', { ...gable, side: 'inside' }],
+    ['a ceiling', { kind: 'ceiling', floorId }],
+    ['the ceiling of a room', { kind: 'room-ceiling', ...room }],
+    ['the trim of a roof', { kind: 'roof-trim', roofId }],
+    ['the gutter of a roof', { kind: 'roof-gutter', roofId }],
+    ['a chimney', { kind: 'chimney', chimneyId: 'chimney-1' }],
+    ['the floor of a porch', { kind: 'porch-floor', porchId }],
+    ['the ceiling of a porch', { kind: 'porch-ceiling', porchId }],
+    ['the roof of a porch', { kind: 'porch-roof', porchId }],
+    ['the roof deck of a porch', { kind: 'porch-roof-deck', porchId }],
+    ['the piers of a porch', { kind: 'porch-part', porchId, part: 'piers' }],
+  ])('has no pattern family for %s', (_, surface) => {
+    expect(patternFamilyFor(surface)).toBeUndefined()
   })
 })

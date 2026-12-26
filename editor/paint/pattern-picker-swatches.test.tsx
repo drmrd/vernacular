@@ -47,7 +47,7 @@ const NOTHING_CHOSEN: { finish: string; treatment: SurfaceTreatment | undefined 
 ]
 
 function entriesFor(surface: SurfaceRef): SurfacePattern[] {
-  return Object.values(patternFamilyFor(surface.kind)?.entries ?? {})
+  return Object.values(patternFamilyFor(surface)?.entries ?? {})
 }
 
 function renderPicker(surface: SurfaceRef, dispatch: (command: ProjectCommand) => void = vi.fn()) {
