@@ -18,6 +18,7 @@ related:
 sourceFiles:
   [
     docs/specs/2026-06-12-three-dimensional-camera-navigation.md,
+    docs/specs/2026-12-18-command-layer.md,
     bridge/react/orbit-camera-controls.tsx,
     bridge/react/scene-camera-effects.tsx,
     bridge/react/use-scene-navigation.ts,
@@ -61,25 +62,28 @@ selected stack and says nothing about a tool.
 
 A stored color holds an sRGB hex and an OKLab value. The file format asks only that the hex is a
 text. A file edited by hand, or written by another program, can hold `tan` or `#c8a070ff`. The
-pattern renderer threw on such a text, and the whole 3D view went blank.
+pattern renderer threw on such a text, and the whole 3D view went blank. A solid color written
+without its `#` was drawn white in 3D, although the pattern renderer could read it.
 
 The last three concern files. The worker of the running version did not answer for files of the next
 version, although it was written to look them up. An imported or restored project from a newer build
 opened without the notice that an ordinary open gives. A remembered folder that was moved still
-passed the permission request, so the open failed later with a storage error.
+passed the permission request. The read found no plan file in it, so the project was then reported as
+not stored in this browser.
 
 ## Decision
 
 ### Colors
 
-1. A color shows its hex when the hex can be read (3 or 6 digits, as today). Otherwise it shows its
+1. A color shows its hex when the hex can be read (3 or 6 digits, as today). A hex without `#`, or
+   with spaces around it, is drawn as if it were written with `#`. Otherwise the color shows its
    OKLab value, which ADR-0056 and the design specification name as the canonical form, with each
    channel held inside sRGB. When that value is not three finite numbers, it shows the neutral tint
    of an unpainted surface. Every drawing of a finish uses this one rule, in the plan and in 3D.
 2. The stored text is kept. Nothing rewrites it until the user chooses another color.
 3. An unreadable color of a finish is a broken rule that only the project check reports, once for
    each surface. The notice about problems in the file therefore appears when it opens. No command
-   refuses for it (default).
+   refuses for it (default). Section 10.4 of the command layer specification lists the rule.
 
 ### Zoom, pan, and the pivot
 
@@ -100,8 +104,9 @@ passed the permission request, so the open failed later with a storage error.
 8. A tool with something to place takes R before the walk does. This holds for a chosen piece of
    furniture and for the Chimney tool, and for Shift+R. With the furniture tool and no chosen piece,
    the walk gets the key. A selected element still yields to the walk, as ADR-0288 decided: a turn
-   of a selection edits the project, and a turn of a ghost edits nothing.
-9. The walk leaves alone any key press that another listener has already used.
+   of a selection edits the project, and a turn of a ghost edits nothing. An open dialog still holds
+   R back from the tool and from the walk.
+9. The walk leaves alone any key press that another listener has already used or claimed.
 10. One press of E changes one door or sash once, however long the key is held.
 
 ### Files and folders
