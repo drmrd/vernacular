@@ -18,6 +18,7 @@ related:
 sourceFiles:
   [
     core/format/codec/decode-document.ts,
+    core/format/codec/own-floor-ids.ts,
     storage/documents/open-decoded.ts,
     app/app.tsx,
     core/migrations/migrate.ts,
@@ -27,7 +28,7 @@ sourceFiles:
     session/handle/read-for-open.ts,
   ]
 status: current
-updated: 2026-12-06
+updated: 2026-12-26
 ---
 
 # ADR-0190: A document that fails the strict check does not open, and repairs come in two classes
@@ -141,3 +142,16 @@ has one `kind` and also carries fields that only another variant defines.
 ## Update, 2026-12-06: a `tiled-image` file from a higher revision is refused, not repaired
 
 ADR-0250 relies on this rule. A build at revision 1 that reads a revision 2 file holding a `tiled-image` finish reports faults and refuses the file. The repairs here apply only to a document that does not come from a higher revision, so the stored file, its backups, and its recovery copies stay as they are.
+
+## Update, 2026-12-26: a repeated floor id is replaced when the document is read
+
+Every lookup and command finds a floor by its id alone, and a file edited by hand can give two
+floors one id. Such a file passes the schema, so it is not refused. After the check, the decode
+keeps the id for the first floor in `floors` and gives each later one an id that no other floor has.
+The new ids follow from the document, so each read of one file gives the same ids. All content of
+every floor is kept, and the user is told once at the open or the import.
+
+This repair loses no data, but it is not a step in the migration chain as the decision above asks of
+such repairs: a file at the current version can have the fault, and a migration step would not run
+on it. Refusing the file and offering a repair was not taken, because nothing has to be removed and
+there is no choice for the user to make. Section 4.2 of the format specification states the rule.

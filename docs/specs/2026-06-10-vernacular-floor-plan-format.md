@@ -351,6 +351,10 @@ surface of the format.
   (section 4.1), and all are referenced by id (for example
   `Opening.hostWallId`). Registry ids (`period`, `style`, `type`, `purpose`) are validated as
   well-formed strings only; their meaning is resolved against registries (section 5).
+- **Floor ids are unique.** A floor `id` is unique in the whole Document, because a reader finds a
+  floor by its id alone. A writer MUST NOT repeat one. A reader that meets a repeat keeps the id
+  for the first floor in `floors`, gives each later floor an id that no other floor has, keeps all
+  of its content, and tells the user (ADR-0190).
 
 ## 5. Identifiers, registries, and assets
 
