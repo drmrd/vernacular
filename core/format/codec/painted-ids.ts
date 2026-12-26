@@ -1,21 +1,36 @@
-import { roomSurfaceKey, surfaceKey, type SurfaceTreatment } from '../../model/paint'
+import {
+  roomSurfaceKey,
+  surfaceKey,
+  type RoomSurfaceKind,
+  type SurfaceRef,
+  type SurfaceTreatment,
+} from '../../model/paint'
 
 /** The key under which the finish of one kind of surface is stored for an owner. It ends with the id. */
 type PaintKeyOf = (ownerId: string) => string
 
+/** The kinds of surface that belong to a whole floor. Each room surface names its floor too. */
+type FloorSurfaceKind = Exclude<Extract<SurfaceRef, { floorId: string }>['kind'], RoomSurfaceKind>
+
+// Each list has every kind of its owner, by type: a new kind has to follow a copied id as well.
+/* eslint-disable @typescript-eslint/naming-convention -- the keys are surface kinds, which are data. */
 /** The keys of the surfaces that belong to a whole floor. */
-export const FLOOR_PAINT_KEYS: readonly PaintKeyOf[] = (
-  ['floor', 'ceiling', 'story-exterior'] as const
-).map((kind) => (floorId) => surfaceKey({ kind, floorId }))
+export const FLOOR_PAINT_KEYS: readonly PaintKeyOf[] = Object.values({
+  floor: (floorId) => surfaceKey({ kind: 'floor', floorId }),
+  ceiling: (floorId) => surfaceKey({ kind: 'ceiling', floorId }),
+  'story-exterior': (floorId) => surfaceKey({ kind: 'story-exterior', floorId }),
+} satisfies Record<FloorSurfaceKind, PaintKeyOf>)
 
 /** The keys of the surfaces that belong to the room of a room record. */
-export const ROOM_PAINT_KEYS: readonly PaintKeyOf[] = (['room-floor', 'room-ceiling'] as const).map(
-  (kind) => (recordId) => roomSurfaceKey(kind, recordId),
-)
+export const ROOM_PAINT_KEYS: readonly PaintKeyOf[] = Object.values({
+  'room-floor': (recordId) => roomSurfaceKey('room-floor', recordId),
+  'room-ceiling': (recordId) => roomSurfaceKey('room-ceiling', recordId),
+} satisfies Record<RoomSurfaceKind, PaintKeyOf>)
+/* eslint-enable @typescript-eslint/naming-convention */
 
-/** An id that the file has, and a new id that stands for a copy of what has it. */
+/** The id of an original and the new id of its copy. */
 export interface CopiedId {
-  readonly id: string
+  readonly originalId: string
   readonly copyId: string
 }
 
@@ -36,9 +51,9 @@ export function withFinishesOfCopies(
   copies: readonly CopiedId[],
   keys: readonly PaintKeyOf[],
 ): Record<string, SurfaceTreatment> {
-  const added = copies.flatMap(({ id, copyId }) =>
+  const added = copies.flatMap(({ originalId, copyId }) =>
     keys.flatMap((keyOf) => {
-      const finish = paint[keyOf(id)]
+      const finish = paint[keyOf(originalId)]
       return finish === undefined ? [] : [[keyOf(copyId), finish] as const]
     }),
   )

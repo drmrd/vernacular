@@ -15,7 +15,7 @@ interface Story {
   readonly recordIds: ReadonlySet<string>
 }
 
-/** The room records after each went to its floors, and the copies that this took. */
+/** The room records on their floors, and the new id of each copy. */
 export interface PlacedRoomRecords {
   readonly records: readonly RoomRecord[]
   readonly copies: readonly CopiedId[]
@@ -34,18 +34,19 @@ export function roomRecordsOnEachFloor(
 ): PlacedRoomRecords {
   const storiesById = storiesBySharedId(records, repeated)
   const taken = new Set([...records.map(({ id }) => id), ...paintedRecordIds])
+  const placed: RoomRecord[] = []
   const copies: CopiedId[] = []
-  const placed = records.flatMap((record) => {
+  for (const record of records) {
     const stories = storiesById.get(record.floorId)
-    if (stories === undefined) return [record]
-    return floorsNamedBy(record, stories).map((floor, index) => {
-      if (index === 0) return { ...record, floorId: floor.id }
-      const id = freeIdFrom(record.id, taken)
-      taken.add(id)
-      copies.push({ id: record.id, copyId: id })
-      return { ...record, id, floorId: floor.id }
-    })
-  })
+    const [first, ...others] = stories === undefined ? [] : floorsNamedBy(record, stories)
+    placed.push(first === undefined ? record : { ...record, floorId: first.id })
+    for (const floor of others) {
+      const copyId = freeIdFrom(record.id, taken)
+      taken.add(copyId)
+      copies.push({ originalId: record.id, copyId })
+      placed.push({ ...record, id: copyId, floorId: floor.id })
+    }
+  }
   return { records: placed, copies }
 }
 

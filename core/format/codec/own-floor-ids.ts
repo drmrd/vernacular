@@ -13,8 +13,8 @@ export interface OwnFloorIds {
 /**
  * Gives each floor that repeats the id of an earlier floor an id of its own, since every lookup and
  * command names a floor by its id alone. The first floor keeps the id, so what refers to the id
- * refers to that floor, with two exceptions: each floor gets the room records that belong to it,
- * with the finishes of their rooms, and the finishes of the whole floor. The new ids follow from the
+ * refers to that floor, with two exceptions: each floor gets the finishes of the whole floor, and
+ * the room records that belong to it with the finishes of those rooms. The new ids follow from the
  * document, so each read of one file gives the same ids.
  */
 export function withOwnFloorIds(project: Project): OwnFloorIds {
@@ -23,7 +23,10 @@ export function withOwnFloorIds(project: Project): OwnFloorIds {
     return { project, floorIdsReplaced: false }
   }
   const placed = withRecordsOnEachFloor(project, repeated)
-  const floorCopies = repeated.map(({ first, later }) => ({ id: first.id, copyId: later.id }))
+  const floorCopies = repeated.map(({ first, later }) => ({
+    originalId: first.id,
+    copyId: later.id,
+  }))
   const { paint } = placed
   const painted = paint && { paint: withFinishesOfCopies(paint, floorCopies, FLOOR_PAINT_KEYS) }
   return { project: { ...placed, floors, ...painted }, floorIdsReplaced: true }
