@@ -69,6 +69,37 @@ export function withoutTheFieldsOfRevision5(schema: Json): Json {
   return withoutTheAddress(copy)
 }
 
+const DEFINITION_REFERENCE = /"#\/definitions\/([^"]+)"/g
+
+function definitionsReachedFrom(
+  node: unknown,
+  definitions: Record<string, Json>,
+  reached = new Set<string>(),
+): Set<string> {
+  for (const match of JSON.stringify(node ?? {}).matchAll(DEFINITION_REFERENCE)) {
+    const name = decodeURIComponent(match[1]!)
+    if (reached.has(name)) continue
+    reached.add(name)
+    definitionsReachedFrom(definitions[name], definitions, reached)
+  }
+  return reached
+}
+
+/**
+ * A schema of version 19 without its address, its description of paint, and its finish regions with
+ * the definitions that they reach and `before` lacks.
+ */
+export function withoutTheFinishRegions(schema: Json, before: Json): Json {
+  const copy = structuredClone(schema)
+  const properties = copy.properties as Record<string, Json>
+  const definitions = definitionsOf(copy)
+  for (const name of definitionsReachedFrom(properties.finishRegions, definitions)) {
+    if (!(name in definitionsOf(before))) delete definitions[name]
+  }
+  delete properties.finishRegions
+  return withoutThePaintDescription(copy)
+}
+
 /** The kind of failure the decoder reports for a document, or undefined when it loads. */
 export function failureKindOf(document: Json): string | undefined {
   const result = decodeDocument(bytesOf(document))

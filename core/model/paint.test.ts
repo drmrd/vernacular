@@ -10,6 +10,7 @@ import {
   withoutPaintKeys,
   type SurfaceRef,
 } from './paint'
+import { finishRegionRef } from '../index'
 import type { AssetReference } from './asset-reference'
 import { colorFromHex } from '../color/color'
 
@@ -305,4 +306,21 @@ describe('withoutPaintKeys', () => {
   it('returns undefined for an absent map', () => {
     expect(withoutPaintKeys(undefined, isRoofKey)).toBeUndefined()
   })
+})
+
+describe('the paint address of a finish region', () => {
+  it.each(['room', 'story-exterior'] as const)(
+    'keys a region of the %s scope by its id alone, which also owns the key',
+    (kind) => {
+      const scope =
+        kind === 'room' ? { kind, roomRecordId: 'parlor' } : { kind, floorId: 'floor-1' }
+
+      const ref = finishRegionRef({ id: 'dado', scope })
+      const key = surfaceKey(ref)
+
+      expect(ref).toEqual({ kind: 'finish-region', regionId: 'dado', scope: kind })
+      expect(key).toBe('finish-region:dado')
+      expect(surfaceKeyOwnerId(key)).toBe('dado')
+    },
+  )
 })

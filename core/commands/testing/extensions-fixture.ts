@@ -21,6 +21,7 @@ import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
 import { createPorch } from '../../porch/create-porch'
 import { boxRoof } from './box-roof'
 import { fixtureBays } from './bay-fixture'
+import { fixtureFinishRegions } from './finish-region-fixture'
 import type { Porch } from '../../model/porch'
 import type { Roof } from '../../model/roof'
 import type { Site } from '../../model/site'
@@ -74,6 +75,7 @@ export const FIXTURE_IDS = {
   roomKey: 'room:wall-main|wall-side',
   mainRoomRecord: 'room-record-main',
   spareRoomRecord: 'room-record-spare',
+  mainFinishRegion: 'finish-region-main',
 } as const
 
 /** A painted surface of the fixture: the left face of the main wall. */
@@ -310,6 +312,7 @@ export function createExtensionsFixture(): Project {
         roomRecord(ids.spareRoomRecord, { x: STAIR_SPARE_X_MM, y: FURNITURE_Y_MM }),
       ],
       palettes: [palette(ids.mainPalette), palette(ids.sparePalette)],
+      finishRegions: fixtureFinishRegions(ids, probed),
       paint: {
         [surfaceKey(PAINTED_SURFACE)]: solidTreatment(
           colorFromHex(FIXTURE_COLOR_HEX),
