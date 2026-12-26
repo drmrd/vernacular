@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest'
+import { loopFloor, recordOfLoopRoom } from '../commands/testing/room-record-fixtures'
+import { rotatePoint, translatePoint } from '../geometry/point'
+import type { Point, RoomRecord, Wall } from '../model/types'
+import { carriedAnchor } from './carried-anchor'
+
+const BEFORE = loopFloor('g').walls
+const SOUTH = 'g-south'
+const EAST = 'g-east'
+const NORTH = 'g-north'
+const WEST = 'g-west'
+const ALL = [SOUTH, EAST, NORTH, WEST]
+
+/** Off the middle of the room, so that a turn and a shift of it cannot be mistaken. */
+const ANCHOR: Point = { x: 1000, y: 700 }
+const RECORD: RoomRecord = { ...recordOfLoopRoom(loopFloor('g')), anchor: ANCHOR }
+const SHIFT: Point = { x: 500, y: 200 }
+const OTHER_SHIFT: Point = { x: -300, y: 900 }
+const PIVOT: Point = { x: 9000, y: -2000 }
+const TURN = Math.PI / 6
+
+type Motion = (wall: Wall) => Wall
+
+function shiftedBy(delta: Point): Motion {
+  return (wall) => ({
+    ...wall,
+    start: translatePoint(wall.start, delta),
+    end: translatePoint(wall.end, delta),
+  })
+}
+
+const shifted = shiftedBy(SHIFT)
+
+const turned: Motion = (wall) => ({
+  ...wall,
+  start: rotatePoint(wall.start, PIVOT, TURN),
+  end: rotatePoint(wall.end, PIVOT, TURN),
+})
+
+/** Shifted as the others are, and then a quarter longer past its end. */
+const shiftedAndLonger: Motion = (wall) => {
+  const { start, end } = shifted(wall)
+  const longerEnd = { x: end.x + (end.x - start.x) / 4, y: end.y + (end.y - start.y) / 4 }
+  return { ...wall, start, end: longerEnd }
+}
+
+/** The walls of the room, with the named ones moved. */
+function moved(ids: readonly string[], motion: Motion, walls: readonly Wall[] = BEFORE): Wall[] {
+  return walls.map((wall) => (ids.includes(wall.id) ? motion(wall) : wall))
+}
+
+function facesOf(...ids: string[]): RoomRecord {
+  return { ...RECORD, boundary: RECORD.boundary.filter((face) => ids.includes(face.wallId)) }
+}
+
+describe('carriedAnchor', () => {
+  it.each([
+    ['all four walls', ALL],
+    ['three of the four walls', [SOUTH, EAST, NORTH]],
+  ])('moves the anchor with a shift of %s', (_case, ids) => {
+    const anchor = carriedAnchor(RECORD, BEFORE, moved(ids, shifted))
+
+    expect(anchor?.x).toBeCloseTo(1500)
+    expect(anchor?.y).toBeCloseTo(900)
+  })
+
+  it('turns the anchor with its walls', () => {
+    const anchor = carriedAnchor(RECORD, BEFORE, moved(ALL, turned))
+
+    const expected = rotatePoint(ANCHOR, PIVOT, TURN)
+    expect(anchor?.x).toBeCloseTo(expected.x)
+    expect(anchor?.y).toBeCloseTo(expected.y)
+  })
+
+  it('moves the anchor of a record with two faces whose walls moved together', () => {
+    const anchor = carriedAnchor(facesOf(SOUTH, EAST), BEFORE, moved([SOUTH, EAST], shifted))
+
+    expect(anchor?.x).toBeCloseTo(1500)
+    expect(anchor?.y).toBeCloseTo(900)
+  })
+
+  it.each<[string, readonly Wall[]]>([
+    ['no wall moved', BEFORE],
+    ['two of the four walls moved', moved([SOUTH, EAST], shifted)],
+    [
+      'two walls moved one way and two another',
+      moved([NORTH, WEST], shiftedBy(OTHER_SHIFT), moved([SOUTH, EAST], shifted)),
+    ],
+    [
+      'the third wall that moved also got longer',
+      moved([NORTH], shiftedAndLonger, moved([SOUTH, EAST], shifted)),
+    ],
+    [
+      'two walls moved, one stayed, and one is gone',
+      moved([SOUTH, EAST], shifted).filter((wall) => wall.id !== NORTH),
+    ],
+  ])('leaves the anchor to the rebind when %s', (_case, after) => {
+    expect(carriedAnchor(RECORD, BEFORE, after)).toBeUndefined()
+  })
+
+  it('does not carry a record with a single face, since one wall is not a room', () => {
+    expect(carriedAnchor(facesOf(SOUTH), BEFORE, moved([SOUTH], shifted))).toBeUndefined()
+  })
+
+  it('has no anchor to carry for a record without one', () => {
+    const unanchored: RoomRecord = { id: RECORD.id, floorId: 'g', boundary: RECORD.boundary }
+
+    expect(carriedAnchor(unanchored, BEFORE, moved(ALL, shifted))).toBeUndefined()
+  })
+})
