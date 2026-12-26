@@ -255,9 +255,9 @@ With `pierHeight: 750` the edge of the solid deck is at y = 10. Each top line th
   export type PorchCheekWallTop = 'sloped' | 'level'
   export interface PorchCheekWalls {
     top: PorchCheekWallTop
-    /** Millimeters from the front edges of the treads to the top of a wall. No wall stands above the deck. */
+    /** Millimeters from the front edges of the treads to the top of a sloped wall, or from the top tread to the top of a level one. No wall stands above the deck. */
     height: number
-    /** Millimeters across a wall, inside the width of the flight. */
+    /** Millimeters across a wall, inside the width of the flight. A wall takes up at most a quarter of that width. */
     thickness: number
   }
   export interface PorchSteps {
