@@ -13,6 +13,20 @@ export type PatternMotif =
     }
   | { kind: 'seams'; seamSpacing: number; seamWidth: number }
   | { kind: 'blocks'; blockSize: number; slatsPerBlock: number; lineWidth: number }
+  | { kind: 'plain' }
+  | {
+      kind: 'laps'
+      /** The height of a board that the board above leaves in view. */
+      exposure: number
+      shadowWidth: number
+    }
+  | {
+      kind: 'battens'
+      /** From one batten to the next, measured between the same edges. */
+      spacing: number
+      battenWidth: number
+      shadowWidth: number
+    }
 
 /** One repeat cell in millimeters. */
 export interface PatternCell {
