@@ -88,10 +88,14 @@ function longFacePositions(frame: EdgeFrame, loops: THREE.Vector2[][], side: num
   return outward.flat().flatMap((index) => toWorld(frame, points[index]!, side).toArray())
 }
 
-/** A clockwise loop around all the panels. It takes one from the winding inside it. */
+/** A clockwise loop, which takes one from the winding inside it. */
+function clockwiseRectangle(min: THREE.Vector2, max: THREE.Vector2): THREE.Vector2[] {
+  return [min, new THREE.Vector2(min.x, max.y), max, new THREE.Vector2(max.x, min.y)]
+}
+
 function surroundingLoop(panels: THREE.Vector2[][]): THREE.Vector2[] {
   const { min, max } = new THREE.Box2().setFromPoints(panels.flat())
-  return [min, new THREE.Vector2(min.x, max.y), max, new THREE.Vector2(max.x, min.y)]
+  return clockwiseRectangle(min, max)
 }
 
 function liesOnLoop([from, to]: ElevationSegment, loop: THREE.Vector2[]): boolean {
@@ -136,12 +140,9 @@ function endFacePositions(panel: CutSolidSide, voidSpans: [number, number][]): n
     new THREE.Vector2(width, heightAtTo),
     new THREE.Vector2(0, heightAtFrom),
   ]
-  const voids = voidSpans.map(([bottom, top]) => [
-    new THREE.Vector2(0, bottom),
-    new THREE.Vector2(0, top),
-    new THREE.Vector2(width, top),
-    new THREE.Vector2(width, bottom),
-  ])
+  const voids = voidSpans.map(([bottom, top]) =>
+    clockwiseRectangle(new THREE.Vector2(0, bottom), new THREE.Vector2(width, top)),
+  )
   const { points, triangles } = wallOutsideApertures(face, voids)
   return triangles.flat().flatMap((index) => {
     const corner = points[index]!
