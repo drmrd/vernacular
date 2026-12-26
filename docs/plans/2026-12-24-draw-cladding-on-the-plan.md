@@ -88,7 +88,7 @@ Pixels turn into millimeters with `viewport.scale` at each redraw. Put the const
 ### Cycle 1a: A line beside a wall face ends where the open ground ends
 
 - **Changed with version 0.5.1:** the wall footprints now follow the miter limits of ADR-0320, and a buried wall end has none. `wallFaceOffsets` reads those footprints and does not decide on a miter itself. It lives in its own file, `core/topology/wall-face-offsets.ts`; `wall-footprint.ts` only exports what the new file needs. The cycle is one set of test, feat and refactor. Where the cases below differ, these values hold (distance 0, then 53):
-  - A 500 mm and a 114 mm wall at a right angle, 108, 80 or 45 degrees apart miter outside as well as inside. Along the thin wall that is 250 and 303 mm, 244.3 and 282.9 mm, 263.9 and 327.1 mm, 410.6 and 538.5 mm: ahead of the junction inside, behind it outside.
+  - A 500 mm and a 114 mm wall at a right angle, 108 or 80 degrees apart miter outside as well as inside. Along the thin wall that is 250 and 303 mm, 244.3 and 282.9 mm, 263.9 and 327.1 mm: ahead of the junction inside, behind it outside. At 45 degrees the thin wall ends on the near face of the thick one: 410.6 and 538.5 mm inside, 296.6 and 318.5 mm outside, both ahead of the junction. The thick wall is square outside. The 231 mm and 114 mm walls 60 degrees apart meet the same way.
   - The 150 degree pair with a third wall at 270 degrees: 7 and 46.2 mm.
   - The partitions at 45 and 135 degrees on a 500 mm through wall keep their own miter, at 57 and 110 mm. With the second one at 90 degrees it is 137.6 and 265.6 mm.
   - Walls of 114, 500, 500 and 231 mm at 0, 90, 180 and 225 degrees: the left line of the last one starts where it comes out of the third, at 238.1 and 260 mm.

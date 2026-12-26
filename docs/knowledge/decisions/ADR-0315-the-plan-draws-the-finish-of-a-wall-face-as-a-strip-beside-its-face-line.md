@@ -88,16 +88,23 @@ a miter limit that the face fails, and the strip would paint a wedge over the ma
 
 - Where the face ends on the face of another wall, the two finishes share a miter. Each line of the
   strip starts where it crosses the line at the same distance beside that wall. This holds inside
-  and outside a corner of a 500 mm and a 114 mm wall too.
+  and outside a right angle of a 500 mm and a 114 mm wall too. At a sharp corner of a thick and a
+  thin wall, the thin wall ends on the near face of the thick one, and its strips start there on
+  both sides, as they do at a tee.
 - Where the face ends square, the strip is square.
 - A corner that belongs to no other face, on the free end of a short wall, starts both lines at the
-  same distance along the wall.
+  same distance along the wall. This also holds where another wall goes on in the same line.
 
-Then one rule covers every line. If a wall of the junction still covers the face past that start, the
-strip begins at the last point where it comes out of that wall. A partition that tees into a thick
+Then one rule covers every line. If a wall of the junction still covers the face past that start, or
+the core that the plan paints between the walls (ADR-0160) does, the strip begins at the last point
+where it comes out of it. A partition that tees into a thick
 wall at a slant therefore starts outside all of it, and a thin wall at a slight bend starts where it
 leaves the end of the thick one. A wall that reaches less than 5 mm over the face only touches it and
 does not count. A wall end that is buried in other walls has no strip.
+
+At a sharp corner, a piece of the near face of the thick wall lies outside the thin one. For walls of
+450 and 114 mm at 45 degrees it is 144 mm long. It has no strip: the rest of that face lies in the
+room, and one side of an edge has one finish.
 
 ### 2. Each edge shows what its face draws
 
