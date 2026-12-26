@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { ActiveFloorProvider, EditorSessionProvider, createActiveFloorStore } from '../../bridge'
 import { createUnderlay, placeUnderlay, type Point, type Underlay } from '../../core'
+import { pressesAtTheWindow } from '../design-system/window-keys-test-support'
 import { GROUND, mountDragPlan } from './plan-drag-test-support'
 import { UnderlayMenu } from './underlay-menu'
 import { UnderlayMenuPanel } from './underlay-menu-panel'
@@ -61,6 +62,63 @@ describe('a press on the list of the Underlay flyout, beside its rows', () => {
 
     expect(screen.queryByRole('menu')).toBeNull()
     expect(launcher()).toHaveFocus()
+  })
+})
+
+// user-event never marks a keydown as a repeat, so the repeats are fired by hand.
+const ENTER_PLACES: [string, boolean, () => HTMLElement][] = [
+  ['the Underlay button of a closed flyout', false, launcher],
+  ['the Underlay button of the open flyout', true, launcher],
+  ['Load image', true, loadImage],
+]
+
+describe.each(ENTER_PLACES)('Enter on %s', (_place, isOpen, target) => {
+  async function showTheFlyout() {
+    const user = renderLauncher()
+    if (isOpen) await user.click(launcher())
+  }
+
+  it('presses nothing while it is held', async () => {
+    await showTheFlyout()
+
+    const isDefaultAllowed = fireEvent.keyDown(target(), { key: 'Enter', repeat: true })
+
+    expect(isDefaultAllowed).toBe(false)
+  })
+
+  it('keeps its default for a fresh press', async () => {
+    await showTheFlyout()
+
+    const isDefaultAllowed = fireEvent.keyDown(target(), { key: 'Enter' })
+
+    expect(isDefaultAllowed).toBe(true)
+  })
+})
+
+describe('Escape on the Underlay button of a closed flyout', () => {
+  async function closeTheFlyoutWithEscape() {
+    const heard = pressesAtTheWindow('Escape')
+    const user = renderLauncher()
+    await user.click(launcher())
+    await user.keyboard('{Escape}')
+    expect(launcher()).toHaveFocus()
+    return { user, heard }
+  }
+
+  it('goes no further while it is the held press that closed it', async () => {
+    const { heard } = await closeTheFlyoutWithEscape()
+
+    fireEvent.keyDown(launcher(), { key: 'Escape', repeat: true })
+
+    expect(heard).not.toHaveBeenCalled()
+  })
+
+  it('goes on to the window for a fresh press', async () => {
+    const { user, heard } = await closeTheFlyoutWithEscape()
+
+    await user.keyboard('{Escape}')
+
+    expect(heard).toHaveBeenCalledTimes(1)
   })
 })
 
