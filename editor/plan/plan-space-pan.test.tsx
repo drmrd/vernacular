@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Point } from '../../core'
 import { ToolsPanel } from '../tools/tools-panel'
 import { CHAIR_CENTER, mountDragPlan } from './plan-drag-test-support'
+import type { PressOptions } from './plan-pointer-test-support'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -42,15 +43,15 @@ async function chooseTool(name: string): Promise<HTMLElement> {
 }
 
 /** A primary-button drag on the plan, with how far it went and how far the view moved with it. */
-function dragOnPlan(plan: Plan, from: Point) {
+function dragOnPlan(plan: Plan, from: Point, options: PressOptions = {}) {
   const to: Point = { x: from.x + DRAG_BY.x, y: from.y + DRAG_BY.y }
   const start = plan.clientOf(from)
   const end = plan.clientOf(to)
   const before = plan.clientOf(ORIGIN)
-  plan.pressDown(from)
-  plan.dragTo(to)
+  plan.pressDown(from, options)
+  plan.dragTo(to, options)
   const after = plan.clientOf(ORIGIN)
-  plan.release(to)
+  plan.release(to, options)
   return {
     pointer: { x: end.clientX - start.clientX, y: end.clientY - start.clientY },
     view: { x: after.clientX - before.clientX, y: after.clientY - before.clientY },
@@ -145,6 +146,30 @@ describe('Space on a control that answers it itself', () => {
     const drag = dragOnPlan(plan, OPEN_FLOOR)
 
     expect(drag.view).toEqual(STILL)
+  })
+})
+
+/** Holds Space under the Wall tool and drags with Control held, on the given platform. */
+async function controlDragWithSpace(platform: string) {
+  vi.spyOn(window.navigator, 'platform', 'get').mockReturnValue(platform)
+  const plan = mountPlanWithTools()
+  const chip = await chooseTool('Wall')
+  plan.holdSpace(chip)
+  return { plan, drag: dragOnPlan(plan, OPEN_FLOOR, { ctrlKey: true }) }
+}
+
+describe('Space held on a press with Control', () => {
+  it('neither pans nor draws on a Mac, where that press opens the menu', async () => {
+    const { plan, drag } = await controlDragWithSpace('MacIntel')
+
+    expect(drag.view).toEqual(STILL)
+    expect(plan.dispatchedTypes()).toEqual([])
+  })
+
+  it('pans on a platform where Control leaves the press a primary one', async () => {
+    const { drag } = await controlDragWithSpace('Win32')
+
+    expectPanned(drag)
   })
 })
 

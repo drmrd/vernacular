@@ -8,12 +8,13 @@ import {
   type Project,
   type Wall,
 } from '../../core'
-import { mountPlan, point, press } from './plan-view-wall-test-support'
+import { announcementRegion, mountPlan, point, press } from './plan-view-wall-test-support'
 
 const ROOM_WIDTH_MM = 3000
 const ROOM_HALF_DEPTH_MM = 1500
 const WALL_LENGTH_MM = 1000
 const UNDO = { ctrlKey: true }
+const NEWER_CHANGE = 'Undo the newer change first'
 
 afterEach(() => {
   cleanup()
@@ -91,4 +92,28 @@ it('takes back a wall for each repeat of a held Backspace, and undo brings them 
     press('z', UNDO)
     expect(plan.walls()).toHaveLength(count)
   }
+})
+
+it('says why Backspace takes no wall back while another change is newer', () => {
+  const plan = mountOn([])
+  for (const corner of [0, 1]) plan.clickAt(corner * WALL_LENGTH_MM)
+  plan.removeUpperFloor()
+
+  press('Backspace')
+
+  expect(plan.walls()).toHaveLength(1)
+  expect(announcementRegion()).toHaveTextContent(NEWER_CHANGE)
+})
+
+it('names no newer change when Backspace takes a wall back or ends a run with no wall', () => {
+  const plan = mountOn([])
+  for (const corner of [0, 1]) plan.clickAt(corner * WALL_LENGTH_MM)
+
+  press('Backspace')
+  expect(plan.walls()).toHaveLength(0)
+  expect(announcementRegion()).not.toHaveTextContent(NEWER_CHANGE)
+  plan.removeUpperFloor()
+  press('Backspace')
+
+  expect(announcementRegion()).not.toHaveTextContent(NEWER_CHANGE)
 })
