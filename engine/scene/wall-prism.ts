@@ -163,7 +163,7 @@ function cutPrismSections(
     { role: 'exteriorFace', positions: startEnd },
     { role: 'exteriorFace', positions: farEnd },
     { role: 'top', positions: cut.top },
-    ...capSections(footprint, 0).filter(({ role }) => role === 'base'),
+    { role: 'base', positions: cut.base },
     wallFaceSection(wallId, 'left', left),
     wallFaceSection(wallId, 'right', right),
     { role: 'exteriorFace', positions: steps.flatMap(({ positions }) => positions) },

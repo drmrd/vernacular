@@ -4,6 +4,7 @@ import {
   dot,
   planToWorld,
   pointsCoincide,
+  snappedPointBetween,
   subtract,
   wallTopOver,
   type Point,
@@ -22,9 +23,13 @@ export interface CutSolidSide {
   positions: number[]
 }
 
-/** What a cut top gives the solid under it: the faces of the top, and the upright faces below it. */
+/**
+ * What a cut top gives the solid under it: the faces of the top, the faces of the base under them,
+ * and the upright faces between the two.
+ */
 export interface CutSolid {
   top: number[]
+  base: number[]
   sides: CutSolidSide[]
 }
 
@@ -34,12 +39,24 @@ interface TopEdge {
   to: FaceCorner
 }
 
-/** The parts of the top over the ground, each cut part lowered so a pick on the roof cannot hit it. */
-function loweredParts(ground: Point[], flatHeight: number, topCut: WallCover): RoofPoint[][] {
-  return wallTopOver(ground, flatHeight, topCut).map((part) => {
+/** The parts of the top, each cut part lowered so a pick on the roof cannot hit it. */
+function loweredParts(parts: RoofPoint[][], flatHeight: number): RoofPoint[][] {
+  return parts.map((part) => {
     const isCut = part.some(({ height }) => height < flatHeight)
     const gap = isCut ? SLAB_SIDE_FACE_INSET_MM : 0
     return part.map((corner) => ({ ...corner, height: corner.height - gap }))
+  })
+}
+
+/** What is left of a flat convex part above the base; nothing where no corner is above it. */
+function aboveBase(part: RoofPoint[]): RoofPoint[] {
+  if (!part.some(({ height }) => height > 0)) return []
+  return part.flatMap((corner, index) => {
+    const next = part[(index + 1) % part.length]!
+    const kept = corner.height >= 0 ? [corner] : []
+    if (corner.height * next.height >= 0) return kept
+    const fraction = corner.height / (corner.height - next.height)
+    return [...kept, { ...snappedPointBetween(corner, next, fraction), height: 0 }]
   })
 }
 
@@ -57,20 +74,19 @@ function cornersAlong(from: RoofPoint, to: RoofPoint, sharedPoints: Point[]): Fa
     .slice(0, -1)
 }
 
-/** The values with each one left out that an earlier value is the same as. */
+/** The values with each one left out that is the same as an earlier one that stays. */
 function distinct<Value>(
   values: readonly Value[],
   areSame: (first: Value, second: Value) => boolean,
 ): Value[] {
-  return values.filter(
-    (value, index) => values.findIndex((earlier) => areSame(earlier, value)) === index,
+  return values.reduce<Value[]>(
+    (kept, value) => (kept.some((earlier) => areSame(earlier, value)) ? kept : [...kept, value]),
+    [],
   )
 }
 
-/** The parts with a corner wherever another part has one on their edge, so that all edges pair up. */
-function partsWithSharedCorners(parts: RoofPoint[][]): FaceCorner[][] {
-  const plainPoints = parts.flat().map(({ x, y }) => ({ x, y }))
-  const sharedPoints = distinct(plainPoints, pointsCoincide)
+/** The parts with a corner at each shared point on their edges, so that all edges pair up. */
+function partsWithSharedCorners(parts: RoofPoint[][], sharedPoints: Point[]): FaceCorner[][] {
   return parts
     .map((part) =>
       part.flatMap((corner, index) =>
@@ -95,6 +111,40 @@ function heightsByPoint(corners: FaceCorner[]): Map<Point, number[]> {
       ),
     ]),
   )
+}
+
+/** The parts with one height wherever their heights at a shared plan point are the same. */
+function withSettledHeights(parts: FaceCorner[][], heights: Map<Point, number[]>): FaceCorner[][] {
+  return parts.map((part) =>
+    part.map(({ plan, height }) => ({
+      plan,
+      height: heights.get(plan)!.find((shared) => sameHeight(shared, height))!,
+    })),
+  )
+}
+
+function edgesOf(parts: FaceCorner[][]): TopEdge[] {
+  return parts.flatMap((part) =>
+    part.map((from, index) => ({ from, to: part[(index + 1) % part.length]! })),
+  )
+}
+
+/** The edge of the part on the other side of the edge, which runs the other way. */
+function edgeBeyond({ from, to }: TopEdge, edges: TopEdge[]): TopEdge | undefined {
+  return edges.find((other) => other.from.plan === to.plan && other.to.plan === from.plan)
+}
+
+/** The plan points inside an edge where the parts on its two sides change which one is higher. */
+function crossingsOf(edges: TopEdge[]): Point[] {
+  return edges.flatMap((edge) => {
+    const beyond = edgeBeyond(edge, edges)
+    if (beyond === undefined) return []
+    const gapAtFrom = edge.from.height - beyond.to.height
+    const gapAtTo = edge.to.height - beyond.from.height
+    if (gapAtFrom * gapAtTo >= 0) return []
+    const fraction = gapAtFrom / (gapAtFrom - gapAtTo)
+    return [snappedPointBetween(edge.from.plan, edge.to.plan, fraction)]
+  })
 }
 
 /** The corners up or down the line at one plan point, one at each height that the top has there. */
@@ -132,16 +182,13 @@ function trianglesAroundMiddle(corners: FaceCorner[]): number[] {
  * the part beyond it at a step. Two parts that meet get one face between them.
  */
 function sidesUnder(parts: FaceCorner[][], heights: Map<Point, number[]>): CutSolidSide[] {
-  const edges: TopEdge[] = parts.flatMap((part) =>
-    part.map((from, index) => ({ from, to: part[(index + 1) % part.length]! })),
-  )
-  return edges.flatMap(({ from, to }, index) => {
-    const beyond = edges.findIndex(
-      (other) => other.from.plan === to.plan && other.to.plan === from.plan,
-    )
-    if (beyond >= 0 && beyond < index) return []
-    const footAtFrom = edges[beyond]?.to.height ?? 0
-    const footAtTo = edges[beyond]?.from.height ?? 0
+  const edges = edgesOf(parts)
+  return edges.flatMap((edge, index) => {
+    const { from, to } = edge
+    const beyond = edgeBeyond(edge, edges)
+    if (beyond !== undefined && edges.indexOf(beyond) < index) return []
+    const footAtFrom = beyond?.to.height ?? 0
+    const footAtTo = beyond?.from.height ?? 0
     const positions = trianglesAroundMiddle([
       ...cornersBetween({ plan: to.plan, height: footAtTo }, to.height, heights.get(to.plan)!),
       ...cornersBetween(from, footAtFrom, heights.get(from.plan)!),
@@ -150,25 +197,47 @@ function sidesUnder(parts: FaceCorner[][], heights: Map<Point, number[]>): CutSo
   })
 }
 
+/** The faces of the base, which look down, under the parts of the top. */
+function baseUnder(parts: FaceCorner[][]): number[] {
+  return parts.flatMap((part) =>
+    trianglesAroundMiddle(part.map(({ plan }) => ({ plan, height: 0 })).reverse()),
+  )
+}
+
+/** The parts of the top as they are drawn, with the heights that they have at each shared point. */
+interface SettledTop {
+  rings: FaceCorner[][]
+  heights: Map<Point, number[]>
+}
+
+function settledTop(parts: RoofPoint[][], sharedPoints: Point[]): SettledTop {
+  const rings = partsWithSharedCorners(parts, sharedPoints)
+  const heights = heightsByPoint(rings.flat())
+  return { rings: withSettledHeights(rings, heights), heights }
+}
+
 /**
- * The top and the sides of the solid that stands on the ground, from the base at zero up to the flat
- * height or to the cut where that is lower (ADR-0297). Its faces share their corners. Undefined where
- * the cut leaves the whole top flat.
+ * The solid that stands on the ground, from the base at zero up to the flat height or to the cut
+ * where that is lower (ADR-0297). Nothing stands where the cut is at the base or below it. Its faces
+ * share their corners. Undefined where the cut leaves the whole top flat.
  */
 export function cutSolidOver(
   ground: Point[],
   flatHeight: number,
   topCut: WallCover,
 ): CutSolid | undefined {
-  const parts = loweredParts(ground, flatHeight, topCut)
-  if (parts.flat().every(({ height }) => height === flatHeight)) return undefined
-  const rings = partsWithSharedCorners(parts)
-  const heights = heightsByPoint(rings.flat())
-  const settled = rings.map((ring) =>
-    ring.map(({ plan, height }) => ({
-      plan,
-      height: heights.get(plan)!.find((shared) => sameHeight(shared, height))!,
-    })),
+  const top = wallTopOver(ground, flatHeight, topCut)
+  if (top.flat().every(({ height }) => height === flatHeight)) return undefined
+  const parts = loweredParts(top, flatHeight).map(aboveBase)
+  const corners = distinct(
+    parts.flat().map(({ x, y }) => ({ x, y })),
+    pointsCoincide,
   )
-  return { top: settled.flatMap(trianglesAroundMiddle), sides: sidesUnder(settled, heights) }
+  const crossings = crossingsOf(edgesOf(settledTop(parts, corners).rings))
+  const { rings, heights } = settledTop(parts, distinct([...corners, ...crossings], pointsCoincide))
+  return {
+    top: rings.flatMap(trianglesAroundMiddle),
+    base: baseUnder(rings),
+    sides: sidesUnder(rings, heights),
+  }
 }
