@@ -74,11 +74,14 @@ function bowFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeas
 /**
  * How much wider a bay gets when its front takes this length and its sides stay. The front of a bay
  * with two depths is longer than its run along the host wall. A front shorter than the difference
- * between the depths has no run, and one below zero runs backward. The bay rules refuse both.
+ * between the depths has no run, and one below zero runs backward. The bay rules refuse both. They
+ * measure the front at the centerlines, which can be longer than at the face, so a length below zero
+ * is taken there.
  */
-function widthMoveOfFront(atFace: Bay, length: number): number {
-  if (atFace.endDepth === undefined) return length - frontLength(atFace)
-  const { along, out } = frontRun(atFace)
+function widthMoveOfFront(bay: Bay, atFace: Bay, length: number): number {
+  const measured = length < 0 ? bay : atFace
+  if (measured.endDepth === undefined) return length - frontLength(measured)
+  const { along, out } = frontRun(measured)
   return Math.sign(length) * Math.sqrt(Math.max(0, length ** 2 - out ** 2)) - along
 }
 
@@ -90,7 +93,7 @@ function withTypedWidthOrAngles(bay: Bay, atFace: Bay, { measure, value }: Typed
     case 'width':
       return { ...bay, width: bay.width + (value - atFace.width) }
     case 'front':
-      return { ...bay, width: bay.width + widthMoveOfFront(atFace, value) }
+      return { ...bay, width: bay.width + widthMoveOfFront(bay, atFace, value) }
     case 'startSide':
       return withSideAngles(bay, angleOfSide(value, depths.start), endSideAngle)
     case 'endSide':
