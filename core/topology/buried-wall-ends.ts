@@ -56,8 +56,13 @@ export function buriedEdges(search: BuriedEndSearch): Map<number, number> {
   return buriedAt
 }
 
-/** The pieces that are buried at one junction. */
-function buriedAtJunction(search: BuriedEndSearch, junction: number): number[] {
+/**
+ * The pieces that are buried at one junction. The pieces that cannot be buried stand, and the
+ * longest candidates with them until two stand. The other candidates are judged against that one
+ * set, so a long overrun does not keep a shorter one drawn. Then each candidate that is left is
+ * judged against all the pieces that are still drawn, so that two ends cannot bury each other.
+ */
+function buriedAtJunction(search: BuriedEndSearch, junction: number): Set<number> {
   const fan = search.fans.get(junction) as readonly number[]
   const siteOf = (edgeIndex: number): EndSite => {
     const others = fan.filter((other) => other !== edgeIndex)
@@ -67,38 +72,39 @@ function buriedAtJunction(search: BuriedEndSearch, junction: number): number[] {
   const candidates = fan.filter((edgeIndex) =>
     endsNear(siteOf(edgeIndex), { edgeIndex, end: junction }),
   )
-  return candidates.flatMap((candidate) => {
-    const site = siteOf(candidate)
-    const standing = standingPiecesFor(site, candidate, candidates)
-    if (standing.length < MIN_STANDING_PIECES) return []
-    return buriedRun(site, candidate, search.bodiesAt(junction, standing))
-  })
-}
-
-/**
- * The pieces at the junction that can bury `candidate`. A piece that could be buried itself still
- * stands for a shorter or thinner one, so the two halves of a short thick wall can bury an end.
- */
-function standingPiecesFor(
-  site: EndSite,
-  candidate: number,
-  candidates: readonly number[],
-): number[] {
-  const fan = site.fans.get(site.junction) as readonly number[]
-  return fan.filter(
-    (edgeIndex) => !candidates.includes(edgeIndex) || outranks(site, edgeIndex, candidate),
-  )
-}
-
-/** Whether a piece at the junction is longer or thicker than `candidate`, so that it can bury it. */
-function outranks(site: EndSite, edgeIndex: number, candidate: number): boolean {
-  const { vertices } = site.graph
-  const lengthOf = (piece: number): number => {
-    const far = farEnd(site, { edgeIndex: piece, end: site.junction })
-    return distance(vertices[site.junction] as Point, vertices[far] as Point)
+  const longestFirst = byLengthThenThickness(search, junction, candidates)
+  const missing = Math.max(0, MIN_STANDING_PIECES - (fan.length - candidates.length))
+  const judgedFirst = longestFirst.slice(missing)
+  const buried = new Set<number>()
+  const bury = (candidate: number, standing: readonly number[]): void => {
+    const run = buriedRun(siteOf(candidate), candidate, search.bodiesAt(junction, standing))
+    for (const edgeIndex of run) buried.add(edgeIndex)
   }
-  const isThicker = (site.halves[edgeIndex] as number) > (site.halves[candidate] as number)
-  return isThicker || lengthOf(edgeIndex) > lengthOf(candidate)
+  const firstStanding = fan.filter((edgeIndex) => !judgedFirst.includes(edgeIndex))
+  for (const candidate of judgedFirst) bury(candidate, firstStanding)
+  const left = longestFirst.filter((edgeIndex) => !buried.has(edgeIndex))
+  for (const candidate of left.reverse()) {
+    const standing = fan.filter((other) => other !== candidate && !buried.has(other))
+    if (standing.length >= MIN_STANDING_PIECES) bury(candidate, standing)
+  }
+  return buried
+}
+
+/** The pieces at the junction, the longest first and the thicker one first where two are as long. */
+function byLengthThenThickness(
+  search: BuriedEndSearch,
+  junction: number,
+  pieces: readonly number[],
+): number[] {
+  const { vertices } = search.graph
+  const lengthOf = (edgeIndex: number): number => {
+    const far = farEnd(search, { edgeIndex, end: junction })
+    return distance(vertices[junction] as Point, vertices[far] as Point)
+  }
+  const halfOf = (edgeIndex: number): number => search.halves[edgeIndex] as number
+  return [...pieces].sort(
+    (one, other) => lengthOf(other) - lengthOf(one) || halfOf(other) - halfOf(one),
+  )
 }
 
 /** The buried pieces in line from the junction, up to the first one that comes out of the bodies. */
