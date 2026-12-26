@@ -38,3 +38,4 @@ adds the journey test.
 | add-box-gutters-in-the-inspector      | adds a box gutter to an eave, changes its size and lining, and keeps it after a reload                | required |
 | follow-a-typed-measure                | types a chimney width that the plan follows, takes it back with Escape, and undoes it as one step     | required |
 | set-the-heights-of-a-floor            | sets the ceiling and story height of a floor, moves the floor above, and undoes each as one step      | required |
+| edit-a-house-with-thick-walls         | keeps a door in place while its thick wall is dragged by the start, and undoes the drag as one step   | required |
