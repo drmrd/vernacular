@@ -64,8 +64,8 @@ export interface PlanScene {
   calibration: PreviewSegment | undefined
   // The translated ghost of the selection during a move-drag, empty otherwise.
   ghost: readonly PreviewSegment[]
-  // The per-face treatment lookup and active surface the plan renders as paint
-  // bands and a highlight beneath the wall strokes.
+  // The per-face treatment lookup and active surface the plan renders as finish
+  // strips and highlights beneath the wall strokes.
   surfacePaint: NonNullable<DrawPlanOptions['surfacePaint']>
   // The floor finish color of each room, by room id, which tints the room fills.
   roomFillColors: ReadonlyMap<string, string>

@@ -1,5 +1,4 @@
 import {
-  WALL_NODE_PREFIX,
   pathEnd,
   pathStart,
   surfaceTintHex,
@@ -9,8 +8,10 @@ import {
   type WallSceneNode,
 } from '../../core'
 import type { PlanDrawingContext } from './draw-plan'
+import { tracePath } from './draw-plan-primitives'
 import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './plan-ink'
-import { worldToScreen, type Viewport } from './viewport'
+import { strippedWallId } from './plan-wall-graph'
+import type { Viewport } from './viewport'
 import { wallFaceStrips, type StripReach, type StripWalls } from './wall-face-strips'
 
 // The brass accent of the active surface and the highlighted face. Distinct from any treatment color.
@@ -48,18 +49,9 @@ interface SurfacePainter {
   viewport: Viewport
 }
 
-/** The raw wall id with the `wall:` scene-node prefix that `deriveWallNode` always prepends removed. */
-function rawWallId(wall: WallSceneNode): string {
-  return wall.id.slice(WALL_NODE_PREFIX.length)
-}
-
-/** Stroke a single screen-space segment from `from` to `to`, like `strokeFaceLine` in draw-plan.ts. */
+/** Stroke a single segment from `from` to `to`, given in plan millimeters. */
 function strokeSegment(painter: SurfacePainter, from: Point, to: Point): void {
-  const a = worldToScreen(from, painter.viewport)
-  const b = worldToScreen(to, painter.viewport)
-  painter.ctx.beginPath()
-  painter.ctx.moveTo(a.x, a.y)
-  painter.ctx.lineTo(b.x, b.y)
+  tracePath(painter.ctx, [from, to], painter.viewport)
   painter.ctx.stroke()
 }
 
@@ -67,12 +59,7 @@ function strokeSegment(painter: SurfacePainter, from: Point, to: Point): void {
 function fillRing(painter: SurfacePainter, ring: readonly Point[], color: string): void {
   const { ctx, viewport } = painter
   ctx.fillStyle = color
-  ctx.beginPath()
-  ring.forEach((point, index) => {
-    const { x, y } = worldToScreen(point, viewport)
-    if (index === 0) ctx.moveTo(x, y)
-    else ctx.lineTo(x, y)
-  })
+  tracePath(ctx, ring, viewport)
   ctx.closePath()
   ctx.fill()
 }
@@ -104,7 +91,7 @@ function drawActiveHighlight(painter: SurfacePainter, layer: SurfacePaintLayer):
   const active = layer.activeSurface
   if (active?.kind !== 'wall-face') return
   for (const wall of layer.walls) {
-    if (rawWallId(wall) !== active.wallId) continue
+    if (strippedWallId(wall) !== active.wallId) continue
     painter.ctx.strokeStyle = ACTIVE_HIGHLIGHT_COLOR
     painter.ctx.lineWidth = ACTIVE_HIGHLIGHT_WIDTH
     const path = wall.path

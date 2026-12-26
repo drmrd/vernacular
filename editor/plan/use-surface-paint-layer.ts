@@ -16,8 +16,8 @@ function useActiveWallFace(): SurfaceRef | null {
 }
 
 /**
- * The per-face treatment lookup plus the active wall face the plan renders as paint
- * bands and a highlight. Memoized on the project paint and the active wall face so the
+ * The per-face treatment lookup plus the active wall face the plan renders as finish
+ * strips and highlights. Memoized on the project paint and the active wall face so the
  * redraw re-runs exactly when either changes; the lookup closes over the current
  * paint record, so a paint dispatch (which replaces the record) shows up at once.
  */

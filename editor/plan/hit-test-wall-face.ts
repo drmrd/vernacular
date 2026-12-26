@@ -13,7 +13,7 @@ const HALF = 0.5
 /**
  * The wall face a plan pointer points at: the raw wall id (no `wall:` prefix) plus
  * which paintable side faces the pointer. `left`/`right` match the model and the
- * offset bands in draw-surface-paint, so the inspector A/B chips line up.
+ * strips of wall-face-strips, so the inspector A/B chips line up.
  */
 export interface WallFaceHit {
   wallId: string
