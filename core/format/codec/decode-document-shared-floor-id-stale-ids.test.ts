@@ -22,7 +22,7 @@ function stairBetween(fromFloorId: string, toFloorId: string): Partial<Project> 
   return { stairs: [createStair({ position: POSITION, connection: { fromFloorId, toFloorId } })] }
 }
 
-function finishOf(kind: 'floor' | 'ceiling'): Partial<Project> {
+function finishOf(kind: 'floor' | 'ceiling' | 'story-exterior'): Partial<Project> {
   return { paint: { [surfaceKey({ kind, floorId: REMOVED_FLOOR_ID })]: OAK } }
 }
 
@@ -37,6 +37,7 @@ describe('the new id of a floor that repeats one, in a file that still names a r
     ],
     ['the finish of a floor', finishOf('floor')],
     ['the finish of a ceiling', finishOf('ceiling')],
+    ['the cladding of a story', finishOf('story-exterior')],
   ])('passes over an id that %s has', (_, leftover) => {
     const stories = projectWithFloors(groundStory(), upperStory())
 
