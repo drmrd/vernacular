@@ -35,6 +35,28 @@ function carryAnchorsWithWalls(
   return carriedRecordIds
 }
 
+/**
+ * The carried records and, on each floor that holds one of them, the records none of whose walls
+ * the command changed.
+ */
+function recordIdsLeftAsStored(
+  state: Project,
+  wallsBefore: WallsByFloor,
+  carriedRecordIds: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const stillRecords = state.floors.flatMap((floor) => {
+    const records = (state.roomRecords ?? []).filter(({ floorId }) => floorId === floor.id)
+    if (!records.some(({ id }) => carriedRecordIds.has(id))) return []
+    const floorWallsBefore = new Set(wallsBefore.get(floor.id))
+    const unchangedWalls = floor.walls.filter((wall) => floorWallsBefore.has(wall))
+    const unchangedWallIds = new Set(unchangedWalls.map(({ id }) => id))
+    return records.filter(({ boundary }) =>
+      boundary.every(({ wallId }) => unchangedWallIds.has(wallId)),
+    )
+  })
+  return new Set([...carriedRecordIds, ...stillRecords.map(({ id }) => id)])
+}
+
 /** Anchors the unanchored records of the changed floors against the floors from before the edit. */
 function anchorRecordsAgainstFloorsBefore(
   state: Project,
@@ -56,7 +78,8 @@ function anchorRecordsAgainstFloorsBefore(
  * unanchored records of the edited floors are anchored against the walls from before the edit, and
  * the anchor of each room that moved whole moves with its walls. A record whose anchor moved keeps
  * its faces, so a room moved across its copy in many commands does not take the faces of the copy.
- * Other floors keep their records untouched.
+ * A record on the same floor none of whose walls changed stays as stored too, so a room that moves
+ * across it does not take its name. Other floors keep their records untouched.
  */
 export function withRoomRecordBinding<P>(
   handler: CommandHandler<Project, P>,
@@ -69,13 +92,14 @@ export function withRoomRecordBinding<P>(
       handler.apply(state, params)
       const changedFloorIds = idsOfFloorsWithReplacedWalls(state.floors, wallsBefore)
       if (changedFloorIds.length === 0) return
-      let carriedRecordIds: ReadonlySet<string> | undefined
+      let idsLeftAsStored: ReadonlySet<string> | undefined
       const handlerLeftRecords = state.roomRecords === recordsBefore
       if (handlerLeftRecords) {
         anchorRecordsAgainstFloorsBefore(state, floorsBefore, changedFloorIds)
-        carriedRecordIds = carryAnchorsWithWalls(state, wallsBefore, changedFloorIds)
+        const carriedRecordIds = carryAnchorsWithWalls(state, wallsBefore, changedFloorIds)
+        idsLeftAsStored = recordIdsLeftAsStored(state, wallsBefore, carriedRecordIds)
       }
-      const { roomRecords } = rebindRoomRecords(state, changedFloorIds, carriedRecordIds)
+      const { roomRecords } = rebindRoomRecords(state, changedFloorIds, idsLeftAsStored)
       if (roomRecords !== undefined && roomRecords !== state.roomRecords) {
         state.roomRecords = roomRecords
       }
