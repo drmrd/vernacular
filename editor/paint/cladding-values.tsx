@@ -4,6 +4,7 @@ import {
   builtinCladdingPatterns,
   getEntry,
   surfaceKey,
+  surfaceTint,
   type CladdingMaterial,
   type CladdingPattern,
   type Color,
@@ -55,7 +56,7 @@ function MortarColor({ treatment, recent, onChange }: MortarColorProps) {
         chosenHex={colors[1]?.srgbHex}
         recent={recent}
         onChoose={(mortar) =>
-          onChange({ ...treatment, colors: [...colors.slice(0, 1), mortar, ...colors.slice(2)] })
+          onChange({ ...treatment, colors: [surfaceTint(treatment), mortar, ...colors.slice(2)] })
         }
       />
     </fieldset>
@@ -84,10 +85,10 @@ export function CladdingValues({
           onChange={(changed) => dispatch(assignSurfaceTreatment(surface, changed))}
         />
       )}
-      {/* A live field keeps a refused text until the stored value changes, so each surface gets a
-          field of its own. */}
+      {/* A live field keeps a refused text until the stored value changes, so each surface
+          and each cladding gets a field of its own. */}
       <LiveLengthField
-        key={key}
+        key={`${key} ${treatment.patternId}`}
         inputId={`cladding-size-${key}`}
         label={sizeLabel}
         valueMm={treatment.scale}
