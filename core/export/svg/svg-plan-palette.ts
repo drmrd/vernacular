@@ -35,6 +35,7 @@ const ANNOTATION_WIDTH_MM = 10
 
 /** Stroke weight per plan layer, following the layer-to-weight mapping of ADR-0159 and ADR-0261. */
 export const SVG_PLAN_LAYER_STROKE_WIDTH_MM: Readonly<Record<PlanLayer, number>> = {
+  belowRooms: ABOVE_WALLS_WIDTH_MM,
   belowWalls: BELOW_WALLS_WIDTH_MM,
   atWalls: AT_WALLS_WIDTH_MM,
   aboveWalls: ABOVE_WALLS_WIDTH_MM,

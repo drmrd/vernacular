@@ -16,6 +16,7 @@ import {
 import type { SvgView } from './svg-view'
 
 const LAYER_GROUP_NAME: Readonly<Record<PlanLayer, string>> = {
+  belowRooms: 'elements-below-rooms',
   belowWalls: 'elements-below-walls',
   atWalls: 'elements-at-walls',
   aboveWalls: 'elements-above-walls',

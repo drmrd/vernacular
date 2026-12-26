@@ -229,6 +229,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   // Underlays paint first so they sit beneath the grid and the plan.
   drawUnderlays(ctx, options.underlays, options.viewport)
   if (options.grid) drawGrid(ctx, options)
+  drawElementLayer(ctx, options, 'belowRooms')
   drawRooms(ctx, options)
   drawElementLayer(ctx, options, 'belowWalls')
   // Stairs sit on top of the floor fills but below the wall strokes, like a room.
@@ -652,9 +653,14 @@ interface RoomDrawing {
 function drawRoom(ctx: PlanDrawingContext, room: RoomSceneNode, drawing: RoomDrawing): void {
   const [firstPoint, ...remainingPoints] = room.polygon
   if (firstPoint === undefined || remainingPoints.length < 2) return
-  ctx.fillStyle = drawing.fillColor ?? (drawing.selected ? drawing.selectionFill : drawing.roomFill)
   ctx.beginPath()
   for (const ring of roomFillRings(room)) traceRingPath(ctx, ring, drawing.viewport)
+  // The selection wash is translucent, so an opaque fill under it hides what is below the rooms.
+  if (drawing.selected && drawing.fillColor === undefined) {
+    ctx.fillStyle = drawing.roomFill
+    ctx.fill()
+  }
+  ctx.fillStyle = drawing.fillColor ?? (drawing.selected ? drawing.selectionFill : drawing.roomFill)
   ctx.fill()
   if (drawing.selected) {
     ctx.strokeStyle = drawing.selection

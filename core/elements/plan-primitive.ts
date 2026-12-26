@@ -1,7 +1,13 @@
 import type { Point } from '../model/types'
 
 /** Drawing order, lowest first. */
-export const PLAN_LAYERS = ['belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const
+export const PLAN_LAYERS = [
+  'belowRooms',
+  'belowWalls',
+  'atWalls',
+  'aboveWalls',
+  'annotation',
+] as const
 export type PlanLayer = (typeof PLAN_LAYERS)[number]
 
 export const PLAN_INKS = [
