@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  ANGLE_TOLERANCE_RAD,
   bayFaceMeasures,
   bayForm,
   bayWithEqualSides,
@@ -11,6 +12,7 @@ import {
   type BayFace,
   type UnitSystem,
 } from '../../../core'
+import { DEG_TO_RAD } from '../../plan/angles'
 import { DEFAULT_ENTRY_UNIT } from '../../plan/default-entry-unit'
 import type { PressOptions } from '../use-press-refusal'
 import { leftSideEnd, type BaySideEnd } from './bay-facet-names'
@@ -53,11 +55,15 @@ function rightSideMessage({ lengthMm, system }: LeftSide): string {
   return `Right side set to ${formatEntryMagnitude(lengthMm, unit)} ${unit} to match the left side.`
 }
 
-// Solved depths carry noise far below what a field shows, so the depths compare with a tolerance.
+// Solved depths, and angles solved from a typed side length, carry noise far below what a field
+// shows, so both compare with a tolerance. A box bay has no side angles, so they count as equal.
 function sidesDiffer(bay: Bay, { hostThickness, face }: LeftSide): boolean {
-  const angles = sideAngles(bay)
+  const { start: startAngle = 0, end: endAngle = 0 } = sideAngles(bay) ?? {}
   const { start, end } = bayFaceMeasures(bay, hostThickness, face).sideDepths
-  return angles?.start !== angles?.end || Math.abs(end - start) > LENGTH_TOLERANCE_MM
+  return (
+    Math.abs(endAngle - startAngle) * DEG_TO_RAD > ANGLE_TOLERANCE_RAD ||
+    Math.abs(end - start) > LENGTH_TOLERANCE_MM
+  )
 }
 
 // The lock is editor state of the selected bay, not a stored field. A bay that stores a second angle
