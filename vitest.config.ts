@@ -16,7 +16,13 @@ export default defineConfig({
         extends: './vite.config.ts',
         // Vitest appends this to the exclude list of vite.config.ts. The files need a real
         // browser, and the storage-browser project runs them.
-        test: { name: 'unit', exclude: ['**/*.browser.test.ts'] },
+        test: {
+          name: 'unit',
+          exclude: ['**/*.browser.test.ts'],
+          // Coverage and a busy machine slow a test that mounts the whole plan past the default of
+          // 5 seconds. The green proof gives its tests the same time.
+          testTimeout: 30_000,
+        },
       },
       {
         extends: './vite.config.ts',
