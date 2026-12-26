@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from 'react'
+import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react'
 import { isBlankName } from '../../core'
-import { Button, Field, isComposingKey } from '../design-system'
+import { Button, Field, isComposingKey, useFocusOnOpen } from '../design-system'
 
 export interface CardRenameFormProps {
   readonly name: string
@@ -39,13 +39,9 @@ function useSubmit(
 export function CardRenameForm(props: CardRenameFormProps): ReactElement {
   const { name, onCancel } = props
   const inputId = useId()
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useFocusOnOpen()
   const [draft, setDraft] = useState(name)
   const submit = useSubmit(draft, props)
-  useEffect(() => {
-    inputRef.current?.focus()
-    inputRef.current?.select()
-  }, [])
   return (
     <form
       className="card-rename-form"

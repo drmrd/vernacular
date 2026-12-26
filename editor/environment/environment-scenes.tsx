@@ -4,6 +4,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type ReactElement,
+  type Ref,
 } from 'react'
 import type { ProjectCommand, EnvironmentScene, EnvironmentState } from '../../core'
 import {
@@ -16,7 +17,14 @@ import {
   removeEnvironmentScene,
   renameEnvironmentScene,
 } from '../../core'
-import { Button, Field, isComposingKey, Stack } from '../design-system'
+import {
+  Button,
+  Field,
+  isComposingKey,
+  Stack,
+  useFocusOnOpen,
+  useOpenerFocus,
+} from '../design-system'
 
 const SCENE_NAME_INPUT_ID = 'environment-scene-name'
 
@@ -79,6 +87,7 @@ interface SceneRenameFormProps {
 function SceneRenameForm({ scene, onCommit, onCancel }: SceneRenameFormProps): ReactElement {
   const [draft, setDraft] = useState(scene.name)
   const inputId = sceneRenameInputId(scene.id)
+  const inputRef = useFocusOnOpen()
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     onCommit(draft)
@@ -94,6 +103,7 @@ function SceneRenameForm({ scene, onCommit, onCancel }: SceneRenameFormProps): R
       <Field htmlFor={inputId} label={`Rename ${scene.name}`}>
         <input
           id={inputId}
+          ref={inputRef}
           value={draft}
           onChange={(event: ChangeEvent<HTMLInputElement>) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -111,6 +121,7 @@ interface SceneRowActionsProps {
   onApply: () => void
   onRename: () => void
   onRemove: () => void
+  renameButtonRef: Ref<HTMLButtonElement>
 }
 
 // The saved-scene row's actions: apply recalls the scene's when-and-weather,
@@ -120,13 +131,14 @@ function SceneRowActions({
   onApply,
   onRename,
   onRemove,
+  renameButtonRef,
 }: SceneRowActionsProps): ReactElement {
   return (
     <>
       <Button type="button" onClick={onApply}>
         Apply {scene.name}
       </Button>
-      <Button type="button" onClick={onRename}>
+      <Button type="button" ref={renameButtonRef} onClick={onRename}>
         Rename {scene.name}
       </Button>
       <Button type="button" variant="destructive" onClick={onRemove}>
@@ -152,20 +164,21 @@ function SceneRow({
   dispatch,
 }: SceneRowProps): ReactElement {
   const [renaming, setRenaming] = useState(false)
+  const opener = useOpenerFocus<HTMLButtonElement>()
+  const closeRename = () => {
+    opener.giveBack()
+    setRenaming(false)
+  }
   const handleRenameCommit = (name: string) => {
     if (!isBlankName(name)) {
       dispatch(renameEnvironmentScene(scene.id, name.trim()))
     }
-    setRenaming(false)
+    closeRename()
   }
   if (renaming) {
     return (
       <li>
-        <SceneRenameForm
-          scene={scene}
-          onCommit={handleRenameCommit}
-          onCancel={() => setRenaming(false)}
-        />
+        <SceneRenameForm scene={scene} onCommit={handleRenameCommit} onCancel={closeRename} />
       </li>
     )
   }
@@ -178,6 +191,7 @@ function SceneRow({
         onApply={() => onEnvironmentChange(applyEnvironmentScene(environment, scene))}
         onRename={() => setRenaming(true)}
         onRemove={() => dispatch(removeEnvironmentScene(scene.id))}
+        renameButtonRef={opener.ref}
       />
     </li>
   )
