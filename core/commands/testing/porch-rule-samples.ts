@@ -153,6 +153,12 @@ export const PORCH_RULE_SAMPLES = [
   entry('porch/railing-height', () => added({ railing: { height: 0 } })),
   entry('porch/steps-width', () => onFlight({ width: 0 })),
   entry('porch/steps-tread-depth', () => onFlight({ treadDepth: 0 })),
+  entry('porch/cheek-wall-height', () =>
+    onFlight({ cheekWalls: { top: 'sloped', height: -1, thickness: 200 } }),
+  ),
+  entry('porch/cheek-wall-thickness', () =>
+    onFlight({ cheekWalls: { top: 'sloped', height: 200, thickness: 0 } }),
+  ),
   entry('porch/steps-position', () => onFlight({ position: Number.NaN })),
   entry('porch/steps-open-edge', () => onFlight({ edgeId: 'north' })),
   entry('porch/steps-within-edge', () => onFlight({ position: FLIGHT_BEYOND_THE_EDGE_MM })),
