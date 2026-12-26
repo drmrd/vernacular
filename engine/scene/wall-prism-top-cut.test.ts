@@ -1,65 +1,41 @@
 import { describe, expect, it } from 'vitest'
 
-import { planToWorld, type Point, type RoofPoint, type WallFootprint } from '../../core'
+import { planToWorld } from '../../core'
 import { readPositions } from '../testing'
 
 import {
+  AHEAD,
   ALONG_X,
+  alongX,
   AT_A_SLANT,
+  at,
+  BACK,
   buildCutWall,
   drawnTriangles,
+  EXTERIOR,
   expectArea,
   expectCap,
+  expectWallSurface,
+  INNER,
+  INTERIOR,
   openEdges,
+  OUTER,
+  REACH,
+  square,
+  UNDER_THE_ROOF,
   upright,
   type DrawnTriangle,
 } from './wall-top-cut-test-support'
 import { HALF_THICKNESS, HEIGHT, THICKNESS, WALL_LENGTH } from './wall-test-support'
 
-/** The gap that a cut top keeps under the roof. */
-const UNDER_THE_ROOF = 0.1
-const OUTER = -HALF_THICKNESS
-const INNER = HALF_THICKNESS
-/** How far the cut of a wall can reach past an end: the longest miter. */
-const REACH = 4 * HALF_THICKNESS
-
-const EXTERIOR = { x: 0, y: -1 }
-const INTERIOR = { x: 0, y: 1 }
-const BACK = { x: -1, y: 0 }
-const AHEAD = { x: 1, y: 0 }
-
-const at = (x: number, y: number, height: number): RoofPoint => ({ x, y, height })
-
 /** The height of a plane that passes through the flat top at 0 and rises 1 in 2. */
 const eave = (across: number): number => HEIGHT + across / 2
-
-function square(from: number, to: number): WallFootprint {
-  return {
-    aPlus: { x: from, y: INNER },
-    aMinus: { x: from, y: OUTER },
-    bPlus: { x: to, y: INNER },
-    bMinus: { x: to, y: OUTER },
-  }
-}
-
-function alongX(from: number, to: number): { start: Point; end: Point } {
-  return { start: { x: from, y: 0 }, end: { x: to, y: 0 } }
-}
 
 function expectFace(face: DrawnTriangle[], area: number, side: 'left' | 'right'): void {
   expectArea(face, area)
   const role = side === 'left' ? 'interiorFace' : 'exteriorFace'
   expect(new Set(face.map((triangle) => triangle.role))).toEqual(new Set([role]))
   expect(new Set(face.map((triangle) => triangle.side))).toEqual(new Set([side]))
-}
-
-/** For a face across the wall, which draws either of the two roles of the long faces. */
-function expectWallSurface(face: DrawnTriangle[], area: number): void {
-  expectArea(face, area)
-  for (const { role, side } of face) {
-    expect(['interiorFace', 'exteriorFace']).toContain(role)
-    expect(side).toBeUndefined()
-  }
 }
 
 describe.each([

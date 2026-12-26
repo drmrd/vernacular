@@ -3,6 +3,7 @@ import { expect } from 'vitest'
 
 import {
   linePath,
+  MITER_LIMIT,
   planToWorld,
   worldToPlan,
   type Point,
@@ -15,7 +16,34 @@ import { materialGroups, readPositions } from '../testing'
 
 import { buildWallPrism } from './wall-prism'
 import { surfaceTableOf } from './wall-surface-table'
-import { horizontalWall } from './wall-test-support'
+import { HALF_THICKNESS, horizontalWall } from './wall-test-support'
+
+/** The gap that a cut top keeps under the roof. */
+export const UNDER_THE_ROOF = 0.1
+export const OUTER = -HALF_THICKNESS
+export const INNER = HALF_THICKNESS
+/** How far the cut of a wall can reach past an end: the longest miter. */
+export const REACH = MITER_LIMIT * HALF_THICKNESS
+
+export const EXTERIOR = { x: 0, y: -1 }
+export const INTERIOR = { x: 0, y: 1 }
+export const BACK = { x: -1, y: 0 }
+export const AHEAD = { x: 1, y: 0 }
+
+export const at = (x: number, y: number, height: number): RoofPoint => ({ x, y, height })
+
+export function square(from: number, to: number): WallFootprint {
+  return {
+    aPlus: { x: from, y: INNER },
+    aMinus: { x: from, y: OUTER },
+    bPlus: { x: to, y: INNER },
+    bMinus: { x: to, y: OUTER },
+  }
+}
+
+export function alongX(from: number, to: number): { start: Point; end: Point } {
+  return { start: { x: from, y: 0 }, end: { x: to, y: 0 } }
+}
 
 /** A rigid motion of the plan, so one case can be built along an axis and at a slant. */
 export interface Placement {
@@ -201,4 +229,13 @@ export function upright(
 
 export function expectArea(triangles: readonly DrawnTriangle[], area: number): void {
   expect(totalArea(triangles)).toBeCloseTo(area, AREA_DIGITS)
+}
+
+/** For a face across the wall or at a step, which draws either of the two roles of the long faces. */
+export function expectWallSurface(face: DrawnTriangle[], area: number): void {
+  expectArea(face, area)
+  for (const { role, side } of face) {
+    expect(['interiorFace', 'exteriorFace']).toContain(role)
+    expect(side).toBeUndefined()
+  }
 }
