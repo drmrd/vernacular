@@ -1,3 +1,4 @@
+import { ringEdges } from '../geometry/ring-edges'
 import { lineIntersection } from '../geometry/segment'
 import { ANGLE_TOLERANCE_RAD, LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { dot, leftPerp, negate, shift, subtract, unit } from '../geometry/vector'
@@ -5,6 +6,8 @@ import type { Point } from '../model/types'
 
 import { standingFan } from './buried-wall-ends'
 import { junctionFans } from './junction-fans'
+import { junctionFills } from './junction-fill'
+import { junctionOf } from './wall-cut'
 import type { PlanarGraph } from './wall-graph'
 import {
   assignCorner,
@@ -25,6 +28,8 @@ const LEAST_COVER_MM = 5
 interface OffsetContext extends FanContext {
   /** The footprints of the walls themselves. */
   footprints: readonly WallFootprint[]
+  /** The rings that the plan paints between the walls of the junction at hand. */
+  cores: readonly Point[][]
   distanceMm: number
 }
 
@@ -55,8 +60,8 @@ interface Stretch {
 /**
  * The corners of the two lines that run `distanceMm` out from the faces of every edge, in edge order.
  * At 0 they are the faces. `wallFootprints` decides how a face ends and which walls cover it, so both
- * lines of a face end the same way, past every wall that covers the face. The lines of a buried edge
- * have no length.
+ * lines of a face end the same way, past every wall and junction core that covers the face. The lines
+ * of a buried edge have no length.
  */
 export function wallFaceOffsets(
   graph: PlanarGraph,
@@ -73,8 +78,14 @@ export function wallFaceOffsets(
       : squareFootprint(graph, edge, (thicknessByEdge[index] as number) + 2 * distanceMm),
   )
   const halves = thicknessByEdge.map((thickness) => thickness / 2)
-  const context: OffsetContext = { graph, fans, halves, result, footprints, distanceMm }
+  const coresAt = new Map<number, Point[][]>()
+  for (const fill of junctionFills(graph, thicknessByEdge, { fans, footprints })) {
+    const junction = junctionOf(graph, fill)
+    coresAt.set(junction, [...(coresAt.get(junction) ?? []), fill.polygon])
+  }
+  const shared = { graph, fans, halves, result, footprints, distanceMm }
   for (const junction of fans.keys()) {
+    const context: OffsetContext = { ...shared, cores: coresAt.get(junction) ?? [] }
     const members = standingFan(context, junction, isBuried)
     if (members.length < 2) continue
     for (const wedge of wedgesAt(context, junction, members)) startLinesInWedge(context, wedge)
@@ -95,21 +106,40 @@ function startLinesInWedge(context: OffsetContext, { vertex, fan, spoke, neighbo
 }
 
 /**
- * How far along its wall a line starts: at the end of its face, or past the walls that cover it.
+ * How far along its wall a line starts: at the end of its face, or past the walls and the junction
+ * cores that cover it.
  * A wall that reaches less than `LEAST_COVER_MM` over a face covers nothing of it: it touches the face
  * with its end or its corner.
  */
-function startAlong({ footprints, distanceMm }: OffsetContext, side: WedgeSide): number {
+function startAlong({ footprints, cores, distanceMm }: OffsetContext, side: WedgeSide): number {
   const { own, others, vertex } = side
   const corner = faceCorner(footprints, side)
   const faceStart = dot(subtract(corner, vertex), own.out)
   const inFront = { ...side, own: { ...own, half: own.half + LEAST_COVER_MM } }
-  const exits = others.flatMap((wall) => {
+  const wallExits = others.flatMap((wall) => {
     const covered = stretchInside(inFront, wall, { footprints, distanceMm: 0 })
     const isCovered = covered.to > Math.max(covered.from, faceStart) + LENGTH_TOLERANCE_MM
     return isCovered ? stretchInside(side, wall, { footprints, distanceMm }).to : []
   })
-  return Math.max(lineStart(side, corner, distanceMm), ...exits)
+  const coreExits = cores.flatMap((core) => {
+    const isCovered = exitFrom(core, inFront, 0) > faceStart + LENGTH_TOLERANCE_MM
+    return isCovered ? exitFrom(core, side, distanceMm) : []
+  })
+  return Math.max(lineStart(side, corner, distanceMm), ...wallExits, ...coreExits)
+}
+
+/** How far along its wall a line last comes out of a ring; `-Infinity` where it misses the ring. */
+function exitFrom(ring: readonly Point[], side: WallSide, distanceMm: number): number {
+  const { own, sideDir } = side
+  const start = squareStart(side, distanceMm)
+  const crossings = ringEdges(ring).flatMap(({ from, to }) => {
+    const [before, after] = [subtract(from, start), subtract(to, start)]
+    const [beyond, beyondAfter] = [dot(before, sideDir), dot(after, sideDir)]
+    if (beyond > 0 === beyondAfter > 0) return []
+    const share = beyond / (beyond - beyondAfter)
+    return dot(before, own.out) + share * dot(subtract(after, before), own.out)
+  })
+  return Math.max(...crossings)
 }
 
 /**

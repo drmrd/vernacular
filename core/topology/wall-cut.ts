@@ -98,7 +98,7 @@ function clearOfOpenings(core: Core): Point[][] {
 }
 
 /** The junction of a fill: the one vertex that all its edges share. */
-function junctionOf({ edges }: PlanarGraph, { edgeIndexes }: JunctionFill): number {
+export function junctionOf({ edges }: PlanarGraph, { edgeIndexes }: JunctionFill): number {
   const { a, b } = edges[edgeIndexes[0] as number] as GraphEdge
   const isShared = edgeIndexes.every((index) => {
     const edge = edges[index] as GraphEdge
