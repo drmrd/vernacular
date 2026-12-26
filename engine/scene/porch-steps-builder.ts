@@ -10,6 +10,7 @@ import {
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
+import { cheekWallFaces } from './cheek-wall-faces'
 import { PORCH_MATERIAL_ROLES } from './porch-material-roles'
 import { singleSurfaceMesh, type SurfaceLook } from './single-surface-mesh'
 import { prismFaces, sheetOf, sheetUvs, type PrismFaces, type Sheet } from './upright-sheets'
@@ -49,12 +50,13 @@ function flightFaces(flight: PorchFlight, node: PorchSceneNode): PrismFaces {
   const blocks = flightBlocks(flight).map(({ footprint, bottom, top }) =>
     prismFaces(footprint, bottom, top),
   )
+  const solids = [...blocks, ...flight.cheekWalls.map(cheekWallFaces)]
   const sheets = topRiserSheets(flight, node)
   // The steps keep floor-group coordinates so their UVs anchor to the plan.
   return {
-    positions: [...blocks, ...sheets].flatMap((faces) => faces.positions),
+    positions: [...solids, ...sheets].flatMap((faces) => faces.positions),
     uvsFor: (placement) => [
-      ...blocks.flatMap((block) => block.uvsFor(placement)),
+      ...solids.flatMap((solid) => solid.uvsFor(placement)),
       ...sheetUvs(sheets, placement),
     ],
   }
