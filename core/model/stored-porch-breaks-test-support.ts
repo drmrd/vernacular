@@ -180,6 +180,16 @@ const PORCH_VALUE_BREAKS = [
 const PORCH_STEPS_BREAKS = [
   porchBreak('porch/steps-width', 'steps of no width', flights({ width: 0 })),
   porchBreak('porch/steps-tread-depth', 'treads of no depth', flights({ treadDepth: 0 })),
+  porchBreak(
+    'porch/cheek-wall-height',
+    'cheek walls of a negative height',
+    flights({ cheekWalls: { top: 'sloped', height: -1, thickness: 200 } }),
+  ),
+  porchBreak(
+    'porch/cheek-wall-thickness',
+    'cheek walls of no thickness',
+    flights({ cheekWalls: { top: 'sloped', height: 200, thickness: 0 } }),
+  ),
   porchBreak('porch/steps-open-edge', 'steps on an attached side', flights({ edgeId: 'north' })),
   porchBreak(
     'porch/steps-within-edge',
