@@ -171,6 +171,11 @@
       "status": "required"
     },
     {
+      "id": "choose-porch-materials",
+      "title": "chooses masonry for a porch deck and for one flight, and keeps both after a reload",
+      "status": "required"
+    },
+    {
       "id": "add-porch-steps-where-the-ghost-shows",
       "title": "floats away from the porch, snaps beside an open edge, and adds the flight it shows",
       "status": "required"
