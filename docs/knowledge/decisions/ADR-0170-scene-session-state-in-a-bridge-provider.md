@@ -5,6 +5,7 @@ type: decision
 tags: [architecture, bridge, editor, three-dimensional, session-state, camera]
 related:
   [
+    decisions/ADR-0330-how-the-3d-camera-zooms-near-its-pivot-which-key-press-a-walk-takes-and-what-a-file-or-folder-reports,
     decisions/ADR-0146-environment-panel-and-session-contract,
     decisions/ADR-0020-bridge-owned-selection-outside-undo,
     decisions/ADR-0075-three-dimensional-preview-camera-fit,
@@ -47,7 +48,7 @@ sourceFiles:
     e2e/tests/live-pane-camera-drags.ts,
   ]
 status: current
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # ADR-0170: Scene session state moves into a bridge-owned provider
@@ -431,3 +432,9 @@ The 2026-11-18 amendment says that only the Linux job runs
 `e2e/tests/journeys/scene-view-switch-keeps-state.spec.ts` in CI. The macOS live-view job runs it
 too, with `E2E_REQUIRE_WEBGPU=1`, so the journey also covers the WebGPU path there (ADR-0171,
 ADR-0217).
+
+## Update (2026-12-26): the pivot after a walk
+
+A canvas that closes during a walk reports a pivot on the line of sight, 1 mm ahead of the camera,
+and not the pivot of the orbit before the walk. The change from walk to orbit uses the same pivot. See
+[[ADR-0330-how-the-3d-camera-zooms-near-its-pivot-which-key-press-a-walk-takes-and-what-a-file-or-folder-reports]], rule 6.

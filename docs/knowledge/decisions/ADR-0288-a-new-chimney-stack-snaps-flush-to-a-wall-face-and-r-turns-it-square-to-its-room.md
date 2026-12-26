@@ -5,6 +5,7 @@ type: decision
 tags: [chimneys, tools, editor, plan-view, keyboard, snapping, paint, public-beta]
 related:
   [
+    decisions/ADR-0330-how-the-3d-camera-zooms-near-its-pivot-which-key-press-a-walk-takes-and-what-a-file-or-folder-reports,
     decisions/ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor,
     decisions/ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces,
     decisions/ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys,
@@ -39,7 +40,7 @@ sourceFiles:
     editor/paint/entity-surface.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # ADR-0288: A new chimney stack snaps flush to a wall face, and R turns it square to its room
@@ -259,3 +260,10 @@ decision 8.
   the face snap this one follows.
 - [[ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses]]: the stack and
   its commands.
+
+## Update (2026-12-26): a tool takes R before the walk
+
+In the split view, R turns the ghost of the Chimney tool or of a chosen piece of furniture also while
+a walk runs, and the doors stay as they are. With nothing to place, R shuts the doors, and a selected
+stack still does not turn during a walk. See
+[[ADR-0330-how-the-3d-camera-zooms-near-its-pivot-which-key-press-a-walk-takes-and-what-a-file-or-folder-reports]], rule 8.

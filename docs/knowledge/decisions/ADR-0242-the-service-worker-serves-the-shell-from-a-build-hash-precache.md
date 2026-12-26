@@ -5,6 +5,7 @@ type: decision
 tags: [storage, service-worker, offline, caching, build, e2e]
 related:
   [
+    decisions/ADR-0330-how-the-3d-camera-zooms-near-its-pivot-which-key-press-a-walk-takes-and-what-a-file-or-folder-reports,
     decisions/ADR-0023-service-worker-scaffold,
     decisions/ADR-0188-project-id-address-and-index-record,
     decisions/ADR-0229-one-library-over-a-shared-hash-addressed-asset-store,
@@ -35,7 +36,7 @@ sourceFiles:
     docs/plans/2026-12-02-offline-application-shell.md,
   ]
 status: current
-updated: 2026-12-04
+updated: 2026-12-26
 ---
 
 # ADR-0242: The service worker serves the shell from a precache named by a build hash
@@ -379,3 +380,11 @@ The owner ruled on the two choices this record had left open on 4 December 2026.
 - Issue #848 (an older build that meets plan data a newer build migrated).
 - ADR-0171 (the open choices for the end-to-end path rules).
 - Plan: `docs/plans/2026-12-02-offline-application-shell.md`.
+
+## Update (2026-12-26): the worker answers for the files of another build
+
+The request table gains one class. A same-origin `GET` under `/assets/` or `/packs/` that the list of
+this build does not name is answered from any shell cache, and from the network when none has it. The
+second lookup that this record describes did not happen before, because the worker left such a request
+to the browser. Models of older pack versions still need the network, since no cache holds them. See
+[[ADR-0330-how-the-3d-camera-zooms-near-its-pivot-which-key-press-a-walk-takes-and-what-a-file-or-folder-reports]], rule 11.
