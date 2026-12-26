@@ -103,17 +103,18 @@ whole upstairs plan. From above, all of that hides the roof.
    end that joins another roof reads as gable, or as gambrel with a profile. Without this the
    picker would say "Mixed" after a press on "Gable". A roof with gables on both ends still reads
    as gable. A form that comes out as another form is not offered, so the middle body of an H, both
-   of whose ends join, offers Hip, Mansard, and Shed. If that body already has two gables, the
-   picker shows "Mixed", because it has no button for the form the body reads as.
+   of whose ends join and which is longer from wing to wing than it is wide, offers Hip, Mansard,
+   and Shed. If that body already has two gables, the picker shows "Mixed", because it has no
+   button for the form the body reads as.
 5. **"Turn ridge" follows the same rule.** The two eaves become the ends, and an end that joins
    another roof stays an eave. A turn that would leave no gable is unavailable.
 6. **The joins are derived when they are read.** Nothing is stored and the schema does not change.
    An edit elsewhere never changes the kinds of a roof. Only the press of a form button or of "Turn
    ridge" does. A press on "Gable" or "Gambrel" while the picker already shows that form turns each
    gable on a joined end into an eave and changes nothing else. The exception is a roof whose
-   gables all stand on joined ends, which can happen when three of its sides join. Turning them into
-   eaves would leave no gable, so that press sets the kinds the button gives (decision 1) and keeps
-   the pitch and the profile.
+   gables all stand on joined ends, which can happen when three of its sides join, or when both ends
+   of a short link between two wings do. Turning them into eaves would leave no gable, so that press
+   sets the kinds the button gives (decision 1) and keeps the pitch and the profile.
 
 "Shed" and the forms of a porch roof keep their rules.
 
