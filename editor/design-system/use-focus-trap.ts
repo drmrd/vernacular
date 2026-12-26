@@ -197,11 +197,12 @@ function restoreFocus(opener: HTMLElement | null, container: HTMLElement): void 
  *
  * Keys are held back at `document.body`, which assumes that the React root renders inside the
  * body. A capture-phase listener, an earlier listener on the body itself, and an event
- * dispatched straight at `document` or `window` still see every key. The editor's global key
- * listeners that run commands listen in the bubble phase. A few `keydown` listeners on `window`
- * listen in the capture phase and run no command: they prevent the browser default of a bound
- * chord, claim a Backspace for the armed tool, cancel a drag on Escape, or hold back the repeats of
- * a held key (`ignoreKeyUntilReleased`). ADR-0106 lists them.
+ * dispatched straight at `document` or `window` still see every key. A capture-phase `keydown`
+ * listener on `window` therefore sees a key while a dialog is open, so it may only claim the key,
+ * hold back its repeats (`ignoreKeyUntilReleased`), or prevent its default, and the action stays in
+ * the bubble phase. The one exception is the Escape listener in
+ * `editor/plan/use-transaction-drag.ts`, which cancels a drag in the capture phase. ADR-0106 lists
+ * the listeners.
  */
 export function useFocusTrap<T extends HTMLElement = HTMLElement>(): RefObject<T | null> {
   const ref = useRef<T | null>(null)
