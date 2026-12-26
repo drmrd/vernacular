@@ -3,6 +3,7 @@ import { bayWithEqualSides } from '../index'
 import type { Bay } from '../model/bay'
 import { bayFaceMeasures, type BayFace } from './bay-face-measures'
 import { HOUSE_WALL_THICKNESS_MM as HOST, southBay } from './bay-house-test-support'
+import { checkBaySize } from './bay-rules'
 import { sampleBowBay, sampleBoxBay } from './bay-test-support'
 import {
   SKEWED_BOX,
@@ -13,8 +14,8 @@ import {
 const DIGITS = 2
 const SIDES = ['start', 'end'] as const
 
-function expectEqualSideReadings(bay: Bay, face: BayFace): void {
-  const { sideDepths, facetLengths } = bayFaceMeasures(bay, HOST, face)
+function expectEqualSideReadings(bay: Bay, face: BayFace, hostThickness = HOST): void {
+  const { sideDepths, facetLengths } = bayFaceMeasures(bay, hostThickness, face)
   expect(sideDepths.end).toBeCloseTo(sideDepths.start, DIGITS)
   expect(facetLengths.at(-1)).toBeCloseTo(facetLengths[0] as number, DIGITS)
 }
@@ -93,4 +94,55 @@ describe('giving one side of a bay the angle and the depth of the other', () => 
       expectEqualSideReadings(result, 'outer')
     }
   })
+})
+
+const THIN_WALL_MM = 100
+const THICK_HOST_MM = 450
+const THICKER_HOST_MM = 600
+const HOST_WALL_ENDS = { start: { x: 0, y: 0 }, end: { x: 8000, y: 0 } }
+
+const shallowCanted = southBay({ wallThickness: THIN_WALL_MM, depth: 160 })
+
+/** Valid bays whose depth reads 0 or less outside, their host wall being far thicker than they. */
+const SHALLOW_BAYS = [
+  {
+    name: 'a canted bay with equal sides',
+    bay: shallowCanted,
+    hostThickness: THICK_HOST_MM,
+    reading: -15,
+    angles: { start: 45, end: 45 },
+  },
+  {
+    name: 'a canted bay with unequal angles',
+    bay: { ...shallowCanted, endSideAngle: 60 },
+    hostThickness: THICK_HOST_MM,
+    reading: -15,
+    angles: { start: 45, end: 60 },
+  },
+  {
+    name: 'a box bay',
+    bay: sampleBoxBay({ side: 'negative', wallThickness: THIN_WALL_MM, depth: 240 }),
+    hostThickness: THICKER_HOST_MM,
+    reading: -10,
+    angles: { start: undefined, end: undefined },
+  },
+]
+
+describe('giving one side of a shallow bay on a thick host wall to the other', () => {
+  it.each(SHALLOW_BAYS.flatMap((row) => SIDES.map((side) => ({ ...row, side }))))(
+    'keeps the stored depth of $name from the $side side, which reads $reading mm outside',
+    ({ bay, hostThickness, reading, angles, side }) => {
+      const hostWall = { ...HOST_WALL_ENDS, thickness: hostThickness }
+      expect(checkBaySize(bay, hostWall)).toBeUndefined()
+      expect(bayFaceMeasures(bay, hostThickness, 'outer').sideDepths[side]).toBeCloseTo(reading)
+
+      const result = bayWithEqualSides(bay, hostThickness, { face: 'outer', side })
+
+      expect(result).toEqual({ ...bay, sideAngle: angles[side], endSideAngle: undefined })
+      expect(result).not.toHaveProperty('endSideAngle')
+      expect(result).not.toHaveProperty('endDepth')
+      expect(checkBaySize(result, hostWall)).toBeUndefined()
+      expectEqualSideReadings(result, 'outer', hostThickness)
+    },
+  )
 })
