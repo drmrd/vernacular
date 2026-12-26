@@ -63,10 +63,10 @@ ends, and a partition behind a thick wall showed as a bump on the outside.
    cross.** A small fill closes the triangle between that point and the face.
 4. **At a slight bend, a thin wall ends on the end of the thick wall.** Its corners lie on the line of
    that end. Before, both ends were square and overlapped in a wedge on one side.
-5. **No face of a wall piece runs backward.** A piece between two junctions can be shorter than what
-   the walls at its ends take from it. If one face would run backward, both corners of that face move
-   to the point where the two ends cross, and the piece is a triangle. If both would, the piece draws
-   nothing, like a buried end.
+5. **No face of a wall piece runs backward.** A piece can be shorter than what the walls at its ends
+   take from it, between two junctions or between a junction and a free end. If one face would run
+   backward, both corners of that face move to the point where the two ends cross, and the piece is a
+   triangle. If both would, the piece draws nothing, like a buried end.
 6. **The outline of a room follows the drawn walls.** Where two walls of an outline share a corner
    point, the outline goes through it. Where they step, the outline steps too. A room with walls of
    one thickness keeps its outline.
@@ -74,11 +74,13 @@ ends, and a partition behind a thick wall showed as a bump on the outside.
    slab, its ceiling, and the place of its label use the outer faces of the inner walls. The fill of
    the plan and the click test keep the centerline, so a doorway in an inner wall is filled from both
    sides. The two sets of rings are separate fields: `holes` goes with `polygon`, and `clearHoles`
-   goes with `clearPolygon` and `outerPolygon`.
+   goes with `clearPolygon` and `outerPolygon`. Faces can overlap where centerlines do not, so the
+   floor is what is left of the outline outside all inner rooms, and it can be more than one piece.
 8. **An opening beside a junction is clear up to the body of another wall.** The junction core does
-   not close a door or a window, whatever the angle. If the opening starts inside the body of
-   another wall at that junction, that wall stays whole. The 3D fill leaves the same ground clear
-   from the sill to the head.
+   not close a door or a window, whatever the angle. If the wall of the opening ends at that
+   junction and the opening starts inside another wall, that other wall stays whole. An opening of a
+   wall that runs on through the junction is clear over the full depth of that wall. The 3D fill
+   leaves the same ground clear from the sill to the head.
 9. **The export draws the same cut as the plan.** The walls of a floor are one filled path made of
    the rings of `cutWalls`. No stroke is involved, so no wall has a round end, and no seam can show
    between two walls. The path carries the id of the floor. A wall no longer has a shape of its own
@@ -100,8 +102,8 @@ The rules store nothing new, so the file format and the schema revision do not c
   wall has no fill on the plan. With the centerlines only, the area and the slab are wrong.
 - Let a partition across an outer corner point join the corner, as it does at an inner one. A
   partition of 114 mm then takes up to 386 square centimeters off the corner of two 610 mm walls.
-- Clear the whole opening beside a junction, also inside the body of the other wall. A door that is
-  placed too near a corner would then cut a hole in the wall it runs into.
+- Clear the whole opening of a wall that ends at a junction, also inside the body of the other wall.
+  A door that is placed too near a corner would then cut a hole in the wall it runs into.
 - One path per wall in the export. Neighboring paths leave a hairline between them in some viewers.
 
 ## Consequences
