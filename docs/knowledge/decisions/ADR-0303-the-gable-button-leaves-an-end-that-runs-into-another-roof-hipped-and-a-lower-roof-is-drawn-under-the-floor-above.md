@@ -110,7 +110,10 @@ whole upstairs plan. From above, all of that hides the roof.
 6. **The joins are derived when they are read.** Nothing is stored and the schema does not change.
    An edit elsewhere never changes the kinds of a roof. Only the press of a form button or of "Turn
    ridge" does. A press on "Gable" or "Gambrel" while the picker already shows that form turns each
-   gable on a joined end into an eave and changes nothing else.
+   gable on a joined end into an eave and changes nothing else. The exception is a roof whose
+   gables all stand on joined ends, which can happen when three of its sides join. Turning them into
+   eaves would leave no gable, so that press sets the kinds the button gives (decision 1) and keeps
+   the pitch and the profile.
 
 "Shed" and the forms of a porch roof keep their rules.
 
