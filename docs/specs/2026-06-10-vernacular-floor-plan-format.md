@@ -333,7 +333,8 @@ surface of the format.
   - A part has one of five kinds. `band` is a range of heights, `bottom` to `top`, along a `run` of
     wall faces. `outline` is a polygon of `corners` on one `side` of one wall. `ceiling-band` is the
     strip of ceiling within `depthMm` of a `run`. `ceiling-side` is the part of the ceiling to the
-    left of each of its `lines`, seen from the first point toward the second. `ceiling-outline` is a
+    left of its `lines`, each seen from its first point toward its second. With several lines it is
+    the part to the left of all of them. `ceiling-outline` is a
     polygon of `corners` on the ceiling. Ceiling parts have a meaning in a room scope only.
   - A `run` is `all`, every face of the scope with an optional list `except`, or `faces`, a list of
     `spans`. A wall face is a `wallId` and a `side`, `left` or `right`. A span has an optional `from`
@@ -343,8 +344,18 @@ surface of the format.
     (`bottom`, `top`, or `center`) and `mm`. From the center `mm` can be below 0. A point of a
     ceiling is a distance along a face and an optional `inMm`, the distance from that wall into the
     room.
-  - A reader keeps a region or a part whose room record, floor, or wall is missing, and draws nothing
-    for it. Schema version 19, revision 10. A reader at revision 9 or below keeps the list and the
+  - Along a face, `start` and `end` are the two ends of the visible extent of that wall side in the
+    scope, at the mitered corners of the wall and not at the junctions, taken in the direction in
+    which the wall is stored. From `start`, `mm` counts toward the end. From `end`, it counts back
+    toward the start. From `center`, a value above 0 is toward the end.
+  - For a height, `bottom` counts up and `top` counts down, and from `center` a value above 0 is up.
+    In a room the bottom is the finished floor and the top is the lower of the ceiling and the top
+    of the walls. Outdoors the bottom is the floor level of the story and the top is the top of its
+    walls before a roof cuts them.
+  - A reader keeps a region whose room record or floor is missing, and draws nothing for it. It
+    keeps a span or a part that names a missing wall, skips it, and draws the rest: the other spans
+    of the part and the other parts of the region. An `except` that names a missing wall has no
+    effect. Schema version 19, revision 10. A reader at revision 9 or below keeps the list and the
     paint entries and shows the finishes under the regions. A part of a kind that a reader does not
     know fails the check at every revision, as with every tagged union of the format (ADR-0326).
 - **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
