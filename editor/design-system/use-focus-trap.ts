@@ -1,5 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 
+import { isRepeatedEnter } from './held-key'
+
 const FOCUSABLE_SELECTOR = [
   'input:not([disabled])',
   'button:not([disabled])',
@@ -62,10 +64,21 @@ function isActiveTrap(container: HTMLElement): boolean {
   return mountedTraps[mountedTraps.length - 1] === container
 }
 
-function trapTab(event: KeyboardEvent, container: HTMLElement): void {
-  if (event.key !== 'Tab' || !isActiveTrap(container)) {
+// A repeat of a held Enter presses nothing, so that the press that opened a dialog does not also
+// answer it.
+function handleTrapKeyDown(event: KeyboardEvent, container: HTMLElement): void {
+  if (!isActiveTrap(container)) {
     return
   }
+  if (isRepeatedEnter(event)) {
+    event.preventDefault()
+  }
+  if (event.key === 'Tab') {
+    wrapTab(event, container)
+  }
+}
+
+function wrapTab(event: KeyboardEvent, container: HTMLElement): void {
   const target = tabTarget(focusableDescendants(container), document.activeElement, event.shiftKey)
   if (target) {
     event.preventDefault()
@@ -157,6 +170,8 @@ function restoreFocus(opener: HTMLElement | null, container: HTMLElement): void 
  * one a browser focuses). While it is mounted:
  * - Tab and Shift+Tab wrap inside the container. When focus is on none of the focusable
  *   descendants (on the container itself, say), Tab goes to the first and Shift+Tab to the last.
+ * - A repeat of a held Enter inside the container has its default prevented, so it presses no
+ *   button and submits no form.
  * - The container can hold focus: it gets `tabindex="-1"` unless it already has a tabindex, so a
  *   press on a part of it that cannot take focus focuses the container instead of the page body.
  * - A mouse press outside the container, its shade included, leaves focus where it is.
@@ -190,7 +205,7 @@ export function useFocusTrap<T extends HTMLElement = HTMLElement>(): RefObject<T
     const opener = document.activeElement as HTMLElement | null
     const undoFocusable = makeContainerFocusable(container)
     firstFocusTarget(container)?.focus()
-    const onKeyDown = (event: KeyboardEvent) => trapTab(event, container)
+    const onKeyDown = (event: KeyboardEvent) => handleTrapKeyDown(event, container)
     const onMouseDown = (event: MouseEvent) => keepFocusOnPressOutside(event, container)
     const onBodyKeyDown = (event: KeyboardEvent) => pullFocusIntoTrap(event, container)
     const onCaptureKeyDown = (event: KeyboardEvent) => recordKeyDownInFlight(event, container)

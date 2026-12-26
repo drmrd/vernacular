@@ -20,7 +20,9 @@ import {
 import {
   Button,
   Field,
+  holdBackHeldKey,
   isComposingKey,
+  isRepeatedEnter,
   Stack,
   useFocusOnOpen,
   useOpenerFocus,
@@ -93,6 +95,9 @@ function SceneRenameForm({ scene, onCommit, onCancel }: SceneRenameFormProps): R
     onCommit(draft)
   }
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (isRepeatedEnter(event)) {
+      event.preventDefault()
+    }
     // An Escape that cancels an input method candidate is not a cancel of the rename.
     if (event.key === 'Escape' && !isComposingKey(event)) {
       onCancel()
@@ -138,7 +143,7 @@ function SceneRowActions({
       <Button type="button" onClick={onApply}>
         Apply {scene.name}
       </Button>
-      <Button type="button" ref={renameButtonRef} onClick={onRename}>
+      <Button type="button" ref={renameButtonRef} onClick={onRename} onKeyDown={holdBackHeldKey}>
         Rename {scene.name}
       </Button>
       <Button type="button" variant="destructive" onClick={onRemove}>
