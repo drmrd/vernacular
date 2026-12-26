@@ -17,6 +17,7 @@ related:
     decisions/ADR-0202-overlapping-walls-share-one-edge-and-drawing-over-a-wall-merges,
     decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
     decisions/ADR-0319-a-typed-entry-keeps-its-text-unit-and-focus-until-it-is-applied-and-an-empty-room-name-is-no-name,
+    decisions/ADR-0329-where-doors-open-stacks-end-and-names-follow-their-walls,
   ]
 sourceFiles:
   [
@@ -39,7 +40,7 @@ sourceFiles:
     docs/specs/2026-11-18-geometric-kernel-and-first-arc-wall.md,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # ADR-0203: A room keeps its data in a stored room record that binds to its room by wall faces first and an anchor second
@@ -119,6 +120,12 @@ Note (2026-12-24), an empty name: a room name with no text in it is no name. No 
 more. A record of an older file that holds only an empty name binds after every other record, so it
 cannot take a room from a record with something in it
 ([[ADR-0319-a-typed-entry-keeps-its-text-unit-and-focus-until-it-is-applied-and-an-empty-room-name-is-no-name]]).
+
+Note (2026-12-26), a room that moves: the anchor moves with the walls of its room. When a command
+gives more than half of a record's faces one and the same motion, the command step gives the anchor
+that motion before the rebind. The binding stays a pure function of the document. Before this, a room
+moved away from its own pasted copy lost its name, or the copy took it
+([[ADR-0329-where-doors-open-stacks-end-and-names-follow-their-walls]], decisions 6 and 7).
 
 Limits:
 
