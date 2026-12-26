@@ -43,7 +43,7 @@ const MISSING_FLOOR_MESSAGE = 'Add a floor before loading an underlay.'
 const UNREADABLE_IMAGE_MESSAGE = 'That image could not be loaded. Choose a PNG or JPEG file.'
 
 const UNSTORED_IMAGE_MESSAGE =
-  'This image could not be stored, so it will be missing after a reload. ' +
+  'This image could not be stored, so it will be lost when you reload the page or open another project. ' +
   'Free some storage space, then load the image again.'
 
 // Persist the underlay's source bytes through the asset cache. Best-effort: a failed
