@@ -186,8 +186,9 @@ function useScreenParts({ navigation, screen, ports, libraryAssets }: ProjectsSc
   const tries = usePageTries({ navigation, screen, refresh, clearActionNotice })
   const { onTryStart, runActionFlow, onOpen, onTryFailed } = tries
   const dialogNotice = tries.notice?.id === UNDER_NO_CARD ? undefined : tries.notice
+  const packs = useLibraryPacks(libraryAssets)
   const twoFiles = useTwoFilesDialog({
-    ...{ ports, navigation, onActionEnd, onTryFailed },
+    ...{ ports, navigation, packs, onActionEnd, onTryFailed },
     onActionStart: onTryStart,
     notice: dialogNotice,
   })
@@ -196,7 +197,6 @@ function useScreenParts({ navigation, screen, ports, libraryAssets }: ProjectsSc
     onChooseFile: twoFiles.onChooseFile,
     onActionStart: onTryStart,
   })
-  const packs = useLibraryPacks(libraryAssets)
   const failedOpen = useFailedOpenDialog({
     ...{ ports, packs, runActionFlow, onOpen, onTryFailed },
     notice: dialogNotice,

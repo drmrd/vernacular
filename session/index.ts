@@ -54,6 +54,7 @@ export type {
   KeptFileChoice,
   KeptFileRefusal,
   KeptFileResult,
+  SecondFileAsNewRequest,
   SecondFileAsNewResult,
   TwoFilesRead,
 } from './flows/choose-kept-file'

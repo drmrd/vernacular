@@ -37,12 +37,14 @@ export type OpenAsNew<Refusal> = (
  * not.
  */
 export async function runWithAssetWarning<Refusal>(
-  { runPageFlow, notifications }: Pick<OpenAsNewContext, 'runPageFlow' | 'notifications'>,
-  open: (ports: SessionPorts, current: DocumentHandle | undefined) => Promise<OpenedAsNew<Refusal>>,
+  { runPageFlow, packs, notifications }: OpenAsNewContext,
+  open: OpenAsNew<Refusal>,
 ): Promise<FlowOutcome<Refusal> | undefined> {
+  const packSupplies = await loadPackSupplies(packs)
+  const supplied: SuppliedByPacks = packSupplies === undefined ? {} : { packSupplies }
   let lacking: LackingAssets | undefined
   const result = await runPageFlow<Refusal>(async (ports, current) => {
-    const opened = await open(ports, current)
+    const opened = await open(ports, current, supplied)
     lacking = opened.ok ? opened : undefined
     return opened
   })
@@ -61,10 +63,6 @@ export async function openAsNewWithAssetWarning<Refusal>(
   context: OpenAsNewContext,
   open: OpenAsNew<Refusal>,
 ): Promise<SwitchFailure | Refusal | undefined> {
-  const packSupplies = await loadPackSupplies(context.packs)
-  const supplied: SuppliedByPacks = packSupplies === undefined ? {} : { packSupplies }
-  const result = await runWithAssetWarning<Refusal>(context, (ports, current) =>
-    open(ports, current, supplied),
-  )
+  const result = await runWithAssetWarning<Refusal>(context, open)
   return result?.ok === false ? result.failure : undefined
 }

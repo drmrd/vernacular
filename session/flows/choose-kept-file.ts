@@ -1,5 +1,6 @@
 import type {
   DocumentStore,
+  PackSupplies,
   ProjectLockHold,
   ProjectRecord,
   SecondFileChange,
@@ -28,6 +29,14 @@ export interface KeptFileChoice {
   readonly files: TwoDocumentFiles
   /** True when the dialog showed before an open: a choice that succeeds opens the project. */
   readonly open?: boolean
+}
+
+export interface SecondFileAsNewRequest extends KeptFileChoice {
+  /**
+   * The assets that installed packs supply. A `pack:` reference that a pack supplies is not a
+   * missing asset.
+   */
+  readonly packSupplies?: PackSupplies
 }
 
 /** A refusal that reaches the dialog: a store that finds no second file reads as changed files. */
@@ -284,7 +293,7 @@ async function setAsideAfterCopy(
 async function openCopyOfSecondFile(
   ports: SessionPorts,
   held: Held,
-  choice: KeptFileChoice,
+  choice: SecondFileAsNewRequest,
 ): Promise<Extract<SecondFileAsNewResult, { readonly ok: true }> | Failed> {
   if (!(await unchanged(held.store, choice))) {
     return FILES_CHANGED
@@ -298,6 +307,7 @@ async function openCopyOfSecondFile(
   const { project } = read.value
   const created = await openAsNewProject(ports, held.other, {
     project: { ...project, meta: { ...project.meta, name: secondFileCopyName(project.meta.name) } },
+    packSupplies: choice.packSupplies,
     supplied: (needed) => assetsOfFolder(ports, choice.id, needed),
   })
   if (!created.ok) {
@@ -316,7 +326,7 @@ async function openCopyOfSecondFile(
 export async function openSecondFileAsNew(
   ports: SessionPorts,
   current: DocumentHandle | undefined,
-  choice: KeptFileChoice,
+  choice: SecondFileAsNewRequest,
 ): Promise<SecondFileAsNewResult> {
   const held = await takeLock(ports, current, choice)
   if (!held.ok) {

@@ -31,7 +31,7 @@ export interface PageActions {
   readonly onOpenFolder?: () => void
 }
 
-/** The packs of the library, which the import and the repair choices of the page read. */
+/** The packs of the library, which the import and the dialogs of the page read. */
 export function useLibraryPacks(
   libraryAssets: AssetCache | null | undefined,
 ): PackCatalog | undefined {
