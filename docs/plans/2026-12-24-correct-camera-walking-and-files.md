@@ -30,12 +30,13 @@ Build the tasks in their order. Task 2 needs Task 1. Tasks 5 and 6 both change `
 
 From reading the branch at 655263a02. All nine reports are right about the code, and none is left out.
 
-- `parseHex` (`core/color/hex.ts`) reads 3 or 6 digits, with or without `#`, and throws for anything else. `rasterPattern` calls it for each color. The schema asks only that `srgbHex` is a string. A plain color does not throw, because three warns about a text that it cannot read and draws white.
+- `parseHex` (`core/color/hex.ts`) reads 3 or 6 digits, with or without `#`, and throws for anything else. `rasterPattern` calls it for each color. The schema asks only that `srgbHex` is a string. A plain color does not throw: three draws a CSS name such as `tan` in its own color, and draws white with a warning for a text that it cannot read, such as `#c8a070ff` or `c8a070`.
 - `okLabToSrgb` does not hold its channels between 0 and 1, and `formatHex` writes such a channel as a text that is no hex color.
 - The color picker and the paint panel get no recent colors today (`recent={[]}`), and no screen shows `project.palettes`. The chips therefore show only built-in colors, and `surfaceTint` covers every reader outside the pattern raster.
 - `answerPrecachedFile` already looks in its own cache, then in other shell caches, then on the network. Only `classifyShellRequest` keeps the files of another build away from it.
 - `SceneCameraRig` runs its effects in the order framing, preset, orbit, walk, depth range. All cleanups run before all effects of one commit.
-- `FileSystemDirectoryHandle.requestPermission` answers `granted` for a folder that no longer exists. The first read then fails with `NotFoundError`.
+- `FileSystemDirectoryHandle.requestPermission` answers `granted` for a folder that no longer exists. The first read then fails with `NotFoundError`, which `FileSystemDirectory.fileAt` turns into `undefined`, as for a file that is absent.
+- An open dialog (`editor/design-system/use-focus-trap.ts`) stops a keydown at `document.body` in the bubble phase. A capture listener on the window still gets the key. `editor/plan/use-claim-backspace-while.ts` shows the pattern: claim in the capture phase, act in the bubble phase.
 
 **Probe of the zoom (2026-12-26).** A throwaway script ran the pinned three 0.184.0 controls in jsdom, plain and with the subclass of Task 5, in a pane 600 px high with a field of view of 50 degrees. The pivot was 1 mm ahead of the camera.
 
@@ -51,11 +52,11 @@ The subclass used public members only. One wheel step near the pivot sent two ch
 
 ## Review Focus
 
-1. A readable color gives the same object back, so no material and no cache entry changes for a sound project (Task 1).
+1. A color written as `#` and 3 or 6 digits gives the same object back, so no material and no cache entry changes for a sound project (Task 1).
 2. The worker never answers a navigation, a `POST`, or another origin in the new class (Task 3).
 3. Zoom and pan are the same as before when the pivot is 2000 mm away or more (Task 5).
 4. The pivot moves ahead only when a walk ends. A mount in orbit mode keeps a saved pivot (Task 6).
-5. Enter and the arrow keys of the Chimney tool stay in the bubble phase; only R moves to the capture phase (Task 7).
+5. The turn, Enter, and the arrow keys stay in the bubble phase; only the claim on R is in the capture phase (Task 7).
 6. A new empty project never gets the notice about a newer build (Task 9).
 7. A preset takes the camera in the same commit in which its pose lands, so the framing cannot run after it (Task 10).
 
@@ -65,27 +66,27 @@ The subclass used public members only. One wheel step near the pivot sent two ch
 
 ### Task 1: A color that cannot be read is drawn from its stored OKLab value
 
-- **Defect:** `rgbaOf` in `core/patterns/pattern-raster.ts` throws for `tan` or `#c8a070ff`, and the 3D view goes blank. A plain color or tint with such a text draws white in 3D.
+- **Defect:** `rgbaOf` in `core/patterns/pattern-raster.ts` throws for `tan` or `#c8a070ff`, and the 3D view goes blank. A plain color or tint with `#c8a070ff` draws white in 3D.
 - **Behavior:** rules 1 and 2.
 - **Public signatures (core, exported from `core/index.ts`):**
-  - New: `shownColor(color: Color): Color` in `core/color/shown-color.ts`. It gives the same object back when `color.srgbHex` can be read. Otherwise it gives a color made from `color.oklab` that keeps `originalSpec`, and the neutral color when `oklab` is absent or has a value that is not a finite number.
+  - New: `shownColor(color: Color): Color` in `core/color/shown-color.ts`. It gives the same object back when `color.srgbHex` is `#` and 3 or 6 digits. When `parseHex` reads the text in another form (no `#`, spaces around it), it gives the color with `srgbHex` written as `#` and 6 digits, and `oklab` and `originalSpec` unchanged. Otherwise it gives a color made from `color.oklab` that keeps `originalSpec`, and the neutral color when `oklab` is absent or has a value that is not a finite number.
   - New: `NEUTRAL_COLOR: Color` in the same file, `#d8d4cc`.
   - `colorFromOkLab(oklab, originalSpec?)` keeps its form. Its `srgbHex` is now always `#` and 6 digits, also for a value outside sRGB.
   - `rasterPattern(motif, colors)`, `surfaceTint(treatment)`, `surfaceTintHex(treatment)`, and `PatternTextureCache.get(patternId, motif, colors)` keep their forms.
 - **Test files:** `core/color/shown-color.test.ts`, `core/patterns/pattern-raster-unreadable-color.test.ts`, `core/model/surface-tint-unreadable-color.test.ts`, `engine/materials/pattern-unreadable-color.test.ts`.
 - **RED cases** (an unreadable color is `{ ...colorFromHex('#c8a070'), srgbHex: 'tan' }`):
   1. `shownColor` of `tan`, of `#c8a070ff`, and of an empty text, each with the OKLab value of `#c8a070`, gives `srgbHex` `#c8a070`. `originalSpec` stays.
-  2. A color with a readable hex gives the same object back (`toBe`), also `#abc` and `c8a070`.
+  2. A color with `#c8a070` or `#abc` gives the same object back (`toBe`). `c8a070` and `#c8a070` with a space on each side give `srgbHex` `#c8a070` and keep `oklab` and `originalSpec`.
   3. An unreadable hex with `NaN` in `oklab`, and one with no `oklab` at all (cast in the test), give `NEUTRAL_COLOR`.
   4. `colorFromOkLab({ L: 0.9, a: 0.4, b: 0.2 })` and one with a negative channel give 6 digits that `parseHex` reads.
   5. `rasterPattern` of a plank motif with an unreadable field color and with an unreadable line color gives the pixels of the readable pair. Use `pixelAt` and `colorBytes` of `core/patterns/pattern-raster-test-support.ts`.
-  6. `surfaceTintHex` gives `#c8a070` for a solid, a tiled image, and a pattern with such a color. A pattern with no colors still gives `#d8d4cc`.
+  6. `surfaceTintHex` gives `#c8a070` for a solid, a tiled image, and a pattern with such a color, and for a solid whose text is `c8a070`. A pattern with no colors still gives `#d8d4cc`.
   7. `new PhysicalMaterialProvider({ paint }).material('top', floorRef)` for a floor with `plank` and the color `tan` gives a material whose map holds the raster of `#c8a070`. A second surface of the same provider still gets its own color.
   8. Two pattern surfaces whose colors are both `tan`, with different OKLab values, get different textures.
   9. The whole scene: `createFramedSceneReconciler` (used as `engine/scene-view/framed-scene-reconciler-reuse.test.ts` does) builds a floor with a `tan` plank finish and one wall, and the wall is in the scene.
 - **Fixtures to update:** none expected.
 - **Implementer may touch:** `core/color/shown-color.ts` (new), `core/color/color.ts`, `core/patterns/pattern-raster.ts`, `core/model/paint.ts`, `core/index.ts`, `engine/materials/pattern-texture.ts`.
-- **GREEN approach:** a test of the text beside `parseHex` that does not throw (`core/color/hex.ts` may export it; add it to the touched files if so). Hold each channel between 0 and 1 in `colorFromOkLab`. `rgbaOf` reads `shownColor(color).srgbHex`, `surfaceTint` returns `shownColor(...)`, and the cache key joins the shown hex values. `NEUTRAL_TINT` in `paint.ts` becomes `NEUTRAL_COLOR`, because `core/color` cannot import `core/model`.
+- **GREEN approach:** a function beside `parseHex` that says whether a text can be read and does not throw (`core/color/hex.ts` may export it; add it to the touched files if so). Task 2 uses the same function. `shownColor` also looks at the form: a text that can be read but is not `#` and 3 or 6 digits is written again with `formatHex(parseHex(text))`. Hold each channel between 0 and 1 in `colorFromOkLab`. `rgbaOf` reads `shownColor(color).srgbHex`, `surfaceTint` returns `shownColor(...)`, and the cache key joins the shown hex values. `NEUTRAL_TINT` in `paint.ts` becomes `NEUTRAL_COLOR`, because `core/color` cannot import `core/model`.
 - **Commits:** `test: draw a color that cannot be read from its stored value` / `fix: draw a color that cannot be read from its stored value`
 - [ ] RED, GREEN, BLUE
 
@@ -94,6 +95,9 @@ The subclass used public members only. One wheel step near the pivot sent two ch
 - **Defect:** the file opens with no message, although a finish does not show what the file says.
 - **Behavior:** rule 3. The existing notice about problems in the project counts one for each such surface.
 - **Public signatures (core):** `ruleBreaksOf(project)` is unchanged in form. New rule name `'paint/readable-color'` with no detail. Each break has the message `The finish has a color that cannot be read` and `elements: []`, because the paint map is a value of the project.
+- **Before the RED step:** a `docs:` commit changes section 10.4 of `docs/specs/2026-12-18-command-layer.md`, which this task would make false. ADR-0330 names the spec in its `sourceFiles`.
+  - "One rule, `opening/head-below-wall-top`, is reported and never refused (ADR-0320)." becomes "Two rules, `opening/head-below-wall-top` (ADR-0320) and `paint/readable-color` (ADR-0330), are reported and never refused."
+  - "`elements` is empty when the break is on a floor, a name, or the site." becomes "`elements` is empty when the break is on a floor, a name, the site, or the color of a finish."
 - **Test files:** `core/model/paint-color-rule.test.ts`, `session/handle/open-with-an-unreadable-color.test.ts`.
 - **RED cases:**
   1. A solid, a pattern with one bad color of two, and a tiled image with a bad tint each give one break. A pattern with two bad colors gives one.
@@ -102,7 +106,7 @@ The subclass used public members only. One wheel step near the pivot sent two ch
   4. A stored project with a `tan` finish opens, raises `breaks-rules`, and `handle.session.getProject()` still holds the text `tan`. The next save stores it unchanged.
 - **Fixtures to update in the RED step:** one entry in `core/model/stored-other-breaks-test-support.ts` (it feeds `rule-breaks-of-each-rule.test.ts`), and `'paint/readable-color'` in the list of rules that no command refuses in `core/commands/rule-breaking-samples.test.ts`, with its comment.
 - **Implementer may touch:** `core/model/rejection.ts`, `core/model/paint-rules.ts` (new), `core/model/rule-breaks-of.ts`, `core/color/shown-color.ts` (share the test of the text).
-- **GREEN approach:** a rule function `requireReadableColors(treatment)` through `requireRule`, called once for each value of `project.paint`. Say in its comment that only the project check asks it, as `requireOpeningHeadWithinWall` does.
+- **GREEN approach:** a rule function `requireReadableColors(treatment)` through `requireRule`, called once for each value of `project.paint`. Say in its comment that only the project check asks it, as `requireOpeningHeadWithinWall` does. Correct the comment of `ruleBreaksOf`, which names a head above the wall top as the only break that is only reported.
 - **Commits:** `test: report a finish color that cannot be read when a project opens` / `fix: report a finish color that cannot be read when a project opens`
 - [ ] RED, GREEN, BLUE
 
@@ -128,7 +132,7 @@ The subclass used public members only. One wheel step near the pivot sent two ch
 
 ### Task 4: A remembered folder that is gone says that it cannot be reached
 
-- **Defect:** `BrowserFolderAccess.reopen` takes a granted permission as proof that the folder exists. A moved or renamed folder then fails at the first read, and the user sees a storage error without the dialog that has Try again.
+- **Defect:** `BrowserFolderAccess.reopen` takes a granted permission as proof that the folder exists. A moved or renamed folder then looks like a folder with no plan file, the open gives `not-found`, and the user reads that the project is not stored in this browser, without the dialog that has Try again.
 - **Behavior:** rule 13.
 - **Public signatures (storage):** `reopen(id): Promise<FolderFiles | 'denied' | 'missing'>` is unchanged in form. After a granted request it reads one entry of the folder. `NotFoundError` gives `missing`, `NotAllowedError` and `SecurityError` give `denied`, and any other error rejects with the same object.
 - **Test files:** `storage/filesystem/folder-access-failures.test.ts`, `session/flows/folder-that-was-moved.test.ts`.
@@ -137,9 +141,9 @@ The subclass used public members only. One wheel step near the pivot sent two ch
   2. A listing that fails with a plain error rejects with that object.
   3. An empty folder and a folder with files give `FolderFiles`. A spy shows that at most one entry was asked for.
   4. A denied request reads nothing.
-  5. Session level, with a `BrowserFolderAccess` over `MapHandles` in place of `ports.folders`: `openRecent` of a project whose folder is gone gives `folder-unavailable`, and the current project stays open. `exportProject` gives `folder-unavailable` too.
+  5. Session level, with a `BrowserFolderAccess` over `MapHandles` in place of `ports.folders`: `openRecent` of a project whose folder is gone gives `folder-unavailable`, and the current project stays open. `exportProject` gives `folder-unavailable` too. Before the correction both give `not-found`.
   6. After the folder is back, the same `openRecent` opens the project.
-- **Fixtures to update in the RED step:** `StandInHandle` in `storage/filesystem/folder-access-test-kit.ts` gains `keys()`, an async iterator over an optional `names` list, empty by default, with `failing.keys`. The two tests that expect `FolderFiles` from a granted request then stay green. `storage/fs/fake-file-system-root-test-support.ts` has `keys()` already; a session test that uses it adds the permission methods to the handle.
+- **Fixtures to update in the RED step:** `StandInHandle` in `storage/filesystem/folder-access-test-kit.ts` gains `keys()`, an async iterator over an optional `names` list, empty by default, with `failing.keys`. The two tests that expect `FolderFiles` from a granted request then stay green. `storage/fs/fake-file-system-root-test-support.ts` has `keys()` already; a session test that uses it adds the permission methods to the handle. While the folder is gone, `keys()`, `getFileHandle`, and `getDirectoryHandle` of the handle in the session test all reject with `NotFoundError`, and `queryPermission` and `requestPermission` still answer `granted`. Putting the folder back ends the rejections.
 - **Implementer may touch:** `storage/filesystem/folder-access.ts`, the comments in `storage/filesystem/folder-access-types.ts`.
 - **GREEN approach:** `await handle.keys().next()` inside the `try` that maps the names of the errors, so that the request and the read share one mapping. The dialog, Try again, and the text for an export exist and need no change (`app/projects-screen-folders.test.tsx`, `app/card-action-text.ts`).
 - **Commits:** `test: say that a remembered folder that was moved cannot be reached` / `fix: say that a remembered folder that was moved cannot be reached`
@@ -163,9 +167,10 @@ The subclass used public members only. One wheel step near the pivot sent two ch
   7. From 8000 mm, a step in, a step out, and a pan give what the plain `OrbitControls` of three give, to 6 digits. The test builds one beside it.
   8. From 2100 mm, each of 30 steps in moves the camera at least 90 mm.
   9. A listener of `onChange` hears a wheel step near the pivot.
+  10. A slow scroll of a trackpad: one step with `deltaY: -1` moves the camera between 0.5 and 2 mm, and 100 of them move it within 10 mm of one step with `deltaY: -100`.
 - **Fixtures to update in the RED step:** `engine/scene/orbit-controls.test.ts` imports the moved helpers; its cases do not change. `bridge/react/level-camera-after-a-view.test.ts` has its own helpers and stays as it is.
 - **Implementer may touch:** `engine/scene/orbit-controls.ts`, or a new `engine/scene/near-pivot-orbit-controls.ts` for the subclass.
-- **GREEN approach:** a subclass of `OrbitControls` that overrides `update`. It measures the distance to the pivot before and after `super.update()`; only a zoom changes that distance, so their ratio is the zoom factor. When the distance before was below 2000 mm and the ratio is not 1 (compare with a small tolerance), the new distance is `before + (ratio - 1) * 2000`. When that is below 1 mm, move the pivot ahead by the difference and keep 1 mm. Place the camera on the same line and call `super.update()` again. At the end set `panSpeed` to `max(1, 2000 / distance)`. The base constructor calls `update`, so the override may not read a field of the subclass. Use no private member of three.
+- **GREEN approach:** a subclass of `OrbitControls` that overrides `update`. It measures the distance to the pivot before and after `super.update()`; only a zoom changes that distance, so their ratio is the zoom factor. When the distance before was below 2000 mm and the ratio is not 1 (compare with a tolerance of 1e-9; a step with a `deltaY` of 1 changes the ratio by only 0.0005), the new distance is `before + (ratio - 1) * 2000`. When that is below 1 mm, move the pivot ahead by the difference and keep 1 mm. Place the camera on the same line and call `super.update()` again. At the end set `panSpeed` to `max(1, 2000 / distance)`. The base constructor calls `update`, so the override may not read a field of the subclass. Use no private member of three.
 - **Commits:** `test: move the view by a useful distance when zooming near the pivot` / `fix: move the view by a useful distance when zooming near the pivot`
 - [ ] RED, GREEN, BLUE
 
@@ -194,7 +199,7 @@ The subclass used public members only. One wheel step near the pivot sent two ch
 - **Behavior:** rules 8 and 9.
 - **Public signatures:**
   - `useFurnitureKeyboard({ armed, rotateArmed }: { armed: boolean; rotateArmed: () => void })` in `editor/plan/use-furniture-keyboard.ts`. `armed` replaces `tool` and is true while a chosen piece can be placed.
-  - `useChimneyToolKeys(actions)` keeps its form. Both call `preventDefault` on the R that they use, in the capture phase.
+  - `useChimneyToolKeys(actions)` keeps its form. Both claim the R that they use with `preventDefault` in the capture phase, and turn the ghost in the bubble phase, so that an open dialog still holds the turn back.
   - `walkKeyHandlers(session).onKeyDown(event)` keeps its form and ignores an event whose `defaultPrevented` is true. A modifier key still releases the movement first.
 - **Test files:** `tests/cross-layer/r-key-with-a-tool-beside-a-walk.test.tsx`, `editor/plan/use-furniture-keyboard.test.ts`, `bridge/react/walk-camera-controls.test.ts`.
 - **RED cases** (send each key from `document.body` with `bubbles: true, cancelable: true`, `key: 'r'` and `code: 'KeyR'`; mount `WalkCameraControls` as `bridge/react/walk-keys-and-fields.test.tsx` does, with a door open):
@@ -206,9 +211,10 @@ The subclass used public members only. One wheel step near the pivot sent two ch
   6. The tool unmounts, and the next R shuts the doors.
   7. The handler alone: a prevented KeyR, KeyE, and KeyW change nothing. An unprevented one works as before.
   8. The Chimney tool still places on Enter once, and an Enter on a focused ordinary button still places nothing.
+  9. With an element that uses `useFocusTrap` mounted and a button in it focused, R turns no ghost and shuts no door, for the furniture tool and for the Chimney tool. Send this R from the button. The case passes before the correction too; it keeps the turn out of the capture phase.
 - **Fixtures to update in the RED step:** the five calls in `editor/plan/use-furniture-keyboard.test.ts` pass `armed`. The case for another tool becomes the case with nothing armed. The keys of the Chimney tests come from `userEvent` and need no change.
 - **Implementer may touch:** `editor/plan/use-furniture-keyboard.ts`, `editor/plan/use-furniture-layer.ts`, `editor/elements/chimney/use-chimney-tool-keys.ts`, `bridge/react/walk-session.ts`.
-- **GREEN approach:** `useArmedToolKeydown(armed, handler, { capture: true })` in both tools. The Chimney tool gets a second listener for R only, and its first one loses that branch. `use-furniture-layer.ts` passes `armedUnderTool(tool, armed) !== null`. `belongsElsewhere` in the walk reads `defaultPrevented`. The hint "R to rotate" in the library is then right, and the selection keyboard stays as it is.
+- **GREEN approach:** each tool gets one small capture listener, `useArmedToolKeydown(armed, claim, { capture: true })`, that only calls `preventDefault` on an R that the tool will use, with the same guards as the turn (text field, modifiers). The turn stays in the bubble listener, which does not look at `defaultPrevented`. The Chimney tool keeps its one bubble listener as it is. `use-furniture-layer.ts` passes `armedUnderTool(tool, armed) !== null`. `belongsElsewhere` in the walk reads `defaultPrevented`. The hint "R to rotate" in the library is then right, and the selection keyboard stays as it is.
 - **Commits:** `test: turn the ghost or shut the doors with one press of R` / `fix: turn the ghost or shut the doors with one press of R`
 - [ ] RED, GREEN, BLUE
 
