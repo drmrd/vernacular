@@ -241,6 +241,8 @@ describe('wallFaceOffsets where a face starts at the free end of a short wall', 
   it.each([
     { offLineMm: 0, distanceMm: 0, across: 225 },
     { offLineMm: 0, distanceMm: 53, across: 278 },
+    { offLineMm: 0.0005, distanceMm: 0, across: 225 },
+    { offLineMm: 0.0005, distanceMm: 53, across: 278 },
   ])(
     'starts there beside a wall that goes on $offLineMm mm off its line, $distanceMm mm out',
     ({ offLineMm, distanceMm, across }) => {
