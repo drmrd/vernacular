@@ -1,7 +1,6 @@
-import { withoutUnsetKeys } from '../elements/project-slices'
 import type { Bay } from '../model/bay'
 import { bayFaceMeasures, type BayFace } from './bay-face-measures'
-import { bayForm, sideAngles, withOneDepth } from './bay-facets'
+import { bayForm, sideAngles, withOneDepth, withSideAngles } from './bay-facets'
 import { bayFromFaceMeasure } from './bay-from-face-measure'
 
 /** What {@link bayWithEqualSides} reads the shared angle and depth from. */
@@ -22,11 +21,7 @@ export function bayWithEqualSides(
 ): Bay {
   if (bayForm(bay) === 'bow') return bay
   const { sideDepths } = bayFaceMeasures(bay, hostThickness, face)
-  const withOneAngle = withoutUnsetKeys<Bay>({
-    ...bay,
-    sideAngle: sideAngles(bay)?.[side],
-    endSideAngle: undefined,
-  })
+  const withOneAngle = withSideAngles(bay, sideAngles(bay)?.[side], undefined)
   return bayFromFaceMeasure(withOneDepth(withOneAngle), hostThickness, {
     face,
     measure: 'depth',
