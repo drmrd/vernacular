@@ -1,5 +1,6 @@
 export { EditorShell } from './shell/editor-shell'
 export type { EditorShellProps } from './shell/editor-shell'
+export { isSaveThatWorked, SAVE_FAILURE_TOAST_ID } from './shell/use-save-failure-toast'
 export { DiscardDialog } from './shell/discard-dialog'
 export { ActiveToolProvider } from './tools/active-tool-provider'
 export { initialToolForProject } from './tools/initial-tool'
