@@ -1,7 +1,6 @@
 import type { Bay } from '../model/bay'
 import { bayFaceMeasures, type BayFace } from './bay-face-measures'
 import { bayForm, sideAngles, withOneDepth, withSideAngles } from './bay-facets'
-import { bayFromFaceMeasure } from './bay-from-face-measure'
 
 /** What {@link bayWithEqualSides} reads the shared angle and depth from. */
 export interface EqualSidesFrom {
@@ -13,6 +12,9 @@ export interface EqualSidesFrom {
 /**
  * The bay whose two sides have the angle of the named side and the depth that side reads at the
  * face. Its stored width stays. A bow has no sides, so it is returned as given.
+ *
+ * A shallow bay on a much thicker host wall can read 0 or less at the outer face. That is no typed
+ * depth for the bay rules to refuse, so the stored depth moves by the difference of the readings.
  */
 export function bayWithEqualSides(
   bay: Bay,
@@ -21,10 +23,7 @@ export function bayWithEqualSides(
 ): Bay {
   if (bayForm(bay) === 'bow') return bay
   const { sideDepths } = bayFaceMeasures(bay, hostThickness, face)
-  const withOneAngle = withSideAngles(bay, sideAngles(bay)?.[side], undefined)
-  return bayFromFaceMeasure(withOneDepth(withOneAngle), hostThickness, {
-    face,
-    measure: 'depth',
-    value: sideDepths[side],
-  })
+  const equal = withOneDepth(withSideAngles(bay, sideAngles(bay)?.[side], undefined))
+  const depthMove = sideDepths[side] - bayFaceMeasures(equal, hostThickness, face).depth
+  return { ...equal, depth: equal.depth + depthMove }
 }
