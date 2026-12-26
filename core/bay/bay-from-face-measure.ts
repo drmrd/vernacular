@@ -52,9 +52,13 @@ const BOW_SOLVE_STEPS = 100
  * shown. The face of a bow moves with both, so the stored size is found by steps that each correct
  * the stored values by what the face still misses. A bow has no front and no sides, so every
  * other measure typed on a bow leaves it as it was.
+ *
+ * A typed value that is 0 or less is stored as 0 for the bay rules to refuse. The solve could find a
+ * bow that reads such a value at the face and still passes the rules, which measure the centerlines.
  */
 function bowFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeasure): Bay {
   if (typed.measure !== 'depth' && typed.measure !== 'width') return bay
+  if (typed.value <= 0) return { ...bay, [typed.measure]: 0 }
   const shown = bayFaceMeasures(bay, hostThickness, typed.face)
   const target =
     typed.measure === 'depth'
@@ -145,12 +149,25 @@ function sideDepthMoves(atFace: Bay, { measure, value }: TypedBayMeasure): BaySi
 }
 
 /**
+ * The bay with a typed depth of 0 or less stored as typed, or undefined for every other typed value.
+ * The bay rules measure the depth at the centerlines, where bay walls thinner than the host wall can
+ * bring such a depth above their least depth. The rules refuse it as typed.
+ */
+function withDepthToRefuse(bay: Bay, { measure, value }: TypedBayMeasure): Bay | undefined {
+  if (value > 0) return undefined
+  if (measure === 'depth' || measure === 'startDepth') return { ...bay, depth: value }
+  return measure === 'endDepth' ? { ...bay, endDepth: value } : undefined
+}
+
+/**
  * The canted bay or the box that reads the typed value at that face, with each side as deep as it
  * read before unless its depth was typed. The front of a bay with one depth runs along the host
  * wall, so its depth moves by the same amount at the centerline as at the face. It takes a second
  * depth only when the depth of one side is typed.
  */
 function sidedBayFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeasure): Bay {
+  const refused = withDepthToRefuse(bay, typed)
+  if (refused !== undefined) return refused
   const atFace = bayAtFace(bay, hostThickness, typed.face)
   const shaped = withTypedWidthOrAngles(bay, atFace, typed)
   const moves = sideDepthMoves(atFace, typed)
