@@ -100,6 +100,7 @@ export function OrbitCameraControls({
   useEffect(() => {
     const controller = createOrbitController(camera, domElement)
     controller.setTarget(startTargetRef.current)
+    controller.setEnabled(appliedEnabledRef.current)
     controllerRef.current = controller
     const stopListening = listenForCameraActivity(controller, domElement, callbacksRef)
     return () => {
