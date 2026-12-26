@@ -356,7 +356,13 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     preferences,
     scope: { tool, activeFloorId },
   })
-  const elementHandles = useElementHandles({ session, tool, viewport, activeFloorId })
+  const elementHandles = useElementHandles({
+    session,
+    tool,
+    viewport,
+    activeFloorId,
+    drawn: { graph, kinds, hiddenNodeIds },
+  })
   const controls = useViewportControls(canvasRef, setViewport)
   useFitToContent({ graph, kinds, size: stageSize }, setViewport)
   // A calibration that cannot commit reports through the shell's notifications rather

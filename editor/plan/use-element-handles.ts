@@ -1,9 +1,11 @@
 import { useCallback, useMemo } from 'react'
 import {
   distance,
+  sameElement,
   subtract,
   translatePoint,
   type DispatchOutcome,
+  type ElementRef,
   type Point,
   type ProjectCommand,
 } from '../../core'
@@ -20,6 +22,7 @@ import {
   type HandleMove,
   type HandleTarget,
 } from './handle-move'
+import { drawnNodes, type PlanSelectables } from './plan-hit-test'
 import { useCornerSnap } from './use-outline-corners'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useSnapToleranceMm } from './use-snap-tolerance'
@@ -36,6 +39,8 @@ export interface ElementHandleDeps {
   tool: ToolId
   viewport: Viewport
   activeFloorId: string | null
+  /** What the plan draws of the active floor. Only an element among it has handles. */
+  drawn: PlanSelectables
 }
 
 export interface ElementHandleEditing extends PlanDragHandlers {
@@ -54,17 +59,24 @@ interface HandleDrag extends HandleMove {
   readonly sentParameters: string | undefined
 }
 
+function isDrawn(drawn: PlanSelectables, ref: ElementRef): boolean {
+  return drawn.kinds.kinds.some((kind) =>
+    drawnNodes(drawn, kind).some((node) => sameElement(node.element, ref)),
+  )
+}
+
 /** The one selected element and its handles, under Select, when its editor gives it handles. */
-function useHandleTarget({ session, tool }: ElementHandleDeps): HandleTarget | undefined {
+function useHandleTarget({ session, tool, drawn }: ElementHandleDeps): HandleTarget | undefined {
   const [ref, ...others] = useSelectedElements()
   const editors = useElementEditors()
   const graph = useSceneGraph()
-  const isWholeSelection = tool === DEFAULT_TOOL && others.length === 0
+  const hasHandles =
+    tool === DEFAULT_TOOL && others.length === 0 && ref !== undefined && isDrawn(drawn, ref)
   return useMemo(() => {
-    const editing = isWholeSelection && ref ? editors.editor(ref.kind)?.handles : undefined
+    const editing = hasHandles && ref ? editors.editor(ref.kind)?.handles : undefined
     return ref && editing && { ref, editing, handles: editing.handlesOf(session.getProject(), ref) }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the project is one live object, so its scene graph tells when it changed
-  }, [session, graph, editors, ref, isWholeSelection])
+  }, [session, graph, editors, ref, hasHandles])
 }
 
 function handleNear(
