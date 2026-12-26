@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { act, cleanup, screen, within } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   removeRoof,
@@ -13,7 +13,7 @@ import { legARoof, legBRoof } from '../../../core/roof/joined-roof-samples-test-
 import { TERNE_GUTTER } from './roof-gutter-inspector-test-support'
 import {
   UPPER_FLOOR_ID,
-  formGroup,
+  chooseForm,
   formLabels,
   pressedForms,
   renderRoofInspector,
@@ -27,6 +27,7 @@ const FOUR_EAVES: RoofEdgeKind[] = ['eave', 'eave', 'eave', 'eave']
 const GABLE_ON_FREE_END: RoofEdgeKind[] = ['eave', 'eave', 'gable', 'eave']
 const GABLES_ON_BOTH_ENDS: RoofEdgeKind[] = ['gable', 'eave', 'gable', 'eave']
 const GABLES_ON_EAST_AND_WEST: RoofEdgeKind[] = ['eave', 'gable', 'eave', 'gable']
+const GABLE_ON_THREE_SIDES: RoofEdgeKind[] = ['gable', 'eave', 'gable', 'gable']
 
 const STEEP_PITCH = 1.5
 const STEEP_PROFILE = { breaks: [{ height: 1000, pitchAbove: 0.25 }] }
@@ -51,11 +52,6 @@ function storedKinds(project: Project): RoofEdgeKind[] {
   return (storedRoof(project)?.outline ?? []).map((edge) => edge.kind)
 }
 
-async function press(name: string) {
-  const user = userEvent.setup()
-  await user.click(within(formGroup()).getByRole('button', { name }))
-}
-
 async function turnRidge() {
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Turn ridge' }))
@@ -70,7 +66,7 @@ describe('Roof inspector form buttons on a roof that runs into another roof', ()
   it('gables only the free end of the wing, in one undo step', async () => {
     const { session } = renderWing()
 
-    await press('Gable')
+    await chooseForm('Gable')
 
     expect(storedKinds(session.getProject())).toEqual(GABLE_ON_FREE_END)
     expectPressed('Gable')
@@ -82,7 +78,7 @@ describe('Roof inspector form buttons on a roof that runs into another roof', ()
   it('gables both ends of the larger body, which the wing runs into', async () => {
     const { session } = renderRoofInspector(legARoof(), { otherRoofs: [legBRoof()] })
 
-    await press('Gable')
+    await chooseForm('Gable')
 
     expect(storedKinds(session.getProject())).toEqual(GABLES_ON_EAST_AND_WEST)
     expectPressed('Gable')
@@ -91,7 +87,7 @@ describe('Roof inspector form buttons on a roof that runs into another roof', ()
   it('gives the wing a gambrel on its free end only', async () => {
     const { session } = renderWing()
 
-    await press('Gambrel')
+    await chooseForm('Gambrel')
 
     expect(storedKinds(session.getProject())).toEqual(GABLE_ON_FREE_END)
     expect(storedRoof(session.getProject())?.profile).toEqual(
@@ -107,7 +103,7 @@ describe('Roof inspector form buttons on a roof that runs into another roof', ()
     )
     const { session } = renderWing({ ...wing, outline })
 
-    await press('Gable')
+    await chooseForm('Gable')
 
     expect(storedKinds(session.getProject())).toEqual(GABLE_ON_FREE_END)
     expect(storedRoof(session.getProject())?.outline[0]?.gutter).toEqual(TERNE_GUTTER)
@@ -149,7 +145,7 @@ describe('Roof inspector of a roof that runs into another roof at both ends', ()
     expect(formLabels()).toEqual(['Hip', 'Mansard', 'Shed'])
     expect(pressedForms()).toEqual([])
     expect(screen.getByText('Mixed')).toBeInTheDocument()
-    await press('Hip')
+    await chooseForm('Hip')
 
     expect(storedKinds(session.getProject())).toEqual(FOUR_EAVES)
     expectPressed('Hip')
@@ -168,10 +164,10 @@ describe('Roof inspector press on the form a wing already shows', () => {
   it('makes the joined end an eave in one undo step, and nothing on a second press', async () => {
     const { session } = renderWing(wingWith({ south: 'gable', north: 'gable' }))
 
-    await press('Gable')
+    await chooseForm('Gable')
     expect(storedKinds(session.getProject())).toEqual(GABLE_ON_FREE_END)
     expectPressed('Gable')
-    await press('Gable')
+    await chooseForm('Gable')
     act(() => session.undo())
 
     expect(storedKinds(session.getProject())).toEqual(GABLES_ON_BOTH_ENDS)
@@ -182,7 +178,7 @@ describe('Roof inspector press on the form a wing already shows', () => {
     const stray = wingWith({ south: 'gable', north: 'gable' })
     const { session } = renderWing({ ...stray, pitch: STEEP_PITCH, profile: STEEP_PROFILE })
 
-    await press('Gambrel')
+    await chooseForm('Gambrel')
 
     const stored = storedRoof(session.getProject())
     expect(storedKinds(session.getProject())).toEqual(GABLE_ON_FREE_END)
@@ -193,9 +189,20 @@ describe('Roof inspector press on the form a wing already shows', () => {
   it('leaves gables that are not on the joined end', async () => {
     const { session } = renderWing(wingWith({ east: 'gable', west: 'gable' }))
 
-    await press('Gable')
+    await chooseForm('Gable')
 
     expect(storedKinds(session.getProject())).toEqual(GABLES_ON_EAST_AND_WEST)
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('leaves a shed with a gable on the joined end as it is on a press on "Shed"', async () => {
+    const shed = wingWith({ south: 'gable', north: 'gable', west: 'gable' })
+    const { session } = renderWing(shed)
+    expectPressed('Shed')
+
+    await chooseForm('Shed')
+
+    expect(storedKinds(session.getProject())).toEqual(GABLE_ON_THREE_SIDES)
     expect(session.canUndo()).toBe(false)
   })
 })

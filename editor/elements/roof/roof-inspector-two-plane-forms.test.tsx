@@ -1,6 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { act, screen, cleanup, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act, screen, cleanup } from '@testing-library/react'
 import {
   assignSurfaceTreatment,
   edgeKindsForForm,
@@ -21,7 +20,7 @@ import {
 } from '../../../core/roof/two-plane-roof-samples-test-support'
 import { SHINGLES, SLATE } from './roof-finish-section-two-plane-test-support'
 import {
-  formGroup,
+  chooseForm,
   formLabels,
   pressedForms,
   renderRoofInspector,
@@ -46,11 +45,6 @@ function kindsOf(roof: Roof | undefined): (string | undefined)[] {
 function kindsForForm(roof: Roof, form: RoofForm): (string | undefined)[] {
   const kinds = edgeKindsForForm(roof.outline, form)
   return roof.outline.map((edge) => kinds[edge.id] ?? edge.kind)
-}
-
-async function choose(name: string) {
-  const user = userEvent.setup()
-  await user.click(within(formGroup()).getByRole('button', { name }))
 }
 
 function lowerPlane(roof: Roof): SurfaceRef {
@@ -101,7 +95,7 @@ describe('Roof inspector click on Mansard or Gambrel', () => {
       const preset = twoPlaneRoofPresetFor(period, 'mansard')
       const { session } = renderRoofInspector(roof, { period })
 
-      await choose('Mansard')
+      await chooseForm('Mansard')
 
       const stored = storedRoof(session.getProject())
       expect(kindsOf(stored)).toEqual(kindsForForm(roof, 'hip'))
@@ -121,7 +115,7 @@ describe('Roof inspector click on Mansard or Gambrel', () => {
       const preset = twoPlaneRoofPresetFor(period, 'gambrel')
       const { session } = renderRoofInspector(roof, { period })
 
-      await choose('Gambrel')
+      await chooseForm('Gambrel')
 
       const stored = storedRoof(session.getProject())
       expect(kindsOf(stored)).toEqual(kindsForForm(roof, 'gable'))
@@ -138,7 +132,7 @@ describe('Roof inspector click on Mansard or Gambrel', () => {
     const roof = gambrelRoof()
     const { session } = renderRoofInspector(roof, { period: PERIOD })
 
-    await choose('Mansard')
+    await chooseForm('Mansard')
 
     const stored = storedRoof(session.getProject())
     expect(kindsOf(stored)).toEqual(kindsForForm(roof, 'hip'))
@@ -150,7 +144,7 @@ describe('Roof inspector click on Mansard or Gambrel', () => {
     const roof = mansardRoof()
     const { session } = renderRoofInspector(roof, { period: PERIOD })
 
-    await choose('Gambrel')
+    await chooseForm('Gambrel')
 
     const stored = storedRoof(session.getProject())
     expect(kindsOf(stored)).toEqual(kindsForForm(roof, 'gable'))
@@ -165,7 +159,7 @@ describe('Roof inspector click on Mansard or Gambrel', () => {
   ])('dispatches nothing when $name is chosen again', async ({ name, roof }) => {
     const { session } = renderRoofInspector(roof, { period: PERIOD })
 
-    await choose(name)
+    await chooseForm(name)
 
     expect(session.canUndo()).toBe(false)
     expect(storedRoof(session.getProject())).toEqual(roof)
@@ -185,7 +179,7 @@ describe('Roof inspector click on a plain form of a two-plane roof', () => {
     async ({ roof, form }) => {
       const { session } = renderRoofInspector(roof, { period: PERIOD })
 
-      await choose(SHAPE_BUTTON_OF_FORM[form])
+      await chooseForm(SHAPE_BUTTON_OF_FORM[form])
 
       const stored = storedRoof(session.getProject())
       expect(kindsOf(stored)).toEqual(kindsForForm(roof, form))
@@ -215,9 +209,9 @@ describe('Roof inspector change of form keeps what the user set', () => {
   it('keeps the overhangs and the plate height through Mansard and back to Hip', async () => {
     const { session } = renderRoofInspector(sampleRoof({}, OWN), { period: PERIOD })
 
-    await choose('Mansard')
+    await chooseForm('Mansard')
     expectOwnValues(storedRoof(session.getProject()))
-    await choose('Hip')
+    await chooseForm('Hip')
 
     expectOwnValues(storedRoof(session.getProject()))
   })
@@ -225,7 +219,7 @@ describe('Roof inspector change of form keeps what the user set', () => {
   it('keeps the overhangs and the plate height through Gambrel', async () => {
     const { session } = renderRoofInspector(sampleRoof(GABLE_KINDS, OWN), { period: PERIOD })
 
-    await choose('Gambrel')
+    await chooseForm('Gambrel')
 
     expectOwnValues(storedRoof(session.getProject()))
   })
@@ -235,7 +229,7 @@ describe('Roof inspector change of form keeps what the user set', () => {
     delete roof.plateHeight
     const { session } = renderRoofInspector(roof, { period: PERIOD })
 
-    await choose('Mansard')
+    await chooseForm('Mansard')
 
     expect(storedRoof(session.getProject())).not.toHaveProperty('plateHeight')
   })
@@ -247,8 +241,8 @@ describe('Roof inspector change of form keeps what the user set', () => {
     act(() => session.dispatch(assignSurfaceTreatment(whole, SHINGLES)))
     act(() => session.dispatch(assignSurfaceTreatment(lowerPlane(roof), SLATE)))
 
-    await choose('Mansard')
-    await choose('Hip')
+    await chooseForm('Mansard')
+    await chooseForm('Hip')
 
     const paint = session.getProject().paint
     expect(paint?.[surfaceKey(whole)]).toEqual(SHINGLES)

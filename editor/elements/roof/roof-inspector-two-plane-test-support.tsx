@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {
   ROOF_KIND_ID,
   checkedRoof,
@@ -57,6 +58,12 @@ export function storedRoof(project: Project): Roof | undefined {
 
 export function formGroup() {
   return screen.getByRole('group', { name: 'Form' })
+}
+
+/** Presses the button of the Form picker that has this name. */
+export async function chooseForm(name: string) {
+  const user = userEvent.setup()
+  await user.click(within(formGroup()).getByRole('button', { name }))
 }
 
 export function formLabels(): (string | null)[] {
