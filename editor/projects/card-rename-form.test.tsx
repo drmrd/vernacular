@@ -29,6 +29,14 @@ describe('the rename form of a card', () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, NAME.length])
   })
 
+  it('replaces the name with what is typed first, and keeps each later letter', async () => {
+    const { user, field } = renderForm()
+
+    await user.keyboard(NEW_NAME)
+
+    expect(field).toHaveValue(NEW_NAME)
+  })
+
   it('saves the trimmed name from "Save name"', async () => {
     const { user, onSave, field } = renderForm()
     await user.clear(field)
