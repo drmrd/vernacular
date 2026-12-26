@@ -5,6 +5,7 @@ import {
   PLAN_INKS,
   PLAN_LAYERS,
   planPrimitivesInLayer,
+  planPrimitivesWithoutRoofLines,
   type PlacedPlanPrimitive,
   type PlanPrimitive,
 } from './plan-primitive'
@@ -17,6 +18,11 @@ const triangle: readonly Point[] = [
 
 function placed(nodeId: string, layer: PlanPrimitive['layer']): PlacedPlanPrimitive {
   return { nodeId, primitive: { shape: 'polygon', points: triangle, layer, style: {} } }
+}
+
+function markedToHide(nodeId: string, layer: PlanPrimitive['layer']): PlacedPlanPrimitive {
+  const { primitive } = placed(nodeId, layer)
+  return { nodeId, primitive: { ...primitive, hidesWithRoofLines: true } }
 }
 
 describe('PLAN_LAYERS', () => {
@@ -83,5 +89,20 @@ describe('planPrimitivesInLayer', () => {
     const all = [placed('only', 'atWalls')]
 
     expect(planPrimitivesInLayer(all, 'annotation')).toEqual([])
+  })
+})
+
+describe('planPrimitivesWithoutRoofLines', () => {
+  it('drops the marked primitives of every layer and keeps the unmarked ones in their order', () => {
+    const all = PLAN_LAYERS.flatMap((layer) => [
+      markedToHide(`marked:${layer}`, layer),
+      placed(`unmarked:${layer}`, layer),
+    ])
+
+    const result = planPrimitivesWithoutRoofLines(all)
+
+    expect(result.map((entry) => entry.nodeId)).toEqual(
+      PLAN_LAYERS.map((layer) => `unmarked:${layer}`),
+    )
   })
 })
