@@ -221,6 +221,27 @@ Other corrections of 0.5.1 meet this plan in the editor and the commands. The la
 - [ ] GREEN: `fix: join a thick and a thin wall at a corner and at a T`
 - [ ] BLUE
 
+### Task 6b: A thin wall ends on the near face of a thick one at a sharp corner
+
+Added on 2026-12-26, after the review of the finished branch. It replaces "45 degrees with 450 and 100: joined" in case 5 of Task 6.
+
+- **Defect:** With the limit of Task 6, two walls of 450 and 114 share their corner below 75 degrees too. At 20 degrees that corner lies 814 out along the thin wall and takes 376 cm² off the thick wall. Rule 8, last paragraph.
+- **Behavior:** At a junction of two walls that would share a corner point, where `thick.half * cos(angle between the walls) > thin.half`, the thicker wall ends square and the thinner wall has its two corners on the near face of the thicker one, as a partition at a T. Equal thicknesses, corners past the limit, a wall with a free end that is too short to reach the shared corner, and junctions of three or more wall edges (a buried piece counts) do not change. The room outline (`cornersAtVertex`) puts two corners at the outer side of such a vertex: the far corner of the thick wall's end, and the point where the outer face of the thin wall crosses the line of that end. A gable wall follows `gableWallMiter`: the thicker one is cut square where the walls below join, the thinner one on the near face of the thicker. The wall faces that a chimney stack snaps to (`wallFaceLines`) stop where the end of another wall stands on them, so the inner corner of the two walls stays a corner for the stack.
+- **Test files:** `core/topology/thick-and-thin-wall-junctions.test.ts` and new `core/topology/thin-wall-on-thick-wall-at-a-sharp-corner.test.ts`; new `core/geometry/polygon-around-a-thicker-wall-end.test.ts`; `core/roof/gable-wall-miter.test.ts`; `core/topology/derivation-properties.test.ts`; `core/chimney/wall-face-lines.test.ts`.
+- **Implementer may touch:** `core/topology/wall-footprint.ts`, `core/geometry/polygon.ts`, `core/roof/gable-wall-miter.ts`, `core/chimney/wall-face-lines.ts`.
+- **RED cases:**
+  1. 450 and 114 at 20, 45, and 60 degrees: the thick wall has its two square corners, the thin wall has its corners where its faces cross the near face of the thick wall, and the two footprints do not overlap;
+  2. the same for 300 and 114, 300 and 200, and 610 and 90 below their angles (68, 48, and 82 degrees);
+  3. 450 and 114 at 76 and 90 degrees, and 450 and 100 at 80 degrees, still share both corners; two walls of 300 share them at 30, 45, and 60 degrees;
+  4. order, direction, and a mirrored corner give the same outline;
+  5. the outer polygon of a room with such a corner has the two corners named above there, and its clear polygon keeps the inner corner;
+  6. the gable walls over 610 and 114 at 30 degrees: the thick one ends square at the join below, the thin one ends on the near face;
+  7. the wall faces for a chimney stack at 610 and 114 at 35 degrees: the near face of the thick wall has two pieces, one from its square end to the outer face of the thin wall and one from the inner face of the thin wall onward, for either drawing direction of the thin wall and for a mirrored corner. `chimney-wall-snap-thick-and-thin-corner.test.ts` then holds as it is.
+- **Sweeps and fixtures:** the rows of 35 degrees with 200 and 114 in `gable-wall-miter.test.ts` named a shared corner; they move to 60 degrees. The row "450 and 100 at 45 degrees share their corners" in `thick-and-thin-wall-junctions.test.ts` moves to 80 degrees. The property "give two walls of close thicknesses the same corners where they meet" in `derivation-properties.test.ts` starts at 49 degrees, not at 45: two walls in a ratio of 1.5 share their corners from 48.2 degrees.
+- [ ] RED: `test: expect a thin wall to end on the near face of a thick one at a sharp corner`
+- [ ] GREEN: `fix: end a thin wall on the near face of a thick one at a sharp corner`
+- [ ] BLUE
+
 ### Task 7: A partition that ends inside a wall leaves the far face of the wall whole
 
 - **Defect:** `partition-end-past-centerline.md`. Rule 9.
@@ -359,6 +380,7 @@ They are rebased onto this work later. Read from their commits of 2026-12-25. Ea
 
 - `core/topology/wall-footprint.ts`, branch `feat/draw-cladding-on-the-plan`. It rewrites `resolveVertex` into `wedgesAt`, also gives `Wedge` the field `fan`, and adds `wallFaceOffsets`. The new limit stays in `sharedMiterPoint`, so both functions get it. `wallFaceOffsets` builds its own fans and square ends: it has to leave out buried edges and put the wall that goes on in their place, or the strip of a finish follows a piece that is not drawn. Its cases with a thick and a thin wall (`wall-face-offsets.test.ts`, `wall-face-offsets-covered-ground.test.ts`) were written for the old limit, so a corner that was square there can now be mitered.
 - `core/scene/wall-top-cut.ts`, branch `fix/cut-wall-tops-to-the-roof` (planned there as Task 4, not written yet). The plan and decision 8 of its record lengthen the region of a wall by `MITER_LIMIT` times half its own thickness. After Task 6 a thin wall reaches further beside a thick one. Use half the thickest wall of the floor, passed in by the caller; the region only has to contain the footprint. Add the case: the region of the 114 wall in an L with a 610 wall covers its footprint up to 305 along the wall.
+- Task 6b, both files above. `wallFaceOffsets` has to end the strip of the thinner wall on the near face of the thicker one at a sharp corner, and the strip of the thicker wall square, as `wedgeCorners` does; `endReachesPastThinnerWall` in `wall-footprint.ts` is the shared test. The region of `wall-top-cut.ts` needs nothing new: both walls get shorter at such a corner, not longer.
 - `engine/scene/wall-opening-outline.ts` and the planned `engine/scene/wall-opening-cut-top.ts`, same branch. The path for a cut top has to follow the rule of Task 2: cut the union of the voids, and close the top only where the wall is solid up to its top line.
 - `engine/scene/wall-builder.ts`, branches `feat/draw-the-outdoor-faces-of-a-wall` and `fix/cut-wall-tops-to-the-roof`. The first one turns `buildOpeningWallMesh` into `openingPieceSections` and picks `wallPrismSections` or that function in `buildWalls`; keep the test for a footprint of one point in that choice. `triangulatedWallOutline`, `voidHoleLoop`, `outlineRectangle`, and the top cap now live in `wall-opening-outline.ts`. The long faces keep their `wall-face` references, which `withOutdoorFaces` reads. The second one may move `buildJunctionFills` and `fillHeight` to `junction-fill-builder.ts`; `edgeIndexes` keeps the buried edges.
 - `core/scene/scene-graph.ts` and `core/scene/scene-graph-deriver.ts`, branch `fix/cut-wall-tops-to-the-roof` (Tasks 4, 9, and 10 there). Keep `hostHeight` and the ceiling height in `OPENING_FLOOR_FIELDS` beside the new cut. `hostHeight` is the flat height. Whether the leaf and the glass also follow a cut top is for that branch to decide; its record speaks of the void only.

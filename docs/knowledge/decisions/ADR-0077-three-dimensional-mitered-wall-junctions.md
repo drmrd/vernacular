@@ -19,7 +19,7 @@ sourceFiles:
     engine/scene/wall-builder.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # ADR-0077: Mitered junctions for two-way wall corners
@@ -172,7 +172,11 @@ is a larger change than this slice's corners need, so it is deferred.
 The limit of four times the half thickness now takes the larger of the two half thicknesses at a
 corner. With the smaller one, a 114 mm partition did not join a 610 mm outside wall at a right
 angle. Two walls of one thickness keep the square fallback at a corner below about 29 degrees. A
-thick and a thin wall share their corner at sharper angles, because the thick wall sets the limit:
-walls of 450 and 114 mm share a corner of 20 degrees, and fall back to square ends below about 18
-degrees. A slight bend between a thick and a thin wall also keeps the square fallback.
-See [[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rule 8.
+thick and a thin wall reach it later, because the thick wall sets the limit: walls of 450 and 114 mm
+fall back to square ends below about 18 degrees. A slight bend between a thick and a thin wall also
+keeps the square fallback. See
+[[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rule 8.
+
+At a sharp corner of two walls where the square end of the thicker wall reaches past the far face of
+the thinner one, the thicker wall ends square and the thinner wall ends on its near face. Rule 8
+gives the angle.

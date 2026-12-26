@@ -40,7 +40,7 @@ sourceFiles:
   - core/scene/walk-collision.ts
   - engine/scene/wall-builder.ts
 status: current
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # ADR-0320: An opening keeps its place when its wall changes, and a wall is solid where it is drawn
@@ -115,6 +115,26 @@ centerline of an outside wall cut a hole in the outer face.
    to reach the shared corner. If the corner also lies beyond four times the smaller half thickness,
    both walls keep square ends. A stub 114 mm thick and 100 mm long on the end of a 610 mm wall
    would otherwise cut that end on a slant.
+
+   At a sharp corner of two walls, a shared corner can cut into the thicker wall. It does so where
+   the square end of the thicker wall reaches past the far face of the thinner one: half the
+   thickness of the thicker wall, times the cosine of the angle between the two, is more than half
+   the thickness of the thinner wall. For walls of 450 and 114 mm that is every angle below 75
+   degrees. At 20 degrees the shared corner would lie 814 mm out along the thin wall and take 376
+   square centimeters off the thick one. At such a corner the thicker wall ends square and the
+   thinner wall ends on its near face, as a partition does at a T. Both walls are whole and no part
+   is drawn twice. Only the tip of the thinner wall that lies past the end of the thicker one is
+   left out, 6 square centimeters at 20 degrees and 28 at 60. At the angle where this starts, the
+   point around the end of the thick wall goes away in one step, which is about one thickness of
+   the thin wall deep. Walls of one thickness never meet this way. The rule holds where exactly two
+   walls meet. A third wall at the corner, also one that is buried in the other two, keeps the
+   shared corner. The rule does not apply beyond the miter limit, where both ends are square, or
+   where a short wall with a free end cannot reach the shared corner. The room outline goes around
+   the square end of the thicker wall as far as the outer face of the thinner one, also beyond the
+   miter limit, and a gable wall above such a corner ends where the wall below it ends. For a
+   chimney stack, the near face of the thicker wall stops at the thin wall and goes on past it, so
+   the stack still stands in the inner corner of the two walls.
+
 9. **A wall end that is buried in other walls leaves their faces whole.** The end piece past a
    junction is buried when its end cap lies inside or on the bodies of at least two other wall pieces
    at that junction. It then draws nothing and cuts nothing. If another wall goes on in the same line
@@ -160,6 +180,15 @@ The rules store nothing new, so the file format and the schema revision do not c
   ten defects needs it.
 - Use the thicker wall for the miter limit at every angle. That is one rule for all corners, and it is
   what the room outline does, but it draws the long diagonal at a slight bend.
+- Share the corner at every sharp angle within the limit. Below 75 degrees a wall of 450 mm then
+  loses a part of its body to one of 114 mm, and the corner is a spike up to 0.8 m long.
+- Keep both ends square at every sharp corner of a thick and a thin wall. The thin wall is then drawn
+  inside the thick one, about 750 square centimeters at 20 degrees, and the outer corner has a
+  notch.
+- Fill the point around the end of the thick wall with a piece of its own, so that nothing changes
+  in one step at the angle where the thin wall starts to end on the thick one. A junction of two
+  walls has no fill, a gable wall above would need one too, and at 20 degrees the piece is a spike
+  again.
 - Shrink the walker inside doors. The walker would then pass gaps that are too narrow.
 
 ## Consequences
@@ -174,5 +203,9 @@ The rules store nothing new, so the file format and the schema revision do not c
 - A gap between the free ends of two walls in one line needs 500 mm plus the wall thickness.
 - At a slight bend between a thick and a thin wall the room outline still runs diagonally from one face
   to the other, as before, while the walls show a step.
+- Where a thin wall ends on the near face of a thick one at a sharp corner, the room outline stays
+  convex: it runs from the far corner of the thick wall's end along that end to the outer face of
+  the thin wall. The corner of the thick wall beyond that face has no floor slab under it. For walls
+  of 450 and 114 mm at 20 degrees that corner is 154 mm deep.
 - The SVG export strokes wall centerlines, so it never showed the gap of rule 9. Its corners at walls
   of different thickness are a separate matter.
