@@ -74,7 +74,7 @@ sourceFiles:
     e2e/tests/scene-live-view-visual-regression.spec.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0297: The top of a wall is cut to the roof over it
@@ -234,7 +234,9 @@ it answers for one point where a wall top needs areas.
    - Past that line, wherever the porch's roofing is drawn. A run-on is drawn there only where it
      rises above the house roof.
    - Beyond the wall face, wherever the porch's roofing is drawn above another roof of the same
-     story. Beside a house roof with an eave overhang, the valley between the two roofs crosses
+     story, short of the walls that roof ends against. A roof that ends against a wall puts no
+     surface over it, so the porch roof hides nothing of that roof there and the wall keeps its
+     flat top. Beside a house roof with an eave overhang, the valley between the two roofs crosses
      the wall at a slant. From the valley to where the porch roofing leaves the line of the
      attached edge, the porch roof lies above the overhang and hides the house roof, so the house
      roof puts no surface over the wall there. Where the porch roofing lies under the overhang,
