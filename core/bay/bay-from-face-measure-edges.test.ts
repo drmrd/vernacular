@@ -177,3 +177,23 @@ describe('a front typed with no run along the wall at the inner face of a box ba
     },
   )
 })
+
+// The rules measure the width at the centerlines, where a box bay on walls this thick can still be
+// 600 mm wide when it has no width left at the inner face.
+describe('a width of 0 or less typed at the inner face of a box bay on thick walls', () => {
+  it.each([
+    { name: '0 on a bay with two depths', bay: SKEWED_BOX.bay, thickness: THICKEST_MM, value: 0 },
+    { name: '0 on a bay with one depth', bay: ONE_DEPTH_BOX, thickness: THICKEST_MM, value: 0 },
+    { name: '-50 on a bay with one depth', bay: ONE_DEPTH_BOX, thickness: 700, value: -50 },
+  ])(
+    'is stored as typed and refused as too narrow a bay for $name',
+    ({ bay, thickness, value }) => {
+      const typed = { face: 'inner', measure: 'width', value } as const
+
+      const result = bayFromFaceMeasure(bay, thickness, typed)
+
+      expect(checkBaySize(result, { ...HOST_WALL, thickness })).toBe(BAY_MESSAGES.widthTooSmall)
+      expectStored(result, { width: value })
+    },
+  )
+})
