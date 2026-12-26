@@ -7,6 +7,7 @@ import type { PlanEdge } from '../geometry/ring-edges'
 import type { WallPath } from '../geometry/wall-path'
 import type { AssetReference } from '../model/asset-reference'
 import { furnitureFootprintCorners } from '../model/furniture-footprint'
+import type { WallCover } from '../roof/wall-cover'
 import { bayOfFacet } from './bay-parts'
 import { effectiveWallThickness } from './construction-profile'
 import type { FloorFields } from './floor-fields'
@@ -81,6 +82,11 @@ export interface WallSceneNode extends ElementSceneNode {
   openStretches?: readonly OpenStretch[]
   /** The id of the wall that a facet of a bay stands in; absent on a drawn wall. */
   hostWallId?: string
+  /**
+   * Where a roof is below the flat top of the wall (ADR-0297): convex pieces with the heights of the
+   * roof above the host floor. Absent on a wall that no roof cuts. `height` stays the flat height.
+   */
+  topCut?: WallCover
 }
 
 export interface RoomSceneNode extends ElementSceneNode {
