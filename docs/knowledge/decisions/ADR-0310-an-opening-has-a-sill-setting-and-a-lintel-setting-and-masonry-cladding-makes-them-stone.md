@@ -171,8 +171,9 @@ The box is then cut to what the wall allows:
   wall that a neighbor room covers.
 - Beside another opening of the same wall whose void is level with the stone, it stops halfway
   across the gap between the two. Two windows that stand close together therefore get stones
-  that meet and read as one. The neighbor also counts when a stone of the same height on it
-  would be level: a lintel above its head, or a sill below its bottom. Without this, the lintels
+  that meet and read as one. The neighbor also counts when its own stone of the same part
+  would be level, with its stored or registry height: a lintel above its head, or a sill below
+  its bottom. A part that follows the cladding counts as stone here. Without this, the lintels
   of a door and a window with slightly different heads would run into each other.
 - A part is left out when the void of another opening lies directly above or below within the
   band of the stone, as with a transom over a door.
