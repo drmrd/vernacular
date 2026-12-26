@@ -15,6 +15,7 @@ import type { Editor } from './selection-keyboard-test-support'
 
 export const SEVERAL_STORIES_NOTICE =
   'Copy and cut take the walls and dimensions of one story at a time.'
+export const NOTHING_TO_PASTE_NOTICE = 'There is nothing to paste. Copy walls or dimensions first.'
 export const NOTHING_TO_COPY_NOTICE =
   'Only walls and dimensions can be copied, with the openings and bays of the walls.'
 

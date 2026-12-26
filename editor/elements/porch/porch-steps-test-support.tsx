@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import {
   ActiveFloorProvider,
   createActiveFloorStore,
@@ -274,6 +274,8 @@ export interface MountSelectedPorchOptions {
   readonly bays?: Bay[]
   /** The units of the project, by default metric. */
   readonly units?: UnitSystem
+  /** Goes around the whole shell, as a provider of the application does; by default none. */
+  readonly wrapper?: (props: { readonly children: ReactNode }) => ReactNode
 }
 
 /**
@@ -310,7 +312,9 @@ export function mountSelectedPorch(
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(porchFloorId)
   const probed: Probed = {}
-  render(shellOver({ session, selection, activeFloor }, probed, options))
+  const { wrapper } = options
+  const shell = shellOver({ session, selection, activeFloor }, probed, options)
+  render(shell, wrapper === undefined ? {} : { wrapper })
   act(() => selection.setSelection([{ kind: PORCH_KIND_ID, id: porch.id }]))
   return {
     session,
