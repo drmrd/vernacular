@@ -1,7 +1,15 @@
-import type { AssetReference, Project } from '../../core'
+import { createUnderlay, type AssetReference, type Project } from '../../core'
+import {
+  groundStory,
+  planFileBytes,
+  projectWithFloors,
+  upperStory,
+} from '../../core/model/shared-floor-id-test-support'
 import {
   assetEntry,
+  buildZip,
   contentHashOf,
+  documentEntry,
   projectArchive,
   projectReferring,
   seededBytes,
@@ -32,6 +40,26 @@ export async function house(extra: readonly AssetReference[] = []) {
 /** The archive of the house with both of its assets. */
 export async function completeArchive(project: Project): Promise<Uint8Array> {
   return projectArchive(project, [await assetEntry(MODEL), await assetEntry(IMAGE)])
+}
+
+const IMAGE_PIXELS = { width: 1000, height: 800 }
+
+/** A house whose two floors share an id, with the image as an underlay of the upper one, and its hash. */
+export async function houseWithSharedFloorId() {
+  const image = await contentHashOf(IMAGE)
+  const underlay = createUnderlay({
+    image: { scope: 'project', contentHash: image },
+    ...IMAGE_PIXELS,
+  })
+  return {
+    image,
+    project: projectWithFloors(groundStory(), { ...upperStory(), underlays: [underlay] }),
+  }
+}
+
+/** The archive of `project` as a text editor leaves the document, so faults stay, with the image. */
+export async function archiveWithImage(project: Project): Promise<Uint8Array> {
+  return buildZip([documentEntry(planFileBytes(project)), await assetEntry(IMAGE)])
 }
 
 /** The handle and the lacking assets of an import that must open a project. */
