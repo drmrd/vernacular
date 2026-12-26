@@ -21,7 +21,7 @@ import {
   outerRoomOf,
   outerWalls,
 } from './room-around-a-room-test-support'
-import { roomAnchor } from './room-records'
+import { holdsAnchor, roomAnchor } from './room-records'
 import { deriveRooms } from './rooms'
 import { deriveWallNetwork } from './wall-network'
 
@@ -144,5 +144,18 @@ describe('a room around an inner room whose faces hold its whole outline', () =>
 
   it('has no anchor for a record', () => {
     expect(roomAnchor(outerRoomOf(planRoomsOf(INNER_PAST_ALL_SIDES.walls)))).toBeUndefined()
+  })
+})
+
+describe('whether a room around another room holds the anchor of a record', () => {
+  const outer = outerRoomOf(
+    planRoomsOf([...outerWalls(LARGE_OUTER), ...innerWalls(MIDDLE_INNER, THICK_MM)]),
+  )
+
+  it.each([
+    { place: 'on the outer half of an inner wall', anchor: { x: 2300, y: 3500 }, held: false },
+    { place: 'on the floor left of the inner room', anchor: { x: 1000, y: 3500 }, held: true },
+  ])('answers $held for an anchor $place', ({ anchor, held }) => {
+    expect(holdsAnchor(outer, { id: 'around', floorId: 'g', boundary: [], anchor })).toBe(held)
   })
 })
