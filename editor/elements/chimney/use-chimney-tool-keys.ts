@@ -21,9 +21,25 @@ export interface ChimneyKeyActions {
   readonly canPlace: boolean
 }
 
-/** The arrow keys, Enter, and R of the Chimney tool, on the one key listener the tool owns. */
+/**
+ * Claims R in the capture phase while the Chimney tool is armed, so a walk beside the plan leaves
+ * it alone in either order of mounting. The turn stays with the tool's own listener, which an open
+ * dialog can still hold the key back from.
+ */
+function useClaimTurnKey(): void {
+  useArmedToolKeydown(
+    true,
+    (event) => {
+      if (!keyBelongsElsewhere(event) && turnDirectionOf(event) !== null) event.preventDefault()
+    },
+    { capture: true },
+  )
+}
+
+/** The arrow keys, Enter, and R of the Chimney tool. */
 export function useChimneyToolKeys(actions: ChimneyKeyActions): void {
   const { candidateRef, moveCandidate, placeAt, turn, canPlace } = actions
+  useClaimTurnKey()
   useArmedToolKeydown(true, (event) => {
     if (keyBelongsElsewhere(event)) return
     if (event.key === ENTER_KEY) {

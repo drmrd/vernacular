@@ -99,7 +99,7 @@ export function useFurnitureLayer(deps: FurnitureLayerDeps): FurnitureLayer {
     rotation,
     selection,
   })
-  useFurnitureKeyboard({ tool, rotateArmed })
+  useFurnitureKeyboard({ armed: armedUnderTool(tool, armed) !== null, rotateArmed })
   const selectedFurniture = singleSelectedFurniture(tool, selectedIds, deps.selectable)
   const editing = useFurnitureEditing({ ...deps, selectedFurniture })
   const onPointerMove = useCallback(
