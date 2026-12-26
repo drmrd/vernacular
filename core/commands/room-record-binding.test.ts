@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { elementRefOf } from '../elements/element-ref-test-support'
 import { createSceneGraphDeriver, wallNetworkBuildCount } from '../index'
 import { createDimension, createWall } from '../model/factories'
 import type { Point, Project, RoomRecord } from '../model/types'
 import type { CommandHandler } from './command'
+import { removeElements } from './handlers/element-commands'
 import { renameProject } from './handlers/project-commands'
 import { rotateEntities } from './handlers/transform-commands'
 import { withRoomRecordBinding } from './room-record-binding'
@@ -134,6 +136,18 @@ describe('room record binding in the command layer', () => {
 
     expect(project.roomRecords?.[0]).not.toBe(groundBefore)
     expect(project.roomRecords?.[1]).toBe(upperBefore)
+  })
+
+  it('rewrites a record none of whose walls changed when a wall of its floor is removed', () => {
+    const project = twoLoopsWithSideLessRecords()
+    const [ground, ...above] = project.floors
+    const apart = createWall({ x: 9000, y: 0 }, { x: 9000, y: 3000 }, { id: 'g-apart' })
+    project.floors = [{ ...ground!, walls: [...ground!.walls, apart] }, ...above]
+
+    dispatcherFor(project).dispatch(removeElements([elementRefOf('wall:g-apart')]))
+
+    const sides = project.roomRecords?.[0]?.boundary.map((face) => face.side)
+    expect(sides).not.toContain(undefined)
   })
 
   it('leaves the walls and the room records the same objects when only a dimension is turned', () => {

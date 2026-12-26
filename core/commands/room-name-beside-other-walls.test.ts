@@ -27,6 +27,8 @@ const CLOSET = closedWalls('closet', [
 ])
 /** Its anchor is inside the house, beside the closet and not within the ground that its walls span. */
 const HOUSE_LABEL = { name: 'Parlor', anchor: { x: 1500, y: 1500 } }
+/** In the notch of the L: within the ground that the closet walls span, and outside the closet. */
+const IN_THE_NOTCH = { x: 7500, y: 4500 }
 
 const PARLOR = closedWalls('parlor', rectangleCorners({ x: 0, y: 0 }, { x: 4000, y: 3000 }))
 const PARLOR_LABEL = { name: 'Parlor', anchor: { x: 2000, y: 1500 } }
@@ -74,24 +76,26 @@ function move(walls: readonly Wall[], delta: Point) {
 
 describe('the name of a room around a closet that stands free inside it', () => {
   it.each([
-    { x: 15000, y: 0 },
-    { x: 0, y: 10000 },
-    { x: 0, y: -10000 },
-    { x: -3000, y: 0 },
-  ])('stays with its anchor when the closet is moved by ($x, $y)', (delta) => {
+    { anchor: HOUSE_LABEL.anchor, delta: { x: 15000, y: 0 } },
+    { anchor: HOUSE_LABEL.anchor, delta: { x: 0, y: 10000 } },
+    { anchor: HOUSE_LABEL.anchor, delta: { x: 0, y: -10000 } },
+    { anchor: HOUSE_LABEL.anchor, delta: { x: -3000, y: 0 } },
+    { anchor: IN_THE_NOTCH, delta: { x: 15000, y: 0 } },
+  ])('stays at ($anchor.x, $anchor.y) when the closet moves by ($delta.x, $delta.y)', (row) => {
+    const { anchor, delta } = row
     const floor = floorOf([...HOUSE, ...CLOSET])
-    const record = namedRecord(floor, 'house-0', HOUSE_LABEL)
+    const record = namedRecord(floor, 'house-0', { ...HOUSE_LABEL, anchor })
     const project = projectOf(floor, [record])
     const dispatcher = dispatcherFor(project)
 
     dispatcher.dispatch(move(CLOSET, delta))
 
-    expect(project.roomRecords?.[0]?.anchor).toEqual(HOUSE_LABEL.anchor)
+    expect(project.roomRecords?.[0]?.anchor).toEqual(anchor)
     expect(roomNamedOn(project, 'house-0').name).toBe('Parlor')
 
     dispatcher.dispatch(addWall(GROUND_FLOOR_ID, { x: 30000, y: 0 }, { x: 31000, y: 0 }))
 
-    expect(project.roomRecords?.[0]?.anchor).toEqual(HOUSE_LABEL.anchor)
+    expect(project.roomRecords?.[0]?.anchor).toEqual(anchor)
     expect(roomNamedOn(project, 'house-0').name).toBe('Parlor')
   })
 })
@@ -140,5 +144,34 @@ describe('a room name beside a second named room that stands still', () => {
     const { room, name } = roomNamedOn(project, 'study-1')
     expect(name).toBe('Study')
     expect(pointInPolygon(project.roomRecords![1]!.anchor!, room.outerPolygon)).toBe(true)
+  })
+})
+
+/** The walls of the study, this far north of the parlor. */
+function studyNorthBy(north: number): Wall[] {
+  const corners = rectangleCorners({ x: 6000, y: north }, { x: 10000, y: 3000 + north })
+  return closedWalls('study', corners)
+}
+
+describe('a named room that stands still while a room with no name moves across it', () => {
+  it.each([
+    { step: 100, north: 0 },
+    { step: 100, north: 300 },
+    { step: 1000, north: 0 },
+    { step: 1000, north: 300 },
+  ])('keeps its record: steps of $step mm, $north mm to the north', ({ step, north }) => {
+    const floor = floorOf([...PARLOR, ...studyNorthBy(north)])
+    const anchor = { x: 8000, y: 1500 + north }
+    const study = namedRecord(floor, 'study-0', { ...STUDY_LABEL, anchor })
+    const project = projectOf(floor, [structuredClone(study)])
+    const dispatcher = dispatcherFor(project)
+
+    for (let moved = 0; moved < PAST_THE_STUDY; moved += step) {
+      dispatcher.dispatch(move(PARLOR, { x: step, y: 0 }))
+    }
+
+    expect(project.roomRecords).toEqual([study])
+    expect(roomNamedOn(project, 'study-0').name).toBe('Study')
+    expect(roomNamedOn(project, 'parlor-0').name).toBeUndefined()
   })
 })

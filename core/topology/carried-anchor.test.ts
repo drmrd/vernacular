@@ -108,8 +108,11 @@ describe('carriedAnchor', () => {
     expect(carriedAnchor(RECORD, BEFORE, after)).toBeUndefined()
   })
 
-  it('leaves an anchor in place when the walls that moved do not stand around it', () => {
-    const corners = rectangleCorners({ x: 2000, y: 1000 }, { x: 3000, y: 2000 })
+  it.each([
+    ['inside the walls that stayed', 2000],
+    ['halfway out of them', 3500],
+  ])('leaves an anchor outside the moved walls, which stand %s', (_case, west) => {
+    const corners = rectangleCorners({ x: west, y: 1000 }, { x: west + 1000, y: 2000 })
     const inner = closedWalls('inner', corners)
     const innerIds = inner.map((wall) => wall.id)
     const innerFaces = innerIds.map((wallId) => ({ wallId }))
@@ -119,6 +122,36 @@ describe('carriedAnchor', () => {
     const anchor = carriedAnchor(record, before, moved(innerIds, shifted, before))
 
     expect(anchor).toBeUndefined()
+  })
+
+  it('leaves an anchor in the notch of an L-shaped closet inside walls that stayed', () => {
+    const closet = closedWalls('closet', [
+      { x: 1000, y: 1000 },
+      { x: 3000, y: 1000 },
+      { x: 3000, y: 1500 },
+      { x: 2000, y: 1500 },
+      { x: 2000, y: 2000 },
+      { x: 1000, y: 2000 },
+    ])
+    const closetIds = closet.map((wall) => wall.id)
+    const boundary = [...RECORD.boundary, ...closetIds.map((wallId) => ({ wallId }))]
+    const record = { ...RECORD, boundary, anchor: { x: 2500, y: 1750 } }
+    const before = [...BEFORE, ...closet]
+
+    const anchor = carriedAnchor(record, before, moved(closetIds, shifted, before))
+
+    expect(anchor).toBeUndefined()
+  })
+
+  it('carries an anchor when the walls that stayed span the same box as the moved walls', () => {
+    const copy = BEFORE.slice(0, 2).map((wall) => ({ ...wall, id: `copy-${wall.id}` }))
+    const boundary = [...RECORD.boundary, ...copy.map((wall) => ({ wallId: wall.id }))]
+    const before = [...BEFORE, ...copy]
+
+    const anchor = carriedAnchor({ ...RECORD, boundary }, before, moved(ALL, shifted, before))
+
+    expect(anchor?.x).toBeCloseTo(1500)
+    expect(anchor?.y).toBeCloseTo(900)
   })
 
   it('does not carry a record with a single face, since one wall is not a room', () => {
