@@ -243,7 +243,7 @@ describe('Backspace on a corner that added no wall', () => {
 })
 
 describe('Backspace on a wall that another change followed while it was placed', () => {
-  it('leaves both the other change and the wall of the run', () => {
+  it('answers that it took nothing back, and leaves the other change and the wall', () => {
     const run = mountWallRun()
     run.click(A)
     const stopListening = run.session.subscribe(() => {
@@ -252,8 +252,9 @@ describe('Backspace on a wall that another change followed while it was placed',
     })
     run.click(B)
 
-    run.backspace()
+    const tookBack = run.backspace()
 
+    expect(tookBack).toBe(false)
     expect(run.walls()).toEqual(['A-B', 'P-Q'])
     expect(run.standsAt()).toBe('B')
   })

@@ -28,6 +28,9 @@ const CANVAS_WIDTH = 800
 const CANVAS_HEIGHT = 600
 const PLAN_OFFSET = 200
 
+/** What the plan says when Backspace takes no wall back. */
+export const NEWER_CHANGE = 'Another change is newer than this wall. Use Undo to go back.'
+
 export function point(x: number, y = 0): Point {
   return { x, y }
 }

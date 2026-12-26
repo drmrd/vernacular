@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createChimney, type FurnitureInstance } from '../../core'
 import { mountPlanWithInspector, pieceAt, type Story } from './plan-press-entry-test-support'
+import { announcementRegion, NEWER_CHANGE } from './plan-view-wall-test-support'
 
 afterEach(() => {
   cleanup()
@@ -88,7 +89,7 @@ describe('a width typed in a live field of a chimney, then a press on a piece', 
 })
 
 describe('a wall run with a ceiling height typed between two of its corners', () => {
-  it('takes back the wall that came after the height, and then leaves the height alone', async () => {
+  it('takes back the wall that came after the height, then says why it takes no more', async () => {
     const plan = mountPlanWithInspector()
     plan.changeTool('draw-wall')
     plan.pressAt({ x: 1000, y: 5000 })
@@ -104,6 +105,7 @@ describe('a wall run with a ceiling height typed between two of its corners', ()
     await pressInFocus('Backspace')
     expect(plan.walls()).toHaveLength(2)
     expect(ceilingHeight()).toBe(3100)
+    expect(announcementRegion()).toHaveTextContent(NEWER_CHANGE)
 
     plan.undo()
     expect(plan.walls()).toHaveLength(3)

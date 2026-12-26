@@ -71,6 +71,13 @@ export function spiedSession(
   }
 }
 
+/** Presses a key the given number of times and gives the answer of the last press. */
+function lastAnswer<T>(times: number, press: () => T): T | undefined {
+  const answers: T[] = []
+  for (let count = 0; count < times; count += 1) act(() => void answers.push(press()))
+  return answers.at(-1)
+}
+
 /** Mounts the wall run alone on a real session, and names walls and corners by their points. */
 export function mountWallRun() {
   const session = sessionWithFloors()
@@ -83,9 +90,7 @@ export function mountWallRun() {
     click(...points: Point[]): void {
       for (const point of points) act(() => void result.current.placeCorner(point))
     },
-    backspace(times = 1): void {
-      for (let count = 0; count < times; count += 1) act(() => result.current.stepBack())
-    },
+    backspace: (times = 1) => lastAnswer(times, () => result.current.stepBack()),
     undo(times = 1): void {
       for (let count = 0; count < times; count += 1) act(() => void session.undo())
     },
