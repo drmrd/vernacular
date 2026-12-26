@@ -18,6 +18,9 @@ import { roofEaves, type RoofEaveEnd, type RoofEaves, type RoofFascia } from './
 import { keepsShared } from './roof-hidden-regions'
 import { regionsHiddenFrom } from './shared-gable-line'
 
+/** How far inside each end of a span its height is tested, as a part of the length of the span. */
+const FULL_HEIGHT_TEST_INSET = 0.01
+
 type BoxFaces = Pick<RoofEaves, 'fascias' | 'eaveEnds'>
 
 /**
@@ -208,14 +211,13 @@ function edgePointAt(start: RoofPoint, end: RoofPoint, point: Point): RoofPoint 
 }
 
 /**
- * Whether the body hides the eave end over its full height at the middle of the span: just above the
- * bottom edge and just below the top edge.
+ * Whether the body hides the eave end over its full height at the fraction of its foot: just above
+ * the bottom edge and just below the top edge.
  */
-function holdsFullHeight(body: HidingBody, eaveEnd: RoofEaveEnd, span: SegmentSpan): boolean {
+function holdsFullHeightAt(body: HidingBody, eaveEnd: RoofEaveEnd, fraction: number): boolean {
   const [first, second, third, fourth] = eaveEnd.corners
   const foot = footOf(eaveEnd)
-  const middle = (span.from + span.to) / 2
-  const point = pointBetween(foot.from, foot.to, middle)
+  const point = pointBetween(foot.from, foot.to, fraction)
   const edgeHeights = [
     edgePointAt(first, second, point).height,
     edgePointAt(fourth, third, point).height,
@@ -224,10 +226,21 @@ function holdsFullHeight(body: HidingBody, eaveEnd: RoofEaveEnd, span: SegmentSp
     body
       .regionsAt(height)
       .flatMap((region) => spanInside(foot.from, foot.to, region) ?? [])
-      .some((held) => held.from <= middle && middle <= held.to)
+      .some((held) => held.from <= fraction && fraction <= held.to)
   return (
     holdsAt(Math.min(...edgeHeights) + ROOF_LINE_SAMPLE_MM) &&
     holdsAt(Math.max(...edgeHeights) - ROOF_LINE_SAMPLE_MM)
+  )
+}
+
+/**
+ * Whether the body hides the eave end over its full height near both ends of the span. The edges of
+ * the eave end are straight and the regions are convex, so the body then hides what lies between.
+ */
+function holdsFullHeight(body: HidingBody, eaveEnd: RoofEaveEnd, span: SegmentSpan): boolean {
+  const inset = (span.to - span.from) * FULL_HEIGHT_TEST_INSET
+  return [span.from + inset, span.to - inset].every((fraction) =>
+    holdsFullHeightAt(body, eaveEnd, fraction),
   )
 }
 
