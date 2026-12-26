@@ -57,6 +57,28 @@ describe('the position of an opening for a new width', () => {
     expect(positionForWidth(opening('door', from), width, surroundings())).toBeCloseTo(to, 6)
   })
 
+  it.each([
+    { what: 'stays past the end of the wall', from: 6000, was: 800, width: 700, to: 6000 },
+    { what: 'stays before the start of the wall', from: -500, was: 800, width: 700, to: -500 },
+    {
+      what: 'stays on a wall shorter than the opening',
+      from: 4000,
+      was: 6000,
+      width: 3000,
+      to: 4000,
+    },
+    { what: 'moves in from past the end of the wall', from: 6000, was: 800, width: 1000, to: 4500 },
+    {
+      what: 'moves in from before the start of the wall',
+      from: -500,
+      was: 800,
+      width: 1000,
+      to: 500,
+    },
+  ])('$what: stored at $from, width $was to $width', ({ from, was, width, to }) => {
+    expect(positionForWidth(opening('door', from, was), width, surroundings())).toBeCloseTo(to, 6)
+  })
+
   it('is none when only the stretch beyond a neighbor is long enough', () => {
     const openings = [door, opening('near', 3000)]
 
