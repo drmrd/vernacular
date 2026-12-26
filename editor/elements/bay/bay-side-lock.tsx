@@ -10,7 +10,7 @@ interface BaySidePairProps {
   right: LengthFieldProps
 }
 
-/** The two side lengths of a canted bay, with the lock between them. */
+/** The two side lengths of a canted or box bay, with the lock between them. */
 export function BaySidePair({ lock, left, right }: BaySidePairProps): ReactElement {
   const Padlock = lock.locked ? Lock : LockOpen
   return (

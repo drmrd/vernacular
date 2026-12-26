@@ -6,7 +6,6 @@ import {
   bowSegmentCount,
   MAX_BOW_SEGMENTS,
   MIN_BOW_SEGMENTS,
-  sideAngles,
   type Bay,
   type BayChanges,
   type BayFace,
@@ -21,7 +20,13 @@ import type { CommitOutcome } from '../../plan/rejection-message'
 import type { PressOptions } from '../use-press-refusal'
 import { leftSideEnd, rightSideEnd, type BaySideEnd } from './bay-facet-names'
 import { BaySidePair } from './bay-side-lock'
-import { ANGLE_KEY, angleOf, useBaySideLock, type BaySideLock } from './use-bay-side-lock'
+import {
+  ANGLE_KEY,
+  angleOf,
+  sizeChanges,
+  useBaySideLock,
+  type BaySideLock,
+} from './use-bay-side-lock'
 
 export interface BaySizeFieldsProps {
   bay: Bay
@@ -37,10 +42,6 @@ export interface BaySizeFieldsProps {
 }
 
 const SIDE_MEASURE = { start: 'startSide', end: 'endSide' } as const
-
-function sizeChanges({ width, depth, sideAngle, endSideAngle }: Bay): BayChanges {
-  return { width, depth, sideAngle: sideAngle ?? null, endSideAngle: endSideAngle ?? null }
-}
 
 function sideLength(facetLengths: readonly number[], end: BaySideEnd): number {
   return (end === 'start' ? facetLengths[0] : facetLengths.at(-1)) as number
@@ -137,20 +138,20 @@ function measuredLengthFields(props: BaySizeFieldsProps) {
 
 /**
  * The depth, the two side lengths with the lock between them, the front, the width, and the side
- * angles of a bay, read along one face of its walls. A box has no side lengths and no angles to type.
+ * angles of a bay, read along one face of its walls. A box has no angles to type.
  * A bow has no sides and no angles either: it shows one read-only Facet length, of a facet between
  * two facets, and a Number of facets select.
  */
 export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
   const { bay, hostThickness, face, preferences, onChange, onPress } = props
   const measures = bayFaceMeasures(bay, hostThickness, face)
-  const isCanted = sideAngles(bay) !== undefined
-  const isBow = bayForm(bay) === 'bow'
+  const form = bayForm(bay)
   const left = leftSideEnd(bay)
   const right = rightSideEnd(bay)
   const lock = useBaySideLock(bay, onPress, {
     lengthMm: sideLength(measures.facetLengths, left),
     face,
+    hostThickness,
     system: preferences.system,
   })
   const field = measuredLengthFields(props)
@@ -159,25 +160,25 @@ export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
   return (
     <>
       <LengthField {...field('Depth', measures.depth, 'depth')} />
-      {isCanted ? (
-        <BaySidePair
-          lock={lock}
-          left={sideField('Left side', left, lock.locked ? 'sides' : SIDE_MEASURE[left])}
-          right={sideField('Right side', right, SIDE_MEASURE[right])}
-        />
-      ) : null}
-      {isBow ? (
+      {form === 'bow' ? (
         <BowFacetLengthField
           bay={bay}
           preferences={preferences}
           valueMm={measures.facetLengths[1]}
         />
       ) : (
-        <LengthField {...field('Front', measures.facetLengths[1] as number, 'front')} />
+        <>
+          <BaySidePair
+            lock={lock}
+            left={sideField('Left side', left, lock.locked ? 'sides' : SIDE_MEASURE[left])}
+            right={sideField('Right side', right, SIDE_MEASURE[right])}
+          />
+          <LengthField {...field('Front', measures.facetLengths[1] as number, 'front')} />
+        </>
       )}
       <LengthField {...field('Width', measures.width, 'width')} />
-      {isCanted ? <BaySideAngleFields bay={bay} onChange={onChange} lock={lock} /> : null}
-      {isBow ? <BowFacetCountField bay={bay} onPress={onPress} /> : null}
+      {form === 'canted' ? <BaySideAngleFields bay={bay} onChange={onChange} lock={lock} /> : null}
+      {form === 'bow' ? <BowFacetCountField bay={bay} onPress={onPress} /> : null}
     </>
   )
 }
