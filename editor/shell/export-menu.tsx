@@ -68,10 +68,7 @@ export function ExportMenu(props: ExportMenuProps) {
               <Button
                 role="menuitem"
                 className="export-menu__row"
-                onClick={() => {
-                  item.onSelect()
-                  menu.close()
-                }}
+                onClick={() => menu.choose(item.onSelect)}
               >
                 <span className="export-menu__row-label">{item.label}</span>
                 <span className="export-menu__row-description">{item.description}</span>
