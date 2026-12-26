@@ -42,8 +42,9 @@ describe('a calibration with a known distance from the underlay menu', () => {
 
   it('reads a bare number in the picked unit', async () => {
     const { user, input, measure, scale } = await armFromThePanel()
-    await user.type(input, '250')
+    // The unit comes first: a pick after the number would keep the 250 m and write 25000.
     await user.click(screen.getByRole('button', { name: 'cm' }))
+    await user.type(input, '250')
 
     measure()
 
