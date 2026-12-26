@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { distance } from '../geometry/point'
+import { createWall } from '../model/factories'
 import type { Point } from '../model/types'
+import { wallNetworkFor } from '../topology/wall-network-memo'
 import { gableWallMiter, type StandingGableWall } from './gable-wall-miter'
 
 const SIDE_MM = 6000
 const SHORT_MM = 300
 const CORNER: Point = { x: SIDE_MM, y: SIDE_MM }
-/** At 90 degrees beside a 200 mm wall, this thickness puts the two crossings 800 mm apart. */
-const AT_LIMIT_MM = 774.5966692414835
 
 /** A 200 mm gable wall centered on its edge, drawn from `startMm` along it to its end. */
 function standing(
@@ -75,7 +74,8 @@ function cutsOf(shape: CornerShape): boolean[] {
 }
 
 // The walls below end square where their faces cross farther than four half thicknesses of the
-// thinner wall from the crossing of the center lines: 400 mm for 200 mm walls, 228 mm with 114 mm.
+// thicker wall from the crossing of the center lines: 400 mm for 200 mm walls. Where they turn by
+// less than 45 degrees the thinner wall counts: 228 mm for one of 114 mm.
 describe('the limit on the miter of a gable wall', () => {
   it.each<[string, CornerShape, boolean]>([
     ['30 degrees, crossing 386 mm out', { degrees: 30 }, true],
@@ -85,25 +85,57 @@ describe('the limit on the miter of a gable wall', () => {
     [
       '35 degrees beside a 114 mm wall, crossing 262 mm out',
       { degrees: 35, thickness: [200, 114] },
-      false,
+      true,
     ],
     [
       '35 degrees after a 114 mm wall, crossing 262 mm out',
       { degrees: 35, thickness: [114, 200] },
+      true,
+    ],
+    [
+      '20 degrees beside a 114 mm wall, crossing 453 mm out',
+      { degrees: 20, thickness: [200, 114] },
+      false,
+    ],
+    [
+      '165 degrees beside a 114 mm wall, crossing 183 mm out',
+      { degrees: 165, thickness: [200, 114] },
+      true,
+    ],
+    [
+      '170 degrees beside a 114 mm wall, crossing 259 mm out',
+      { degrees: 170, thickness: [200, 114] },
+      false,
+    ],
+    [
+      '170 degrees after a 114 mm wall, crossing 259 mm out',
+      { degrees: 170, thickness: [114, 200] },
       false,
     ],
   ])('judges both walls alike at %s', (_case, shape, isCut) => {
     expect(cutsOf(shape)).toEqual([isCut, isCut])
   })
 
-  it('miters both walls where the crossings lie exactly at the limit', () => {
+  // Each pair of thicknesses puts the two crossings exactly four times the counted one apart.
+  it.each([
+    {
+      name: 'a sharp corner, by the thicker wall',
+      far: { x: -1500, y: 4000 },
+      thickness: [169.24094226698094, 180],
+    },
+    {
+      name: 'a slight bend, by the thinner wall',
+      far: { x: 10800, y: 3600 },
+      thickness: [312.37900077244535, 100],
+    },
+  ])('miters both walls where the crossings lie exactly at the limit of $name', (figure) => {
     const corner = { x: SIDE_MM, y: 0 }
+    const [first, second] = figure.thickness
     const walls = [
-      standing('arriving', [{ x: 0, y: 0 }, corner], { thickness: AT_LIMIT_MM }),
-      standing('leaving', [corner, CORNER]),
+      standing('arriving', [{ x: 0, y: 0 }, corner], { thickness: first! }),
+      standing('leaving', [corner, figure.far], { thickness: second! }),
     ]
 
-    expect(distance({ x: 0, y: 0 }, { x: 200, y: AT_LIMIT_MM })).toBe(800)
     expect(gableWallMiter(walls[0]!, 'to', walls)).toBeDefined()
     expect(gableWallMiter(walls[1]!, 'from', walls)).toBeDefined()
   })
@@ -114,4 +146,39 @@ describe('the limit on the miter of a gable wall', () => {
     expect(gableWallMiter(walls[0]!, 'to', walls)?.reachMm).toBe(6100)
     expect(gableWallMiter(walls[1]!, 'from', walls)?.reachMm).toBe(-100)
   })
+})
+
+/** How far along its center line the wall below the arriving gable wall is drawn. */
+function reachBelow(shape: CornerShape): number {
+  const walls = cornerOf(shape).map(({ wall, strip }) =>
+    createWall(wall.from, wall.to, { id: wall.edgeId, thickness: strip.thickness }),
+  )
+  const { edges, footprints } = wallNetworkFor(walls)
+  const { aPlus, aMinus, bPlus, bMinus } =
+    footprints[edges.findIndex(({ wallId }) => wallId === 'arriving')]!
+  return Math.max(aPlus.x, aMinus.x, bPlus.x, bMinus.x)
+}
+
+const CORNER_SHAPES = [20, 25, 30, 35, 60, 90, 134, 136, 150, 165, 170].flatMap((degrees) =>
+  [
+    [200, 200],
+    [200, 114],
+    [114, 200],
+    [610, 114],
+    [114, 610],
+  ].map(([first, second]) => ({ degrees, first: first!, second: second! })),
+)
+
+describe('a gable wall over a plan wall that meets another one at a corner', () => {
+  it.each(CORNER_SHAPES)(
+    'ends where the plan wall ends, at $degrees degrees, $first mm to $second mm',
+    ({ degrees, first, second }) => {
+      const shape: CornerShape = { degrees, thickness: [first, second] }
+      const walls = cornerOf(shape)
+
+      const reach = gableWallMiter(walls[0], 'to', walls)?.reachMm ?? SIDE_MM
+
+      expect(reach).toBeCloseTo(reachBelow(shape), 6)
+    },
+  )
 })
