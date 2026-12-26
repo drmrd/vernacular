@@ -15,7 +15,7 @@ import { reversedVertexOrder } from './geometry-utils'
 import { PORCH_BASE_ROLES, PORCH_MATERIAL_ROLES } from './porch-material-roles'
 import { singleSurfaceMesh, type SurfaceLook } from './single-surface-mesh'
 import { planSurfaceUvs } from './surface-uvs'
-import { levelFans, outlineSheets, sheetOf, sheetUvs, type Sheet } from './upright-sheets'
+import { facesOf, levelFans, outlineSheets, sheetOf, type Sheet } from './upright-sheets'
 
 /**
  * The look of the base of the porch: the sides of the deck and the aprons. A node with no deck has
@@ -42,17 +42,7 @@ function baseMesh(
   look: SurfaceLook,
   materials: MaterialProvider,
 ): THREE.Mesh {
-  return singleSurfaceMesh(
-    {
-      ...look,
-      positions: [...sheets.flatMap((sheet) => sheet.positions), ...underside],
-      uvsFor: (placement) => [
-        ...sheetUvs(sheets, placement),
-        ...planSurfaceUvs(underside, 'down', placement),
-      ],
-    },
-    materials,
-  )
+  return singleSurfaceMesh({ ...look, ...facesOf({ sheets, top: [], underside }) }, materials)
 }
 
 function topMesh(deck: PorchDeck, floor: SurfaceRef, materials: MaterialProvider): THREE.Mesh {
