@@ -1,9 +1,13 @@
+import { useMemo } from 'react'
 import {
+  assignSurfacePaint,
   assignSurfaceTreatment,
   patternFamilyFor,
+  surfaceTint,
   takesCladding,
   treatmentForPattern,
   type Color,
+  type PatternFinish,
   type ProjectCommand,
   type SurfacePattern,
   type SurfaceRef,
@@ -30,27 +34,36 @@ function legendFor(surface: SurfaceRef): string | undefined {
   return takesCladding(surface) ? 'Cladding' : PATTERN_LEGENDS.get(surface.kind)
 }
 
-type StoredPattern = Extract<SurfaceTreatment, { kind: 'pattern' }>
+type Choice = Pick<SurfacePattern, 'id' | 'name' | 'motif'>
+
+const PLAIN_COLOR: Choice = { id: 'plain-color', name: 'Plain color', motif: { kind: 'plain' } }
 
 // The chosen entry shows the colors stored with the surface. Every other entry shows the colors
 // that choosing it stores.
 function swatchColors(
   pattern: SurfacePattern,
-  chosen: StoredPattern | undefined,
+  chosen: PatternFinish | undefined,
 ): readonly Color[] {
   return chosen !== undefined && chosen.colors.length > 0 ? chosen.colors : pattern.colors
 }
 
-/** Pick a pattern from the family the selected surface offers (floor patterns, roofing, claddings). */
+/** Pick a plain color or a pattern from the family of the surface (floor patterns, roofing, claddings). */
 export function PatternPicker({ surface, treatment, dispatch }: PatternPickerProps) {
   const family = patternFamilyFor(surface)
   const legend = legendFor(surface)
   if (family === undefined || legend === undefined) return null
   const stored = treatment?.kind === 'pattern' ? treatment : undefined
+  const group = `${surface.kind}-pattern`
   return (
     <fieldset>
       <legend>{legend}</legend>
       <div className="pattern-picker__choices">
+        <PlainColorChoice
+          color={surfaceTint(treatment)}
+          group={group}
+          checked={treatment === undefined || treatment.kind === 'solid'}
+          onChoose={(color) => dispatch(assignSurfacePaint(surface, color))}
+        />
         {Object.values(family.entries).map((pattern) => {
           const chosen = pattern.id === stored?.patternId ? stored : undefined
           return (
@@ -58,7 +71,7 @@ export function PatternPicker({ surface, treatment, dispatch }: PatternPickerPro
               key={pattern.id}
               pattern={pattern}
               colors={swatchColors(pattern, chosen)}
-              group={`${surface.kind}-pattern`}
+              group={group}
               checked={chosen !== undefined}
               onChoose={() =>
                 dispatch(assignSurfaceTreatment(surface, treatmentForPattern(pattern)))
@@ -71,8 +84,30 @@ export function PatternPicker({ surface, treatment, dispatch }: PatternPickerPro
   )
 }
 
+interface PlainColorChoiceProps {
+  /** The color that choosing it stores. */
+  color: Color
+  group: string
+  checked: boolean
+  onChoose: (color: Color) => void
+}
+
+function PlainColorChoice({ color, group, checked, onChoose }: PlainColorChoiceProps) {
+  // The swatch paints again for each new array.
+  const colors = useMemo(() => [color], [color])
+  return (
+    <PatternChoice
+      pattern={PLAIN_COLOR}
+      colors={colors}
+      group={group}
+      checked={checked}
+      onChoose={() => onChoose(color)}
+    />
+  )
+}
+
 interface PatternChoiceProps {
-  pattern: SurfacePattern
+  pattern: Choice
   /** The colors the swatch is drawn in. */
   colors: readonly Color[]
   /** The name the radio buttons of one picker share. */

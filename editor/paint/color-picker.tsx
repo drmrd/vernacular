@@ -3,6 +3,7 @@ import {
   assignSurfacePaint,
   assignSurfaceTreatment,
   builtinPalettes,
+  patternInColor,
   readableTextColor,
   surfaceTintHex,
   tiledImageTreatment,
@@ -19,7 +20,7 @@ import './color-picker.css'
 export interface ColorPickerProps {
   surface: SurfaceRef
   finishId: string
-  /** The surface's current treatment; an image finish keeps its image and takes the color as its tint. */
+  /** The surface's current treatment. A new color keeps an image or a pattern. */
   treatment: SurfaceTreatment | undefined
   recent: Color[]
   dispatch: (command: ProjectCommand) => void
@@ -32,14 +33,15 @@ function colorChoiceCommand({ surface, finishId, treatment }: ColorChoiceTarget,
     const { texture, rotation } = treatment
     return assignSurfaceTreatment(surface, tiledImageTreatment(texture, { tint: color, rotation }))
   }
+  if (treatment?.kind === 'pattern') {
+    return assignSurfaceTreatment(surface, patternInColor(treatment, color))
+  }
   return assignSurfacePaint(surface, color, finishId)
 }
 
-/** The hex of the color that a click on a chip stored, or undefined for a pattern, which has its own. */
+/** The hex of the color that a click on a chip sets, or undefined for a surface with no finish. */
 function chosenHexOf(treatment: SurfaceTreatment | undefined): string | undefined {
-  return treatment === undefined || treatment.kind === 'pattern'
-    ? undefined
-    : surfaceTintHex(treatment)
+  return treatment === undefined ? undefined : surfaceTintHex(treatment)
 }
 
 function paletteColors(): NamedColor[] {
