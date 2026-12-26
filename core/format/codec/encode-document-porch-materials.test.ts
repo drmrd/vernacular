@@ -1,20 +1,16 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { Json } from '../../../tests/fixtures/projects/versions/fixture-documents'
-import {
-  failureKindOf,
-  valueOf,
-  writtenDocument,
-} from '../../../tests/format/schema-revision-test-support'
-import {
-  CURRENT_SCHEMA_REVISION,
-  createEmptyProject,
-  createFloor,
-  decodeDocument,
-  encodeDocument,
-} from '../../index'
-import type { Porch, Project } from '../../index'
+import { failureKindOf, writtenDocument } from '../../../tests/format/schema-revision-test-support'
+import { CURRENT_SCHEMA_REVISION } from '../../index'
+import type { Porch } from '../../index'
 import { sampleFlight, samplePorch } from '../../porch/porch-samples-test-support'
+import {
+  firstFlightIn,
+  porchIn,
+  projectWithPorch as projectWith,
+  roundTrippedPorch as roundTripped,
+} from './porch-document-test-support'
 
 const REVISION_WITH_PORCH_MATERIALS = 13
 const FRONT_STEPS_POSITION_MM = 3000
@@ -29,34 +25,6 @@ function porchOf(deckMaterial?: string, flightMaterial?: string): Porch {
       sampleFlight('side-steps', 'east', SIDE_STEPS_POSITION_MM),
     ],
   })
-}
-
-function projectWith(porch: Porch): Project {
-  const project = createEmptyProject({
-    name: 'House',
-    units: 'metric',
-    period: 'victorian',
-    appVersion: '0.0.0',
-  })
-  const floor = createFloor('Ground', { id: 'floor-1' })
-  floor.porches = [porch]
-  project.floors = [floor]
-  return project
-}
-
-function roundTripped(porch: Porch): Porch | undefined {
-  const { bytes } = encodeDocument(projectWith(porch), undefined)
-  return valueOf(decodeDocument(bytes)).project.floors[0]?.porches?.[0]
-}
-
-function porchIn(document: Json): Json {
-  const porch = (document.floors as { porches?: Json[] }[])[0]?.porches?.[0]
-  if (porch === undefined) throw new Error('The document has no porch')
-  return porch
-}
-
-function firstFlightIn(document: Json): Json {
-  return (porchIn(document).steps as Json[])[0]!
 }
 
 describe('the materials of a porch in a document', () => {

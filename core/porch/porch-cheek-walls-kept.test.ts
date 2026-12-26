@@ -23,22 +23,17 @@ function walledFlight(id: string, position: number, cheekWalls: PorchCheekWalls)
   return { ...sampleFlight(id, 'south', position), cheekWalls }
 }
 
-/** The sample porch with two walled flights on its south side. */
-function porchWithTwoWalledFlights(): Porch {
-  return samplePorch({
-    steps: [
-      walledFlight('sloped-steps', 1500, SLOPED_WALLS),
-      walledFlight('level-steps', 4500, LEVEL_WALLS),
-    ],
-  })
-}
-
-/** The two flights of that porch as they are expected, at these positions along the south edge. */
+/** The two walled flights of the porch below, at these positions along the south edge. */
 function walledFlightsAt(sloped: number, level: number): PorchSteps[] {
   return [
     walledFlight('sloped-steps', sloped, SLOPED_WALLS),
     walledFlight('level-steps', level, LEVEL_WALLS),
   ]
+}
+
+/** The sample porch with two walled flights on its south side. */
+function porchWithTwoWalledFlights(): Porch {
+  return samplePorch({ steps: walledFlightsAt(1500, 4500) })
 }
 
 describe('the cheek walls of a flight through the copies of a flight', () => {
