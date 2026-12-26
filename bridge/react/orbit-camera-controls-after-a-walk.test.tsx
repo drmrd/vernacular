@@ -64,6 +64,20 @@ const timesAimedAhead = (): number =>
     0,
   )
 
+// Hands a walking pane a new camera, so the wrapper builds a second controller.
+function rebuildDuringWalk(): void {
+  const { controls } = walkingPane()
+  const { rerender } = render(controls(false))
+  const originalCamera = collaborators.threeState['camera']
+
+  collaborators.threeState['camera'] = { position: { ...CAMERA_POSITION } }
+  try {
+    rerender(controls(false))
+  } finally {
+    collaborators.threeState['camera'] = originalCamera
+  }
+}
+
 describe('OrbitCameraControls around a walk', () => {
   beforeEach(() => {
     collaborators.controllers.length = 0
@@ -128,18 +142,16 @@ describe('OrbitCameraControls around a walk', () => {
   })
 
   it('starts a controller that is built again during a walk on the pivot ahead', () => {
-    const { controls } = walkingPane()
-    const { rerender } = render(controls(false))
-    const originalCamera = collaborators.threeState['camera']
-
-    collaborators.threeState['camera'] = { position: { ...CAMERA_POSITION } }
-    try {
-      rerender(controls(false))
-    } finally {
-      collaborators.threeState['camera'] = originalCamera
-    }
+    rebuildDuringWalk()
 
     expect(collaborators.controllers).toHaveLength(2)
     expect(latestController().getTarget()).toEqual(AIMED_PIVOT)
+  })
+
+  it('parks a controller that is built again during a walk', () => {
+    rebuildDuringWalk()
+
+    expect(collaborators.controllers).toHaveLength(2)
+    expect(latestController().setEnabled).toHaveBeenLastCalledWith(false)
   })
 })
