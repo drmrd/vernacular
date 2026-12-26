@@ -177,42 +177,48 @@ function belongsElsewhere(event: KeyboardEvent): boolean {
   return defaultPrevented || metaKey || ctrlKey || altKey || takesLetters(target)
 }
 
+// Opens or shuts the door or sash under the walker's gaze, and reports what stands open.
+function interactWithFacedOpening(session: WalkSession): void {
+  const { state, openings, interaction, openness, onUserControl, onOpenDoors } = session
+  // Pass the live openness so the ray reaches an opening at its swung or slid
+  // position, letting the walker close a door that is already open. The openings
+  // are the active floor's and sit in that floor's own frame, so the eye goes in at
+  // eye height above its floor, where the walker always stands.
+  const toggled = interactFromWalk(
+    walkStateOnFloor(state.current, FLOOR_DATUM_MM),
+    openings.current,
+    interaction.current,
+    openness.current,
+  )
+  // A defense: the follow in useOpeningMotionRefs already drops parts the type lacks;
+  // this covers a state that has not passed through it yet.
+  interaction.current = {
+    openParts: keepOpenPartsOfTypes(toggled.openParts, openings.current),
+  }
+  onOpenDoors(interaction.current.openParts)
+  onUserControl()
+}
+
 // Builds the keydown and keyup handlers. Keydown ignores a key typed in a field
 // that takes letters, pressed with Command, Control or Alt, or claimed by
 // another listener; otherwise it routes the interact key to the opening under
 // the walker's gaze and every other code to its movement flag. Keyup always
 // clears the movement flag, wherever the focus is, so a key let go in a field
-// does not stay down. The interact key takes no movement flag, so it never
-// leaves a key stuck down. Both keys that change what stands open report the
+// does not stay down. The interact key acts once for each press, so the repeats
+// of a held key change nothing. It takes no movement flag, so it never leaves a
+// key stuck down. Both keys that change what stands open report the
 // resulting open parts, so a session that ends after them can be resumed.
 export function walkKeyHandlers(session: WalkSession): {
   onKeyDown: (event: KeyboardEvent) => void
   onKeyUp: (event: KeyboardEvent) => void
 } {
-  const { state, input, openings, interaction, openness } = session
-  const { onUserControl, onOpenDoors } = session
+  const { input, interaction, onUserControl, onOpenDoors } = session
   const onKeyDown = (event: KeyboardEvent) => {
     // A browser sends no release for a key let go while Command is held, so the walk stops here.
     if (SHORTCUT_MODIFIER_KEYS.has(event.key)) releaseMovement(input.current)
     if (belongsElsewhere(event)) return
     if (event.code === INTERACT_KEY) {
-      // Pass the live openness so the ray reaches an opening at its swung or slid
-      // position, letting the walker close a door that is already open. The openings
-      // are the active floor's and sit in that floor's own frame, so the eye goes in at
-      // eye height above its floor, where the walker always stands.
-      const toggled = interactFromWalk(
-        walkStateOnFloor(state.current, FLOOR_DATUM_MM),
-        openings.current,
-        interaction.current,
-        openness.current,
-      )
-      // A defense: the follow in useOpeningMotionRefs already drops parts the type lacks;
-      // this covers a state that has not passed through it yet.
-      interaction.current = {
-        openParts: keepOpenPartsOfTypes(toggled.openParts, openings.current),
-      }
-      onOpenDoors(interaction.current.openParts)
-      onUserControl()
+      if (!event.repeat) interactWithFacedOpening(session)
       return
     }
     if (event.code === RESET_KEY) {
