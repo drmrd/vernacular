@@ -1,13 +1,12 @@
 import {
   assertPositiveLength,
   formatEntryMagnitude,
-  parseLength,
   type AssumedUnit,
   type UnitSystem,
 } from '../../core'
 import { humanMessage } from '../design-system'
 import { DEFAULT_ENTRY_UNIT } from './default-entry-unit'
-import { ENTRY_UNITS, UNREADABLE_ENTRY_MESSAGE } from './use-length-entry'
+import { ENTRY_UNITS, readableMm, UNREADABLE_ENTRY_MESSAGE } from './use-length-entry'
 
 /** The entry of the known distance as the field shows it, which can be one that cannot be read. */
 export interface KnownDistance {
@@ -41,13 +40,8 @@ export function entryUnitOf(distance: KnownDistance, system: UnitSystem): Assume
 
 /** The length that the entry stands for, or undefined for a text that cannot be read. */
 function lengthOf(distance: KnownDistance, system: UnitSystem): number | undefined {
-  const exactMm = currentPickedUnit(distance, system) && distance.exactMm
-  if (exactMm !== undefined) return exactMm
-  try {
-    return parseLength(distance.text, { assumeUnit: entryUnitOf(distance, system) })
-  } catch {
-    return undefined
-  }
+  if (distance.exactMm !== undefined && currentPickedUnit(distance, system)) return distance.exactMm
+  return readableMm(distance.text, entryUnitOf(distance, system))
 }
 
 export function readKnownDistance(
