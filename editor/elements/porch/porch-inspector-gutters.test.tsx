@@ -67,6 +67,15 @@ describe('Porch inspector "Gutters" group', () => {
     expect(screen.queryByRole('group', { name: 'Gutters' })).not.toBeInTheDocument()
   })
 
+  it('is not there while the porch has a roof with no open eave', () => {
+    const attachedEave = withStoredValues(samplePorch(), ['north'], { roofEdge: 'eave' })
+
+    renderPorch(withStoredValues(attachedEave, ['south', 'east', 'west'], { roofEdge: 'abutting' }))
+
+    expect(roofGroup()).toBeVisible()
+    expect(screen.queryByRole('group', { name: 'Gutters' })).not.toBeInTheDocument()
+  })
+
   it('leaves the box for all eaves unchecked while no eave has a gutter', () => {
     renderPorch(samplePorch())
 
