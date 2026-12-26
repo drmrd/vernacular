@@ -1,5 +1,6 @@
 import { surfaceKey, type SurfaceTreatment } from '../../model/paint'
 import type { Floor, Project } from '../../model/types'
+import { FLOOR_SURFACE_KINDS, floorIdsInUse } from './floor-ids-in-use'
 import { freeIdFrom } from './free-id'
 import { roomRecordsOnEachFloor, type RepeatedFloor } from './room-records-on-each-floor'
 
@@ -17,7 +18,7 @@ export interface OwnFloorIds {
  * of one file gives the same ids.
  */
 export function withOwnFloorIds(project: Project): OwnFloorIds {
-  const { floors, repeated } = separateFloors(project.floors)
+  const { floors, repeated } = separateFloors(project)
   if (repeated.length === 0) {
     return { project, floorIdsReplaced: false }
   }
@@ -27,14 +28,14 @@ export function withOwnFloorIds(project: Project): OwnFloorIds {
   return { project: { ...project, floors, ...painted, ...named }, floorIdsReplaced: true }
 }
 
-function separateFloors(stored: readonly Floor[]): {
+function separateFloors(project: Project): {
   readonly floors: Floor[]
   readonly repeated: readonly RepeatedFloor[]
 } {
-  const taken = new Set(stored.map(({ id }) => id))
+  const taken = floorIdsInUse(project)
   const firstById = new Map<string, Floor>()
   const repeated: RepeatedFloor[] = []
-  const floors = stored.map((floor): Floor => {
+  const floors = project.floors.map((floor): Floor => {
     const first = firstById.get(floor.id)
     if (first === undefined) {
       firstById.set(floor.id, floor)
@@ -47,9 +48,6 @@ function separateFloors(stored: readonly Floor[]): {
   })
   return { floors, repeated }
 }
-
-/** The surfaces whose finish is stored under the id of the floor. */
-const FLOOR_SURFACE_KINDS = ['floor', 'ceiling'] as const
 
 /** The paint in which each later floor also has the finishes stored under the id that it shared. */
 function withFinishesOnEachFloor(
