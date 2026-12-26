@@ -18,15 +18,16 @@ export interface PorchGutterGroupProps {
   onChange: GutterGroupProps['onChange']
 }
 
-/** The box gutters of a porch roof. */
+/** The box gutters of a porch roof. Shows nothing while the roof has no open eave to carry one. */
 export function PorchGutterGroup({
   porch,
   units,
   northBearing,
   period,
   onChange,
-}: PorchGutterGroupProps): ReactElement {
+}: PorchGutterGroupProps): ReactElement | null {
   const eaves = porchGutterSides(porch)
+  if (eaves.length === 0) return null
   return (
     <GutterGroup
       ownerId={porch.id}
