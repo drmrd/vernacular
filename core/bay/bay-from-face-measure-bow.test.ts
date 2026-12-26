@@ -123,6 +123,22 @@ describe('a front or a side typed at a face of a bow, which has neither', () => 
   )
 })
 
+describe('a depth below 0 typed at a face of a bow on walls thinner than its host', () => {
+  it('is stored as 0, which the rules refuse as too shallow a bay', () => {
+    const bow = sampleBowBay({ side: 'negative', wallThickness: 100 })
+    const thickness = 450
+
+    const result = bayFromFaceMeasure(bow, thickness, {
+      face: 'outer',
+      measure: 'depth',
+      value: -20,
+    })
+
+    expect(checkBaySize(result, { ...HOST_WALL, thickness })).toBe(BAY_MESSAGES.depthTooSmall)
+    expect(result).toEqual({ ...bow, depth: 0 })
+  })
+})
+
 describe('an outer width typed on a bow that no size of the bow reads at that face', () => {
   it('stops after its last step and gives a size that a change of the bow is refused', () => {
     const bow = sampleBowBay()
