@@ -122,9 +122,12 @@ cannot take a room from a record with something in it
 ([[ADR-0319-a-typed-entry-keeps-its-text-unit-and-focus-until-it-is-applied-and-an-empty-room-name-is-no-name]]).
 
 Note (2026-12-26), a room that moves: the anchor moves with the walls of its room. When a command
-gives more than half of a record's faces one and the same motion, the command step gives the anchor
-that motion before the rebind. The binding stays a pure function of the document. Before this, a room
-moved away from its own pasted copy lost its name, or the copy took it
+gives at least two of a record's faces, and more than half of them, one and the same motion, the
+command step gives the anchor that motion before the rebind. The rebind of that command then leaves
+the stored faces of the record as they are, so a room moved across its copy in several steps does
+not take the faces of the copy. The next command that does not move the anchor rewrites them as
+before. The binding stays a pure function of the document. Before this, a room moved away from its
+own pasted copy lost its name, or the copy took it
 ([[ADR-0329-where-doors-open-stacks-end-and-names-follow-their-walls]], decisions 6 and 7).
 
 Limits:
