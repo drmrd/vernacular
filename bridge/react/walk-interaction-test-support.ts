@@ -15,6 +15,18 @@ export type HungWindowType = 'double-hung-window' | 'single-hung-window'
 // A whole-second tick covers the full travel in one step.
 export const FULL_STEP = 1
 
+const REPEATS_WHILE_HELD = 10
+
+// The keydown events of one press that is held: the press itself, then the repeats that the
+// keyboard sends until the key comes up.
+export function heldKeyDowns(code: string): KeyboardEvent[] {
+  const repeats = Array.from(
+    { length: REPEATS_WHILE_HELD },
+    () => new KeyboardEvent('keydown', { code, repeat: true }),
+  )
+  return [new KeyboardEvent('keydown', { code }), ...repeats]
+}
+
 // A hung window on a wall that runs along world X at world Z = -2000 (plan y maps to world -z).
 // Its frame spans world y 900 to 2100.
 export function hungWindowNode(type: HungWindowType): OpeningSceneNode {
