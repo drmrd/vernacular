@@ -120,12 +120,17 @@ describe('a front length below zero typed at the inner face of a bay on thick wa
       value: -20,
       refusal: BAY_MESSAGES.frontTooShort,
     },
-    { name: 'two depths', overrides: { endDepth: 925 }, value: -34, refusal: expect.any(String) },
+    {
+      name: 'two depths',
+      overrides: { endDepth: 925 },
+      value: -34,
+      refusal: BAY_MESSAGES.widthTooSmall,
+    },
   ])('is refused on a bay with $name', ({ overrides, value, refusal }) => {
     const bay = southBay({ width: 1200, depth: 900, sideAngle: 75, ...overrides })
 
     const result = bayFromFaceMeasure(bay, THICK_MM, { face: 'inner', measure: 'front', value })
 
-    expect(checkBaySize(result, THICK_HOST_WALL)).toEqual(refusal)
+    expect(checkBaySize(result, THICK_HOST_WALL)).toBe(refusal)
   })
 })
