@@ -1,23 +1,48 @@
 import type { Project } from '../model/types'
+import { carriedAnchor } from '../topology/carried-anchor'
 import { anchorUnanchoredRecords, rebindRoomRecords } from '../topology/room-records-rebind'
 import type { CommandHandler } from './command'
 import type { CommandRegistry } from './command-registry'
 
+type WallsByFloor = ReadonlyMap<string, Project['floors'][number]['walls']>
+
 function idsOfFloorsWithReplacedWalls(
   floors: Project['floors'],
-  wallsBefore: ReadonlyMap<string, Project['floors'][number]['walls']>,
+  wallsBefore: WallsByFloor,
 ): string[] {
   return floors
     .filter((floor) => floor.walls !== wallsBefore.get(floor.id))
     .map((floor) => floor.id)
 }
 
+/** Moves the anchor of each record whose room moved whole, and returns the ids of these records. */
+function carryAnchorsWithWalls(
+  state: Project,
+  wallsBefore: WallsByFloor,
+  changedFloorIds: readonly string[],
+): ReadonlySet<string> {
+  const changedFloors = state.floors.filter(({ id }) => changedFloorIds.includes(id))
+  const carriedRecordIds = new Set<string>()
+  const roomRecords = (state.roomRecords ?? []).map((record) => {
+    const floor = changedFloors.find(({ id }) => id === record.floorId)
+    if (floor === undefined) return record
+    const anchor = carriedAnchor(record, wallsBefore.get(floor.id) ?? [], floor.walls)
+    if (anchor === undefined) return record
+    carriedRecordIds.add(record.id)
+    return { ...record, anchor }
+  })
+  if (carriedRecordIds.size > 0) state.roomRecords = roomRecords
+  return carriedRecordIds
+}
+
 /**
  * The handler followed by rebindRoomRecords for each floor whose walls array the handler replaced,
  * all inside the same command, so one undo reverts the wall change and the rebound records
- * together. When the handler leaves roomRecords alone and an unanchored record sits on an edited
- * floor, the unanchored records of the edited floors are anchored against the walls from before the
- * edit, before the rebind; one undo reverts that as well. Other floors keep their records untouched.
+ * together. When the handler leaves roomRecords alone, two steps come before the rebind: the
+ * unanchored records of the edited floors are anchored against the walls from before the edit, and
+ * the anchor of each room that moved whole moves with its walls. A record whose anchor moved keeps
+ * its faces, so a room moved across its copy in many commands does not take the faces of the copy.
+ * Other floors keep their records untouched.
  */
 export function withRoomRecordBinding<P>(
   handler: CommandHandler<Project, P>,
@@ -34,14 +59,18 @@ export function withRoomRecordBinding<P>(
         ({ anchor, floorId }) =>
           anchor === undefined && changedFloorIds.some((id) => id === floorId),
       )
-      if (state.roomRecords === recordsBefore && editedFloorHasUnanchoredRecord) {
+      const handlerLeftRecords = state.roomRecords === recordsBefore
+      if (handlerLeftRecords && editedFloorHasUnanchoredRecord) {
         const anchored = anchorUnanchoredRecords(
           { ...state, floors: floorsBefore },
           changedFloorIds,
         )
         if (anchored.roomRecords !== undefined) state.roomRecords = anchored.roomRecords
       }
-      const { roomRecords } = rebindRoomRecords(state, changedFloorIds)
+      const carriedRecordIds = handlerLeftRecords
+        ? carryAnchorsWithWalls(state, wallsBefore, changedFloorIds)
+        : undefined
+      const { roomRecords } = rebindRoomRecords(state, changedFloorIds, carriedRecordIds)
       if (roomRecords !== undefined && roomRecords !== state.roomRecords) {
         state.roomRecords = roomRecords
       }
