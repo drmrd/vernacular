@@ -16,10 +16,12 @@ import { DISTINCT_COLORS, LEFT, claddingOf } from './cladding-values-fixtures-te
 import { renderCladdingValues } from './cladding-values-test-support'
 import { GRASS } from './texture-picker-test-support'
 
-const [STORED_MORTAR, NEW_MORTAR, STONE] = DISTINCT_COLORS as [
-  (typeof DISTINCT_COLORS)[number],
-  (typeof DISTINCT_COLORS)[number],
-  (typeof DISTINCT_COLORS)[number],
+type NamedColor = (typeof DISTINCT_COLORS)[number]
+const [STORED_MORTAR, NEW_MORTAR, STONE, THIRD] = DISTINCT_COLORS as [
+  NamedColor,
+  NamedColor,
+  NamedColor,
+  NamedColor,
 ]
 const COURSE_MM = 420
 const COURSED_STONE = claddingOf('coursed-stone', COURSE_MM, [STONE.color, STORED_MORTAR.color])
@@ -54,6 +56,17 @@ describe('CladdingValues Mortar control', () => {
     expect(dispatch.mock.calls[0]?.[0].params).toEqual(
       assignSurfaceTreatment(LEFT, expected).params,
     )
+  })
+
+  it('keeps a third stored color when the mortar changes', async () => {
+    const colors = [STONE.color, STORED_MORTAR.color, THIRD.color]
+    const three = claddingOf('coursed-stone', COURSE_MM, colors)
+    const { stored } = renderCladdingValues({ paint: { [surfaceKey(LEFT)]: three } })
+
+    await userEvent.setup().click(mortar().getByRole('button', { name: NEW_MORTAR.name }))
+
+    const kept = [STONE.color, NEW_MORTAR.color, THIRD.color]
+    expect(stored()).toStrictEqual(claddingOf('coursed-stone', COURSE_MM, kept))
   })
 
   it('offers the recent colors as mortar', () => {
