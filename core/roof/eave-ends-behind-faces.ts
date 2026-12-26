@@ -21,7 +21,10 @@ export function fractionsAlong(segment: Segment, other: Segment): SegmentSpan | 
   return { from: fractionAt(other.from), to: fractionAt(other.to) }
 }
 
-/** The bottom edge of the upright face, which has the outside of the box to its right. */
+/**
+ * The bottom edge of the upright face, which has the outside of the box to its right. Only for a face
+ * with a level foot: a whole one, before `partsNotCoveredBy` cuts it.
+ */
 export function footOf([first, second, third, fourth]: RoofEaveEndCorners): Segment {
   return first.height < third.height ? { from: first, to: second } : { from: third, to: fourth }
 }
@@ -33,7 +36,7 @@ export function shareLineAndFacing(first: RoofEaveEndCorners, second: RoofEaveEn
 }
 
 /** The faces that an `end` of another body gives way to: the fascias and the returns. */
-export function facesBeforeEnds({ fascias, eaveEnds }: BoxFaces): RoofEaveEndCorners[] {
+export function facesThatEndsGiveWayTo({ fascias, eaveEnds }: BoxFaces): RoofEaveEndCorners[] {
   return [
     ...fascias.map(
       ({ from, to, bottom, top }): RoofEaveEndCorners => [
@@ -61,7 +64,7 @@ function quadsOf(corners: readonly RoofPoint[]): RoofEaveEndCorners[] {
 }
 
 /** The parts of the eave end that no given face on its line, facing the same way, lies on. */
-export function partsBesideFaces(
+export function partsNotCoveredBy(
   eaveEnd: RoofEaveEnd,
   faces: readonly RoofEaveEndCorners[],
 ): RoofEaveEnd[] {

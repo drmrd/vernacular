@@ -29,14 +29,18 @@ export interface RoofFascia {
   top: number
 }
 
-/** The four corners of an eave end, a planar convex quad. */
+/**
+ * The four corners of an eave end, a planar convex quad. A part cut out of a whole end can start at
+ * any corner, and a triangular part repeats its last corner.
+ */
 export type RoofEaveEndCorners = readonly [RoofPoint, RoofPoint, RoofPoint, RoofPoint]
 
 /**
  * A vertical face that closes the side of an eave box where the roof stops: an `end` on the outset
  * line of a gable or an abutting edge, or a `return` along the plate line past an end of the wall.
- * Both run from the soffit up to the roof's top surface, and the corners run counterclockwise seen
- * from outside the box.
+ * A whole face runs from the soffit up to the roof's top surface. An `end` can also be a part of one,
+ * where a fascia or a return of another body covers the rest: it need not reach the soffit or the
+ * roof surface, and its foot can slope. The corners run counterclockwise seen from outside the box.
  */
 export interface RoofEaveEnd {
   roofId: string

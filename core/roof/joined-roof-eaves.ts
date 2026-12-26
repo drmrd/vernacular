@@ -13,10 +13,10 @@ import { leftNormal, shift } from '../geometry/vector'
 import type { Point } from '../model/types'
 import {
   type BoxFaces,
-  facesBeforeEnds,
+  facesThatEndsGiveWayTo,
   footOf,
   fractionsAlong,
-  partsBesideFaces,
+  partsNotCoveredBy,
   shareLineAndFacing,
 } from './eave-ends-behind-faces'
 import { ROOF_LINE_SAMPLE_MM } from './joined-roof-lines'
@@ -347,16 +347,17 @@ function facesKeptOnLinesOf(
   placed: PlacedRoofBody,
   others: readonly OtherBody[],
 ): RoofEaveEndCorners[] {
+  if (ends.length === 0) return []
   return others
     .filter((other) =>
-      facesBeforeEnds(other.boxFacesInCutFrame()).some((face) =>
+      facesThatEndsGiveWayTo(other.boxFacesInCutFrame()).some((face) =>
         ends.some((end) => shareLineAndFacing(end.corners, face)),
       ),
     )
     .flatMap((other) => {
       const rest = [placed, ...others].filter(({ order }) => order !== other.order)
       const kept = cutEaves(other, othersAround(other, rest), roofEaves(other.body))
-      return facesBeforeEnds(boxFacesRaised(kept, other.elevation - placed.elevation))
+      return facesThatEndsGiveWayTo(boxFacesRaised(kept, other.elevation - placed.elevation))
     })
 }
 
@@ -377,7 +378,7 @@ export function joinedRoofEaves(
   return {
     ...cut,
     eaveEnds: cut.eaveEnds.flatMap((eaveEnd) =>
-      eaveEnd.kind === 'end' ? partsBesideFaces(eaveEnd, faces) : [eaveEnd],
+      eaveEnd.kind === 'end' ? partsNotCoveredBy(eaveEnd, faces) : [eaveEnd],
     ),
   }
 }
