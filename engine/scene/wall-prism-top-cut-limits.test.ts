@@ -28,7 +28,7 @@ import {
   type CutWallCase,
   type DrawnTriangle,
 } from './wall-top-cut-test-support'
-import { HALF_THICKNESS, WALL_LENGTH } from './wall-test-support'
+import { HALF_THICKNESS, HEIGHT, WALL_LENGTH } from './wall-test-support'
 
 const HEIGHT_TOLERANCE = 0.01
 
@@ -100,6 +100,26 @@ describe.each([
     const mesh = buildCutWall(wallUnder(WALL_LENGTH, below), placement)
 
     expect(readPositions(mesh.geometry)).toHaveLength(0)
+  })
+
+  it('takes a step down to the base where the cut half reaches it and the other half stays up', () => {
+    const crossing = 3000
+    const atStart = 1000
+    const drawnAt = (x: number): number => atStart * (1 - x / crossing)
+    const triangles = trianglesOf(
+      wallUnder(
+        WALL_LENGTH,
+        strip([OUTER, 0], [0, WALL_LENGTH], (x) => drawnAt(x) + UNDER_THE_ROOF),
+      ),
+    )
+
+    const underTheCutLine = (atStart * crossing) / 2
+    expectWallSurface(upright(triangles, EXTERIOR, 0), WALL_LENGTH * HEIGHT - underTheCutLine)
+    const base = triangles.filter((triangle) => triangle.role === 'base')
+    expectArea(base, (WALL_LENGTH + crossing) * HALF_THICKNESS)
+    const heights = triangles.flatMap(({ corners }) => corners.map((corner) => corner.y))
+    expect(Math.min(...heights)).toBeCloseTo(0, 2)
+    expect(openEdges(triangles)).toEqual([])
   })
 })
 

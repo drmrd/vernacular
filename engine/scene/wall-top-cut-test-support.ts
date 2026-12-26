@@ -131,12 +131,10 @@ export function drawnTriangles(mesh: THREE.Mesh, placement: Placement = ALONG_X)
 }
 
 const SAME_CORNER_MM = 0.01
-const ON_THE_FLOOR_MM = 0.01
 
 /**
- * The directed edges above the floor that no triangle runs back along. A closed surface has none:
- * a corner of one face partway along the edge of another leaves some, and so does a step with no
- * face to close it. Edges on the floor are left out, where a face may be split against one base.
+ * The directed edges that no triangle runs back along. A closed surface has none: a corner of one
+ * face partway along the edge of another leaves some, and so does a step with no face to close it.
  */
 export function openEdges(triangles: readonly DrawnTriangle[]): string[] {
   const welded: THREE.Vector3[] = []
@@ -163,9 +161,7 @@ export function openEdges(triangles: readonly DrawnTriangle[]): string[] {
   }
   return [...unmatched]
     .filter(([, count]) => count > 0)
-    .map(([edge]) => edge.split(' '))
-    .filter(([from, to]) => [from, to].some((id) => welded[Number(id)]!.y > ON_THE_FLOOR_MM))
-    .map((ends) => ends.map(describe).join(' to '))
+    .map(([edge]) => edge.split(' ').map(describe).join(' to '))
 }
 
 /** A triangle below this area is a sliver whose normal is rounding noise. */
