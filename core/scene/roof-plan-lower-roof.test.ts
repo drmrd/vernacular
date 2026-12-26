@@ -38,11 +38,17 @@ function shapesOf(primitives: readonly PlanPrimitive[], shape: PlanPrimitive['sh
   return primitives.filter((primitive) => primitive.shape === shape)
 }
 
+/** The hip roof with its box gutters, on a ground floor with a floor above it. */
+function gutteredLowerRoof(): RoofSceneNode {
+  const floor = sampleFloor('ground', 0)
+  return withFloorAbove(roofSceneNode(gutteredHipRoof(), floor), 'upper')
+}
+
 describe('a lower roof in the plan of the floor above', () => {
   const house = projectOf(twoStory())
   const wing = nodeOf(house, 'roof-wing')
 
-  it('draws one solid polygon for each plane piece and a solid outline for each line', () => {
+  it('draws a solid polygon for each plane piece, then a solid outline for each line, below the rooms', () => {
     const primitives = roofPlanPrimitives(wing, { floorId: 'upper' })
     const pieceCount = wing.planes.flatMap((plane) => plane.pieces).length
 
@@ -55,7 +61,18 @@ describe('a lower roof in the plan of the floor above', () => {
     expect(
       polylines.every(({ style }) => style.stroke === 'outline' && style.dash === undefined),
     ).toBe(true)
-    expect(primitives.every(({ layer }) => layer === 'aboveWalls')).toBe(true)
+    expect(primitives).toEqual([...polygons, ...polylines])
+    expect(primitives.filter(({ layer }) => layer !== 'belowRooms')).toEqual([])
+  })
+
+  it('draws the floor of a box gutter below the rooms with the rest of a guttered roof', () => {
+    const guttered = gutteredLowerRoof()
+    const pieceCount = guttered.planes.flatMap((plane) => plane.pieces).length
+
+    const above = roofPlanPrimitives(guttered, { floorId: 'upper' })
+
+    expect(shapesOf(above, 'polygon').length).toBeGreaterThan(pieceCount)
+    expect(above.filter(({ layer }) => layer !== 'belowRooms')).toEqual([])
   })
 
   it('marks every fill and line to hide with the roof lines, on the floor above and its own', () => {
@@ -68,8 +85,7 @@ describe('a lower roof in the plan of the floor above', () => {
   })
 
   it('marks the floor of a box gutter with the rest of a guttered roof', () => {
-    const floor = sampleFloor('ground', 0)
-    const guttered = withFloorAbove(roofSceneNode(gutteredHipRoof(), floor), 'upper')
+    const guttered = gutteredLowerRoof()
     const pieceCount = guttered.planes.flatMap((plane) => plane.pieces).length
 
     const above = roofPlanPrimitives(guttered, { floorId: 'upper' })
@@ -80,12 +96,13 @@ describe('a lower roof in the plan of the floor above', () => {
     expect([...above, ...onHost].filter((primitive) => !primitive.hidesWithRoofLines)).toEqual([])
   })
 
-  it('keeps the dashed lines and draws no polygon on its own floor', () => {
+  it('keeps the dashed lines above the walls and draws no polygon on its own floor', () => {
     const primitives = roofPlanPrimitives(wing, { floorId: 'ground' })
 
     expect(primitives).toHaveLength(wing.lines.length)
     expect(shapesOf(primitives, 'polygon')).toHaveLength(0)
     expect(primitives.every(({ style }) => style.dash === 'hidden')).toBe(true)
+    expect(primitives.every(({ layer }) => layer === 'aboveWalls')).toBe(true)
   })
 
   it('draws nothing of the main roof on the floor below it', () => {

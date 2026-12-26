@@ -237,6 +237,15 @@ describe('the roof lines in the plan of a porch', () => {
     })
   })
 
+  it('draws the fills and lines of the roof below the rooms on the floor above', () => {
+    const node = porchSceneNode(samplePorch(), { ...context, floorAboveId: UPPER_FLOOR_ID })
+
+    const primitives = porchRoofPrimitives(node, { floorId: UPPER_FLOOR_ID })
+
+    expect(new Set(primitives.map(({ shape }) => shape))).toEqual(new Set(['polygon', 'polyline']))
+    expect(primitives.filter(({ layer }) => layer !== 'belowRooms')).toEqual([])
+  })
+
   it('strokes the eaves and abutments as hidden lines and the hips as light hidden lines', () => {
     const primitives = roofLinesOf(samplePorch())
 

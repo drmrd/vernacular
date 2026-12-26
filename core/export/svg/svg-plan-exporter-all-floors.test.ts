@@ -43,7 +43,7 @@ function plan(floors: Pick<Project, 'floors'>, floorIds?: string[]): Document {
 }
 
 function floorAboveFills(document: Document): Element[] {
-  return [...document.querySelectorAll('[data-layer="elements-above-walls"] polygon')].filter(
+  return [...document.querySelectorAll('[data-layer="elements-below-rooms"] polygon')].filter(
     (element) => element.getAttribute('fill') === FLOOR_ABOVE_FILL,
   )
 }
