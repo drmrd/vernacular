@@ -31,6 +31,25 @@ describe('decoding a plan file whose floors share an id', () => {
     expect(new Set(floors.map((floor) => floor.id)).size).toBe(floors.length)
   })
 
+  it('passes over an id that a floor of the file already has', () => {
+    const stored = { ...upperStory('Attic'), id: `${SHARED_FLOOR_ID}-2` }
+
+    const floors = floorsRead(groundStory(), upperStory(), stored)
+
+    expect(floors.map((floor) => floor.id)).toEqual([
+      SHARED_FLOOR_ID,
+      `${SHARED_FLOOR_ID}-3`,
+      `${SHARED_FLOOR_ID}-2`,
+    ])
+  })
+
+  // A file that is opened and not saved is repaired again at the next open.
+  it('gives the same ids at each read of the same bytes', () => {
+    const stored = [groundStory(), upperStory()]
+
+    expect(floorsRead(...stored)).toEqual(floorsRead(...stored))
+  })
+
   it('reads floors with ids of their own as they are stored', () => {
     const stored = [groundStory(), { ...upperStory(), id: 'floor-upper' }]
 
