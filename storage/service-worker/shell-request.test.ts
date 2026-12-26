@@ -73,6 +73,10 @@ describe('classifyShellRequest', () => {
     ['another origin', { url: 'https://other.example/assets/scene-NEW.js' }],
     ['an unlisted file outside both folders', { url: `${ORIGIN}/not-listed.png` }],
     ['a folder whose name only starts like one of them', { url: `${ORIGIN}/assetsx/a.js` }],
+    [
+      'a file whose path holds one of the folders further in',
+      { url: `${ORIGIN}/other/assets/a.js` },
+    ],
   ])('leaves %s to the browser', (_case, overrides) => {
     expect(classifyShellRequest(request(overrides), context)).toBe('not-handled')
   })
