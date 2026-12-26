@@ -19,10 +19,10 @@ export interface FolderAccess {
    */
   permission(id: string): Promise<'granted' | 'prompt' | 'denied' | 'missing'>
   /**
-   * After a user gesture: requests access and returns the folder's files. The answer is 'missing'
-   * when no folder is remembered under `id` or the browser cannot find it, and 'denied' when the
-   * request is not granted, also for a request with no user gesture. Any other error of the
-   * request rejects.
+   * After a user gesture: requests access, reads one entry of the folder, and returns its files.
+   * The answer is 'missing' when no folder is remembered under `id` or the browser cannot find it,
+   * as for a folder that was moved, and 'denied' when the request or the read is not allowed, also
+   * for a request with no user gesture. Any other error of the request or the read rejects.
    */
   reopen(id: string): Promise<FolderFiles | 'denied' | 'missing'>
 }

@@ -14,8 +14,8 @@ function errorName(error: unknown): unknown {
   return typeof error === 'object' && error !== null && 'name' in error ? error.name : undefined
 }
 
-/** The answer for a failed access request, or undefined when the failure is not one to answer. */
-function answerForRequestFailure(error: unknown): 'denied' | 'missing' | undefined {
+/** The answer when folder access failed, or undefined when the failure is not one to answer. */
+function answerForAccessFailure(error: unknown): 'denied' | 'missing' | undefined {
   const name = errorName(error)
   if (name === 'SecurityError' || name === 'NotAllowedError') {
     return 'denied'
@@ -111,14 +111,22 @@ export class BrowserFolderAccess implements FolderAccess {
     })
   }
 
-  /** 'granted' when the browser grants access; otherwise the answer that `reopen` gives. */
+  /**
+   * 'granted' when the browser grants access and lists the folder; otherwise the answer that
+   * `reopen` gives. The browser also grants access to a folder that was moved or deleted, so only
+   * a read shows that the folder is there.
+   */
   private async requestAccess(
     handle: FileSystemDirectoryHandle,
   ): Promise<'granted' | 'denied' | 'missing'> {
     try {
-      return (await handle.requestPermission(READ_WRITE)) === 'granted' ? 'granted' : 'denied'
+      if ((await handle.requestPermission(READ_WRITE)) !== 'granted') {
+        return 'denied'
+      }
+      await handle.keys().next()
+      return 'granted'
     } catch (error) {
-      const answer = answerForRequestFailure(error)
+      const answer = answerForAccessFailure(error)
       if (answer === undefined) {
         throw error
       }
