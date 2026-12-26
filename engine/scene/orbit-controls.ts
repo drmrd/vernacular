@@ -22,7 +22,10 @@ class NearPivotOrbitControls extends OrbitControls {
       super.update()
     }
     const distance = this.object.position.distanceTo(this.target)
-    this.panSpeed = Math.max(1, LEAST_WORKING_DISTANCE_MM / distance)
+    this.panSpeed = Math.max(
+      1,
+      LEAST_WORKING_DISTANCE_MM / Math.max(distance, LEAST_PIVOT_DISTANCE_MM),
+    )
     return changed
   }
 
