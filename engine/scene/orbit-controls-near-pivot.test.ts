@@ -188,6 +188,18 @@ describe('a wheel step in that does not reach the pivot', () => {
   })
 })
 
+describe('a drag with the pivot exactly on the camera', () => {
+  it('keeps the camera and the pivot at finite positions on a secondary drag', () => {
+    const { camera, pane, controller } = viewFromEye(0)
+
+    dragSecondaryButton(pane, DRAG_FROM, DRAG_TO)
+
+    const pivot = new THREE.Vector3().copy(controller.getTarget())
+    expect(camera.position.toArray().map(Number.isFinite)).toEqual([true, true, true])
+    expect(pivot.toArray().map(Number.isFinite)).toEqual([true, true, true])
+  })
+})
+
 describe('a zoom in that reaches the pivot', () => {
   it('moves the pivot ahead, so the camera is never beyond it or turned around', () => {
     const { camera, pane, controller } = viewFromEye(50)
