@@ -100,6 +100,15 @@ function entityOwning(surface: SurfaceRef, session: EditorSession): string {
   return room.id
 }
 
+/** Takes the wall out within an open transaction, so that the selection keeps what it holds. */
+function removeWallWhileEditing({ session }: Harness, wallId: string): void {
+  act(() => {
+    session
+      .beginTransaction('Remove a wall')
+      .dispatch(removeElements([{ kind: 'wall', id: wallId }]))
+  })
+}
+
 function treatmentOf(session: EditorSession, surface: SurfaceRef): SurfaceTreatment | undefined {
   return session.getProject().paint?.[surfaceKey(surface)]
 }
@@ -267,14 +276,13 @@ describe('useTextureApply once the wall or room that owns the active surface is 
   it('cannot apply after the selected wall is deleted while it stays selected', () => {
     const harness = mountHook([[WALL_FACE, present]], WALL_FACE)
 
-    act(() => {
-      harness.session.dispatch(removeElements([{ kind: 'wall', id: 'w1' }]))
-    })
+    removeWallWhileEditing(harness, 'w1')
 
+    expect(harness.entities.getSelectedElements()).toContainEqual(elementRefOf(wallEntityId('w1')))
     expectInert(harness)
   })
 
-  it('cannot apply to a wall that an undo removed while it stayed selected', () => {
+  it('cannot apply to a wall that an undo removed', () => {
     const harness = mountHook()
     act(() => {
       harness.session.dispatch(addWall('g', { x: 5000, y: 0 }, { x: 9000, y: 0 }))
@@ -295,11 +303,11 @@ describe('useTextureApply once the wall or room that owns the active surface is 
 
   it('cannot apply to the floor of a selected room once a wall removes it', () => {
     const harness = mountHook([[FLOOR, present]], FLOOR)
+    const room = elementRefOf(entityOwning(FLOOR, harness.session))
 
-    act(() => {
-      harness.session.dispatch(removeElements([{ kind: 'wall', id: 'w1' }]))
-    })
+    removeWallWhileEditing(harness, 'w1')
 
+    expect(harness.entities.getSelectedElements()).toContainEqual(room)
     expectInert(harness)
   })
 
