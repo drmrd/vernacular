@@ -42,6 +42,24 @@ function sideLength(facetLengths: readonly number[], end: BaySideEnd): number {
   return (end === 'start' ? facetLengths[0] : facetLengths.at(-1)) as number
 }
 
+/**
+ * A typed number becomes the changes of the bay whose given measure reads that number, or the
+ * rejection of a size that no such bay can have.
+ */
+function commitMeasure({
+  bay,
+  hostThickness,
+  face,
+  onChange,
+}: Pick<BaySizeFieldsProps, 'bay' | 'hostThickness' | 'face' | 'onChange'>) {
+  return (measure: TypedBayMeasure['measure'], value: number): CommitOutcome => {
+    const typed = bayFromTypedMeasure(bay, hostThickness, { face, measure, value })
+    return 'rejection' in typed
+      ? { status: 'rejected', rejection: typed.rejection }
+      : onChange(sizeChanges(typed.bay))
+  }
+}
+
 type AngleFieldsProps = Pick<BaySizeFieldsProps, 'bay' | 'onChange'> & { lock: BaySideLock }
 
 function BaySideAngleFields({ bay, onChange, lock }: AngleFieldsProps): ReactElement {
@@ -112,7 +130,8 @@ function BowFacetCountField({ bay, onPress }: FacetCountFieldProps): ReactElemen
 
 /** A length field of the bay types the length that it shows back as the given measure. */
 function measuredLengthFields(props: BaySizeFieldsProps) {
-  const { bay, hostThickness, face, preferences, onChange } = props
+  const { bay, preferences } = props
+  const commit = commitMeasure(props)
   return (
     label: string,
     valueMm: number,
@@ -122,12 +141,7 @@ function measuredLengthFields(props: BaySizeFieldsProps) {
     label,
     valueMm,
     preferences,
-    onCommitMm: (value) => {
-      const typed = bayFromTypedMeasure(bay, hostThickness, { face, measure, value })
-      return 'rejection' in typed
-        ? { status: 'rejected', rejection: typed.rejection }
-        : onChange(sizeChanges(typed.bay))
-    },
+    onCommitMm: (value) => commit(measure, value),
   })
 }
 
