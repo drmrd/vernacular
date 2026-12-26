@@ -4,6 +4,12 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { NotificationProvider, useNotifications, type Notification } from '../editor/design-system'
 import { renameProject } from '../core'
 import { schemaFixture } from '../core/commands/testing/schema-fixture'
+import {
+  groundStory,
+  planFileBytes,
+  projectWithFloors,
+  upperStory,
+} from '../core/model/shared-floor-id-test-support'
 import type { DocumentHandle } from '../session'
 import {
   currentBytes,
@@ -147,6 +153,21 @@ describe('useHandleNotices', () => {
     const { result } = renderNotices(handle, WithNotificationsInStrictMode)
 
     expect(shown(result.current)).toEqual([NEWER_BUILD_NOTIFICATION])
+  })
+
+  it('warns that stories shared an id and that none is lost', async () => {
+    const ports = createTestPorts()
+    const project = projectWithFloors(groundStory(), upperStory())
+    await placeDocument(ports, 'shared', planFileBytes(project))
+    const { result } = renderNotices(await openOrThrow(ports, workspaceRequest('shared')))
+
+    expect(shown(result.current)).toEqual([
+      {
+        severity: 'warning',
+        message:
+          'Stories of this project had the same ID. Each one has its own ID now, and all of them are kept.',
+      },
+    ])
   })
 
   it('shows a warning when an edit is refused after the project closed', async () => {
