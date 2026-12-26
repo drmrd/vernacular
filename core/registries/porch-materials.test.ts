@@ -13,7 +13,12 @@ const MASONRY: PorchMaterialEntry = {
   name: 'Masonry',
   baseTakesTrimFinish: false,
 }
-const STONE: PorchMaterialEntry = { id: 'stone', name: 'Stone', baseTakesTrimFinish: false }
+const STONE: PorchMaterialEntry = {
+  id: 'stone',
+  name: 'Stone',
+  baseTakesTrimFinish: false,
+  treadSlab: { thickness: 75, nosing: 30 },
+}
 
 describe('the porch material registry', () => {
   it('lists wood, masonry, and then stone, the order in which a choice offers them', () => {
@@ -37,6 +42,10 @@ describe('the porch material registry', () => {
     ['invented-material', true],
   ])('says whether the base of a %s deck takes the trim finish: %s', (stored, takes) => {
     expect(porchMaterialFor(stored).baseTakesTrimFinish).toBe(takes)
+  })
+
+  it.each(['wood', 'masonry'])('gives a %s tread no slab of its own', (stored) => {
+    expect(porchMaterialFor(stored)).not.toHaveProperty('treadSlab')
   })
 
   it.each([WOOD, MASONRY, STONE])('names the $id material $name', (entry) => {
