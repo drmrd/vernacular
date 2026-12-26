@@ -4,8 +4,10 @@ import userEvent from '@testing-library/user-event'
 import {
   addWall,
   builtinPalettes,
+  clearSurfacePaint,
   deriveSceneGraph,
   roomSurfaceKey,
+  roomSurfaceRef,
   solidTreatment,
   type Point,
 } from '../../core'
@@ -146,6 +148,30 @@ describe('Inspector of a room whose id changes', () => {
     const { rooms } = deriveSceneGraph(rendered.session.getProject())
     expect(rooms.filter((room) => room.floorId === GROUND_FLOOR_ID)).toHaveLength(3)
     expect(rendered.selection.getSelectedElements()).toEqual(selected)
+    expect(search()).toBe(input)
+    expect(input).toHaveValue(QUERY)
+  })
+
+  it('keeps the search when a room that got other faces then loses its record', async () => {
+    const user = userEvent.setup()
+    const rendered = renderWithLeftRoomSelected()
+    await user.click(firstListedChip().chip)
+    const input = search()
+    await user.type(input, QUERY)
+    const selected = rendered.selection.getSelectedElements()
+    act(() => {
+      rendered.session.dispatch(addWall(GROUND_FLOOR_ID, { x: 0, y: 1500 }, { x: 2000, y: 1500 }))
+    })
+    const { rooms } = deriveSceneGraph(rendered.session.getProject())
+    const node = rooms.find((room) => elementRefOf(room.id).id === selected[0]?.id)
+    if (node === undefined) throw new Error('expected the selected room to remain')
+
+    act(() => {
+      rendered.session.dispatch(clearSurfacePaint(roomSurfaceRef('room-floor', node)))
+    })
+
+    expect(rendered.session.getProject().roomRecords ?? []).toEqual([])
+    expect(rendered.selection.getSelectedElements()).not.toEqual(selected)
     expect(search()).toBe(input)
     expect(input).toHaveValue(QUERY)
   })
