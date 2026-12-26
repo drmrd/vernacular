@@ -5,6 +5,7 @@ import { inEditorSession } from '../editor-session-decorator-test-support'
 import {
   atInspectorPanelWidth,
   expectPanelNotToScrollSideways,
+  expectSelectTextNotCutOff,
 } from '../inspector-panel-width-story-support'
 import { PorchDeckFields } from './porch-deck-fields'
 
@@ -63,10 +64,10 @@ export const UnknownDeckMaterial: Story = {
   args: { porch: samplePorch({ deckMaterial: 'stone' }) },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
-    await expect(screen.getByRole('combobox', { name: 'Deck material' })).toHaveDisplayValue(
-      'Unknown material (stone), drawn as wood',
-    )
+    const select = screen.getByRole('combobox', { name: 'Deck material' })
+    await expect(select).toHaveDisplayValue('Unknown material (stone)')
     await document.fonts.ready
     await expectPanelNotToScrollSideways(canvasElement)
+    await expectSelectTextNotCutOff(select)
   },
 }
