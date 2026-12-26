@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { CommandPaletteDialog } from './command-palette'
 import type { CommandContext, EditorCommand } from './command'
 
-afterEach(cleanup)
+// The window outlives each test, so no test leaves an Enter held for the next one.
+afterEach(() => {
+  fireEvent.keyUp(document.body, { key: 'Enter' })
+  cleanup()
+})
 
 const context = {} as CommandContext
 
@@ -87,5 +91,68 @@ describe('one Enter in the search field of the palette', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(runUndo).not.toHaveBeenCalled()
     expect(runRedo).not.toHaveBeenCalled()
+  })
+})
+
+// user-event never marks a keydown as a repeat, so the repeats are fired by hand.
+const repeatEnterOn = (target: HTMLElement) =>
+  fireEvent.keyDown(target, { key: 'Enter', repeat: true })
+
+describe('a repeat of Enter in the open palette', () => {
+  it.each([
+    ['the search field', (search: HTMLElement) => search],
+    ['a focused row', () => screen.getByRole('button', { name: 'Redo' })],
+  ])('runs nothing from %s and keeps the palette open', async (_where, targetOf) => {
+    const { search, runUndo, runRedo } = await openThePalette()
+
+    const isDefaultAllowed = repeatEnterOn(targetOf(search))
+
+    expect(runUndo).not.toHaveBeenCalled()
+    expect(runRedo).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(isDefaultAllowed).toBe(false)
+  })
+})
+
+/** Runs the first command, Undo, with an Enter that is still down afterwards. */
+async function runWithAHeldEnter(reachTheRunner: (user: UserEvent) => Promise<void>) {
+  const palette = await openThePalette()
+  await reachTheRunner(palette.user)
+  await palette.user.keyboard('{Enter>}')
+  expect(palette.runUndo).toHaveBeenCalledTimes(1)
+  expect(palette.opener).toHaveFocus()
+  return palette
+}
+
+const stayInTheSearchField = async () => {}
+
+describe('the Enter that ran a command, while it is held', () => {
+  it.each([
+    ['the search field', stayInTheSearchField],
+    ['a focused row', (user: UserEvent) => user.tab()],
+  ])('presses nothing after a run from %s until it is released', async (_where, reach) => {
+    const { user, opener, onOpen } = await runWithAHeldEnter(reach)
+
+    fireEvent.keyUp(opener, { key: 'Shift' })
+
+    expect([repeatEnterOn(opener), repeatEnterOn(opener)]).toEqual([false, false])
+    await user.keyboard('{/Enter}{Enter}')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(onOpen).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves the repeats of a later press to the browser once it is released', async () => {
+    const { user, opener } = await runWithAHeldEnter(stayInTheSearchField)
+
+    await user.keyboard('{/Enter}')
+
+    expect(repeatEnterOn(opener)).toBe(true)
+  })
+
+  it('ends at a fresh press when the release never arrives', async () => {
+    const { opener } = await runWithAHeldEnter(stayInTheSearchField)
+
+    expect(fireEvent.keyDown(opener, { key: 'Enter' })).toBe(true)
+    expect(repeatEnterOn(opener)).toBe(true)
   })
 })
