@@ -181,6 +181,20 @@ describe('patternShape line width', () => {
     [{ kind: 'blocks', blockSize: 120, slatsPerBlock: 3, lineWidth: 2 }, 2],
     [{ kind: 'laps', exposure: 128, shadowWidth: 8 }, 8],
     [{ kind: 'battens', spacing: 256, battenWidth: 64, shadowWidth: 8 }, 8],
+    [
+      {
+        kind: 'bond',
+        stretcherModule: 400,
+        headersPerStretcher: 2,
+        courseHeight: 100,
+        jointWidth: 10,
+        courses: [
+          { units: ['stretcher', 'header'], shift: [] },
+          { units: ['stretcher', 'header'], shift: ['half-stretcher', 'half-header'] },
+        ],
+      },
+      10,
+    ],
   ]
 
   it.each(motifs)('is the joint, seam, slat, or shadow line of %o', (motif, lineWidth) => {
