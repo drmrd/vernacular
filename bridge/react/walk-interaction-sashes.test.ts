@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { applyOpeningPose, type SceneRoot } from '../../engine'
 import {
@@ -17,10 +17,12 @@ import {
 } from './walk-interaction'
 import {
   FULL_STEP,
+  heldKeyDowns,
   holdingOpen,
   hungWindowNode,
   sceneWithOpening,
 } from './walk-interaction-test-support'
+import { walkKeyHandlers } from './walk-session'
 
 // One frame at sixty frames a second: far short of the full travel.
 const ONE_FRAME = 1 / 60
@@ -230,6 +232,32 @@ describe('walk interaction on a hung window', () => {
     tickOpenings({ root, openings: [node], interaction, openness }, FULL_STEP)
 
     expect(openness.get(node.id)).toEqual({ lower: 0, upper: 1 })
+  })
+})
+
+// The parts of a walk session that the interact key reads and reports through.
+function sessionAimedHigh(node: OpeningSceneNode) {
+  return {
+    state: { current: walkerAimedHigh(node) },
+    openings: { current: [node] },
+    openness: { current: new Map<string, OpeningPose>() },
+    interaction: { current: emptyOpeningInteraction() },
+    onUserControl: vi.fn(),
+    onOpenDoors: vi.fn(),
+  }
+}
+
+describe('walk interaction on a hung window while E is held', () => {
+  it('lowers the upper sash once', () => {
+    const node = hungWindowNode('double-hung-window')
+    const session = sessionAimedHigh(node)
+    const handlers = walkKeyHandlers(session as unknown as Parameters<typeof walkKeyHandlers>[0])
+
+    heldKeyDowns('KeyE').forEach(handlers.onKeyDown)
+
+    const upperOpen = holdingOpen(node.id, ['upper'])
+    expect(session.interaction.current).toEqual(upperOpen)
+    expect(session.onOpenDoors).toHaveBeenCalledExactlyOnceWith(upperOpen.openParts)
   })
 })
 
