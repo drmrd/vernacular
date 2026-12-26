@@ -10,15 +10,20 @@ export interface PorchMaterialFieldProps {
   onChange: (id: string) => void
 }
 
+/** The stored id when the registry does not hold it. */
+function unknownIdOf(material: string | undefined): string | undefined {
+  return porchMaterialFor(material).id === material ? undefined : material
+}
+
 /**
- * The materials to choose from. A stored id that the registry does not hold comes first, as itself.
+ * The materials to choose from. An unknown id comes first, as itself.
  * With "Wood" shown for it, a browser would send no change when the user picks "Wood", and nothing
  * would say that the file holds another material.
  */
-function materialOptions(material: string | undefined): { id: string; name: string }[] {
+function materialOptions(unknownId: string | undefined): { id: string; name: string }[] {
   const entries = Object.values(builtinPorchMaterials.entries)
-  if (material === undefined || porchMaterialFor(material).id === material) return entries
-  return [{ id: material, name: `Unknown material (${material}), drawn as wood` }, ...entries]
+  if (unknownId === undefined) return entries
+  return [{ id: unknownId, name: `Unknown material (${unknownId})` }, ...entries]
 }
 
 export function PorchMaterialField({
@@ -27,14 +32,19 @@ export function PorchMaterialField({
   material,
   onChange,
 }: PorchMaterialFieldProps): ReactElement {
+  const unknownId = unknownIdOf(material)
   return (
-    <Field htmlFor={selectId} label={label}>
+    <Field
+      htmlFor={selectId}
+      label={label}
+      hint={unknownId === undefined ? undefined : 'Drawn as wood'}
+    >
       <select
         id={selectId}
         value={material ?? porchMaterialFor(material).id}
         onChange={(event) => onChange(event.target.value)}
       >
-        {materialOptions(material).map(({ id, name }) => (
+        {materialOptions(unknownId).map(({ id, name }) => (
           <option key={id} value={id}>
             {name}
           </option>
