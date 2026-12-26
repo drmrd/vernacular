@@ -61,6 +61,10 @@ describe('the color that a stored color shows', () => {
     expect(shownColor(absent)).toEqual(NEUTRAL_COLOR)
     expect(NEUTRAL_COLOR.srgbHex).toBe('#d8d4cc')
   })
+
+  it('gives the neutral color when a finite OKLab value is too large to make a color from', () => {
+    expect(shownColor({ srgbHex: 'tan', oklab: lab(1e200, 0, 0) })).toEqual(NEUTRAL_COLOR)
+  })
 })
 
 describe('a color made from an OKLab value outside sRGB', () => {
