@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { useResolveUnderlaysOnOpen } from './use-resolve-underlays'
@@ -52,7 +53,14 @@ function stubDecoder(decode: ReturnType<typeof vi.fn>) {
 // hands back what the user can observe: what they were told, what was decoded
 // into the bitmap cache, and how often the stored bytes were asked for.
 function openProjectWith(storedBytes: Uint8Array | undefined) {
-  const get = vi.fn().mockResolvedValue(storedBytes)
+  return openProjectReading(vi.fn().mockResolvedValue(storedBytes))
+}
+
+// The same, with the read of the stored bytes and the surroundings of the hook in the test's hands.
+function openProjectReading(
+  get: ReturnType<typeof vi.fn>,
+  options: { wrapper?: typeof StrictMode } = {},
+) {
   const assets = { get } as unknown as AssetCache
   const cache = new Map<string, ImageBitmap>()
   const notify = vi.fn<NotifyUser>()
@@ -60,10 +68,20 @@ function openProjectWith(storedBytes: Uint8Array | undefined) {
   const view = renderHook(
     ({ graph }: { graph: SceneGraph }) =>
       useResolveUnderlaysOnOpen({ graph, assets, cache, notify }),
-    { initialProps: { graph: graphWithSavedUnderlay() } },
+    { ...options, initialProps: { graph: graphWithSavedUnderlay() } },
   )
 
   return { get, cache, notify, view }
+}
+
+// A read of the stored bytes that runs until the test lets it answer that nothing is stored.
+function heldRead() {
+  let release!: () => void
+  const read = new Promise<undefined>((resolve) => {
+    release = () => resolve(NO_BYTES)
+  })
+  const answer = () => act(async () => release())
+  return { get: vi.fn().mockReturnValue(read), answer }
 }
 
 // Lets whatever the latest render scheduled run to completion, so a repeated
@@ -115,5 +133,34 @@ describe('useResolveUnderlaysOnOpen', () => {
 
     expect(cache.has(CONTENT_HASH)).toBe(true)
     expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('says nothing when the read answers after the hook unmounted', async () => {
+    const { get, answer } = heldRead()
+    const { notify, view } = openProjectReading(get)
+
+    view.unmount()
+    await answer()
+
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('still reports the missing image when the graph changed while the read ran', async () => {
+    const { get, answer } = heldRead()
+    const { notify, view } = openProjectReading(get)
+
+    view.rerender({ graph: graphWithSavedUnderlay() })
+    await answer()
+
+    expect(notify).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports the missing image under StrictMode, which mounts the effects twice', async () => {
+    const { get, answer } = heldRead()
+    const { notify } = openProjectReading(get, { wrapper: StrictMode })
+
+    await answer()
+
+    expect(notify).toHaveBeenCalledTimes(1)
   })
 })
