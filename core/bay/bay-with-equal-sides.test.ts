@@ -146,3 +146,52 @@ describe('giving one side of a shallow bay on a thick host wall to the other', (
     },
   )
 })
+
+const shallowSkewedBox = {
+  name: 'a box bay with two depths',
+  bay: sampleBoxBay({ side: 'negative', wallThickness: THIN_WALL_MM, depth: 200, endDepth: 240 }),
+}
+const shallowSkewedCanted = {
+  name: 'a canted bay with two depths and unequal angles',
+  bay: southBay({ wallThickness: THIN_WALL_MM, depth: 160, endDepth: 200, endSideAngle: 60 }),
+}
+
+/** With two depths, the depth that the named side reads is not stored as it was on both sides. */
+const SHALLOW_TWO_DEPTHS = [
+  { ...shallowSkewedBox, side: 'start', reading: -51.099, depth: 198.901, sideAngle: undefined },
+  { ...shallowSkewedBox, side: 'end', reading: -8.877, depth: 241.123, sideAngle: undefined },
+  { ...shallowSkewedCanted, side: 'start', reading: -90.388, depth: 159.612, sideAngle: 45 },
+  { ...shallowSkewedCanted, side: 'end', reading: -49.454, depth: 200.546, sideAngle: 60 },
+] as const
+
+describe('giving one side of a shallow bay with two depths to the other', () => {
+  it.each(SHALLOW_TWO_DEPTHS)(
+    'gives both sides of $name the $side side, which reads $reading mm outside',
+    ({ bay, side, reading, depth, sideAngle }) => {
+      const hostWall = { ...HOST_WALL_ENDS, thickness: THICKER_HOST_MM }
+      expect(checkBaySize(bay, hostWall)).toBeUndefined()
+      expect(bayFaceMeasures(bay, THICKER_HOST_MM, 'outer').sideDepths[side]).toBeCloseTo(
+        reading,
+        DIGITS,
+      )
+
+      const result = bayWithEqualSides(bay, THICKER_HOST_MM, { face: 'outer', side })
+
+      expect(result).toEqual({
+        ...bay,
+        depth: expect.closeTo(depth, DIGITS),
+        sideAngle,
+        endSideAngle: undefined,
+        endDepth: undefined,
+      })
+      expect(result).not.toHaveProperty('endSideAngle')
+      expect(result).not.toHaveProperty('endDepth')
+      expect(checkBaySize(result, hostWall)).toBeUndefined()
+      expectEqualSideReadings(result, 'outer', THICKER_HOST_MM)
+      expect(bayFaceMeasures(result, THICKER_HOST_MM, 'outer').sideDepths[side]).toBeCloseTo(
+        reading,
+        DIGITS,
+      )
+    },
+  )
+})
