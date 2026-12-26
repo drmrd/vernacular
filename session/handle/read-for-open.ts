@@ -9,7 +9,7 @@ export interface OpenedProject {
   readonly project: Project
   readonly savedByNewerBuild: boolean
   /** True when floors of the stored file shared an id, so that a floor of `project` has a new one. */
-  readonly floorIdsReplaced?: boolean | undefined
+  readonly floorIdsReplaced: boolean
   readonly secondFile?: SecondFileState
 }
 
@@ -34,7 +34,7 @@ function openedProject(
   project: Project,
   flags: Partial<Omit<OpenedProject, 'project'>> = {},
 ): OpenedProject {
-  return { project, savedByNewerBuild: false, ...flags }
+  return { project, savedByNewerBuild: false, floorIdsReplaced: false, ...flags }
 }
 
 /** A project that the read found in the store. */
@@ -54,7 +54,7 @@ function refusedDecode(decode: DecodeFailure): ReadForOpen {
 /** A project that the store does not hold yet. */
 function createdProject({
   create,
-  floorIdsReplaced,
+  floorIdsReplaced = false,
 }: Required<Pick<OpenRequest, 'create'>> & Pick<OpenRequest, 'floorIdsReplaced'>): ReadForOpen {
   const opened = openedProject(create(), { floorIdsReplaced })
   return { ok: true, opened, stored: false, lastChangedAt: undefined }

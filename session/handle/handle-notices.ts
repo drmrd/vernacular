@@ -73,7 +73,7 @@ export function raiseOpenNotices(
   if (recoveryCopyKept === true) {
     notices.raise('recovery-copy-kept')
   }
-  if (opened.floorIdsReplaced === true) {
+  if (opened.floorIdsReplaced) {
     notices.raise('floor-id-replaced')
   }
   if (ruleBreaks.length > 0) {

@@ -81,7 +81,7 @@ function archiveFailureOf(archive: ArchiveFailure): ImportFailure {
 /** The project to open and the assets that the file supplied for it. */
 interface CopySource {
   readonly project: Project
-  readonly floorIdsReplaced?: boolean
+  readonly floorIdsReplaced: boolean
   readonly assets: ReadonlyMap<string, Uint8Array>
 }
 
