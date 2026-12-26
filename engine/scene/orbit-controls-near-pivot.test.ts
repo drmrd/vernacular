@@ -140,16 +140,51 @@ describe('a drag with the pivot 1 mm ahead', () => {
     )
   })
 
-  it('pans as far as with the pivot 2000 mm away on a secondary drag', () => {
+  it.each([PIVOT_AHEAD_MM, 500, 1000])(
+    'pans with the pivot %i mm away as far as with it 2000 mm away',
+    (pivotDistance) => {
+      const near = viewFromEye(pivotDistance)
+      const far = viewFromEye(WORKING_DISTANCE_MM)
+
+      dragSecondaryButton(near.pane, DRAG_FROM, DRAG_TO)
+      dragSecondaryButton(far.pane, DRAG_FROM, DRAG_TO)
+
+      const moved = near.camera.position.clone().sub(EYE)
+      expect(moved.distanceTo(far.camera.position.clone().sub(EYE))).toBeLessThan(1)
+      expectSamePoint(near.controller.getTarget(), pointAhead(pivotDistance).add(moved))
+    },
+  )
+
+  it('pans as far as with the pivot 2000 mm away right after a step out', () => {
     const near = viewFromEye()
     const far = viewFromEye(WORKING_DISTANCE_MM)
+    wheel(near.pane, ONE_STEP_OUT)
+    // The pan takes its directions from the camera matrix, which each drawn frame brings up to date.
+    near.camera.updateMatrixWorld()
+    far.camera.updateMatrixWorld()
+    const cameraBefore = near.camera.position.clone()
+    const pivotBefore = new THREE.Vector3().copy(near.controller.getTarget())
 
     dragSecondaryButton(near.pane, DRAG_FROM, DRAG_TO)
     dragSecondaryButton(far.pane, DRAG_FROM, DRAG_TO)
 
-    const moved = near.camera.position.clone().sub(EYE)
-    expect(moved.distanceTo(far.camera.position.clone().sub(EYE))).toBeLessThan(1)
-    expectSamePoint(near.controller.getTarget(), pointAhead(PIVOT_AHEAD_MM).add(moved))
+    const farMoved = far.camera.position.clone().sub(EYE)
+    const pivotMoved = new THREE.Vector3().copy(near.controller.getTarget()).sub(pivotBefore)
+    expect(near.camera.position.clone().sub(cameraBefore).distanceTo(farMoved)).toBeLessThan(1)
+    expect(pivotMoved.distanceTo(farMoved)).toBeLessThan(1)
+  })
+})
+
+describe('a wheel step in that does not reach the pivot', () => {
+  it('moves the camera by a useful distance and leaves the pivot where it is', () => {
+    const { camera, pane, controller } = viewFromEye(1000)
+
+    wheel(pane, ONE_STEP_IN)
+
+    expect(travelFromEye(camera)).toBeGreaterThan(90)
+    expect(travelFromEye(camera)).toBeLessThan(110)
+    expectSamePoint(controller.getTarget(), pointAhead(1000))
+    expectOnFirstLineOfSight(camera)
   })
 })
 
