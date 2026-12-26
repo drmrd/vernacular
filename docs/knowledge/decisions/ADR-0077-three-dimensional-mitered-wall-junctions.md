@@ -171,5 +171,8 @@ is a larger change than this slice's corners need, so it is deferred.
 
 The limit of four times the half thickness now takes the larger of the two half thicknesses at a
 corner. With the smaller one, a 114 mm partition did not join a 610 mm outside wall at a right
-angle. Very acute corners keep the square fallback, and so does a slight bend between a thick and a
-thin wall. See [[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rule 8.
+angle. Two walls of one thickness keep the square fallback at a corner below about 29 degrees. A
+thick and a thin wall share their corner at sharper angles, because the thick wall sets the limit:
+walls of 450 and 114 mm share a corner of 20 degrees, and fall back to square ends below about 18
+degrees. A slight bend between a thick and a thin wall also keeps the square fallback.
+See [[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rule 8.
