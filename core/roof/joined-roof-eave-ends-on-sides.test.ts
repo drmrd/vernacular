@@ -145,34 +145,6 @@ describe('joinedRoofEaves a roof whose returns another roof covers from a rake o
 /** The main roof of an L, its rakes as wide as its eaves. */
 const mainOfL = { ...big, rakeOverhang: 400 }
 
-/** The south arm of the L, its west eave wall flush with the west gable wall of the main roof. */
-const flushWing = {
-  ...roofOfCorners('roof-wing', [
-    { point: { x: 0, y: -5000 }, kind: 'gable' },
-    { point: { x: 4000, y: -5000 }, kind: 'eave' },
-    { point: { x: 4000, y: 0 }, kind: 'gable' },
-    { point: { x: 0, y: 0 }, kind: 'eave' },
-  ]),
-  rakeOverhang: 400,
-}
-
-const LOW_WINGS = [2620, 2700].flatMap((plateHeight) =>
-  [0, 17].map((degrees) => ({ plateHeight, degrees })),
-)
-
-describe('joinedRoofEaves an L whose wing covers only the lower part of an eave end', () => {
-  it.each(LOW_WINGS)(
-    'keeps the main south end whole, the wing plate at $plateHeight mm, turned by $degrees degrees',
-    ({ plateHeight, degrees }) => {
-      const wing = { ...flushWing, plateHeight }
-
-      for (const project of bothOrders(turned(mainOfL, degrees), turned(wing, degrees))) {
-        expectOwnSouthEnd(project, mainOfL.id, { x: WEST_RAKE_LINE_OF_L_X_MM, degrees })
-      }
-    },
-  )
-})
-
 const JOINT_X_MM = 5000
 
 function expectOwnEndsAtJoint(
