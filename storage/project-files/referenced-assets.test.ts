@@ -5,6 +5,7 @@ import {
   createFloor,
   createFurnitureInstance,
   createUnderlay,
+  exteriorRegionRef,
   solidTreatment,
   surfaceKey,
   tiledImageTreatment,
@@ -90,6 +91,22 @@ describe('collectReferencedAssets for finishes', () => {
 
     expect(Object.keys(project.paint ?? {})).toEqual(['room-floor:parlor'])
     expect(collectReferencedAssets(project)).toEqual([BRICK])
+  })
+
+  it('the textures of the cladding of a wall and of a story are referenced assets', () => {
+    const stone: AssetReference = { scope: BRICK.scope, contentHash: 'b'.repeat(64) }
+    const project = projectPainted([
+      [exteriorRegionRef('w1', 'left'), tiledImageTreatment(BRICK, { tint: TINT })],
+      [{ kind: 'story-exterior', floorId: 'g' }, tiledImageTreatment(stone, { tint: TINT })],
+    ])
+
+    expect(Object.keys(project.paint ?? {})).toEqual([
+      'wall-face:w1:left:exterior',
+      'story-exterior:g',
+    ])
+    const references = collectReferencedAssets(project)
+    expect(references).toHaveLength(2)
+    expect(references).toEqual(expect.arrayContaining([BRICK, stone]))
   })
 
   it('a project with only solid finishes references no texture', () => {
