@@ -34,6 +34,7 @@ import type { DrawableUnderlay } from './draw-underlay'
 import type { NotifyUser } from './notify-user'
 import { useLoadImage } from './use-load-underlay-image'
 import { useResolveUnderlaysOnOpen } from './use-resolve-underlays'
+import { useUnderlayImageNotice } from './use-underlay-image-notice'
 import {
   advanceCalibrationTool,
   calibrationPreviewSegment,
@@ -124,7 +125,8 @@ export function UnderlayProvider({ children }: UnderlayProviderProps) {
 
   const loadImage = useLoadImage({ session, cache, assets, notify: error })
   const arming = useCalibrationArming(activeTool)
-  const decodeTick = useResolveUnderlaysOnOpen({ graph, assets, cache, notify: error })
+  const notifyImage = useUnderlayImageNotice()
+  const decodeTick = useResolveUnderlaysOnOpen({ graph, assets, cache, notify: notifyImage })
   const resolveDrawables = useCallback(
     (sceneGraph: SceneGraph, floorId: string | undefined): DrawableUnderlay[] =>
       resolveDrawablesFrom(cache, sceneGraph, floorId),
