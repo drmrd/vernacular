@@ -68,13 +68,16 @@ function frontAngleRule(message: BayMessage, shortfall: (bay: Bay) => number): B
   return sidedBayRule(message, (bay) => (frontLength(bay) < 0 ? Infinity : shortfall(bay)))
 }
 
-/** The rules on what shapes the facets, in the order in which a bay is told of them. */
+/**
+ * The rules on what shapes the facets, in the order in which a bay is told of them. The angles come
+ * before the depths, because an angle typed at a wall face can change the stored depths too.
+ */
 const BAY_SIZE_RULES: readonly BayRule[] = [
   { message: BAY_MESSAGES.widthTooSmall, shortfall: (bay) => MIN_WIDTH_MM - bay.width },
-  depthRule('start'),
-  depthRule('end'),
   sideAngleRule('start'),
   sideAngleRule('end'),
+  depthRule('start'),
+  depthRule('end'),
   sidedBayRule(
     BAY_MESSAGES.frontTooShort,
     (bay) => MIN_FRONT_MM - LENGTH_TOLERANCE_MM - frontLength(bay),
