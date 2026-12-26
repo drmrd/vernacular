@@ -37,6 +37,8 @@ export interface BaySizeFieldsProps {
 }
 
 const SIDE_MEASURE = { start: 'startSide', end: 'endSide' } as const
+const DEPTH_MEASURE = { start: 'startDepth', end: 'endDepth' } as const
+const ANGLE_MEASURE = { start: 'startAngle', end: 'endAngle' } as const
 
 function sideLength(facetLengths: readonly number[], end: BaySideEnd): number {
   return (end === 'start' ? facetLengths[0] : facetLengths.at(-1)) as number
@@ -60,13 +62,16 @@ function commitMeasure({
   }
 }
 
-type AngleFieldsProps = Pick<BaySizeFieldsProps, 'bay' | 'onChange'> & { lock: BaySideLock }
+type AngleFieldsProps = Pick<BaySizeFieldsProps, 'bay' | 'hostThickness' | 'face' | 'onChange'> & {
+  lock: BaySideLock
+}
 
-function BaySideAngleFields({ bay, onChange, lock }: AngleFieldsProps): ReactElement {
-  const stored = { sideAngle: angleOf(bay, 'start'), endSideAngle: angleOf(bay, 'end') }
+function BaySideAngleFields(props: AngleFieldsProps): ReactElement {
+  const { bay, lock } = props
+  const commit = commitMeasure(props)
   const typeAngle = (end: BaySideEnd) => (radians: number) => {
-    const degrees = storedDegrees(radians)
-    return onChange(lock.locked ? { sideAngle: degrees } : { ...stored, [ANGLE_KEY[end]]: degrees })
+    const measure = lock.locked ? 'angles' : ANGLE_MEASURE[end]
+    return commit(measure, storedDegrees(radians))
   }
   const angleField = (label: string, end: BaySideEnd): AngleFieldProps => ({
     inputId: `bay-${ANGLE_KEY[end]}-${bay.id}`,
@@ -145,14 +150,30 @@ function measuredLengthFields(props: BaySizeFieldsProps) {
   })
 }
 
+/** The depth of each side of a canted bay, whose side length also follows its angle. */
+function BaySideDepthFields(props: BaySizeFieldsProps): ReactElement {
+  const { bay, hostThickness, face } = props
+  const { sideDepths } = bayFaceMeasures(bay, hostThickness, face)
+  const left = leftSideEnd(bay)
+  const right = rightSideEnd(bay)
+  const field = measuredLengthFields(props)
+  return (
+    <>
+      <LengthField {...field('Left side depth', sideDepths[left], DEPTH_MEASURE[left])} />
+      <LengthField {...field('Right side depth', sideDepths[right], DEPTH_MEASURE[right])} />
+    </>
+  )
+}
+
 /**
  * The depth, the two side lengths with the lock between them, the front, the width, and the side
- * angles of a bay, read along one face of its walls. A box has no angles to type.
+ * angles of a bay, read along one face of its walls. A box has no angles to type. A canted bay whose
+ * sides are released also shows the depth of each side.
  * A bow has no sides and no angles either: it shows one read-only Facet length, of a facet between
  * two facets, and a Number of facets select.
  */
 export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
-  const { bay, hostThickness, face, preferences, onChange, onPress } = props
+  const { bay, hostThickness, face, preferences, onPress } = props
   const measures = bayFaceMeasures(bay, hostThickness, face)
   const form = bayForm(bay)
   const left = leftSideEnd(bay)
@@ -170,11 +191,7 @@ export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
     <>
       <LengthField {...field('Depth', measures.depth, 'depth')} />
       {form === 'bow' ? (
-        <BowFacetLengthField
-          bay={bay}
-          preferences={preferences}
-          valueMm={measures.facetLengths[1]}
-        />
+        <BowFacetLengthField {...props} valueMm={measures.facetLengths[1]} />
       ) : (
         <>
           <BaySidePair
@@ -186,7 +203,8 @@ export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
         </>
       )}
       <LengthField {...field('Width', measures.width, 'width')} />
-      {form === 'canted' ? <BaySideAngleFields bay={bay} onChange={onChange} lock={lock} /> : null}
+      {form === 'canted' ? <BaySideAngleFields {...props} lock={lock} /> : null}
+      {form === 'canted' && !lock.locked ? <BaySideDepthFields {...props} /> : null}
       {form === 'bow' ? <BowFacetCountField bay={bay} onPress={onPress} /> : null}
     </>
   )
