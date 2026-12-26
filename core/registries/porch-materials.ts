@@ -1,6 +1,6 @@
 import { createRegistry, getEntry, type Registry, type RegistryEntry } from './registry'
 
-export type PorchMaterialId = 'wood' | 'masonry'
+export type PorchMaterialId = 'wood' | 'masonry' | 'stone'
 
 /** What a porch deck or a flight of its steps is made of. */
 export interface PorchMaterialEntry extends RegistryEntry {
@@ -17,6 +17,7 @@ export const DEFAULT_PORCH_MATERIAL_ID: PorchMaterialId = 'wood'
 const ENTRY_OF_MATERIAL: Readonly<Record<PorchMaterialId, PorchMaterialEntry>> = {
   wood: { id: 'wood', name: 'Wood', baseTakesTrimFinish: true },
   masonry: { id: 'masonry', name: 'Masonry', baseTakesTrimFinish: false },
+  stone: { id: 'stone', name: 'Stone', baseTakesTrimFinish: false },
 }
 
 export const builtinPorchMaterials: Registry<PorchMaterialEntry> = createRegistry(

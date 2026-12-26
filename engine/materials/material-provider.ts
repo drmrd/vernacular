@@ -32,6 +32,8 @@ export type SurfaceRole =
   | 'stoneTopUnderRoof'
   // The neutral role for the wood deck and wood flights of a porch.
   | 'decking'
+  // The neutral role for the stone deck and stone flights of a porch.
+  | 'stone'
   // The neutral roles for the lining of a box gutter, one for each liner.
   | `gutterLining-${GutterLiner}`
   // The neutral roles for the floor of that lining, which carries the line of an open miter.

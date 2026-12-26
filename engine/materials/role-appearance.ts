@@ -33,6 +33,8 @@ export const MASONRY_COLOR = 0x8f5a48
 export const STONE_TRIM_COLOR = 0xd9d2c0
 /** A weathered gray-tan so a porch deck and its steps read as bare boards before a finish is chosen. */
 export const DECKING_COLOR = 0x9a8f80
+/** A pale warm gray so stone reads apart from brick masonry and from bare boards. */
+export const STONE_COLOR = 0xb8b4a8
 function depthBiasParameters(bias: {
   factor: number
   units: number
@@ -221,6 +223,7 @@ const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMa
       ...depthBiasParameters(STONE_TOP_DEPTH_BIAS),
     },
     decking: { color: DECKING_COLOR, name: 'decking' },
+    stone: { color: STONE_COLOR, name: 'stone' },
     top: {
       color: NEUTRAL_COLOR,
       name: 'top',
