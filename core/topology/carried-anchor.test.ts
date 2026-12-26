@@ -6,6 +6,7 @@ import {
   rectangleCorners,
 } from '../commands/testing/room-record-fixtures'
 import { rotatePoint, translatePoint } from '../geometry/point'
+import { createWall } from '../model/factories'
 import type { Point, RoomRecord, Wall } from '../model/types'
 import { carriedAnchor } from './carried-anchor'
 
@@ -147,6 +148,27 @@ describe('carriedAnchor', () => {
     const copy = BEFORE.slice(0, 2).map((wall) => ({ ...wall, id: `copy-${wall.id}` }))
     const boundary = [...RECORD.boundary, ...copy.map((wall) => ({ wallId: wall.id }))]
     const before = [...BEFORE, ...copy]
+
+    const anchor = carriedAnchor({ ...RECORD, boundary }, before, moved(ALL, shifted, before))
+
+    expect(anchor?.x).toBeCloseTo(1500)
+    expect(anchor?.y).toBeCloseTo(900)
+  })
+
+  it('carries an anchor past walls of the floor that are not in the boundary of the record', () => {
+    const corners = rectangleCorners({ x: -1000, y: -1000 }, { x: 6000, y: 5000 })
+    const before = [...BEFORE, ...closedWalls('around', corners)]
+
+    const anchor = carriedAnchor(RECORD, before, moved(ALL, shifted, before))
+
+    expect(anchor?.x).toBeCloseTo(1500)
+    expect(anchor?.y).toBeCloseTo(900)
+  })
+
+  it('carries an anchor when a wall of the record that stayed sticks out of the moved walls', () => {
+    const stub = createWall({ x: 4000, y: 1500 }, { x: 5000, y: 1500 }, { id: 'stub' })
+    const boundary = [...RECORD.boundary, { wallId: stub.id }]
+    const before = [...BEFORE, stub]
 
     const anchor = carriedAnchor({ ...RECORD, boundary }, before, moved(ALL, shifted, before))
 
