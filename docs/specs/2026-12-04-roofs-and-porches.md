@@ -43,9 +43,9 @@ The design is checked against these roof and porch cases:
 ### 1.3 Out of scope
 
 Dormers, skylights, attic floors, knee walls, sloped ceilings, mansard and gambrel profiles,
-conical and curved roofs, hung gutters and downspouts, box gutters on porch roofs, the fall and
-outlets of a gutter, layered roof assemblies (ADR-0237), roofs with a different pitch on each
-edge, fireplaces, the walls of a bay window (#790), and roof planes drawn one by one (#1035).
+conical and curved roofs, hung gutters and downspouts, the fall and outlets of a gutter, layered
+roof assemblies (ADR-0237), roofs with a different pitch on each edge, fireplaces, the
+walls of a bay window (#790), and roof planes drawn one by one (#1035).
 Section 16 says how each can be added to this model later.
 
 ## 2. What exists today
@@ -208,6 +208,8 @@ export interface PorchEdge {
   kind: PorchEdgeKind
   /** Overrides the roof edge kind. Absent: `attached` gives `abutting`, `open` gives `eave`. */
   roofEdge?: RoofEdgeKind
+  /** The gutter set into the top of the porch roof along this edge. An open eave only. */
+  gutter?: BoxGutter
 }
 
 export interface PorchSupports {
@@ -285,6 +287,14 @@ ADR-0259 moves `plateHeight` from `PorchRoof` to `Porch`, adds `wallTie`, and le
 stand with no roof, so a user can build the deck, then the columns and railing, and add the roof
 in a later sitting.
 
+An open edge whose roof edge kind is `eave` can store a box gutter, the same object that a roof
+edge stores (section 4.1), so a porch can have a gutter along its front and none along its ends.
+Where several open edges lie under one slope, they form one roof side, and the first edge,
+counted counterclockwise, gives the side its gutter. A gutter on a later edge of the side is not
+read. A gutter on an attached edge, a gable edge, or an abutting edge is read as absent, also on
+an attached edge that stores the kind `eave`. A porch whose roof is turned off keeps its gutters,
+and they show again when the roof comes back. A new porch has none (ADR-0307).
+
 ### 4.3 Chimney
 
 ```ts
@@ -340,6 +350,10 @@ The command handlers hold the rules (ADR-0179). A handler throws on a command th
 - A command that adds a porch or sets its parameters refuses a pier top at or above the bottom of
   the beam. An outline edit that leaves a flight outside its edge, or on an edge that is no
   longer open, is refused too (ADR-0259).
+- The gutters of a porch roof have the size limits of section 4.1. The gutter command of a porch
+  also checks each gutter it is given while the roof is off. It refuses an empty set of sides, an
+  id that is not the first edge of a roof side, and a gutter on a side that is not an eave. No
+  rule refuses a porch whose edges under one slope store different gutters (ADR-0307).
 - A chimney's base floor exists, its width and depth are above 0, and its height above the roof is
   not negative (ADR-0254).
 - A floor cannot be removed while a chimney stack stands on it. The command fails with "Cannot
@@ -373,7 +387,8 @@ revision 4 (ADR-0254), and `Floor.porches` takes revision 5, with `plateHeight` 
 the porch (ADR-0259).
 
 Later, `Roof.profile` takes revision 2 of schema version 19, again with no migration step
-(ADR-0284), and `RoofEdge.gutter` takes revision 6 (ADR-0291).
+(ADR-0284), `RoofEdge.gutter` takes revision 6 (ADR-0291), and `PorchEdge.gutter` takes revision
+13 (ADR-0307).
 
 A build at an older revision opens a newer document tolerantly and keeps the fields it does not
 know (format specification, section 6.4), so a roof survives a round trip through an older build.
@@ -776,6 +791,12 @@ All heights come from the host floor and the site grade (`resolveGradeElevation`
   overhang, the porch plate height, and edge kinds from the porch edges. It goes through the
   derivation of section 6 with every other body, and the porch id is its roof id. A roof with no
   supports still derives, as a door hood on brackets would.
+- **Box gutters.** The roof edge of an open eave carries the gutter of the porch edge, and the
+  trough is derived as on a house roof (sections 6.1 and 6.2), among the bodies of the porch and
+  between the porch and the house roofs. A porch trough and a house trough of the same width at
+  the same height run on as one. The scene node of the porch roof holds the trough floors, sides,
+  and end faces of all its bodies, and two sides of a trough that lie end to end on one line are
+  one side (ADR-0307).
 - **Ceiling.** The outline polygon at the plate height, facing down, derived only when the porch
   has a roof.
 - **Railing.** Along each open edge between neighboring columns or piers, except across a flight
@@ -839,6 +860,7 @@ Finishes stay surface treatments in `Project.paint` (ADR-0237). `SurfaceRef` gai
 | `porch-ceiling`   | `porchId`                     | `porch-ceiling:<porchId>`                        |
 | `porch-roof`      | `porchId`, `edgeId?`, `tier?` | `porch-roof:<porchId>[:<edgeId>[:upper-<tier>]]` |
 | `porch-roof-deck` | `porchId`                     | `porch-roof-deck:<porchId>`                      |
+| `porch-gutter`    | `porchId`                     | `porch-gutter:<porchId>`                         |
 | `porch-part`      | `porchId`, `part`             | `porch-part:<porchId>:<part>`                    |
 | `chimney`         | `chimneyId`                   | `chimney:<chimneyId>`                            |
 
@@ -875,6 +897,12 @@ The Finish section also lists each gable wall by its compass side, and "Trim", u
 wall coverings. The trim takes a color. The first click on a gable wall or on the trim targets that
 part, because the treatment of the whole roof does not reach either of them. The inside of a gable
 wall and the trim stay neutral until they have a treatment of their own.
+
+The lining of all the gutters of a porch is one surface too, `porch-gutter`, apart from the lining
+of the house roof even where the two troughs run on as one. It follows the same rules: with no
+treatment each trough shows its liner, roofing patterns do not apply, and the paint key goes with
+the porch and not with its last gutter. The "Gutter lining" row for a porch, and the click rule
+above for a porch trough, wait for the porch's Finish section (#1615, ADR-0307).
 
 Roofing materials get their own registry, as the finishes specification sets out for each surface
 family: wood shingles, slate, and standing-seam metal to start, built as `pattern` entries with a
@@ -952,7 +980,7 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
   above in the same way, without its deck, columns, or steps.
 - **Porch.** The deck outline with a tint from its finish, columns as circles or squares, piers
   as squares, treads as lines with a direction arrow, the railing as a thin line, and the
-  roof lines, drawn as a house roof's are.
+  roof lines, drawn as a house roof's are, with the back edges of its box gutters.
 - **Chimney.** A filled rectangle on every floor the stack crosses. The room fill stops at it
   (ADR-0285).
 
@@ -971,7 +999,8 @@ goes after the room fills, and the roof lines go above furniture and below dimen
 - A box gutter has one role for each liner, `gutterLining-<liner>`, in the liner's color from
   `core/registries/gutter-liners.ts`. The front and back sides and the end faces of a lining
   stand 1 mm inside the trough, so they do not fight with the fascia or a wall, and the edge
-  overlay draws no line on the front side, which would show through the fascia.
+  overlay draws no line on the front side, which would show through the fascia. The gutters of a
+  porch roof are built the same way (ADR-0307).
 - Roofs, porches, and chimneys cast and receive shadows through `markShadowCasters`. The eave
   then shades the windows in the rendered view.
 - `buildingTopWorld` takes the ridges and chimney tops into account, so the camera framing and
@@ -1063,6 +1092,7 @@ Names follow the existing ones (`floor/place-opening`, `project/add-stair`, `pai
 | `floor/add-porch`, `floor/remove-porch`         | Removal clears paint keys                                  |
 | `floor/set-porch-outline`                       | One drag is one undo step; can carry the fitted steps      |
 | `floor/set-porch-parameters`                    | Deck drop, supports, railing, roof                         |
+| `floor/set-porch-roof-gutters`                  | Sets or removes the gutter of the named roof sides         |
 | `floor/set-porch-steps`                         | Replaces the list of steps                                 |
 | `project/add-chimney`, `project/remove-chimney` | Removal clears paint keys                                  |
 | `project/set-chimney`                           | Position, size, rotation, base floor, height               |
@@ -1077,6 +1107,14 @@ checkbox, "Box gutters on all eaves", adds a gutter to each eave that has none, 
 all. While all the gutters of a roof are equal, "Gutter width", "Gutter depth", and "Liner" edit
 them together, and "By side" turns each eave on or off and edits it alone. A notice says when the
 overhang narrows a trough or leaves the eaves with none.
+
+The Roof group of the porch inspector has the same "Gutters" group after Overhang, while the porch
+has a roof with an open eave. It sends `floor/set-porch-roof-gutters`, which takes a gutter or
+`null` for the id of each roof side it changes. The id of a side is the id of its first edge, and
+the command writes the gutter to every edge of the side, so the side keeps it when a later outline
+edit makes another edge the first. "By side" has one row for each eave side. The outline command,
+the roof form command, and the gutter command of a porch drop a gutter from every edge that is not
+an open eave (ADR-0307).
 
 ### 12.3 Undo
 
@@ -1277,8 +1315,8 @@ Acceptance:
   `docs/specs/2026-12-18-mansard-and-gambrel-roofs.md` (ADR-0284).
 - **Different pitch on each edge.** An optional `pitch` on `RoofEdge`; the face formula already
   allows it.
-- **More of the box gutter.** The same gutter on porch roofs, then outlets with a fall toward
-  them. `depth` is the depth at the high end of the floor, so a saved gutter keeps its meaning.
+- **More of the box gutter.** Outlets with a fall toward them, for house roofs and porch roofs
+  together. `depth` is the depth at the high end of the floor, so a saved gutter keeps its meaning.
   After those: a finish for one trough, hung gutters and downspouts as further kinds of gutter, a
   stepped junction between troughs of different sizes, a gutter on part of an edge, and gutters
   behind a parapet, in a valley, or at the break of a mansard.
