@@ -59,6 +59,8 @@ const CHAIR_ID = 'chair-a'
 const STAIR_ID = 'stair-a'
 // The radius of a painted handle; the dot at the hinge of a door is smaller.
 const HANDLE_RADIUS_PX = 5
+// The color of the calibration measure line.
+const CALIBRATION_COLOR = '#e8590c'
 
 function projectWithOneOfEach(): Project {
   const project = createEmptyProject({
@@ -195,13 +197,11 @@ function withDragPlanProviders({ session, selection, activeFloor, children }: Pr
   )
 }
 
-/** The segments that the last paint of the plan stroked in the color of the wall guide. */
-function lastPaintedGuide(recorder: ReturnType<typeof recordingContext>) {
+/** The segments that the last paint of the plan stroked in a color. */
+function lastPaintedSegments(recorder: ReturnType<typeof recordingContext>, color: string) {
   const earlierPaints = recorder.ops.slice(0, recorder.ops.lastIndexOf('clearRect'))
   const earlierSegments = earlierPaints.filter((op) => op === 'lineTo').length
-  return recorder.segments
-    .slice(earlierSegments)
-    .filter(({ style }) => style === DEFAULT_PLAN_PALETTE.preview)
+  return recorder.segments.slice(earlierSegments).filter(({ style }) => style === color)
 }
 
 export interface DragPlanOptions {
@@ -230,7 +230,8 @@ function paintReaders(
   clientOf: ReturnType<typeof planPointer>['clientOf'],
 ) {
   return {
-    wallGuide: () => lastPaintedGuide(recorder),
+    wallGuide: () => lastPaintedSegments(recorder, DEFAULT_PLAN_PALETTE.preview),
+    calibrationLine: () => lastPaintedSegments(recorder, CALIBRATION_COLOR),
     handlePaintedAt: (point: Point) => lastPaintedHandle(recorder, clientOf(point)),
   }
 }

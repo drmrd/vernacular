@@ -96,6 +96,34 @@ describe('a calibration whose image changes between its two clicks', () => {
   })
 })
 
+describe('the measuring line of a calibration', () => {
+  it('follows its first pixel through an undo, and goes with the second click', () => {
+    const { plan, arm } = mountSketch()
+    storeScale(plan, 10)
+    storeScale(plan, 5)
+    arm()
+    const pointer: Point = { x: 3000, y: 2500 }
+    const endsAt = (at: Point): [number, number] => {
+      const { clientX, clientY } = plan.clientOf(at)
+      return [clientX, clientY]
+    }
+
+    clickPixel(plan, { x: 100, y: 100 })
+    plan.moveTo(pointer)
+    undo(plan)
+
+    expect(plan.calibrationLine()).toEqual([
+      expect.objectContaining({
+        from: endsAt(placeOf(plan, { x: 100, y: 100 })),
+        to: endsAt(pointer),
+      }),
+    ])
+
+    clickPixel(plan, { x: 400, y: 100 })
+    expect(plan.calibrationLine()).toEqual([])
+  })
+})
+
 describe('a calibration whose image an undo takes away', () => {
   it.each([
     { when: 'between the two clicks', clicksBefore: [{ x: 1000, y: -2000 }] },
