@@ -86,18 +86,17 @@ function useFloorRename({
       onRenameFloor?.(renamed.id, rename.draft)
     }
   }, [rename, floors, activeFloorId, onRenameFloor])
+  const closeRename = (): void => {
+    opener.giveBack()
+    setRename(null)
+  }
   const commitRename = (): void => {
     if (rename !== null) {
       onRenameFloor?.(rename.floorId, rename.draft)
     }
-    opener.giveBack()
-    setRename(null)
+    closeRename()
   }
-  const cancelRename = (): void => {
-    opener.giveBack()
-    setRename(null)
-  }
-  return { rename, setRename, commitRename, cancelRename, renameButtonRef: opener.ref }
+  return { rename, setRename, commitRename, closeRename, renameButtonRef: opener.ref }
 }
 
 interface FloorRenameFormProps {
@@ -179,7 +178,7 @@ export function FloorSwitcher({
   onAddFloor,
   onRenameFloor,
 }: FloorSwitcherProps): ReactElement {
-  const { rename, setRename, commitRename, cancelRename, renameButtonRef } = useFloorRename({
+  const { rename, setRename, commitRename, closeRename, renameButtonRef } = useFloorRename({
     floors,
     activeFloorId,
     onRenameFloor,
@@ -193,7 +192,7 @@ export function FloorSwitcher({
           draft={rename.draft}
           onDraftChange={(draft) => setRename({ ...rename, draft })}
           onCommit={commitRename}
-          onCancel={cancelRename}
+          onCancel={closeRename}
         />
       ) : (
         <FloorSwitcherActions
