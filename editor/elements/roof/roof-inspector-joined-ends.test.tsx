@@ -251,4 +251,21 @@ describe('Roof inspector press on the form of a roof whose gables all stand on j
     act(() => session.undo())
     expect(session.canUndo()).toBe(false)
   })
+
+  it('moves the gables of a short link between two wings to both of its free sides', async () => {
+    const link = withSides(hip('link', [4000, 2000, 10000, 10000]), {
+      east: 'gable',
+      west: 'gable',
+    })
+    const { session } = renderRoofInspector(link, { otherRoofs: wingsOfH() })
+    expectPressed('Gable')
+
+    await chooseForm('Gable')
+
+    expect(storedKinds(session.getProject())).toEqual(GABLES_ON_BOTH_ENDS)
+    expectPressed('Gable')
+    act(() => session.undo())
+    expect(storedKinds(session.getProject())).toEqual(GABLES_ON_EAST_AND_WEST)
+    expect(session.canUndo()).toBe(false)
+  })
 })
