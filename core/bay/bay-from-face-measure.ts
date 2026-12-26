@@ -8,7 +8,6 @@ import {
   type BaySidePair,
   bayForm,
   centerlineDepths,
-  frontLength,
   frontRun,
   sideAngles,
   withOneDepth,
@@ -74,16 +73,15 @@ function bowFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeas
 
 /**
  * How much wider a bay gets when its front takes this length and its sides stay. The front of a bay
- * with two depths is longer than its run along the host wall. A front shorter than the difference
- * between the depths has no run, and one below zero runs backward. The bay rules refuse both. They
- * measure the front at the centerlines, which can be longer than at the face, so a length below zero
- * is taken there.
+ * with two depths is longer than its run along the host wall. A front no longer than the difference
+ * between the depths has no run at the face, and a length below zero runs backward. The bay rules
+ * measure the front at the centerlines, where it can still run far enough to pass. Such a length
+ * therefore sets the run there, for the rules to refuse.
  */
 function widthMoveOfFront(bay: Bay, atFace: Bay, length: number): number {
-  const measured = length < 0 ? bay : atFace
-  if (measured.endDepth === undefined) return length - frontLength(measured)
-  const { along, out } = frontRun(measured)
-  return Math.sign(length) * Math.sqrt(Math.max(0, length ** 2 - out ** 2)) - along
+  const { along, out } = frontRun(atFace)
+  if (length <= Math.abs(out)) return Math.min(length, 0) - frontRun(bay).along
+  return Math.sqrt(length ** 2 - out ** 2) - along
 }
 
 /** The bay with the width and the angles that the typed measure gives it, and its depths as stored. */
