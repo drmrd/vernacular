@@ -38,6 +38,18 @@ const JUST_OUTSIDE_THE_RECTANGLE: readonly Point[] = [
   { x: 4000.00001, y: 3000.00001 },
 ]
 
+/** Beside two edges, 1.42 steps of the derived-coordinate grid out. */
+const AS_FAR_OFF_AS_ROUNDING: readonly Point[] = [
+  { x: 2000, y: -0.00000142 },
+  { x: 4000.00000142, y: 1500 },
+]
+
+/** Beside the same two edges, 3 steps of the grid out. */
+const TWICE_AS_FAR_OFF: readonly Point[] = [
+  { x: 2000, y: -0.000003 },
+  { x: 4000.000003, y: 1500 },
+]
+
 const FAR_ALONG_THE_EDGE_LINES: readonly Point[] = [
   { x: 12000, y: 0 },
   { x: -8000, y: 0 },
@@ -131,6 +143,11 @@ describe('pointInPolygon on the boundary of a turned polygon', () => {
       expect(countedInside(points, turned(RECTANGLE, degrees))).toEqual([])
     },
   )
+
+  it('counts a point as far off an edge as rounding can put it as inside, and one twice as far as outside', () => {
+    expect(countedOutside(AS_FAR_OFF_AS_ROUNDING, RECTANGLE)).toEqual([])
+    expect(countedInside(TWICE_AS_FAR_OFF, RECTANGLE)).toEqual([])
+  })
 
   it.each(TURNS_DEGREES)(
     'counts a far point on the line of an edge as outside, turned by %i degrees',
