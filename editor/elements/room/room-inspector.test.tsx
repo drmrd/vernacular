@@ -235,11 +235,15 @@ describe('Room editor finish of one room', () => {
   })
 })
 
-function renderRoomOnVictorianFloor(floorPeriod?: PeriodId) {
+function renderRoomInVictorianProject(floorPeriod?: PeriodId) {
   const floor = loopFloor('g')
   const project = projectWith(floor.walls)
   project.meta.period = 'victorian'
-  project.floors = [{ ...floor, ...(floorPeriod !== undefined && { periodOverride: floorPeriod }) }]
+  // The other floor comes first, so it is the active one and the room is not on it.
+  project.floors = [
+    { ...createFloor('Other', { id: 'other' }), periodOverride: 'postwar' },
+    { ...floor, ...(floorPeriod !== undefined && { periodOverride: floorPeriod }) },
+  ]
   project.roomRecords = [{ ...recordOfLoopRoom(floor), periodOverride: 'interwar' }]
 
   renderElementInspector(roomEditor, {
@@ -255,7 +259,7 @@ describe('Room editor inherited period', () => {
   ])(
     'names what a room would inherit on a floor with the period override %s',
     (floorPeriod, inherit) => {
-      renderRoomOnVictorianFloor(floorPeriod)
+      renderRoomInVictorianProject(floorPeriod)
 
       expect(screen.getByLabelText('Period')).toHaveValue('interwar')
       expect(screen.getByRole('option', { name: inherit })).toHaveValue('')
