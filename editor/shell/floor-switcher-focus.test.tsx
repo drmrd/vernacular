@@ -42,6 +42,12 @@ const endings: [string, (user: UserEvent, field: HTMLElement) => Promise<void>][
 ]
 
 describe('the focus during a rename of a floor', () => {
+  it('is left alone when the switcher first appears', () => {
+    render(<SwitchingFloors onRenameFloor={vi.fn()} />)
+
+    expect(document.body).toHaveFocus()
+  })
+
   it('goes to Floor name with the whole name selected', async () => {
     const { field } = await startRename()
 
@@ -55,6 +61,15 @@ describe('the focus during a rename of a floor', () => {
     await end(user, field)
 
     expect(screen.getByRole('button', { name: 'Rename floor' })).toHaveFocus()
+  })
+
+  it('is given back once, so a floor that is clicked after a rename keeps it', async () => {
+    const { user, field } = await startRename()
+    await user.type(field, '{Enter}')
+
+    await user.click(screen.getByRole('button', { name: 'Upper' }))
+
+    expect(screen.getByRole('button', { name: 'Upper' })).toHaveFocus()
   })
 
   it('stays on the other floor that the user clicks, which also ends the rename', async () => {
