@@ -22,7 +22,7 @@ const meta: Meta<typeof SharedGutterFields> = {
   component: SharedGutterFields,
   tags: ['autodocs'],
   decorators: [atInspectorPanelWidth, inEditorSession],
-  args: { roofId: 'story-roof', units: 'metric', onChange: fn() },
+  args: { ownerId: 'story-roof', units: 'metric', onChange: fn() },
 }
 
 export default meta

@@ -10,12 +10,15 @@ import { inEditorSession } from '../editor-session-decorator-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
 import { gutteredEaves } from './guttered-eaves'
 import { RoofGutterSides } from './roof-gutter-sides'
+import { roofSideNames } from './roof-side-names'
 
+const NORTH_BEARING = 0
 const SMALL_GUTTER = { ...HOUSE_GUTTER, width: 150, depth: 100 }
 
 function sidesOf(roof: Roof) {
   const eaves = roof.outline.filter(({ kind }) => kind === 'eave')
-  return { roof, eaves, guttered: gutteredEaves(eaves) }
+  const names = roofSideNames(roof, NORTH_BEARING)
+  return { ownerId: roof.id, eaves, names, guttered: gutteredEaves(eaves) }
 }
 
 const meta: Meta<typeof RoofGutterSides> = {
@@ -23,7 +26,7 @@ const meta: Meta<typeof RoofGutterSides> = {
   component: RoofGutterSides,
   tags: ['autodocs'],
   decorators: [atInspectorPanelWidth, inEditorSession],
-  args: { units: 'metric', northBearing: 0, newGutter: HOUSE_GUTTER, onChange: fn() },
+  args: { units: 'metric', newGutter: HOUSE_GUTTER, onChange: fn() },
 }
 
 export default meta
