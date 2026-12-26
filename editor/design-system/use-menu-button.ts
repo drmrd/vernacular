@@ -8,22 +8,9 @@ import {
   type RefObject,
 } from 'react'
 
-import { isRepeatedEnter } from './held-key'
+import { holdBackHeldKey, isRepeatedEnter } from './held-key'
 
 type MenuKeyboardEvent = KeyboardEvent | ReactKeyboardEvent
-
-// The trigger key handler of a closed menu. A press that chose an entry or closed
-// the menu leaves the focus here while its key may still be held: a repeated Enter
-// would open the menu again, and a repeated Escape would cancel the work behind it.
-// ArrowDown does not open the menu yet (a deferred WAI-ARIA Menu Button refinement).
-function handleClosedTriggerKeyDown(event: MenuKeyboardEvent): void {
-  if (isRepeatedEnter(event)) {
-    event.preventDefault()
-  }
-  if (event.key === 'Escape' && event.repeat) {
-    event.stopPropagation()
-  }
-}
 
 // Roving target for ArrowDown/ArrowUp. Returns the index of the menu item to
 // focus next, or `null` when there is nothing to rove (no items). When the
@@ -196,7 +183,8 @@ export function useMenuButton<C extends HTMLElement = HTMLDivElement>(): MenuBut
     (event: MenuKeyboardEvent) => handleMenuKeyDown(event, containerRef.current, close),
     [close],
   )
-  const onKeyDown = open ? onMenuKeyDown : handleClosedTriggerKeyDown
+  // ArrowDown does not open a closed menu yet (a deferred WAI-ARIA Menu Button refinement).
+  const onKeyDown = open ? onMenuKeyDown : holdBackHeldKey
 
   const triggerProps = useMemo(
     () =>

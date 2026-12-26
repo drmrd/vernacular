@@ -3,7 +3,9 @@ import { planBasement, planUpperFloor, type PlannedFloor } from '../../core'
 import {
   Button,
   Field,
+  holdBackHeldKey,
   isComposingKey,
+  isRepeatedEnter,
   Segmented,
   useFocusOnOpen,
   useOpenerFocus,
@@ -129,6 +131,9 @@ function FloorRenameForm({
           ref={inputRef}
           onChange={(event) => onDraftChange(event.target.value)}
           onKeyDown={(event) => {
+            if (isRepeatedEnter(event)) {
+              event.preventDefault()
+            }
             // An Escape that cancels an input method candidate is not a cancel of the rename.
             if (event.key === 'Escape' && !isComposingKey(event)) {
               onCancel()
@@ -161,7 +166,7 @@ function FloorSwitcherActions({
   return (
     <>
       {canRename ? (
-        <Button ref={renameButtonRef} onClick={onStartRename}>
+        <Button ref={renameButtonRef} onClick={onStartRename} onKeyDown={holdBackHeldKey}>
           Rename floor
         </Button>
       ) : null}
