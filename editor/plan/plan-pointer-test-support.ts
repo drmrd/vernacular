@@ -78,6 +78,10 @@ export interface PressOptions {
   readonly button?: number
   /** Whether Alt (Option on a Mac) is held on the press; it is not when absent. */
   readonly altKey?: boolean
+  /** Whether Control is held on an event of `heldPointer`; it is not when absent. */
+  readonly ctrlKey?: boolean
+  /** Whether Shift is held on the events of the press that these options go to; not when absent. */
+  readonly shiftKey?: boolean
   /** The pointer of a press kept down by `heldPointer`, such as one finger of several; the mouse when absent. */
   readonly pointerId?: number
   /** Whether the pointer is the primary one of its kind; true when absent, as for a mouse or a lone finger. */
@@ -88,6 +92,8 @@ interface Held {
   readonly button: number
   readonly buttons: number
   readonly altKey?: boolean
+  readonly ctrlKey?: boolean
+  readonly shiftKey?: boolean
   readonly pointerId?: number | undefined
   readonly isPrimary?: boolean | undefined
 }
@@ -96,11 +102,12 @@ const MOVE: Held = { button: PRIMARY_BUTTON, buttons: 0 }
 const DOWN: Held = { button: PRIMARY_BUTTON, buttons: 1 }
 
 /** What is held at the pointer-down and the pointer-up of a press. */
-function heldDuring({ button = PRIMARY_BUTTON, altKey = false }: PressOptions): {
+function heldDuring({ button = PRIMARY_BUTTON, altKey = false, shiftKey = false }: PressOptions): {
   readonly down: Held
   readonly up: Held
 } {
-  return { down: { button, buttons: 1, altKey }, up: { button, buttons: 0, altKey } }
+  const keys = { altKey, shiftKey }
+  return { down: { button, buttons: 1, ...keys }, up: { button, buttons: 0, ...keys } }
 }
 
 /** Where the candidate marker shows in whole plan millimeters, or `null` when it is not shown. */
@@ -146,6 +153,15 @@ function activeTools(probed: Probed): ActiveToolValue {
   return probed.tools
 }
 
+const spaceKey = {
+  /** Space goes down on `target`, the focused element; false when the keystroke was claimed. */
+  holdSpace: (target: Element | Window = window) =>
+    fireEvent.keyDown(target, { key: ' ', code: 'Space' }),
+  /** Space comes up on `target`; false when the keystroke was claimed. */
+  releaseSpace: (target: Element | Window = window) =>
+    fireEvent.keyUp(target, { key: ' ', code: 'Space' }),
+}
+
 /**
  * Pointer input on the plan canvas, mapped through a fixed viewport so a pointer event lands on a
  * known plan point. jsdom has no layout, so the canvas gets a bounding box the size of its pixels.
@@ -181,8 +197,7 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
       send('pointerup', to, MOVE)
     },
     clientOf: (point: Point) => clientPosition(point, viewport()),
-    holdSpace: () => fireEvent.keyDown(window, { key: ' ', code: 'Space' }),
-    releaseSpace: () => fireEvent.keyUp(window, { key: ' ', code: 'Space' }),
+    ...spaceKey,
     changeActiveFloor: (floorId: string) => act(() => activeFloor.setActiveFloorId(floorId)),
     /** Makes the tool of that id the active one, which puts the tool in use away. */
     changeTool: (toolId: string) => act(() => activeTools(probed).setTool(toolId)),
@@ -197,21 +212,24 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
   }
 }
 
-/** The `buttons` bit that a held button sets: primary 1, middle 4, secondary 2. */
-function heldMask(button: number): number {
+/** The `buttons` bit that each `button` sets: primary, middle, secondary, then the side buttons. */
+export function heldMask(button: number): number {
   const PRIMARY_BIT = 1
   const MIDDLE_BIT = 4
   const SECONDARY_BIT = 2
-  if (button === PRIMARY_BUTTON) return PRIMARY_BIT
-  return button === 1 ? MIDDLE_BIT : SECONDARY_BIT
+  const BACK_BIT = 8
+  const FORWARD_BIT = 16
+  const bits = [PRIMARY_BIT, MIDDLE_BIT, SECONDARY_BIT, BACK_BIT, FORWARD_BIT]
+  return bits[button]!
 }
 
 /** Sends one pointer event on the plan canvas, from the pointer and the buttons that `held` names. */
 function heldSender(probed: Probed) {
   return (type: string, point: Point, held: Held): void => {
     const { button, buttons, pointerId, isPrimary = true } = held
+    const { ctrlKey = false, shiftKey = false } = held
     const at = worldToScreen(point, liveViewport(probed))
-    const init = { bubbles: true, clientX: at.x, clientY: at.y, button, buttons }
+    const init = { bubbles: true, clientX: at.x, clientY: at.y, button, buttons, ctrlKey, shiftKey }
     const event = new MouseEvent(type, init)
     if (pointerId !== undefined) Object.defineProperty(event, 'pointerId', { value: pointerId })
     Object.defineProperty(event, 'isPrimary', { value: isPrimary })
@@ -221,10 +239,11 @@ function heldSender(probed: Probed) {
 
 /** The pointer and button of `options`, with its button held down or, when `down` is false, let go. */
 function heldBy(
-  { button = PRIMARY_BUTTON, pointerId, isPrimary }: PressOptions,
+  { button = PRIMARY_BUTTON, ctrlKey = false, shiftKey = false, ...pointer }: PressOptions,
   down = true,
 ): Held {
-  return { button, buttons: down ? heldMask(button) : 0, pointerId, isPrimary }
+  const { pointerId, isPrimary } = pointer
+  return { button, buttons: down ? heldMask(button) : 0, ctrlKey, shiftKey, pointerId, isPrimary }
 }
 
 /**

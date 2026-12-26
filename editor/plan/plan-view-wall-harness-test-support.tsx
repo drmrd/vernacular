@@ -5,6 +5,7 @@ import {
   SelectionProvider,
   type ActiveFloorStore,
   type EditorSession,
+  type SelectionStore,
 } from '../../bridge'
 import { ThemeProvider } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
@@ -31,17 +32,20 @@ function ReportViewport({
 interface PlanHarnessProps {
   session: EditorSession
   activeFloor: ActiveFloorStore
+  // A store the test reads and writes; a fresh one when absent.
+  selection?: SelectionStore | undefined
   report: (viewport: ViewportValue) => void
   reportTool?: ((tool: ActiveToolValue) => void) | undefined
 }
 
 /** The plan view under the wall tool with every provider it needs; reports each viewport. */
-export function PlanHarness({ session, activeFloor, report, reportTool }: PlanHarnessProps) {
+export function PlanHarness(props: PlanHarnessProps) {
+  const { session, activeFloor, selection, report, reportTool } = props
   return (
     <NotificationProvider>
       <ThemeProvider>
         <EditorSessionProvider session={session}>
-          <SelectionProvider store={createSelectionStore()}>
+          <SelectionProvider store={selection ?? createSelectionStore()}>
             <ActiveFloorProvider store={activeFloor}>
               <ActiveToolProvider initialTool="draw-wall">
                 <EditLayerProvider>

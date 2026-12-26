@@ -16,11 +16,12 @@ import { roofPlanPrimitives } from './roof-plan-primitives'
 import {
   roofSceneNode,
   withFloorAbove,
+  withGableWallsOn,
   type JoinedRoofBodies,
   type RoofSceneNode,
 } from './roof-scene-node'
 import { sameItems } from './same-items'
-import { wallUnderEdge } from './wall-under-edge'
+import { wallsUnderEdge } from './wall-under-edge'
 
 export const ROOF_KIND_ID = 'roof'
 
@@ -35,49 +36,60 @@ interface RoofAmongBodies {
 
 interface CachedRoofNode {
   roof: Roof
-  key: string
+  floorKey: string
+  wallsKey: string
   overlapping: readonly OverlappingBody[]
   node: RoofSceneNode
 }
 
-/**
- * What the node reads from the floor: elevation, ceiling height, the wall under each gable edge,
- * and the id of the floor above.
- */
-function floorKeyOf(roof: Roof, floor: Floor, floorAboveId: string | undefined): string {
-  const wallsUnderGableEdges = roof.outline.flatMap((edge, index) =>
-    edge.kind === 'gable'
-      ? [wallUnderEdge(floor.walls, edge.start, nextEdge(roof, index, edge).start) ?? null]
-      : [],
-  )
+/** What the node reads from the floor besides its walls, and the id of the floor above. */
+function floorKeyOf(floor: Floor, floorAboveId: string | undefined): string {
   return JSON.stringify([
     floor.id,
     floor.elevation,
     floor.defaultCeilingHeight,
-    wallsUnderGableEdges,
     floorAboveId ?? null,
   ])
 }
 
-/** The roof's cache entry, reusing `cached` while the roof and its inputs are unchanged. */
+/**
+ * What the gable walls of the node read from the walls of the floor: the wall under each gable edge
+ * and the ends of the walls in its line. No other part of the node reads the walls.
+ */
+function wallsKeyOf(roof: Roof, { walls }: Floor): string {
+  const wallsUnderGableEdges = roof.outline.flatMap((edge, index) => {
+    if (edge.kind !== 'gable') return []
+    const end = nextEdge(roof, index, edge).start
+    return [wallsUnderEdge(walls, edge.start, end) ?? null]
+  })
+  return JSON.stringify(wallsUnderGableEdges)
+}
+
+/**
+ * The roof's cache entry, reusing `cached` while the roof and its inputs are unchanged. When only
+ * the walls under its gable edges changed, the entry has new gable walls and the rest of the node.
+ */
 function memoizedRoofNode(
   cached: CachedRoofNode | undefined,
   { roof, floor, floorAboveId, joined, overlapping }: RoofAmongBodies,
 ): CachedRoofNode | undefined {
   const accepted = acceptedRoof(roof)
   if (accepted === undefined) return undefined
-  const key = floorKeyOf(accepted, floor, floorAboveId)
-  return cached !== undefined &&
+  const floorKey = floorKeyOf(floor, floorAboveId)
+  const wallsKey = wallsKeyOf(accepted, floor)
+  if (
+    cached !== undefined &&
+    joined !== undefined &&
     cached.roof === roof &&
-    cached.key === key &&
+    cached.floorKey === floorKey &&
     sameOverlapping(cached.overlapping, overlapping)
-    ? cached
-    : {
-        roof,
-        key,
-        overlapping,
-        node: withFloorAbove(roofSceneNode(roof, floor, joined), floorAboveId),
-      }
+  ) {
+    return cached.wallsKey === wallsKey
+      ? cached
+      : { ...cached, wallsKey, node: withGableWallsOn(floor, cached.node, joined) }
+  }
+  const node = withFloorAbove(roofSceneNode(roof, floor, joined), floorAboveId)
+  return { roof, floorKey, wallsKey, overlapping, node }
 }
 
 /** The previous array when every node is the same object, so consumers can compare by identity. */

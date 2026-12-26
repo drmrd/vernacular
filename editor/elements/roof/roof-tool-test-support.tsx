@@ -53,7 +53,8 @@ const BAY_INNER_WEST_MM = 4000
 const BAY_INNER_EAST_MM = 6000
 const HALF_TURN_DEGREES = 180
 
-function wallsAround(corners: readonly Point[], closed = true): Wall[] {
+/** Walls of `WALL_THICKNESS_MM` from each corner to the next, back to the first when `closed`. */
+export function wallsAround(corners: readonly Point[], closed = true): Wall[] {
   const count = closed ? corners.length : corners.length - 1
   return Array.from({ length: count }, (_, index) =>
     createWall(corners[index]!, corners[(index + 1) % corners.length]!, {

@@ -278,6 +278,17 @@ describe('moveWallEndpoint', () => {
     expect(sibling.end).toEqual(SIBLING_END)
   })
 
+  it('moves a wall that is not first on its floor and leaves the first one in place', () => {
+    const project = projectWithTwoWalls()
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(moveWallEndpoint('g', 'sibling', 'end', MOVED_POINT))
+
+    const [first, second] = project.floors[0]!.walls
+    expect(second).toMatchObject({ id: 'sibling', start: SIBLING_START, end: MOVED_POINT })
+    expect(first).toMatchObject({ id: 'target', start: TARGET_START, end: TARGET_END })
+  })
+
   it('restores the original endpoint on undo', () => {
     const project = projectWithTwoWalls()
     const dispatcher = dispatcherFor(project)

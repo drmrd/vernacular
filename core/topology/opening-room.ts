@@ -2,7 +2,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { pathLength, wallPath } from '../geometry/wall-path'
 import { neighborEdgeLimits, type HostedSpan } from '../model/opening-overlap'
 import type { Wall } from '../model/types'
-import { keptOnHostWall } from './openings'
+import { keptOnHostWall, openingsAsDrawn } from './openings'
 
 /** What an opening shares its floor with, as far as its place on its wall goes. */
 export interface OpeningSurroundings {
@@ -27,7 +27,7 @@ export function roomOfOpening(
   { walls, openings, bays }: OpeningSurroundings,
 ): WallRoom {
   const { leftLimit, rightLimit } = neighborEdgeLimits(keptOnHostWall(opening, walls), [
-    ...openings,
+    ...openingsAsDrawn(openings, walls),
     ...bays,
   ])
   const hostWall = walls.find((wall) => wall.id === opening.hostWallId)
@@ -39,8 +39,9 @@ export function roomOfOpening(
 }
 
 /**
- * Where the center of the opening goes for it to become this wide: where it is when the width fits
- * there, or else as far along the wall as the neighbor or the wall end in the way asks for. Null
+ * Where the center of the opening goes for it to become this wide. When the width fits where the
+ * opening is drawn, that is its stored position, which may lie past the end of a shortened wall.
+ * Otherwise it is as far along the wall as the neighbor or the wall end in the way asks for. Null
  * when the stretch it stands in is too short. It never jumps over a neighbor.
  */
 export function positionForWidth(
@@ -51,5 +52,7 @@ export function positionForWidth(
   const { from, to } = roomOfOpening(opening, surroundings)
   if (width > to - from + LENGTH_TOLERANCE_MM) return null
   const half = width / 2
-  return Math.max(from + half, Math.min(opening.position, to - half))
+  const drawnPosition = keptOnHostWall(opening, surroundings.walls).position
+  const position = Math.max(from + half, Math.min(drawnPosition, to - half))
+  return position === drawnPosition ? opening.position : position
 }

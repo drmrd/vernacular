@@ -191,6 +191,8 @@ An accepted asset of the archive that the document does not refer to is never wr
 to it, and gives the pool a copy of the bytes, not a view into the file. The needed hashes that the
 pool still lacks come back as `missingAssets`, and the application shows one warning with their
 count: "The file did not include 2 of the assets this project uses. They show as missing."
+Assets that the file supplied and the browser could not store are counted apart, in their own
+sentence.
 
 This narrows point 1 of section 5.6 of the session specification, which says that an import copies
 the assets in the archive. The narrower rule has these reasons:

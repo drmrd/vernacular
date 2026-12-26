@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { exportMissingAssetsText, importMissingAssetsText } from './asset-report-text'
+import { unstoredAssetsText as importUnstoredAssetsText } from './asset-report-text'
 
 describe('importMissingAssetsText', () => {
   it('says that the one asset the file lacked shows as missing', () => {
@@ -23,6 +24,26 @@ describe('importMissingAssetsText', () => {
   it('writes a count of 1,200 with its thousands separator', () => {
     expect(importMissingAssetsText(1200)).toBe(
       'The file did not include 1,200 of the assets this project uses. They show as missing.',
+    )
+  })
+})
+
+describe('importUnstoredAssetsText', () => {
+  it('says that the browser could not store one asset, which shows as missing', () => {
+    expect(importUnstoredAssetsText(1)).toBe(
+      'This browser could not store 1 of the assets this project uses. Its storage may be full. It shows as missing.',
+    )
+  })
+
+  it('says that the browser could not store 2 assets, which show as missing', () => {
+    expect(importUnstoredAssetsText(2)).toBe(
+      'This browser could not store 2 of the assets this project uses. Its storage may be full. They show as missing.',
+    )
+  })
+
+  it('writes a count of 1,200 with its thousands separator', () => {
+    expect(importUnstoredAssetsText(1200)).toBe(
+      'This browser could not store 1,200 of the assets this project uses. Its storage may be full. They show as missing.',
     )
   })
 })

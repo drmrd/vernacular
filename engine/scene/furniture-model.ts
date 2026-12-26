@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { FurnitureFit, FurnitureSceneNode, Point } from '../../core'
 import { elementKey, planToWorld } from '../../core'
 import { parseGltfBytes } from '../loaders/gltf-loader'
+import { bakeRestPose } from './bake-rest-pose'
 import { disposeObject, markObjectHeld } from './dispose-object'
 import { markShadowCasters } from './shadow-casters'
 
@@ -14,15 +15,16 @@ export class UnusableFurnitureModelError extends Error {
 }
 
 /**
- * Parses GLB or glTF bytes into a Three.js object. Rejects on any loader error, and rejects
- * with UnusableFurnitureModelError when the parsed model has no usable geometry, after it
- * frees what the parse built. The model cache then settles the entry to `failed`, so every
- * instance of the asset shows the failed box.
+ * Parses GLB or glTF bytes into a Three.js object, with every rigged mesh fixed in the pose of
+ * its file. Rejects on any loader error, and rejects with UnusableFurnitureModelError when the
+ * parsed model has no usable geometry, after it frees what the parse built. The model cache then
+ * settles the entry to `failed`, so every instance of the asset shows the failed box.
  */
 export async function parseFurnitureModel(bytes: Uint8Array): Promise<THREE.Object3D> {
   const buffer = new ArrayBuffer(bytes.byteLength)
   new Uint8Array(buffer).set(bytes)
   const model = await parseGltfBytes(buffer)
+  bakeRestPose(model)
   if (!hasUsableGeometry(model)) {
     disposeObject(model)
     throw new UnusableFurnitureModelError()

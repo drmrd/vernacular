@@ -13,11 +13,16 @@ export function floorAboveOf(floors: readonly Floor[], floor: Floor): string | u
   return floorAbove(floors, floor)?.id
 }
 
-/** The id of the floor with the highest elevation below `floor`, the first in the list on a tie. */
-export function floorBelowOf(floors: readonly Floor[], floor: Floor): string | undefined {
+/** The floor with the highest elevation below `floor`, the first in the list on a tie. */
+export function floorBelow(floors: readonly Floor[], floor: Floor): Floor | undefined {
   const lower = floors.filter((candidate) => candidate.elevation < floor.elevation)
   const highestElevation = Math.max(...lower.map((candidate) => candidate.elevation))
-  return lower.find((candidate) => candidate.elevation === highestElevation)?.id
+  return lower.find((candidate) => candidate.elevation === highestElevation)
+}
+
+/** The id of the `floorBelow` of `floor`. */
+export function floorBelowOf(floors: readonly Floor[], floor: Floor): string | undefined {
+  return floorBelow(floors, floor)?.id
 }
 
 /** Requires that the stair starts on one of the floors, and that a floor lies above that one. */

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import {
   middleOfLongestOpenEdge,
+  porchArmDirection,
   porchArmPlacement,
   roofRectangleCorners,
   setPorchOutlineAndSteps,
@@ -21,15 +22,12 @@ import {
 } from './porch-tool-messages'
 import { usePorchOfTool } from './use-selected-porch'
 
-const ARM_SENTENCES = {
-  noFloor: porchArmRefusalSentence('no-floor'),
-  cornerSet: porchArmCornerSetSentence,
-}
-
 /**
  * Two primary presses, or two Enters at the candidate, join their rectangle to the selected porch
- * and return to Select. The candidate starts at the middle of the longest open edge, and the outline
- * on the plan is that of the porch with the arm. A refused rectangle leaves the tool armed.
+ * and return to Select. The rectangle runs in the directions of the porch, and its corners snap to
+ * the porch and to the wall faces. The candidate starts at the middle of the longest open edge, and
+ * the outline on the plan is that of the porch with the arm. A refused rectangle leaves the tool
+ * armed.
  */
 export function usePorchArmTool(): ToolPointerHandlers {
   const session = useEditorSession()
@@ -37,6 +35,7 @@ export function usePorchArmTool(): ToolPointerHandlers {
   const floorId = useActiveFloorId()
   const selected = usePorchOfTool()
   const porchId = selected?.porch.id ?? ''
+  const porchOutline = selected?.porch.outline.map(({ start }) => start) ?? []
   const corners = useOutlineCorners(floorId, {
     start: selected && middleOfLongestOpenEdge(selected.porch),
   })
@@ -65,8 +64,13 @@ export function usePorchArmTool(): ToolPointerHandlers {
   return useRectangleTool(corners, {
     armed: true,
     floorId,
-    sentences: ARM_SENTENCES,
+    sentences: {
+      noFloor: porchArmRefusalSentence('no-floor'),
+      cornerSet: (corner) => porchArmCornerSetSentence(corner, porchOutline),
+    },
     place,
     outlineOf,
+    along: selected && porchArmDirection(selected.porch),
+    outlines: [porchOutline],
   })
 }

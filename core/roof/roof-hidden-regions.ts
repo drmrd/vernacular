@@ -19,6 +19,11 @@ export interface HeightPlane {
   gradient: Point
 }
 
+/** The world height of the plane at the plan point. */
+export function heightPlaneAt(plane: HeightPlane, point: Point): number {
+  return plane.base + dot(point, plane.gradient)
+}
+
 /** A surface of one body: its plane over the whole plan, and the body's place in the pass. */
 export interface OwnedSurface {
   plane: HeightPlane
@@ -36,7 +41,7 @@ export function eaveHeightPlane(placed: PlacedRoofBody, plane: RoofBodyPlane): H
 }
 
 /** Two planes to compare, and whether a surface they share counts as below (section 6.2). */
-interface HeightComparison {
+export interface HeightComparison {
   surface: HeightPlane
   ceiling: HeightPlane
   sharedIsBelow: boolean
@@ -61,7 +66,7 @@ export function sharesSurface(first: HeightPlane, second: HeightPlane): boolean 
  * within the length tolerance, and `sharedIsBelow` gives that band to the hidden or the visible
  * side. Planes that cross at a clear angle are cut at the crossing line.
  */
-function clipBelow(polygon: Point[], comparison: HeightComparison): Point[] {
+export function clipBelow(polygon: Point[], comparison: HeightComparison): Point[] {
   const tieLimit = comparison.sharedIsBelow ? LENGTH_TOLERANCE_MM : -LENGTH_TOLERANCE_MM
   const crossingLine = gapAtMost(comparison, 0)
   // Equal gradients: the gap is the same everywhere, and the clip cannot divide by a zero normal.
@@ -102,11 +107,16 @@ function soffitHeightPlane(other: PlacedRoofBody): HeightPlane {
 
 /**
  * The part of the boxed eave of `other` over one eave edge where the surface lies: outside the
- * edge's plate line, below every surface plane, and at or above the soffit.
+ * edge's plate line, below every surface plane, and at or above the soffit. The caller gives the
+ * footprint of `other`, the same one for each of its bands.
  */
-function eaveBandRegion(surface: OwnedSurface, other: PlacedRoofBody, plane: EdgePlane): Point[] {
+function eaveBandRegion(
+  surface: OwnedSurface,
+  other: PlacedRoofBody,
+  { plane, footprint }: { plane: EdgePlane; footprint: readonly Point[] },
+): Point[] {
   const beyondPlate = { normal: negate(plane.inward), offset: -dot(plane.origin, plane.inward) }
-  const band = clipConvexPolygon(roofFootprint(other.body.roof), beyondPlate)
+  const band = clipConvexPolygon(footprint, beyondPlate)
   return clipBelow(clipBelowBody(band, surface, other), {
     surface: soffitHeightPlane(other),
     ceiling: surface.plane,
@@ -122,7 +132,10 @@ function eaveBandRegion(surface: OwnedSurface, other: PlacedRoofBody, plane: Edg
  */
 export function hiddenRegions(surface: OwnedSurface, other: PlacedRoofBody): Point[][] {
   const plateOutline = cornersOf(other.body.roof.outline)
-  const bands = eavePlanes(other.body.roof).map((plane) => eaveBandRegion(surface, other, plane))
+  const footprint = roofFootprint(other.body.roof)
+  const bands = eavePlanes(other.body.roof).map((plane) =>
+    eaveBandRegion(surface, other, { plane, footprint }),
+  )
   return [clipBelowBody(plateOutline, surface, other), ...bands].filter(
     (region) => region.length > 0,
   )

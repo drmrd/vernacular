@@ -9,8 +9,11 @@ import {
 import { useSelection, type EditorSession } from '../../bridge'
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
+import { catchDistanceMm } from './catch-distance'
+import type { EditLayer } from '../tools/edit-layer-context'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
+import { isOnLayer } from './edit-layer-scope'
 import { useElementKinds } from './element-kinds-context'
 import {
   beginMoveDrag,
@@ -24,12 +27,15 @@ import { moveSnapPoint, selectionGrabGhost } from './selection-move-rules'
 import { useOptionalSnapPreferences } from './snap-preferences-context'
 import { useDragRefusal } from './use-drag-refusal'
 import type { PlanDragHandlers } from './use-plan-drag'
+import type { PlanSelection } from './use-plan-selection'
 import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
 interface SelectionMoveDeps {
   session: EditorSession
   graph: SceneGraph
+  /** The active edit layer, which holds the selected elements of the other layers in place. */
+  layer: EditLayer
   selectedIds: ReadonlySet<string>
   tool: ToolId
   viewport: Viewport
@@ -38,6 +44,8 @@ interface SelectionMoveDeps {
   preferences: UnitPreferences
   /** A change of the active floor discards a move in progress. */
   activeFloorId: string | null
+  /** Acts on a press that is released before it becomes a drag. */
+  clickAt?: PlanSelection['clickAt']
 }
 
 export interface SelectionMove extends PlanDragHandlers {
@@ -82,7 +90,7 @@ function useMoveSnapResolver(deps: SelectionMoveDeps): (point: Point) => Point {
 
 /** What a press on the selection takes: a ghost of it in place, or null off the selection. */
 function useGrabSelection(deps: SelectionMoveDeps): (press: Point) => SelectionDrag | null {
-  const { graph, hiddenNodeIds, selectedIds, tool, preferences } = deps
+  const { graph, hiddenNodeIds, selectedIds, tool, viewport, preferences } = deps
   const kinds = useElementKinds()
   const editors = useElementEditors()
   return (press) => {
@@ -90,7 +98,10 @@ function useGrabSelection(deps: SelectionMoveDeps): (press: Point) => SelectionD
       return null
     }
     const scene = { graph, kinds, editors, hiddenNodeIds }
-    const ghost = selectionGrabGhost(scene, selectedIds, press)
+    const ghost = selectionGrabGhost(scene, selectedIds, {
+      world: press,
+      catchMm: catchDistanceMm(viewport),
+    })
     if (ghost === null) {
       return null
     }
@@ -110,20 +121,22 @@ function moveCommands(
 }
 
 /**
- * The select-tool move-drag: a press on a selected entity begins a rigid drag of the whole
- * selection, a move shows a `translateElements` of the elements that can move in the session, and
- * the release commits it as one undo step. A step that a rule refuses says why over the plan. It sits beneath the endpoint and opening drags and above
- * the marquee. Inert under any tool but `select`.
+ * The select-tool move-drag: a press on a selected entity begins a rigid drag of the selected
+ * elements on the active edit layer, a move shows a `translateElements` of those that can move in
+ * the session, and the release commits it as one undo step. A step that a rule refuses says why
+ * over the plan. It sits beneath the endpoint and opening drags and above the marquee. Inert under
+ * any tool but `select`.
  */
 export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
-  const { viewport, preferences } = deps
+  const { layer, viewport, preferences } = deps
   const snap = useMoveSnapResolver(deps)
   const kinds = useElementKinds()
   const selection = useSelection()
   // The readout measures from the grab origin to the snapped point, so the chip shows the snapped
   // displacement the move uses, not the raw cursor distance.
   const step = ({ state }: SelectionDrag, at: Point): DragStep<SelectionDrag> => {
-    const elements = translatableElements(kinds, selection.getSelectedElements())
+    const onLayer = selection.getSelectedElements().filter(({ kind }) => isOnLayer(kind, layer))
+    const elements = translatableElements(kinds, onLayer)
     return {
       held: {
         state,
@@ -140,6 +153,7 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
     scope: { tool: deps.tool, activeFloorId: deps.activeFloorId },
     grab: useGrabSelection(deps),
     step,
+    click: deps.clickAt,
     ...useDragRefusal(),
   })
   return { ghost: held?.ghost ?? NO_GHOST, readout: held?.readout, ...handlers }

@@ -76,9 +76,13 @@ describe('usePlanAuthoring reports a keyboard opening drop to the placement noti
   it('shows the overlap notice for a refused Enter and clears it when a later Enter lands', () => {
     const dispatch = vi.fn()
     let openings: readonly Opening[] = [doorAtWallMidpoint()]
+    const sceneGraphOfSession = graphWithOneWall()
     const session = {
       dispatch,
       getProject: () => ({ floors: [{ id: FLOOR_ID, openings }] }),
+      // The wall run is mounted under every tool and follows the session.
+      getSceneGraph: () => sceneGraphOfSession,
+      subscribe: vi.fn(() => vi.fn()),
       undo: vi.fn(),
     } as unknown as EditorSession
     const { result } = renderOpeningAuthoring(session)

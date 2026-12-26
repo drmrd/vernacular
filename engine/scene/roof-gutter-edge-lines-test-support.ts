@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
-import type { Point, RoofSceneNode } from '../../core'
+import type { Point, Roof, RoofSceneNode } from '../../core'
+import { outsetHalfPlane } from '../../core/roof/roof-body'
 import {
   gutteredGableRoof,
   HOUSE_GUTTER,
@@ -33,19 +34,22 @@ export interface NamedPlane {
 
 export const TWO_MITERED_GUTTERS = hipRoofWithGutters({ south: HOUSE_GUTTER, west: HOUSE_GUTTER })
 
-export const LINING_CASES: { gutters: string; node: RoofSceneNode }[] = [
-  {
-    gutters: 'one gutter along a full hip eave',
-    node: gutteredRoofNode(hipRoofWithGutters({ south: HOUSE_GUTTER })),
-  },
-  {
-    gutters: 'gutters that stop at gable rakes',
-    node: gutteredRoofNode(gutteredGableRoof()),
-  },
-  {
-    gutters: 'two gutters that miter open',
-    node: gutteredRoofNode(TWO_MITERED_GUTTERS),
-  },
+export interface LiningCase {
+  gutters: string
+  roof: Roof
+  node: RoofSceneNode
+}
+
+export const liningCase = (gutters: string, roof: Roof): LiningCase => ({
+  gutters,
+  roof,
+  node: gutteredRoofNode(roof),
+})
+
+export const LINING_CASES: LiningCase[] = [
+  liningCase('one gutter along a full hip eave', hipRoofWithGutters({ south: HOUSE_GUTTER })),
+  liningCase('gutters that stop at gable rakes', gutteredGableRoof()),
+  liningCase('two gutters that miter open', TWO_MITERED_GUTTERS),
 ]
 
 /** A point of the lining as the scene places it: plan x, height, and minus plan y. */
@@ -102,9 +106,19 @@ export function fasciaPlanesOf({ fascias }: RoofSceneNode): NamedPlane[] {
   return fascias.map(({ edgeId, from, to }) => uprightPlane(`${edgeId} fascia`, from, to))
 }
 
-export function eaveEndPlanesOf({ eaveEnds }: RoofSceneNode): NamedPlane[] {
-  return eaveEnds
-    .filter((end) => end.kind === 'end')
+/** True when every point stands on the outset line of one gable edge of the roof. */
+function isOnRakeLine(roof: Roof, points: readonly Point[]): boolean {
+  return roof.outline.some((edge, index) => {
+    if (edge.kind !== 'gable') return false
+    const { normal, offset } = outsetHalfPlane(roof, edge, index)
+    return points.every(({ x, y }) => Math.abs(x * normal.x + y * normal.y - offset) < SHARED_MM)
+  })
+}
+
+/** The planes of the eave ends on a rake; an end on the line of a wall is not one. */
+export function eaveEndPlanesOf({ roof, node }: LiningCase): NamedPlane[] {
+  return node.eaveEnds
+    .filter((end) => end.kind === 'end' && isOnRakeLine(roof, end.corners))
     .map(({ edgeId, corners }) => {
       const [first] = corners
       const reach = (point: Point): number => Math.hypot(point.x - first.x, point.y - first.y)

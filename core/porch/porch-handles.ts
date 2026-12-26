@@ -20,7 +20,7 @@ const RECTANGLE_SIDES = 4
 const NOWHERE: Point = { x: 0, y: 0 }
 
 /** A side of this length or less is a collapsed side. */
-const COLLAPSED_SIDE_MM = 1
+export const COLLAPSED_SIDE_MM = 1
 
 function isRightAngle(before: Point, corner: Point, after: Point): boolean {
   const sideAfter = subtract(after, corner)
@@ -127,7 +127,7 @@ function withoutFoldedArms(outline: readonly PorchEdge[]): PorchEdge[] | undefin
  * and before any porch rule is asked. It is undefined when a side would flip, when the handle names
  * no edge, and for an outline with no handles.
  */
-function movedOutline(
+export function movedOutline(
   porch: Porch,
   handle: Pick<PorchHandle, 'kind' | 'edgeId'>,
   point: Point,

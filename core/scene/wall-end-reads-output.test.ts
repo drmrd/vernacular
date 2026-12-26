@@ -155,11 +155,15 @@ describe('exterior runs and junction fade on a sloped plan', () => {
   })
 })
 
-function segment(from: [number, number], to: [number, number]): WallSegment {
+/** Which ends of a segment are cut flat at a jamb. */
+type CutEnds = Partial<Record<'squareStart' | 'squareEnd', true>>
+
+function segment(from: [number, number], to: [number, number], cut: CutEnds = {}): WallSegment {
   return {
     start: { x: from[0], z: from[1] },
     end: { x: to[0], z: to[1] },
     thickness: THICKNESS,
+    ...cut,
   }
 }
 
@@ -179,12 +183,15 @@ describe('walk segments on a sloped plan', () => {
   const whole: [number, number] = [7000, -10000]
 
   it.each([
-    ['at the start', [500], [segment([1600, -2800], whole)]],
-    ['at the end', [9500], [segment([1000, -2000], [6400, -9200])]],
+    ['at the start', [500], [segment([1600, -2800], whole, { squareStart: true })]],
+    ['at the end', [9500], [segment([1000, -2000], [6400, -9200], { squareEnd: true })]],
     [
       'overlapping',
       [2000, 2500],
-      [segment([1000, -2000], [1900, -3200]), segment([2800, -4400], whole)],
+      [
+        segment([1000, -2000], [1900, -3200], { squareEnd: true }),
+        segment([2800, -4400], whole, { squareStart: true }),
+      ],
     ],
   ])('cuts the exact solid stretches around gaps %s', (_where, positions, expected) => {
     const gaps = positions.map((alongMm) => gapAt(door, alongMm))

@@ -2,9 +2,16 @@ import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
+  MM_PER_INCH,
   feetToMillimeters,
+  parseLength,
 } from '../../core'
 import { scaleBar } from './scale-bar'
+import { ZOOM_SWEEP } from './zoom-sweep-test-support'
+
+const TARGET_PX = 80
+// The widest ratio between one step of the bar and the next, from 2 ft to 5 ft.
+const WIDEST_STEP_RATIO = 2.5
 
 describe('scaleBar', () => {
   it('fills the target width when a round meter count fits it exactly', () => {
@@ -37,5 +44,39 @@ describe('scaleBar', () => {
 
     expect(bar.lengthPx).toBeCloseTo(feetToMillimeters(2) * 0.1, 6)
     expect(bar.label).toBe("2'")
+  })
+})
+
+describe('the imperial scale bar below one foot', () => {
+  it.each([
+    { scale: 0.5, targetPx: TARGET_PX, label: '6"', inches: 6 },
+    { scale: 1, targetPx: TARGET_PX, label: '3"', inches: 3 },
+    { scale: 1.5, targetPx: TARGET_PX, label: '2"', inches: 2 },
+    { scale: 2.5, targetPx: TARGET_PX, label: '1"', inches: 1 },
+    { scale: 4, targetPx: TARGET_PX, label: '1/2"', inches: 0.5 },
+    { scale: 4, targetPx: 40, label: '1/4"', inches: 0.25 },
+    { scale: 4, targetPx: 20, label: '1/8"', inches: 0.125 },
+    // No step fits 8 px, so the smallest one shows, 12.7 px wide.
+    { scale: 4, targetPx: 8, label: '1/8"', inches: 0.125 },
+    // 101.6 px is exactly one inch here.
+    { scale: 4, targetPx: 101.6, label: '1"', inches: 1 },
+  ])(
+    'measures $label in $targetPx px at a scale of $scale',
+    ({ scale, targetPx, label, inches }) => {
+      const bar = scaleBar(scale, DEFAULT_IMPERIAL_PREFERENCES, targetPx)
+
+      expect(bar.label).toBe(label)
+      expect(bar.lengthPx).toBeCloseTo(inches * MM_PER_INCH * scale, 6)
+    },
+  )
+
+  it('states the exact length of the longest step that fits, at every zoom', () => {
+    for (const scale of ZOOM_SWEEP) {
+      const bar = scaleBar(scale, DEFAULT_IMPERIAL_PREFERENCES, TARGET_PX)
+
+      expect(parseLength(bar.label) * scale, `scale ${scale}`).toBeCloseTo(bar.lengthPx, 6)
+      expect(bar.lengthPx, `scale ${scale}`).toBeLessThanOrEqual(TARGET_PX)
+      expect(bar.lengthPx, `scale ${scale}`).toBeGreaterThanOrEqual(TARGET_PX / WIDEST_STEP_RATIO)
+    }
   })
 })

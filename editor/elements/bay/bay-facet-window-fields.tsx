@@ -1,6 +1,9 @@
 import { useState, type ReactElement } from 'react'
 import {
+  BAY_MESSAGES,
+  bayRejection,
   defaultFacetWindow,
+  facetLengths,
   openingTypeProjects,
   type Bay,
   type BayFace,
@@ -99,6 +102,19 @@ interface FacetWindowSettingsProps {
   onPressWindow: (window: BayFacetWindow) => void
 }
 
+type WindowMove = Pick<FacetWindowSettingsProps, 'at' | 'window' | 'onWindow'>
+
+/**
+ * Moves the drawn window to a typed position. A stored offset can already be too large, and the
+ * rules of the bay then let any smaller one pass, so the place is judged here.
+ */
+function moveWindowTo({ at, window, onWindow }: WindowMove, position: number): CommitOutcome {
+  const offset = windowOffset(at, window, position)
+  return offset === undefined
+    ? { status: 'rejected', rejection: bayRejection(BAY_MESSAGES.windowOffTheFacet) }
+    : onWindow({ ...window, offset })
+}
+
 function FacetWindowSettings(props: FacetWindowSettingsProps) {
   const { at, window, preferences, onWindow, onPressWindow } = props
   const inputId = (name: string) => `bay-window-${name}-${at.bay.id}`
@@ -132,9 +148,7 @@ function FacetWindowSettings(props: FacetWindowSettingsProps) {
       />
       <LengthField
         {...length('position', 'Window position', windowPosition(at, window))}
-        onCommitMm={(position) =>
-          onWindow({ ...window, offset: windowOffset(at, window, position) })
-        }
+        onCommitMm={(position) => moveWindowTo(props, position)}
       />
     </>
   )
@@ -143,14 +157,16 @@ function FacetWindowSettings(props: FacetWindowSettingsProps) {
 /** The window of one facet of a bay, picked by the name of the facet. */
 export function BayFacetWindowFields(props: BayFacetWindowFieldsProps): ReactElement {
   const { bay, hostThickness, face, preferences, onWindowChange, onWindowPress } = props
-  const [picked, setPicked] = useState(() => (facetsFromTheLeft(bay)[0] as { index: number }).index)
+  const [chosen, setChosen] = useState(() => (facetsFromTheLeft(bay)[0] as { index: number }).index)
+  // A change of the count or the type can take the chosen facet away.
+  const picked = Math.min(chosen, facetLengths(bay).length - 1)
   const window = bay.facets?.[picked]?.window
   const onWindow = (changed: BayFacetWindow) => onWindowChange({ facet: picked, window: changed })
   const onPressWindow = (changed: BayFacetWindow) =>
     onWindowPress({ facet: picked, window: changed })
   return (
     <>
-      <FacetPicker bay={bay} picked={picked} onPick={setPicked} />
+      <FacetPicker bay={bay} picked={picked} onPick={setChosen} />
       <label>
         <input
           type="checkbox"

@@ -81,6 +81,13 @@ const everyKind: ProjectCardModel[] = [
     actions: ['export', 'delete'],
   },
   { ...hubbard, id: 'no-drawing', name: 'No drawing', preview: 'none' },
+  {
+    ...hubbard,
+    id: 'unreachable',
+    name: 'Storage did not answer',
+    stateLines: ['unreachable'],
+    actions: [],
+  },
 ]
 
 const meta: Meta<typeof ProjectsPage> = {
@@ -144,6 +151,9 @@ export const OneCardOfEachKind: Story = {
     await expect(screen.getByText('Already open in another tab.')).toBeInTheDocument()
     await expect(screen.getByText('This folder needs permission again.')).toBeInTheDocument()
     await expect(screen.getByText('This project did not open.')).toBeInTheDocument()
+    await expect(
+      screen.getByText('The storage of this project did not answer. Reload the page to try again.'),
+    ).toBeInTheDocument()
   },
 }
 

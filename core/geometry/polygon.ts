@@ -1,5 +1,5 @@
 import type { Point } from '../model/types'
-import { MITER_LIMIT } from '../topology/wall-footprint'
+import { endReachesPastThinnerWall, MITER_LIMIT } from '../topology/wall-footprint'
 import { distance } from './point'
 import type { PlanEdge } from './ring-edges'
 import { lineIntersection } from './segment'
@@ -9,10 +9,13 @@ import {
   pointsCoincide,
   snapPointToDerivedGrid,
 } from './tolerance'
-import { dot, shift, subtract, unit } from './vector'
+import { crossProduct, dot, negate, shift, subtract, unit } from './vector'
 
 /** Fewer vertices than this cannot bound an area, so they pass through unchanged. */
 const MINIMUM_POLYGON_VERTICES = 3
+
+/** The centroid of a triangle is the sum of its corners divided by this. */
+const TRIANGLE_CORNERS = 3
 
 /** An infinite line expressed as a point on it and a (non-unit) direction. */
 interface Line {
@@ -59,7 +62,7 @@ export function isDegeneratePolygon(points: readonly Point[]): boolean {
 }
 
 /** Arithmetic mean of the polygon vertices; the empty polygon yields the origin. */
-export function polygonCentroid(polygon: readonly Point[]): Point {
+function meanOfCorners(polygon: readonly Point[]): Point {
   if (polygon.length === 0) {
     return { x: 0, y: 0 }
   }
@@ -68,6 +71,29 @@ export function polygonCentroid(polygon: readonly Point[]): Point {
     y: 0,
   })
   return { x: sum.x / polygon.length, y: sum.y / polygon.length }
+}
+
+/**
+ * Centroid of the area of a polygon of either winding; one that bounds no usable area yields the
+ * mean of its corners. The sums run relative to the first corner and divide once at the end, so
+ * whole coordinates far from the origin lose no precision.
+ */
+export function polygonCentroid(polygon: readonly Point[]): Point {
+  const origin = polygon[0]
+  if (origin === undefined || isDegeneratePolygon(polygon)) return meanOfCorners(polygon)
+  const corners = polygon.map((corner) => subtract(corner, origin))
+  let doubleArea = 0
+  let momentX = 0
+  let momentY = 0
+  for (const [index, current] of corners.entries()) {
+    const next = corners[(index + 1) % corners.length] ?? current
+    const doubleTriangleArea = crossProduct(current, next)
+    doubleArea += doubleTriangleArea
+    momentX += doubleTriangleArea * (current.x + next.x)
+    momentY += doubleTriangleArea * (current.y + next.y)
+  }
+  const divisor = TRIANGLE_CORNERS * doubleArea
+  return { x: origin.x + momentX / divisor, y: origin.y + momentY / divisor }
 }
 
 /** True when `point` lies on the segment from `a` to `b` (collinear and within the span). */
@@ -162,15 +188,47 @@ function footOnLine(point: Point, line: Line): Point {
 }
 
 /**
+ * The two corners on the outer side of a sharp vertex between a thick and a thin wall, where the
+ * thin wall ends on the near face of the thick one (ADR-0320, rule 8): the far corner of the square
+ * end of the thick wall, and the point where the outer face of the thin wall crosses the line of
+ * that end, in the order of the outline. Null on the inner side, beside a side that does not move,
+ * and where the miter leaves the thick wall whole.
+ */
+function aroundThickerEnd(
+  vertex: Point,
+  previous: ShiftedLine,
+  current: ShiftedLine,
+): Point[] | null {
+  const byOffset = (one: ShiftedLine, other: ShiftedLine): number =>
+    Math.abs(one.offset) - Math.abs(other.offset)
+  const [thin, thick] = [previous, current].sort(byOffset) as [ShiftedLine, ShiftedLine]
+  const cosine = -dot(unit(previous.dir), unit(current.dir))
+  const reachesPast = endReachesPastThinnerWall(
+    Math.abs(thick.offset),
+    Math.abs(thin.offset),
+    cosine,
+  )
+  if (thin.offset === 0 || !reachesPast) return null
+  const squareEnd = footOnLine(vertex, thick)
+  const endLine = { point: vertex, dir: subtract(squareEnd, vertex) }
+  const awayAlongThin = thin === current ? current.dir : negate(previous.dir)
+  if (dot(endLine.dir, awayAlongThin) >= 0) return null
+  // The thin wall is not square to the thick one here, so its face crosses the line of the end.
+  const onEndLine = intersectLines(thin, endLine)!
+  return thick === previous ? [squareEnd, onEndLine] : [onEndLine, squareEnd]
+}
+
+/**
  * The inset corners at `vertex`: the miter, or a two-point bevel when the edges
  * turn by less than a right angle and the miter is missing or lies farther than
  * `MITER_LIMIT` times the larger offset; bevel points that coincide merge into
- * one corner. Parallel lines that turn further keep the corner on `current`.
+ * one corner. Parallel lines that turn further keep the corner on `current`. A sharp vertex
+ * between a thick and a thin wall has two corners on its outer side (`aroundThickerEnd`).
  */
 function cornersAtVertex(vertex: Point, previous: ShiftedLine, current: ShiftedLine): Point[] {
   const miter = intersectLines(previous, current)
   const turnsForward = dot(previous.dir, current.dir) > 0
-  if (!turnsForward) return [miter ?? current.point]
+  if (!turnsForward) return aroundThickerEnd(vertex, previous, current) ?? [miter ?? current.point]
   const reach = MITER_LIMIT * Math.max(Math.abs(previous.offset), Math.abs(current.offset))
   if (miter !== null && distance(vertex, miter) <= reach) return [miter]
   const foot = footOnLine(vertex, previous)

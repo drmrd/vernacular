@@ -23,6 +23,7 @@ import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 import { usePressRefusal } from '../use-press-refusal'
 import { AddPorchPartButton } from './add-porch-part-button'
+import { hiddenDeckNotice } from './hidden-deck-notice'
 import { PorchDeckFields } from './porch-deck-fields'
 import type { PorchPartProps } from './porch-part-props'
 import { PorchRefusalNotice } from './porch-refusal-notice'
@@ -90,7 +91,11 @@ function PorchInspectorBody(props: PorchInspectorBodyProps) {
   const pressOutline = (outline: PorchEdge[]) => press(setPorchOutline(floor.id, porch.id, outline))
   return (
     <Stack gap="space-2">
-      <PorchDeckFields {...partProps} plateHeight={porchPlateHeight(porch, floor)} />
+      <PorchDeckFields
+        {...partProps}
+        plateHeight={porchPlateHeight(porch, floor)}
+        hiddenDeckNotice={hiddenDeckNotice(porch, floor, site)}
+      />
       <PorchSupportsGroup {...partProps} />
       <PorchRailingGroup {...partProps} />
       <PorchRoofGroup

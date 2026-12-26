@@ -1,8 +1,9 @@
 import './plan-overlay.css'
-import { useId, type KeyboardEvent, type ReactElement } from 'react'
+import { useId, type KeyboardEvent, type ReactElement, type Ref } from 'react'
 import { ReasonDescription } from '../../bridge'
 import type { Point } from '../../core'
 import type { ElementHandle } from '../elements/element-handles'
+import { hasForeignModifier } from './keyboard-guard'
 import { arrowStep } from './selection-key-actions'
 import { worldToScreen, type Viewport } from './viewport'
 
@@ -14,15 +15,12 @@ export interface ElementHandleProxiesProps {
   /** An arrow key: how far it moves the handle on the plan, and whether it repeats a key held down. */
   onMove: (handle: ElementHandle, step: Point, held: boolean) => void
   onEscape: () => void
+  /** The element around the buttons, which stand in it in the order of the handles. */
+  containerRef?: Ref<HTMLDivElement>
 }
 
 /** What every handle says about the keys that move it. */
 const KEYS_DESCRIPTION = 'Arrow keys move it, with Shift by more'
-
-/** The keys with a modifier other than Shift belong to the browser and to assistive technology. */
-function hasForeignModifier(event: KeyboardEvent): boolean {
-  return event.altKey || event.ctrlKey || event.metaKey
-}
 
 /** Keeps the key from scrolling the page and from the keys of the editor. */
 function claim(event: KeyboardEvent): void {
@@ -42,6 +40,7 @@ export function ElementHandleProxies({
   viewport,
   onMove,
   onEscape,
+  containerRef,
 }: ElementHandleProxiesProps): ReactElement {
   function handleKeyDown(event: KeyboardEvent, handle: ElementHandle): void {
     const step = hasForeignModifier(event) ? null : arrowStep(event)
@@ -54,7 +53,7 @@ export function ElementHandleProxies({
   const descriptionId = useId()
 
   return (
-    <div role="application" aria-label={`Handles of ${elementLabel}`}>
+    <div ref={containerRef} role="application" aria-label={`Handles of ${elementLabel}`}>
       <ReasonDescription id={descriptionId} reason={KEYS_DESCRIPTION} />
       {handles.map((handle) => {
         const screen = worldToScreen(handle.point, viewport)

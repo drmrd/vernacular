@@ -54,7 +54,7 @@ export async function writeBackup(
 ): Promise<void> {
   const digest = await sha256Hex(stored.bytes)
   const path = `${BACKUP_DIRECTORY}/${kind}-v${stored.version}-${digest}.json`
-  if (!(await directory.readFile(path))?.length) {
+  if (!(await directory.byteLengthOf(path))) {
     await directory.writeFile(path, stored.bytes)
   }
 }

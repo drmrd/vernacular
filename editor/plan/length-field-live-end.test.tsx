@@ -109,6 +109,17 @@ describe('a press on the unit picker of a live length field', () => {
     expect(screen.getByRole('textbox', { name: 'Width' })).toHaveValue('120')
   })
 
+  it('applies the held-back value and ends the edit at a press beside the buttons', async () => {
+    const field = renderLiveLengthField()
+    await field.retype('1.2')
+
+    const picker = screen.getByRole('group', { name: 'Width unit' })
+    await field.user.pointer({ keys: '[MouseLeft]', target: picker })
+
+    expect(field.sent()).toEqual([1200])
+    expect(field.liveEdit.commit).toHaveBeenCalledTimes(1)
+  })
+
   it('ends an edit whose value the pause has applied, without sending it again', async () => {
     const field = renderLiveLengthField()
     await applyByPause(field, '1.2')

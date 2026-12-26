@@ -9,6 +9,7 @@ import {
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
 import { builtinMoveGhostOf } from '../elements/element-editor-test-support'
+import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import {
   moveSnapPoint,
   selectionGrabGhost,
@@ -85,7 +86,8 @@ function grabSceneOf(graph: Graph): SelectionGrabScene {
 }
 
 function grab(graph: Graph, selected: readonly string[], world: Point) {
-  return selectionGrabGhost(grabSceneOf(graph), new Set(selected), world)
+  const pick = { world, catchMm: DEFAULT_HIT_TOLERANCE_MM }
+  return selectionGrabGhost(grabSceneOf(graph), new Set(selected), pick)
 }
 
 describe('the ghost of a press on a selection', () => {

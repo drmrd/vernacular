@@ -5,7 +5,10 @@ import type { Rejection, RuleName } from './rejection'
 /** A rule that a stored project breaks, and the elements that break it. */
 export interface RuleBreak {
   readonly rule: RuleName
-  /** The sentence that a refused command shows for the rule. */
+  /**
+   * A full sentence that says what is wrong; for a rule that commands refuse, the one that the
+   * refusal shows.
+   */
   readonly message: string
   /** Empty when the break is on a value of a floor, the site, or the project. */
   readonly elements: readonly ElementRef[]

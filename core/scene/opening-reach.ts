@@ -13,6 +13,7 @@ import type { OpeningPose } from './opening-pose'
 import { planToWorld } from './plan-to-world'
 import type { OpeningSceneNode } from './scene-graph'
 import type { Vector3 } from './vector3'
+import { heightBelowWallTop } from './wall-height'
 
 /** How far the walker can reach to use an opening, in millimeters (about arm plus lean). */
 export const DEFAULT_INTERACT_REACH_MM = 1500
@@ -61,8 +62,8 @@ interface ReachRay {
 }
 
 /**
- * The opening's rectangle in the frame of its own floor (plan position, height above that
- * floor's datum): its center and the three local axes.
+ * The opening's rectangle below the top of its wall, in the frame of its own floor (plan
+ * position, height above that floor's datum): its center and the three local axes.
  */
 interface OpeningFrame {
   center: Vector3
@@ -73,7 +74,7 @@ interface OpeningFrame {
 
 function shutFrame(node: OpeningSceneNode): OpeningFrame {
   return {
-    center: planToWorld(node.center, node.sillHeight + node.height / 2),
+    center: planToWorld(node.center, node.sillHeight + heightBelowWallTop(node) / 2),
     // Plan north (+y) maps to world -Z, so the along and normal Z terms negate
     // plan y. `0 - ...` rather than negation keeps an axis-aligned wall's Z a clean +0.
     along: normalize({ x: node.along.x, y: 0, z: 0 - node.along.y }),
@@ -160,21 +161,24 @@ function hitOnFrame(ray: ReachRay, frame: OpeningFrame, extent: ReachExtent): Fr
 
 /**
  * The nearer hit on the opening's shut frame and, once it is open, on its moved leaf, or
- * null when the ray reaches neither. The shut frame counts at every openness, so an open
- * door is still found from where it was opened. The openness is that of the part the
- * opening's motion drives, which is the leaf whose moved rectangle is tested, not the part
- * that E acts on (that part comes from `reachHit`).
+ * null when the ray reaches neither. An opening with nothing below the top of its wall has
+ * no hit. The shut frame counts at every openness, so an open door is still found from
+ * where it was opened. The openness is that of the part the opening's motion drives, which
+ * is the leaf whose moved rectangle is tested, not the part that E acts on (that part comes
+ * from `reachHit`).
  */
 function nearestReachHit(
   ray: ReachRay,
   node: OpeningSceneNode,
   limit: ReachLimit,
 ): FrameHit | null {
+  const height = heightBelowWallTop(node)
+  if (height <= 0) return null
   const shut = shutFrame(node)
   const motion = openingMotion(node.type, node)
   const openness = motion.kind === 'none' ? 0 : (limit.pose?.[motion.partId] ?? 0)
   const frames = openness > 0 ? [shut, openedFrame(shut, motion, openness)] : [shut]
-  const extent: ReachExtent = { width: node.width, height: node.height, reachMm: limit.reachMm }
+  const extent: ReachExtent = { width: node.width, height, reachMm: limit.reachMm }
   const hits = frames
     .map((frame) => hitOnFrame(ray, frame, extent))
     .filter((hit): hit is FrameHit => hit !== null)
@@ -206,13 +210,14 @@ function partAt(
   heightMm: number,
 ): { part: OpeningPartId; band: OpeningBand } {
   const parts = openingParts(node.type)
+  const topMm = heightBelowWallTop(node)
   if (!parts.includes('upper') || !parts.includes('lower')) {
-    return { part: parts[0] ?? 'primary', band: { bottomMm: 0, topMm: node.height } }
+    return { part: parts[0] ?? 'primary', band: { bottomMm: 0, topMm } }
   }
   const railTopMm = meetingRailTopMm(node.height)
   return heightMm > railTopMm
-    ? { part: 'upper', band: { bottomMm: railTopMm, topMm: node.height } }
-    : { part: 'lower', band: { bottomMm: 0, topMm: railTopMm } }
+    ? { part: 'upper', band: { bottomMm: railTopMm, topMm } }
+    : { part: 'lower', band: { bottomMm: 0, topMm: Math.min(railTopMm, topMm) } }
 }
 
 interface NearestOpening {

@@ -1,6 +1,7 @@
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  CURRENT_SCHEMA_REVISION,
   OPENING_NODE_PREFIX,
   WALL_NODE_PREFIX,
   createEmptyProject,
@@ -17,12 +18,14 @@ afterEach(cleanup)
 
 const WALL_ID = 'south'
 const CROSSING = 'The opening would cross another opening on its wall'
+const LEFT_OUT =
+  'Some details of the copied elements come from a newer version of Vernacular and were left out.'
 
 const door = (id: string, position: number) =>
   createOpening({ id, type: 'single-swing-door', hostWallId: WALL_ID, position, width: 900 })
 
-/** An invented plan whose one wall already holds two doors that cross, as an older file can. */
-function planWithCrossingDoors(): Project {
+/** An invented plan with one wall on its ground floor, and no doors. */
+function planWithOneWall(): Project {
   const project = createEmptyProject({
     name: 'Sample plan',
     units: 'metric',
@@ -30,8 +33,14 @@ function planWithCrossingDoors(): Project {
     appVersion: '0.0.0',
   })
   const wall = createWall({ x: 0, y: 0 }, { x: 8000, y: 0 }, { id: WALL_ID })
-  const floor = createFloor('Ground', { id: GROUND_FLOOR_ID, walls: [wall] })
-  project.floors = [{ ...floor, openings: [door('door-a', 2000), door('door-b', 2400)] }]
+  project.floors = [createFloor('Ground', { id: GROUND_FLOOR_ID, walls: [wall] })]
+  return project
+}
+
+/** An invented plan whose one wall already holds two doors that cross, as an older file can. */
+function planWithCrossingDoors(): Project {
+  const project = planWithOneWall()
+  project.floors[0]!.openings = [door('door-a', 2000), door('door-b', 2400)]
   return project
 }
 
@@ -64,5 +73,24 @@ describe('a paste that a rule refuses', () => {
     const plan = await pasteTheCrossingDoors()
 
     expect(plan.selection.getSelectedElements()).toEqual(plan.copied)
+  })
+})
+
+describe('a paste that leaves out fields this build does not know', () => {
+  it('shows the sentence after each paste, also while the last one still stands', async () => {
+    const project = planWithOneWall()
+    project.meta.schemaRevision = CURRENT_SCHEMA_REVISION
+    Object.assign(project.floors[0]!.walls[0]!, { addedLater: 'yes' })
+    const plan = mountRoofTool({ project })
+    act(() => plan.selection.setSelection([elementRefOf(`${WALL_NODE_PREFIX}${WALL_ID}`)]))
+    pressKey('c', { ctrlKey: true })
+
+    for (const wallCount of [2, 3]) {
+      pressKey('v', { ctrlKey: true })
+      await act(() => settlePendingPaste())
+
+      expect(plan.session.getProject().floors[0]!.walls).toHaveLength(wallCount)
+      expect(planNotice()).toBe(LEFT_OUT)
+    }
   })
 })

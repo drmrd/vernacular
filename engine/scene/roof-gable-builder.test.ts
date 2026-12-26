@@ -3,15 +3,19 @@ import { describe, expect, it } from 'vitest'
 
 import {
   builtinSurfacePatterns,
+  createWall,
   getEntry,
   patternTiling,
   patternTreatment,
+  roofSceneNode,
   surfaceKey,
   type GableWallNode,
   type Project,
   type RoofSceneNode,
   type SurfaceRef,
 } from '../../core'
+import { GABLE_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
+import { floorWith, wallOf } from '../../core/scene/roof-gable-wall-parts-test-support'
 import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
 import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
@@ -44,6 +48,13 @@ const wallFaceRef: SurfaceRef = { kind: 'wall-face', wallId: 'wall-under', side:
 const eastWallOnly = (overrides: Partial<GableWallNode> = {}): RoofSceneNode => {
   const node = sampleGableRoofNode()
   return { ...node, gableWalls: [{ ...node.gableWalls[0]!, ...overrides }] }
+}
+
+/** The sample east gable wall over a 230 mm house wall drawn along the edge at plan `x`. */
+const eastWallOver = (x: number): RoofSceneNode => {
+  const house = createWall({ x, y: 0 }, { x, y: 6000 }, { thickness: WALL_THICKNESS })
+  const node = roofSceneNode(sampleRoof(GABLE_KINDS), floorWith([house]))
+  return { ...node, gableWalls: [wallOf(node, 'east')] }
 }
 
 const nameOfGroup = (mesh: THREE.Mesh, group: MaterialGroup): string =>
@@ -110,7 +121,7 @@ const CAP_INDEX_COUNT = 6
 const JUNCTION_INDEX_COUNT = 18
 
 describe('buildGableWalls', () => {
-  it('builds one mesh for each piece of each gable wall', () => {
+  it('builds one mesh for each part of each gable wall', () => {
     const node = sampleGableRoofNode()
 
     const group = buildGableWalls(node, new RecordingProvider(), NO_PAINT)
@@ -119,7 +130,7 @@ describe('buildGableWalls', () => {
     expect(meshesOf(group)).toHaveLength(PIECES_ON_THE_SAMPLE)
   })
 
-  it('builds each piece as a prism between its bottom and top lines', () => {
+  it('builds each part of a square gable as a prism between its bottom and top', () => {
     const group = buildGableWalls(eastWallOnly(), new RecordingProvider(), NO_PAINT)
 
     expect(meshesOf(group).map(cornersOf).sort()).toEqual(
@@ -131,7 +142,7 @@ describe('buildGableWalls', () => {
   })
 
   it('puts the faces of a 230 mm wall under the edge 115 mm on each side of the edge line', () => {
-    const node = eastWallOnly({ thickness: WALL_THICKNESS, centerOffset: 0 })
+    const node = eastWallOver(EDGE_X)
 
     const group = buildGableWalls(node, new RecordingProvider(), NO_PAINT)
 
@@ -139,7 +150,7 @@ describe('buildGableWalls', () => {
   })
 
   it('moves the wall to the inside of the edge by its center offset', () => {
-    const node = eastWallOnly({ thickness: WALL_THICKNESS, centerOffset: HALF_WALL_THICKNESS })
+    const node = eastWallOver(EDGE_X - HALF_WALL_THICKNESS)
 
     const group = buildGableWalls(node, new RecordingProvider(), NO_PAINT)
 
@@ -345,13 +356,11 @@ describe('the faces of a gable wall', () => {
     }
   })
 
-  it('builds no mesh for a piece whose top equals its bottom at both ends', () => {
-    const wall = sampleGableRoofNode().gableWalls[0]!
-    const flat = { ...wall.pieces[0]!, topAtFrom: 2700, topAtTo: 2700 }
-    const node = eastWallOnly({ pieces: [flat, wall.pieces[1]!] })
+  it('builds no mesh for a gable wall with no parts', () => {
+    const node = eastWallOnly({ parts: [] })
 
     const group = buildGableWalls(node, new RecordingProvider(), NO_PAINT)
 
-    expect(meshesOf(group)).toHaveLength(1)
+    expect(meshesOf(group)).toHaveLength(0)
   })
 })

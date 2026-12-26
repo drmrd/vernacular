@@ -105,7 +105,7 @@ Exactly one key in the source tree as of 2026-07-05:
 
 - OPFS (origin-private file system) is the primary project backend: one subdirectory per project id containing `vernacular.json` (`PROJECT_FILE` in `storage/folder/folder-project-store.ts`). Crash-recovery snapshots live in a `.house-autosave/` sidecar per project (`session-start.json`, `snapshot-*.json`; `storage/snapshots/snapshot-store.ts`).
 - Guard: the snapshot store resolves only when the OPFS backend is both selected and usable (`app/resolve-snapshot-store.ts`); on the IndexedDB fallback crash recovery stays off.
-- Backend selection: `app/resolve-project-store.ts` probes capabilities once; OPFS when `selectProjectStoreBackend` says so and `opfsUsable()` passes, else the IndexedDB default. The folder and zip backends require a user gesture and never auto-boot.
+- Backend selection: `app/resolve-project-store.ts` probes capabilities once; OPFS when `selectProjectStoreBackend` says so and `findOriginPrivateRoot()` gives a root within three attempts, else the IndexedDB default. The folder and zip backends require a user gesture and never auto-boot.
 - Cache Storage: names prefixed `vernacular-shell-` (`storage/service-worker/shell-cache.ts`).
 - Web Locks: `vernacular-project-<id>` (`storage/locks/project-lock.ts`).
 

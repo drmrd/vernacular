@@ -36,7 +36,7 @@ sourceFiles:
     editor/plan/viewport.ts,
   ]
 status: current
-updated: 2026-06-18
+updated: 2026-12-25
 ---
 
 # ADR-0101: Deterministic label declutter layout seam
@@ -183,3 +183,9 @@ same layout module is a follow-up, not part of this change.
   can adopt this same layout rule for consistency with the canvas).
 - ADR-0099 (the y-up world convention and the `worldToScreen` flip every label
   anchor in this module passes through).
+
+## Update (2026-12-25): a label is painted as it was laid out
+
+The painter paints the lines that the layout chose, so a room that has space for its name only shows
+its name only. A label of two lines is centered on its anchor as one block. See
+[[ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size]], rule 2.

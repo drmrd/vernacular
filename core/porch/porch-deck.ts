@@ -16,7 +16,7 @@ export interface PorchDeck {
   /** The outline of the porch, which the plan draws and a click hits. */
   outline: Point[]
   /**
-   * The edge of the solid deck: the outline, or, with piers that rise above the deck, a line just
+   * The edge of the solid deck: the outline, or, with piers that rise through the deck, a line just
    * behind them on the open edges and just past the wall line on the attached ones.
    */
   edge: Point[]
@@ -26,7 +26,7 @@ export interface PorchDeck {
   bottom: number
 }
 
-/** The wall below the deck on one open edge, behind the pier faces, from the deck bottom to grade. */
+/** The wall below the deck on one open edge, behind the pier faces, from the deck bottom to the base. */
 export interface PorchApron {
   edgeId: string
   from: Point
@@ -35,9 +35,14 @@ export interface PorchApron {
   bottom: number
 }
 
+/** Raised piers over another story are pedestals on the deck, so nothing rises through it. */
+function piersRiseThroughDeck(porch: Porch, levels: PorchLevels): boolean {
+  return levels.base === levels.grade && columnsStandOnPiers(porch, levels)
+}
+
 export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
   const outline = cornersOf(porch.outline)
-  const edge = columnsStandOnPiers(porch, levels)
+  const edge = piersRiseThroughDeck(porch, levels)
     ? setBackCorners(porch, {
         setback: PORCH_DECK_SETBACK_MM,
         wallLap: PORCH_DECK_WALL_LAP_MM,
@@ -52,9 +57,9 @@ export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
   }
 }
 
-/** One apron for each open edge, and none where the deck bottom is at or below grade. */
+/** One apron for each open edge, and none where the deck bottom is at or below the base. */
 export function porchAprons(porch: Porch, levels: PorchLevels): PorchApron[] {
-  if (levels.deckBottom <= levels.grade) return []
+  if (levels.deckBottom <= levels.base) return []
   const corners = setBackCorners(porch, { setback: PORCH_APRON_SETBACK_MM, wallLap: 0 })
   return corners.flatMap((from, index) => {
     const edge = porch.outline[index]
@@ -65,7 +70,7 @@ export function porchAprons(porch: Porch, levels: PorchLevels): PorchApron[] {
         from,
         to: nextOf(corners, index, from),
         top: levels.deckBottom,
-        bottom: levels.grade,
+        bottom: levels.base,
       },
     ]
   })

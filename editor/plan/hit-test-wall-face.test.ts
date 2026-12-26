@@ -84,3 +84,37 @@ describe('hitTestWallFace on a wall with a construction profile', () => {
     expect(hit).toEqual({ wallId: 'w1', side: 'left' })
   })
 })
+
+describe('hitTestWallFace on a thick wall', () => {
+  const thick = (): WallSceneNode => ({ ...horizontalWall(), thickness: 600 })
+
+  it.each([
+    { y: 10, side: 'left' },
+    { y: -10, side: 'right' },
+    { y: 200, side: 'left' },
+    { y: -200, side: 'right' },
+  ])('names the $side face for a point at y = $y inside the body', ({ y, side }) => {
+    expect(hitTestWallFace([thick()], { x: 500, y }, TOLERANCE_MM)).toEqual({ wallId: 'w1', side })
+  })
+
+  it.each([
+    { y: 10, side: 'left' },
+    { y: -10, side: 'right' },
+    { y: 302, side: 'left' },
+    { y: -302, side: 'right' },
+  ])('gives the $side face at y = $y with a small tolerance', ({ y, side }) => {
+    expect(hitTestWallFace([thick()], { x: 500, y }, 3)).toEqual({ wallId: 'w1', side })
+  })
+
+  it.each([304, -304])('gives no face at y = %s with a small tolerance', (y) => {
+    expect(hitTestWallFace([thick()], { x: 500, y }, 3)).toBeNull()
+  })
+
+  it('keeps the band of the tolerance beyond each face', () => {
+    const at = (y: number) => hitTestWallFace([thick()], { x: 500, y }, TOLERANCE_MM)
+
+    expect(at(440)).toEqual({ wallId: 'w1', side: 'left' })
+    expect(at(-440)).toEqual({ wallId: 'w1', side: 'right' })
+    expect(at(460)).toBeNull()
+  })
+})

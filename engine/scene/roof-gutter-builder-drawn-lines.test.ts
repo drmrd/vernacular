@@ -8,18 +8,19 @@ import {
   HOUSE_GUTTER,
   hipRoofWithGutters,
 } from '../../core/roof/roof-gutter-samples-test-support'
-import { gutteredRoofNode } from './roof-gutter-node-test-support'
 import {
   drawnLinesOf,
   eaveEndPlanesOf,
   fasciaPlanesOf,
   inScene,
   liesIn,
+  liningCase,
   LINING_CASES,
   SHARED_MM,
   TWO_MITERED_GUTTERS,
   writtenLine,
   type LineEnds,
+  type LiningCase,
 } from './roof-gutter-edge-lines-test-support'
 
 /**
@@ -37,17 +38,11 @@ const INSIDE = ALONG.slice(1, -1)
 
 type TroughEnd = RoofSceneNode['gutters']['ends'][number]
 
-const LEAN_TO_CASE = {
-  gutters: 'gutters that stop against a wall',
-  node: gutteredRoofNode(gutteredLeanToRoof()),
-}
+const LEAN_TO_CASE = liningCase('gutters that stop against a wall', gutteredLeanToRoof())
 
 const HIP_AND_WALL_END_CASES = [
-  {
-    gutters: 'one gutter stops at two hips',
-    node: gutteredRoofNode(hipRoofWithGutters({ south: HOUSE_GUTTER })),
-  },
-  { gutters: 'two mitered gutters stop at hips', node: gutteredRoofNode(TWO_MITERED_GUTTERS) },
+  liningCase('one gutter stops at two hips', hipRoofWithGutters({ south: HOUSE_GUTTER })),
+  liningCase('two mitered gutters stop at hips', TWO_MITERED_GUTTERS),
   LEAN_TO_CASE,
 ]
 
@@ -98,8 +93,8 @@ function endRimOf(node: RoofSceneNode, { corners }: TroughEnd) {
 }
 
 /** True when the trough stops on the rake's outset line, where the eave box has its end face. */
-function isAtRake(node: RoofSceneNode, { corners }: TroughEnd): boolean {
-  return eaveEndPlanesOf(node).some((rake) =>
+function isAtRake(lining: LiningCase, { corners }: TroughEnd): boolean {
+  return eaveEndPlanesOf(lining).some((rake) =>
     liesIn([inScene(corners[0], 0), inScene(corners[1], 0)], rake),
   )
 }
@@ -115,7 +110,7 @@ describe.each([...LINING_CASES, LEAN_TO_CASE])(
       const isOnMiter = (line: LineEnds): boolean =>
         miters.some((miter) => line.every((end) => isNearSegment(end, miter)))
       const onFloor = lines.filter((line) =>
-        line.every((end) => Math.abs(end.y - floorHeight) < SHARED_MM),
+        line.every((end) => Math.abs(end.y - floorHeight) < NEAR_MM),
       )
 
       expect(onFloor.filter((line) => !isOnMiter(line)).map(writtenLine)).toEqual([])
@@ -149,22 +144,25 @@ describe.each([...LINING_CASES, LEAN_TO_CASE])(
   },
 )
 
-describe.each(HIP_AND_WALL_END_CASES)('the lines drawn where $gutters', ({ node }) => {
+describe.each(HIP_AND_WALL_END_CASES)('the lines drawn where $gutters', (lining) => {
+  const { node } = lining
+
   it('keep the back corner of each closed end', () => {
     const corners = node.gutters.ends.map((end) => endRimOf(node, end).backCorner)
 
-    expect(node.gutters.ends.filter((end) => isAtRake(node, end))).toEqual([])
+    expect(node.gutters.ends.filter((end) => isAtRake(lining, end))).toEqual([])
     expect(corners.length).toBeGreaterThan(0)
     expect(undrawn(corners, drawnLinesOf(node))).toEqual([])
   })
 })
 
 describe('the lines drawn where gutters stop at gable rakes', () => {
-  const node = gutteredRoofNode(gutteredGableRoof())
+  const lining = liningCase('gutters that stop at gable rakes', gutteredGableRoof())
+  const { node } = lining
 
   it('do not run up the back corner of any trough end', () => {
     const lines = drawnLinesOf(node)
-    const rakeEnds = node.gutters.ends.filter((end) => isAtRake(node, end))
+    const rakeEnds = node.gutters.ends.filter((end) => isAtRake(lining, end))
     const drawnCorners = rakeEnds
       .map((end) => endRimOf(node, end).backCorner)
       .filter(([from, to]) =>
@@ -177,7 +175,7 @@ describe('the lines drawn where gutters stop at gable rakes', () => {
 })
 
 describe('the lines drawn on an open miter', () => {
-  const node = gutteredRoofNode(TWO_MITERED_GUTTERS)
+  const { node } = liningCase('two gutters that miter open', TWO_MITERED_GUTTERS)
 
   it('run across the floor and up the corner of the back sides', () => {
     const miters = miterFloorEdges(node)

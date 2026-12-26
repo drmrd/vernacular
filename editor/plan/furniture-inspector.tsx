@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
@@ -17,43 +17,16 @@ import {
   type UnitPreferences,
   type UnitSystem,
 } from '../../core'
-import { Field, isComposingKey, Segmented, Stack } from '../design-system'
+import { Segmented, Stack } from '../design-system'
 import { AngleField } from './angle-field'
+import { DEG_TO_RAD, storedDegrees } from './angles'
 import { LengthField } from './length-field'
+import { NameField } from './name-field'
 import type { CommitOutcome } from './rejection-message'
 
 const PREFERENCES_BY_UNITS: Record<UnitSystem, UnitPreferences> = {
   metric: DEFAULT_METRIC_PREFERENCES,
   imperial: DEFAULT_IMPERIAL_PREFERENCES,
-}
-
-interface NameFieldProps {
-  inputId: string
-  name: string
-  onCommit: (name: string) => void
-}
-
-function NameField({ inputId, name, onCommit }: NameFieldProps): ReactElement {
-  const [text, setText] = useState(name)
-
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (event.key === 'Enter' && !isComposingKey(event)) {
-      onCommit(text)
-    }
-  }
-
-  return (
-    <Field htmlFor={inputId} label="Name">
-      <input
-        id={inputId}
-        type="text"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={handleKeyDown}
-        onBlur={() => onCommit(text)}
-      />
-    </Field>
-  )
 }
 
 export interface FurnitureInspectorProps {
@@ -163,8 +136,10 @@ export function FurnitureInspector({
       />
       <AngleField
         inputId={`furniture-angle-${furniture.id}`}
-        rotation={furniture.rotation}
-        onCommit={(rotation) => dispatch(rotateFurniture(floorId, furniture.id, rotation))}
+        rotation={furniture.rotation * DEG_TO_RAD}
+        onCommit={(radians) =>
+          dispatch(rotateFurniture(floorId, furniture.id, storedDegrees(radians)))
+        }
       />
       <FootprintFields
         furniture={furniture}

@@ -2,7 +2,7 @@ import { polygonCentroid } from '../geometry/polygon'
 import type { Porch } from '../model/porch'
 import { planToWorld, worldToPlan } from '../scene/plan-to-world'
 import type { SceneAim } from '../scene/scene-aim'
-import type { Vector3 } from '../scene/vector3'
+import { distanceBetween, type Vector3 } from '../scene/vector3'
 import type { FlightAim } from './flight-candidate'
 import type { PorchContext } from './porch-levels'
 
@@ -17,10 +17,6 @@ export interface SceneAimSetting {
   readonly pixelRadius: number
 }
 
-function distanceBetween(a: Vector3, b: Vector3): number {
-  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
-}
-
 function pointOnRay(aim: SceneAim, distance: number): Vector3 {
   return {
     x: aim.origin.x + aim.direction.x * distance,
@@ -30,8 +26,8 @@ function pointOnRay(aim: SceneAim, distance: number): Vector3 {
 }
 
 /**
- * The mean of the deck's outline corners at the deck top (the floor elevation less the deck drop),
- * in world millimeters: a rough middle that sets only the float distance.
+ * The centroid of the deck's area at the deck top (the floor elevation less the deck drop), in
+ * world millimeters: a rough middle that sets only the float distance.
  */
 function deckMiddle({ porch, context }: SceneAimSetting): Vector3 {
   const middle = polygonCentroid(porch.outline.map((edge) => edge.start))

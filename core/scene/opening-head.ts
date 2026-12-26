@@ -48,21 +48,29 @@ function arcCrown(center: Point, from: Point, to: Point): Point {
   }
 }
 
-/** One side of a pointed (lancet) arch: a circular arc centered on the far jamb, springing from the near jamb up to the apex. */
+/** One side of a pointed (lancet) arch: a circular arc centered toward the far jamb, springing from the near jamb up to the apex. */
 function lancetArc(center: Point, spring: Point, apex: Point): OpeningHeadArc {
   return { center, from: spring, to: apex, crown: arcCrown(center, spring, apex) }
 }
 
 /**
  * A pointed head: two equilateral arcs, each centered on the far jamb with a
- * radius equal to the full width, meeting at an apex above the springline.
+ * radius equal to the full width, meeting at an apex above the springline. Where
+ * the apex may not rise that high, the two centers move toward the centerline.
+ * They meet there when the rise is the half-width, so a head lower than that is
+ * one segmental arc.
  */
-function lancetArcs(halfWidth: number): OpeningHeadArc[] {
+function lancetArcs(halfWidth: number, highestRise: number): OpeningHeadArc[] {
+  if (highestRise < halfWidth) return [onAxisArc(halfWidth, highestRise)]
   const span = halfWidth * 2
-  const apex: Point = { x: 0, y: Math.sqrt(span * span - halfWidth * halfWidth) }
-  const leftSpring: Point = { x: -halfWidth, y: 0 }
-  const rightSpring: Point = { x: halfWidth, y: 0 }
-  return [lancetArc(rightSpring, leftSpring, apex), lancetArc(leftSpring, rightSpring, apex)]
+  const equilateralRise = Math.sqrt(span * span - halfWidth * halfWidth)
+  const rise = Math.min(equilateralRise, highestRise)
+  const centerX = rise < equilateralRise ? (rise * rise - halfWidth * halfWidth) / span : halfWidth
+  const apex: Point = { x: 0, y: rise }
+  return [
+    lancetArc({ x: centerX, y: 0 }, { x: -halfWidth, y: 0 }, apex),
+    lancetArc({ x: -centerX, y: 0 }, { x: halfWidth, y: 0 }, apex),
+  ]
 }
 
 /**
@@ -70,21 +78,23 @@ function lancetArcs(halfWidth: number): OpeningHeadArc[] {
  * (`scene3D.voidContour`), in the opening-local frame described on
  * {@link OpeningHeadArc}. A rectangular (flat) head yields no arcs, so a new
  * curved shape is a new `case`, not a change in the drawing routine that calls
- * this, mirroring `openingVoidContour` (foundation spec 3.1).
+ * this, mirroring `openingVoidContour` (foundation spec 3.1). A head whose usual
+ * rise is more than `highestRise` is flattened to that rise.
  */
 export function openingHeadArcs(
   shape: VoidContourKind | undefined,
   width: number,
+  highestRise = Infinity,
 ): OpeningHeadArc[] {
   const halfWidth = width / 2
   switch (shape) {
     case 'round':
       // A semicircle is the on-axis arc whose rise equals the half-width.
-      return [onAxisArc(halfWidth, halfWidth)]
+      return [onAxisArc(halfWidth, Math.min(halfWidth, highestRise))]
     case 'arched':
-      return [onAxisArc(halfWidth, halfWidth * SEGMENTAL_RISE_FRACTION)]
+      return [onAxisArc(halfWidth, Math.min(halfWidth * SEGMENTAL_RISE_FRACTION, highestRise))]
     case 'lancet':
-      return lancetArcs(halfWidth)
+      return lancetArcs(halfWidth, highestRise)
     default:
       return []
   }

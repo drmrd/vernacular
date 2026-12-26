@@ -12,6 +12,11 @@ export interface GableWallPiece {
   topAtTo: number
   bottomAtFrom: number
   bottomAtTo: number
+  /**
+   * Set when the bottom is the roof of a body of the same floor whose own gable wall stands on the
+   * line of this one.
+   */
+  aboveSharedGable?: true
 }
 
 /** A wall under a gable edge; every top and bottom height is in mm above the host floor. */

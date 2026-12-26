@@ -2,7 +2,7 @@ import { useCallback, type PointerEvent } from 'react'
 import { placeOpening, type Point, type SceneGraph } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
-import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
+import { catchDistanceMm } from './catch-distance'
 import { ruleRefusal, type PlacementRefusal } from './overlay-announce'
 import { eventToWorld } from './plan-pointer'
 import { useOpeningTool } from './opening-tool-context'
@@ -29,6 +29,8 @@ export interface PlacementPlan {
   readonly session: EditorSession
   readonly selection: SelectionStore
   readonly graph: SceneGraph
+  /** How far from the point a wall may lie to take the opening, in millimeters. */
+  readonly catchMm: number
 }
 
 /**
@@ -37,11 +39,11 @@ export interface PlacementPlan {
  * The pointer and the keyboard both place through here.
  */
 export function placeOpeningNear(
-  { session, selection, graph }: PlacementPlan,
+  { session, selection, graph, catchMm }: PlacementPlan,
   point: Point,
   type: string,
 ): PlacementRefusal | null {
-  const target = placeOpeningTarget(graph, point, DEFAULT_HIT_TOLERANCE_MM)
+  const target = placeOpeningTarget(graph, point, catchMm)
   if (target === null) return 'no-host-wall'
   const project = session.getProject()
   const opening = openingAtTarget(project, target, type)
@@ -68,7 +70,7 @@ export function useOpeningPlacement(deps: OpeningPlacementDeps): OpeningPlacemen
       if (tool !== 'place-opening') {
         return
       }
-      const plan = { session, selection, graph }
+      const plan = { session, selection, graph, catchMm: catchDistanceMm(viewport) }
       setPlacementRefusal(placeOpeningNear(plan, eventToWorld(event, viewport), placementType))
     },
     [session, graph, tool, viewport, placementType, selection, setPlacementRefusal],

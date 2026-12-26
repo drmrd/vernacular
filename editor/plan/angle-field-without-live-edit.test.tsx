@@ -15,7 +15,7 @@ installFakeClock()
 const LONG_IDLE_MS = 10_000
 
 describe('an angle field that is given no live edit', () => {
-  it('sends nothing until Enter, however long the typing pauses, and keeps its text on Escape', async () => {
+  it('sends nothing until Enter, however long the typing pauses', async () => {
     const owner = fieldOwner<number>(90 * DEG_TO_RAD)
     renderOwnedField(owner, (rotation) => (
       <AngleField inputId="stair-angle-s1" rotation={rotation} onCommit={owner.send} />
@@ -26,7 +26,6 @@ describe('an angle field that is given no live edit', () => {
     await user.clear(input)
     await user.type(input, '45')
     elapse(LONG_IDLE_MS)
-    await user.keyboard('{Escape}')
     expect(owner.send).not.toHaveBeenCalled()
     expect(input).toHaveValue('45')
     await user.keyboard('{Enter}')

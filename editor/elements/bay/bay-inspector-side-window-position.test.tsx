@@ -50,13 +50,15 @@ describe('the window position of a side facet of a bay inspector', () => {
     },
   )
 
+  // A side of the sample box bay is 450 mm long and has 150 mm between its jambs, so a window
+  // 100 mm wide fits it and is drawn as it is stored.
   it.each([
-    { facet: 'Left side', position: '0.05' },
-    { facet: 'Right side', position: '0.2' },
+    { facet: 'Left side', position: '0.1' },
+    { facet: 'Right side', position: '0.25' },
   ] as const)(
     'measures a centered window of the $facet of a box bay from the left end of the outer face',
     async ({ facet, position }) => {
-      const window = { ...SAMPLE_WINDOW, width: 200 }
+      const window = { ...SAMPLE_WINDOW, width: 100 }
       const facets = [{ window }, { window }, { window }]
       renderBayInspector(sampleBoxBay({ side: 'negative', facets }))
 
@@ -77,12 +79,25 @@ describe('the window position of a side facet of a bay inspector', () => {
 })
 
 // No command stores a depth of 0, but a file edited by hand can, and the inspector is where the
-// user repairs it.
+// user repairs it. It opens on the left side, which has no length and so draws no window.
 describe('the inspector of a bay that a file gives a depth of 0', () => {
-  it.each([southBay({ depth: 0 }), sampleBoxBay({ side: 'negative', depth: 0 })])(
-    'shows the $type with a window position that is a number',
+  const WITHOUT_DEPTH = [southBay({ depth: 0 }), sampleBoxBay({ side: 'negative', depth: 0 })]
+
+  it.each(WITHOUT_DEPTH)(
+    'shows the $type with a blank window position for its left side',
     (bay) => {
       renderBayInspector(bay)
+
+      expect(screen.getByLabelText('Window position')).toHaveValue('')
+    },
+  )
+
+  it.each(WITHOUT_DEPTH)(
+    'shows the $type with a window position that is a number for its front',
+    async (bay) => {
+      renderBayInspector(bay)
+
+      await showFacet('Front', 'Outer face')
 
       const position = screen.getByLabelText<HTMLInputElement>('Window position').value
       expect(position).toMatch(/^-?\d+(\.\d+)?$/)

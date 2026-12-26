@@ -24,6 +24,19 @@ function selectionKeyOf(mesh: THREE.Mesh): string | null {
   return element === undefined ? entityIdOf(mesh) : elementKey(element)
 }
 
+/** Makes the line take the world matrix of its source whenever its own is asked for, so it moves
+ *  with a door leaf or a sash. The renderer asks through `updateMatrixWorld` and measuring code
+ *  through `updateWorldMatrix`. The source is brought up to date first, because the renderer may
+ *  reach the line before it. */
+function followSource(line: THREE.LineSegments, source: THREE.Mesh): void {
+  const takeSourceMatrix = (): void => {
+    source.updateWorldMatrix(true, false)
+    line.matrixWorld.copy(source.matrixWorld)
+  }
+  line.updateMatrixWorld = takeSourceMatrix
+  line.updateWorldMatrix = takeSourceMatrix
+}
+
 /** Rebuilds the outline overlay so it traces exactly the meshes of what is selected.
  *  The base meshes and their shared materials are never touched, and the overlay is
  *  rebuilt from the current geometry, so it survives a scene rebuild. */
@@ -41,7 +54,6 @@ export function reconcileSelectionOutline(
   if (selectedIds.size === 0) {
     return
   }
-  root.updateMatrixWorld(true)
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) {
       return
@@ -53,7 +65,7 @@ export function reconcileSelectionOutline(
     const material = new THREE.LineBasicMaterial({ color: OUTLINE_COLOR, depthTest: false })
     const line = edgeLines(object.geometry, material)
     line.renderOrder = 1
-    line.applyMatrix4(object.matrixWorld)
+    followSource(line, object)
     group.add(line)
   })
 }

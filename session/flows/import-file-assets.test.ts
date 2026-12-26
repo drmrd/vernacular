@@ -1,10 +1,22 @@
 // @vitest-environment node
 // Reads .building archives; node aligns Uint8Array realms with fflate, and its digest is the real one.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { encodeDocument, type AssetReference, type Project } from '../../core'
+import {
+  encodeDocument,
+  surfaceTint,
+  colorFromHex,
+  type AssetReference,
+  type Project,
+} from '../../core'
 import { collectReferencedAssets } from '../../storage'
 import { misnamedAssetEntry } from '../../storage/zip/zip-edges-test-kit'
-import { assetEntry, contentHashOf, projectArchive } from '../../storage/zip/zip-test-kit'
+import {
+  assetEntry,
+  contentHashOf,
+  projectArchive,
+  projectReferring,
+  withFloorFinish,
+} from '../../storage/zip/zip-test-kit'
 import { assetsOf } from '../handle/handle-assets'
 import {
   createTestPorts,
@@ -12,10 +24,10 @@ import {
   placeDocument,
   storedName,
 } from '../handle/handle-test-kit'
-import type { TestPorts } from '../handle/handle-test-kit'
 import { importFile } from './import-file'
 import {
   completeArchive,
+  failPoolWrites,
   house,
   IMAGE,
   importedOf,
@@ -33,13 +45,6 @@ const building = (bytes: Uint8Array) => ({ name: 'house.building', bytes })
 /** The hash of each asset that the project refers to, in the order of first reference. */
 function referencedHashes(project: Project): string[] {
   return [...new Set(collectReferencedAssets(project).map((reference) => reference.contentHash))]
-}
-
-/** From now on each write under the asset pool rejects; other writes work. */
-function failPoolWrites(ports: TestPorts): void {
-  const write = ports.root.writeFile.bind(ports.root)
-  ports.root.writeFile = (path, bytes) =>
-    path.startsWith(POOL_FOLDER) ? Promise.reject(new Error('disk full')) : write(path, bytes)
 }
 
 beforeEach(() => {
@@ -145,6 +150,44 @@ describe('an import of an archive with assets', () => {
   })
 })
 
+const TEXTURE = new TextEncoder().encode('bytes of a lawn texture')
+
+/** A project whose floor has a texture from a pack that is not installed. */
+async function houseWithFinish() {
+  const texture: AssetReference = { scope: PACK_SCOPE, contentHash: await contentHashOf(TEXTURE) }
+  return { texture, project: withFloorFinish(projectReferring([]), texture) }
+}
+
+describe('an import of a finish from a pack that is not installed', () => {
+  const noPack = () => false
+
+  it('puts the bytes that the archive bundles into the pool and reports nothing', async () => {
+    const ports = createTestPorts()
+    const { texture, project } = await houseWithFinish()
+    const bytes = projectArchive(project, [await assetEntry(TEXTURE)])
+
+    const { handle, missingAssets } = importedOf(
+      await importFile(ports, undefined, { ...building(bytes), packSupplies: noPack }),
+    )
+
+    expect(missingAssets).toEqual([])
+    expect(await assetsOf(handle).get(texture.contentHash)).toEqual(TEXTURE)
+  })
+
+  it('names a texture that the archive lacks, and keeps the finish with its tint', async () => {
+    const ports = createTestPorts()
+    const { texture, project } = await houseWithFinish()
+    const file = { ...building(projectArchive(project)), packSupplies: noPack }
+
+    const { handle, missingAssets } = importedOf(await importFile(ports, undefined, file))
+
+    expect(missingAssets).toEqual([texture.contentHash])
+    const [finish] = Object.values(handle.session.getProject().paint ?? {})
+    expect(finish).toMatchObject({ kind: 'tiled-image', texture })
+    expect(surfaceTint(finish)).toEqual(colorFromHex('#5b7f3a'))
+  })
+})
+
 describe('an import that copies only what it may', () => {
   it('an asset that the document does not refer to is not in the pool', async () => {
     const ports = createTestPorts()
@@ -205,9 +248,24 @@ describe('an import whose pool fails', () => {
 
     const result = await importFile(ports, undefined, building(await completeArchive(project)))
 
-    const { handle, missingAssets } = importedOf(result)
+    const { handle, missingAssets, unstoredAssets } = importedOf(result)
     expect(missingAssets).toEqual(referencedHashes(project))
+    expect(unstoredAssets).toEqual(referencedHashes(project))
     expect(await storedName(ports.workspace, handle.id)).toBe(project.meta.name)
+  })
+
+  it('an asset that the archive lacks is missing and is not named among those that the pool did not take', async () => {
+    const ports = createTestPorts()
+    const { model, image, project } = await house()
+    const bytes = projectArchive(project, [await assetEntry(MODEL)])
+    failPoolWrites(ports)
+
+    const { missingAssets, unstoredAssets } = importedOf(
+      await importFile(ports, undefined, building(bytes)),
+    )
+
+    expect([...missingAssets].sort()).toEqual([model, image].sort())
+    expect(unstoredAssets).toEqual([model])
   })
 
   it('a pool that cannot be reached still opens the copy, logs the error, and reports every needed asset', async () => {

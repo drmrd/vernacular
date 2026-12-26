@@ -161,14 +161,14 @@ function setInk(painter: OpeningPainter): void {
 
 function drawDoorSwing(painter: OpeningPainter, opening: DrawableOpening): void {
   setInk(painter)
-  const node = opening.node
-  const primary = swingLeafGeometry(node, { leaf: 'primary' })
+  const { node, double } = opening
+  const primary = swingLeafGeometry(node, { leaf: 'primary', double })
   strokeSegment(painter, primary.hinge, primary.leafEnd)
   strokeArc(painter, primary)
-  if (opening.double) {
+  if (double) {
     // The secondary leaf mirrors the primary across the opening centerline onto the
     // same facing side, pivoting from the other jamb with the opposite sweep flag.
-    const secondary = swingLeafGeometry(node, { leaf: 'secondary' })
+    const secondary = swingLeafGeometry(node, { leaf: 'secondary', double })
     strokeSegment(painter, secondary.hinge, secondary.leafEnd)
     strokeArc(painter, secondary)
   }
@@ -314,7 +314,7 @@ function headSweepCounterclockwise(painter: OpeningPainter, arc: HeadArcWorld): 
 /** Stroke the opening's curved head: the arcs its head shape resolves to, springing from the jambs toward the facing side. */
 function drawHead(painter: OpeningPainter, opening: DrawableOpening): void {
   const node = opening.node
-  const arcs = openingHeadArcs(opening.head, node.width)
+  const arcs = openingHeadArcs(opening.head, node.width, node.height)
   if (arcs.length === 0) {
     return
   }

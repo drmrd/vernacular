@@ -147,7 +147,7 @@ function stepContextOnFloor(pose: WalkState, floorElevationMm: number) {
     collisionInputs: {
       walls: [],
       openings: [],
-      furnitureSegments: [],
+      solidSegments: [],
       radius: WALK_RADIUS_MM,
       floorElevationMm,
     },

@@ -59,6 +59,7 @@ export interface VernacularE2eStorage {
   opfsPersistSave(): Promise<void>
   opfsPersistName(): Promise<string>
   plantRecoverySnapshot(): Promise<boolean>
+  plantInterruptedFirstSave(): Promise<void>
   plantProjectFromNewerBuild(): Promise<boolean>
   plantProjectWithMixedPaintEntries(): Promise<string>
   plantProjectWithRoofAndChimney(): Promise<string>
@@ -190,6 +191,15 @@ async function opfsRoot(): Promise<DirectoryPort> {
   return new FileSystemDirectory(await originPrivateRoot())
 }
 
+// Simulates a tab that ended during the first save of a project: the browser had made the plan file,
+// which is empty until its write closes, and the recovery snapshot written before it is complete.
+async function plantInterruptedFirstSave(): Promise<void> {
+  const root = await opfsRoot()
+  await root.writeFile(`${EARLIER_START_PROJECT_ID}/vernacular.json`, new Uint8Array())
+  const store = await createOpfsProjectStore()
+  await store.snapshots(EARLIER_START_PROJECT_ID).writeSnapshot(sampleProject('Recovered House'))
+}
+
 // Plants a project written by a newer build in the folder of the earlier start id:
 // it lists by name, but this build cannot open it. Reports whether the durable
 // store sees it under that id, so a wrong path fails loudly.
@@ -291,6 +301,7 @@ export function install(): void {
     opfsPersistSave,
     opfsPersistName,
     plantRecoverySnapshot,
+    plantInterruptedFirstSave,
     plantProjectFromNewerBuild,
     plantProjectWithMixedPaintEntries,
     plantProjectWithRoofAndChimney,

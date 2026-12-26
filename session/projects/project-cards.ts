@@ -3,6 +3,7 @@ import { displayNameOf } from './display-name'
 import type { SessionPorts } from '../ports'
 import { compareUse } from './recent-records'
 import { reconcileIndex } from './reconcile-index'
+import { isUnreachable } from './unreachable-project'
 
 export type ProjectCardLocation = 'browser' | 'tab' | { readonly folderName: string }
 export type ProjectCardPreview = { readonly svg: string } | 'none' | 'did-not-open'
@@ -11,6 +12,7 @@ export type ProjectCardStateLine =
   | 'open-elsewhere'
   | 'needs-permission'
   | 'second-file'
+  | 'unreachable'
 export type ProjectCardAction = 'rename' | 'export' | 'choose-file' | 'delete' | 'remove-from-list'
 
 /** What one card of the Projects page shows, with no text and no address in it. */
@@ -70,6 +72,7 @@ function linesOf(
     readonly openElsewhere: boolean
     readonly needsPermission: boolean
     readonly secondFile: boolean
+    readonly unreachable: boolean
   },
 ): ProjectCardStateLine[] {
   const lines: ProjectCardStateLine[] = []
@@ -84,6 +87,9 @@ function linesOf(
   }
   if (facts.secondFile) {
     lines.push('second-file')
+  }
+  if (facts.unreachable) {
+    lines.push('unreachable')
   }
   return lines
 }
@@ -121,6 +127,7 @@ async function cardOf(
   const { held, openId } = locks
   const openElsewhere = held.has(record.id) && record.id !== openId
   const needsAccess = await needsPermission(ports, record)
+  const unreachable = record.id !== openId && (await isUnreachable(ports, record))
   return {
     id: record.id,
     name: displayNameOf(record),
@@ -132,8 +139,9 @@ async function cardOf(
       openElsewhere,
       needsPermission: needsAccess,
       secondFile: showsSecondFile(record),
+      unreachable,
     }),
-    actions: actionsOf(record, openElsewhere),
+    actions: unreachable ? [] : actionsOf(record, openElsewhere),
   }
 }
 

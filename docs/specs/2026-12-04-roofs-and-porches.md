@@ -403,11 +403,10 @@ that lie within 0.1 mm of each other, and that no eave plane tells apart in heig
 corner.
 
 The known limits are these. Where the outset lines of an eave's neighbors meet before its own outset line, the
-eave is truncated: it gets a level soffit and no fascia. At a near-straight corner between two
-different overhangs, the larger overhang is trimmed, because the footprint stays convex. Issue
-#1297 tracks the limits of the roof geometry, and #1298 tracks the design of the truncated eave. The
-supported extent is a limit too: geometry is derived only inside the square of 1,000,000 mm around
-the origin.
+eave is truncated: it gets a level soffit, closed at its sides, and no fascia (ADR-0323). At a
+near-straight corner between two different overhangs, the larger overhang is trimmed, because the
+footprint stays convex. Issue #1297 tracks the limits of the roof geometry. The supported extent is a
+limit too: geometry is derived only inside the square of 1,000,000 mm around the origin.
 
 For a convex outline this one rule gives every simple form:
 
@@ -425,7 +424,10 @@ by a half-plane".
 
 The eave of a body is boxed. The soffit is level, at the height
 `h0 - p * overhang - roofThickness()`, and a fascia closes the gap between the soffit and the roof
-surface. The rake overhang is a plain sheet with a sloped underside.
+surface. The box is closed at its sides too. A side of the soffit gets an upright face up to the roof
+surface where it lies on the outset line of a gable or an abutting edge, or on the plate line beyond
+the ends of the eave's own edge. A hip that two eaves share stays open inside the box (ADR-0323). The
+rake overhang is a plain sheet with a sloped underside.
 
 An eave with a box gutter has a trough cut into the top of that box. The trough runs between the
 eave line and a back line, which lies the smaller of the gutter's `width` and the overhang in from
@@ -455,8 +457,21 @@ Each body is treated as a solid:
   of another body in the same plane are one surface, and the slope keeps it.
 
 A point of one body's roof plane is hidden when it lies inside the solid of another body. The
-visible roof is each body's faces with the hidden parts removed. The same solids cut the soffits
-and the fascias, and an eave end is dropped when the middle of its quad lies inside another body.
+visible roof is each body's faces with the hidden parts removed. The same solids cut the soffits,
+the fascias, and the eave ends. An eave end is cut along its bottom edge by the regions at the
+height halfway up its lower upright side. A part on the side of such a region goes too when the
+other body covers the full height of the end near both ends of that part, because that body then
+closes the box there from outside or has replaced it. Where it covers only the lower part of the
+end, as when a lower wing is flush with a gable wall, or where its roof slopes across the end below
+the top edge, the cut leaves the end, because the box is open above the other body. After the cut, an
+end gives up each part where a fascia or a return that another body keeps lies on it, facing the same
+way. The rest of the end stays, so no spot is
+closed by both (ADR-0323). The cut also leaves the end where
+the other body has its own eave end on the same line, facing the same way, and the two share some
+height without being the same face, as when two roofs with slightly different plates stop on one
+rake line. Both ends stay there, because neither covers the whole opening alone. When two bodies
+have the same eave end, as at an outer corner of an L-shaped porch, the one that comes first in the
+pass order keeps it (ADR-0323).
 The bodies of all floors and all porches go into the same pass, with their heights turned into
 world heights first. The pass order is the floor order, then the stored order of the roofs of a
 floor, then the porches of that floor.
@@ -573,7 +588,13 @@ side of a shed roof it is a strip. For the inner end of a cross gable, `bottom` 
 and no wall is left when the main roof is the higher one.
 
 The wall is as thick as the exterior wall that lies under the edge, when one does, and as thick
-as the default wall otherwise. It has an outside face and an inside face.
+as the default wall otherwise. It has an outside face and an inside face. The two heights above say
+where along the edge the wall stands. Across its thickness the top follows the roof planes and the
+bottom follows the plate or the other body, so on the high side of a shed roof the inside face is
+lower than the outside face (ADR-0322). At a corner of two gable edges, both walls run to the
+miter (ADR-0323). Where the faces cross farther out than the miter limit of the walls below, both
+walls end square instead. They end where the center lines of the walls below join, as those walls
+do, or at the corner of the outline where the walls below do not join.
 
 ### 6.5 The height query
 
@@ -590,9 +611,9 @@ holds, for each plane, the visible convex pieces as points with heights, its `Su
 texture frame (section 9.2). It also holds the gable-end walls, the soffit and fascia pieces, the
 eave ends, the lines, the floors, sides, and end faces of the box gutters, the liner of each edge
 that has a trough, and the `SurfaceRef` of the lining. An eave end (`RoofEaveEnd`, in
-`core/roof/roof-eaves.ts`) is `{roofId, edgeId, kind: 'end' | 'return', corners}`. A boxed eave is
-closed with an `end` face where it meets a rake, and a projecting rake adds a `return` face under
-it. A flush rake gets no return. Node heights are relative to the host floor, as wall
+`core/roof/roof-eaves.ts`) is `{roofId, edgeId, kind: 'end' | 'return', corners}`. An `end` face
+stands on the outset line of a gable or an abutting edge, and a `return` face stands on the plate
+line past the ends of the wall (section 6.1). A flush rake gets no return. Node heights are relative to the host floor, as wall
 heights are, so the engine places them in the floor's group. The derivation reads every floor's
 roofs, porches, elevation, and wall height, so it is memoized on those inputs.
 
@@ -685,7 +706,8 @@ All heights come from the host floor and the site grade (`resolveGradeElevation`
 - **Deck.** The outline polygon at the floor's finished floor minus `deckDrop`, with a
   placeholder thickness. Below the deck a plain apron closes the sides down to grade. On a porch
   with supports the apron stands a little behind the pier faces, and so does the edge of the deck
-  when the piers rise above it (ADR-0259, update of 2026-12-23).
+  when the piers rise above it (ADR-0259, update of 2026-12-23). Over another story there is no
+  apron and the edge of the deck is the outline.
 - **Columns.** One at each corner between two open edges, and one at the end of an open edge
   that meets an attached edge, set in half a pier width from the wall line, when `wallTie` is
   `column`. With `ledger`, no column stands at the wall end of an open edge that meets an
@@ -695,7 +717,13 @@ All heights come from the host floor and the site grade (`resolveGradeElevation`
   a flank station closer than one pier width to another station of its edge is dropped
   (ADR-0259).
 - **Piers.** A square pier under each column, from grade to `pierHeight` above the deck. With a
-  pier height of 0 the pier stops under the deck.
+  pier height of 0 the pier stops under the deck. Over another story a raised pier is a pedestal
+  that stands on the deck, and a pier height of 0 gives no pier.
+- **Over another story.** A porch builds its own story only. The house, or a porch drawn on the
+  story below, carries it. A porch is over another story when a lower floor has more than half of
+  its ceiling height above grade and the host floor lies at least three quarters of that ceiling
+  height above it (ADR-0322). A porch over a basement
+  that is mostly below ground therefore keeps its apron.
 - **Beam.** A beam of placeholder depth along the open edges, with its top at the porch plate
   height. With `ledger` the beam and the railing run to the wall line, where the beam bears on a
   ledger.
@@ -890,9 +918,9 @@ goes after the room fills, and the roof lines go above furniture and below dimen
 - New surface roles in `engine/materials/role-appearance.ts` for roofing, trim, masonry, and
   wood, each with a neutral default.
 - A box gutter has one role for each liner, `gutterLining-<liner>`, in the liner's color from
-  `core/registries/gutter-liners.ts`. The front side and the end faces of a lining stand 1 mm
-  inside the trough, so they do not fight with the fascia or a wall, and the edge overlay draws no
-  line on the front side, which would show through the fascia.
+  `core/registries/gutter-liners.ts`. The front and back sides and the end faces of a lining
+  stand 1 mm inside the trough, so they do not fight with the fascia or a wall, and the edge
+  overlay draws no line on the front side, which would show through the fascia.
 - Roofs, porches, and chimneys cast and receive shadows through `markShadowCasters`. The eave
   then shades the windows in the rendered view.
 - `buildingTopWorld` takes the ridges and chimney tops into account, so the camera framing and
@@ -1013,9 +1041,10 @@ add one.
 - A roof edge that has left its wall (section 7.1).
 - A plate height below the wall height.
 - A gable-end wall that shows above a roof it should die into, which means the inner end of a
-  cross gable reaches too far.
+  cross gable reaches too far. A gable that shares its line and its facing with the gable of another
+  body is one wall with it and gives no notice (ADR-0323).
   The notice names the wall by the compass side it faces (ADR-0269).
-- A porch whose deck is at or below grade while it has steps.
+- A porch whose deck is at or below grade, with or without steps (ADR-0323).
 - A chimney with no roof over it.
 
 ## 13. Period presets
@@ -1236,8 +1265,7 @@ plan, and ADR-0267 records those rulings.
   each maximal rectangle, and the spec keeps this form in place of the main body with abutting lobes
   (section 7.1). A lower roof is drawn on the floor above with the `surfaceFill` ink. Only the
   gable-end notice of section 12.4 lands now, with its inspector row (#1557). Two other notices are already built: the plate height below the wall
-  height and the chimney with no roof over it. The roof edge that has left its wall (#1591) and the porch
-  whose deck is at or below grade while it has steps still wait.
+  height and the chimney with no roof over it. The roof edge that has left its wall (#1591) still waits.
 - **A porch roof above the eave.** The body of a porch roof whose surface stands above the eave of a roof
   of its floor runs its abutting edge on into that roof, and the joined pass cuts it along valleys
   (section 6.2, ADR-0279).

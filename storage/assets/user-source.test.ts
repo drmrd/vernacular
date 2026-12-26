@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { UserSource } from './user-source'
 import type { UserLibraryIndex } from './user-source'
 import type { LibraryItem } from './asset-source'
@@ -121,5 +121,66 @@ describe('UserSource', () => {
     const listed = await source.list()
 
     expect(listed[0]?.height).toBe(DEFAULT_FURNITURE_HEIGHT_MM)
+  })
+})
+
+/** An index that lists an item only a task after it is asked to add it. */
+function makeSlowIndex(): UserLibraryIndex {
+  const index = makeIndex()
+  return {
+    list: index.list,
+    add: async (item) => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      await index.add(item)
+    },
+  }
+}
+
+describe('UserSource telling of added files', () => {
+  it('tells a listener the hash once the file can be read and is listed, on every put', async () => {
+    const source = new UserSource(new InMemoryAssetCache(), makeSlowIndex())
+    const told: Array<Promise<[string, Uint8Array | undefined, boolean]>> = []
+    source.onAdded((hash) => {
+      const listed = source
+        .list()
+        .then((items) => items.some((item) => item.reference.contentHash === hash))
+      told.push(Promise.all([hash, source.read(hash), listed]))
+    })
+
+    const item = await source.put(SAMPLE_BYTES, SAMPLE_META)
+    await source.put(SAMPLE_BYTES, SAMPLE_META)
+
+    const expected = [item.reference.contentHash, SAMPLE_BYTES, true]
+    expect(await Promise.all(told)).toEqual([expected, expected])
+  })
+
+  it('calls a listener no more once it has unsubscribed', async () => {
+    const source = new UserSource(new InMemoryAssetCache(), makeIndex())
+    const kept = vi.fn()
+    const gone = vi.fn()
+    const unsubscribe = source.onAdded(gone)
+    source.onAdded(kept)
+
+    unsubscribe()
+    await source.put(SAMPLE_BYTES, SAMPLE_META)
+
+    expect(kept).toHaveBeenCalledTimes(1)
+    expect(gone).not.toHaveBeenCalled()
+  })
+
+  it('calls nobody when the put fails', async () => {
+    const full: UserLibraryIndex = {
+      list: async () => [],
+      add: async () => {
+        throw new Error('the library is full')
+      },
+    }
+    const source = new UserSource(new InMemoryAssetCache(), full)
+    const listener = vi.fn()
+    source.onAdded(listener)
+
+    await expect(source.put(SAMPLE_BYTES, SAMPLE_META)).rejects.toThrow('the library is full')
+
+    expect(listener).not.toHaveBeenCalled()
   })
 })

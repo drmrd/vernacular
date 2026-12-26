@@ -23,3 +23,8 @@ export function secondDocumentFileVersion(name: string): number | undefined {
   const match = VERSION_AND_EXTENSION_PATTERN.exec(name.slice(SECOND_DOCUMENT_FILE_PREFIX.length))
   return match === null ? undefined : Number(match[1])
 }
+
+/** Whether the path relative to the project directory is that of a main or second document file. */
+export function isDocumentPath(path: string): boolean {
+  return path === PROJECT_FILE || secondDocumentFileVersion(path) !== undefined
+}

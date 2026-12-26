@@ -1,4 +1,5 @@
 import type { PointerEvent } from 'react'
+import { isPrimaryPress } from './plan-pointer'
 import type { ToolPointerHandlers } from '../tools/tool-entry'
 import type { DimensionTool } from './use-dimension-tool'
 import type { ElementHandleEditing } from './use-element-handles'
@@ -110,10 +111,10 @@ function entityPointerMove(
   )
 }
 
-// The pointer-down chain: a pan or endpoint/opening/move grab consumes the press;
-// otherwise calibration, the wall/dimension tools, the place-opening and
-// place-furniture tools, and the selection each see it, every one inert under the
-// others' tool.
+// The pointer-down chain. A pan consumes the press first, and a press that is not primary goes
+// no further. Then an endpoint, opening, or move grab consumes it; otherwise calibration, the wall
+// and dimension tools, the place-opening and place-furniture tools, and the selection each see it,
+// every one inert under the others' tool.
 function composedPointerDown(
   sources: PointerSources,
   event: PointerEvent<HTMLCanvasElement>,
@@ -124,7 +125,8 @@ function composedPointerDown(
   // "Candidate at ..." in the live region over a refusal such as "Add a floor above
   // to place stairs", so clear it before any handler claims the press.
   sources.clearAuthoringAnnouncement()
-  if (controls.onPanPointerDown(event) || wallEditing.onPointerDown(event)) return
+  if (controls.onPanPointerDown(event) || !isPrimaryPress(event)) return
+  if (wallEditing.onPointerDown(event)) return
   if (entityPointerDown(sources, event) || selectionMove.onPointerDown(event)) return
   if (sources.underlayMove.onPointerDown(event)) return
   calibration.onPointerDown(event)
@@ -184,6 +186,7 @@ function composedPointerCancel(
   sources: PointerSources,
   event: PointerEvent<HTMLCanvasElement>,
 ): void {
+  sources.controls.onPanPointerCancel(event)
   planDrags(sources).forEach((drag) => drag.onPointerCancel(event))
   sources.activeTool().onPointerCancel?.(event)
 }
@@ -199,18 +202,18 @@ function composedPointerLeave(sources: PointerSources): void {
 }
 
 /**
- * A pan gesture takes top priority. Next, an endpoint-drag grab, a grab of a handle
- * of the selected element, an opening jamb resize grab, an opening footprint grab, a
- * furniture grab, a stair grab, or a press on the already-selected entities (all only
- * possible under the select tool) consumes the pointer so it does not also start a
- * marquee or click selection; the resize grab sits above the footprint grab so a press
- * on a jamb handle resizes rather than moves, and the selection move-drag sits beneath
- * them and above the marquee. The calibration
- * interaction runs next but is inert unless the calibrate tool is active. Otherwise
- * the wall tool, the place-opening tool, the place-furniture tool, and the
- * select-tool selection all see the pointer, each inert under the others' tool. The
- * registered active tool runs last and is skipped when an earlier member claims the
- * event.
+ * A pan gesture takes top priority. A press that is not primary goes no further. Next, an
+ * endpoint-drag grab, a grab of a handle of the selected element, an opening jamb resize grab, an
+ * opening footprint grab, a furniture grab, a stair grab, or a press on the already-selected
+ * entities (all only possible under the select tool) keeps the pointer from the marquee and the pan.
+ * A body grab (opening, furniture, stair, selection, or underlay move) released before it
+ * becomes a drag is sent to the selection as a click; a handle grab released that way does nothing.
+ * The resize grab sits above the footprint grab so a press on a jamb handle resizes rather than
+ * moves, and the selection move-drag sits beneath them and above the marquee. The calibration
+ * interaction runs next but is inert unless the calibrate tool is active. Otherwise the wall tool,
+ * the place-opening tool, the place-furniture tool, and the select-tool selection all see the
+ * pointer, each inert under the others' tool. The registered active tool runs last and is skipped
+ * when an earlier member claims the event.
  */
 export function composePointerHandlers(sources: PointerSources): ComposedPointerHandlers {
   return {
@@ -222,8 +225,10 @@ export function composePointerHandlers(sources: PointerSources): ComposedPointer
       sources.interaction.onDoubleClick()
       sources.activeTool().onDoubleClick?.()
     },
-    onLostPointerCapture: (event) =>
-      planDrags(sources).forEach((drag) => drag.onLostPointerCapture(event)),
+    onLostPointerCapture: (event) => {
+      sources.controls.onPanLostPointerCapture(event)
+      planDrags(sources).forEach((drag) => drag.onLostPointerCapture(event))
+    },
     onPointerLeave: () => composedPointerLeave(sources),
     onHeldPointerLeave: (event) =>
       planDrags(sources).forEach((drag) => drag.onHeldPointerLeave(event)),
@@ -231,23 +236,25 @@ export function composePointerHandlers(sources: PointerSources): ComposedPointer
 }
 
 /**
- * Cancels, with no commit, the drag whose own pointer presses again: that press proves that the
- * drag's release was lost. A drag of another pointer ignores the press.
+ * Cancels, with no commit, the pan or drag whose own pointer presses again: that press proves
+ * that its release was lost. A pan or drag of another pointer ignores the press.
  */
 function cancelDragWithLostRelease(
   sources: PointerSources,
   press: PointerEvent<HTMLCanvasElement>,
 ): void {
+  sources.controls.onPanPointerCancel(press)
   planDrags(sources).forEach((drag) => drag.onPointerCancel(press))
 }
 
 /**
- * The composed handlers, refusing a press while a drag has a pointer. One drag at a time acts on
- * the plan, so a second finger cannot start another one or use a tool.
+ * The composed handlers, refusing a press while a pan or drag has a pointer. One at a time acts
+ * on the plan, so a second finger cannot start another one or use a tool.
  */
 export function oneDragAtATime(sources: PointerSources): ComposedPointerHandlers {
   const composed = composePointerHandlers(sources)
-  const isDragHeld = () => planDrags(sources).some((drag) => drag.isHeld())
+  const isDragHeld = () =>
+    sources.controls.isPanHeld() || planDrags(sources).some((drag) => drag.isHeld())
   return {
     ...composed,
     onPointerDown: (event) => {

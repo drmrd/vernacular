@@ -27,6 +27,7 @@ import { ThemeProvider } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
 import {
   canvasOfPlan,
+  heldMask,
   heldPointer,
   type PressOptions,
   planPointer,
@@ -56,6 +57,8 @@ const WALL_ID = 'wall-a'
 const DOOR_ID = 'door-a'
 const CHAIR_ID = 'chair-a'
 const STAIR_ID = 'stair-a'
+// The radius of a painted handle; the dot at the hinge of a door is smaller.
+const HANDLE_RADIUS_PX = 5
 
 function projectWithOneOfEach(): Project {
   const project = createEmptyProject({
@@ -103,18 +106,32 @@ export interface Who {
   readonly pointerId: number
   /** Whether a button is held, as on every event of a press and none of a plain move or the release. */
   readonly held: boolean
+  /** The button of the press; the primary button when absent. */
+  readonly button?: number
+}
+
+/** A place of the screen, which stays put while the view of the plan moves. */
+export interface ClientPosition {
+  readonly clientX: number
+  readonly clientY: number
 }
 
 function pointerEventAt(
-  client: { clientX: number; clientY: number },
+  client: ClientPosition,
   type: string,
-  { pointerType, pointerId, held }: Who,
+  { pointerType, pointerId, held, button = 0 }: Who,
 ): MouseEvent {
-  const event = new MouseEvent(type, { bubbles: true, ...client, button: 0, buttons: held ? 1 : 0 })
+  const buttons = held ? heldMask(button) : 0
+  const event = new MouseEvent(type, { bubbles: true, ...client, button, buttons })
   Object.defineProperty(event, 'pointerType', { value: pointerType })
   Object.defineProperty(event, 'pointerId', { value: pointerId })
   Object.defineProperty(event, 'isPrimary', { value: true })
   return event
+}
+
+/** One pointer event on the plan canvas at a place of the screen. */
+export function fireAtClient(type: string, client: ClientPosition, who: Who): void {
+  fireEvent(canvasOfPlan(), pointerEventAt(client, type, who))
 }
 
 /** The pointer id of the mouse in these tests; a browser sends it on every pointer event. */
@@ -127,12 +144,19 @@ function mouseHeldPointer(probed: Probed) {
     pointerId: MOUSE_POINTER_ID,
     ...options,
   })
-  return {
+  const mouse = {
     pressDown: (point: Point, options?: PressOptions) => held.pressDown(point, asMouse(options)),
     touchDown: (point: Point, options?: PressOptions) => held.touchDown(point, asMouse(options)),
     dragTo: (point: Point, options?: PressOptions) => held.dragTo(point, asMouse(options)),
     release: (point: Point, options?: PressOptions) => held.release(point, asMouse(options)),
   }
+  /** A press at `from`, a move, and a release at `to`. */
+  const drag = (from: Point, to: Point): void => {
+    mouse.pressDown(from)
+    mouse.dragTo(to)
+    mouse.release(to)
+  }
+  return { ...mouse, drag }
 }
 
 export type DraggableKind = 'wall' | 'opening' | 'furniture' | 'stair'
@@ -187,15 +211,46 @@ function lastPaintedGuide(recorder: ReturnType<typeof recordingContext>) {
     .filter(({ style }) => style === DEFAULT_PLAN_PALETTE.preview)
 }
 
+export interface DragPlanOptions {
+  readonly beside?: ReactNode
+  /** A plan to show in place of the invented one, with the element ids of that one. */
+  readonly project?: Project
+}
+
+/** Whether the last paint of the plan drew a handle mark centered at a canvas position. */
+function lastPaintedHandle(
+  recorder: ReturnType<typeof recordingContext>,
+  { clientX, clientY }: { clientX: number; clientY: number },
+): boolean {
+  const earlierPaints = recorder.ops.slice(0, recorder.ops.lastIndexOf('clearRect'))
+  const earlierArcs = earlierPaints.filter((op) => op === 'arc').length
+  return recorder.arcs
+    .slice(earlierArcs)
+    .some(
+      ({ x, y, radius }) => radius === HANDLE_RADIUS_PX && Math.hypot(x - clientX, y - clientY) < 1,
+    )
+}
+
+/** What the last paint of the plan shows. */
+function paintReaders(
+  recorder: ReturnType<typeof recordingContext>,
+  clientOf: ReturnType<typeof planPointer>['clientOf'],
+) {
+  return {
+    wallGuide: () => lastPaintedGuide(recorder),
+    handlePaintedAt: (point: Point) => lastPaintedHandle(recorder, clientOf(point)),
+  }
+}
+
 /**
  * The whole plan under the Select tool over the invented plan above, with the one element of
  * `kind` selected, snapping off, and a fixed zoom of 0.08 pixels to the millimeter, so a pointer
  * event lands on a known plan point. `dispatchedTypes` lists the commands sent since the mount,
  * whether by `dispatch` or in a transaction that committed (a discarded one sends none).
  */
-export function mountDragPlan(kind: DraggableKind, { beside }: { beside?: ReactNode } = {}) {
+export function mountDragPlan(kind: DraggableKind, { beside, project }: DragPlanOptions = {}) {
   const recorder = recordThePaint()
-  const session = createEditorSession(projectWithOneOfEach())
+  const session = createEditorSession(project ?? projectWithOneOfEach())
   const sent = recordSentCommands(session)
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(GROUND)
@@ -224,9 +279,9 @@ export function mountDragPlan(kind: DraggableKind, { beside }: { beside?: ReactN
     ...mouseHeldPointer(probed),
     /** One pointer event of a kind of pointer (touch, pen, mouse) and a pointer id, with its button held. */
     fire: (type: string, point: Point, who: Who) =>
-      fireEvent(canvasOfPlan(), pointerEventAt(pointer.clientOf(point), type, who)),
+      fireAtClient(type, pointer.clientOf(point), who),
     dispatchedTypes: sent.types,
-    wallGuide: () => lastPaintedGuide(recorder),
+    ...paintReaders(recorder, pointer.clientOf),
     project: () => session.getProject(),
     wallEnd: () => session.getProject().floors[0]!.walls[0]!.end,
     door: () => session.getProject().floors[0]!.openings[0]!,

@@ -6,6 +6,7 @@ import {
 } from '../../storage/project-index/project-record-test-kit'
 import { currentBytes } from '../../tests/storage/conformance/conformance-documents'
 import { settle } from '../autosave/save-gate-test-kit'
+import { deleteProject } from '../flows/delete-project'
 import { restoreSnapshot } from '../flows/restore-snapshot'
 import {
   openStored as openStoredForRestore,
@@ -169,6 +170,30 @@ describe('no record is built after a close freed the lock', () => {
     await settle()
 
     expect(await ports.index.get(PROJECT_ID)).toMatchObject({ name: 'First' })
+  })
+})
+
+describe('no record is built after a delete took the lock of the open project', () => {
+  it('a record request that waited is not written after the delete gave up the wait', async () => {
+    const { ports, handle } = await openStored()
+    const puts = gatePuts(ports.index)
+    rename(handle, 'First')
+    await handle.save()
+    rename(handle, 'Second')
+    await handle.save()
+
+    const request = { id: PROJECT_ID, libraryHashes: new Set<string>() }
+    const deleting = settlementOf(deleteProject(ports, handle, request))
+    // The hand-over gives up its wait for the record writes first, then the delete gives up its own.
+    await passTheWaitLimit()
+    await passTheWaitLimit()
+    expect(deleting()).toMatchObject({ status: 'resolved', value: { ok: true } })
+    puts.endOldestPut()
+    await settle()
+    puts.endAllPuts()
+    await settle()
+
+    expect(puts.startedRecords().map((record) => record.name)).toEqual(['First'])
   })
 })
 

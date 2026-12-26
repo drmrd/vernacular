@@ -29,6 +29,8 @@ export type SurfaceRole =
   | 'decking'
   // The neutral roles for the lining of a box gutter, one for each liner.
   | `gutterLining-${GutterLiner}`
+  // The neutral roles for the floor of that lining, which carries the line of an open miter.
+  | `gutterFloor-${GutterLiner}`
 
 /** How a surface lays out its image. */
 export interface SurfaceImagePlacement extends SurfaceTiling {

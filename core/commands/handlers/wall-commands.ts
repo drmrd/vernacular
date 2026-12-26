@@ -1,9 +1,11 @@
+import { pathLength, wallPath } from '../../geometry/wall-path'
 import { createWall } from '../../model/factories'
 import type { Floor, Point, Project, Wall, WallEnd } from '../../model/types'
 import { requireWallLength, requireWallThickness } from '../../model/wall-rules'
 import { uncoveredParts } from '../../topology/uncovered-parts'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
+import { shiftHostedPositions } from './hosted-positions'
 import { mapTargetFloor } from './map-target-floor'
 
 export type { WallEnd } from '../../model/types'
@@ -77,7 +79,7 @@ const addWallHandler: CommandHandler<Project, AddWallParams> = {
       return { ...wall, ...part, id }
     })
 
-    mapTargetFloor(state, floorId, () => ({ ...floor, walls: [...floor.walls, ...walls] }))
+    mapTargetFloor(state, floorId, (target) => ({ ...target, walls: [...target.walls, ...walls] }))
   },
 }
 
@@ -95,31 +97,23 @@ export function moveWallEndpoint(
   }
 }
 
-// Reassigns the whole floors slice, then maps the target floor's inner walls
-// array, so the inverse-capture proxy records the change and the dispatcher
-// captures the inverse for undo; only the target floor and target wall become
-// new objects while every untouched floor and wall keeps its reference.
-// eslint-disable-next-line max-params -- the floors slice plus the floor, wall, and per-wall update is the minimal signature for replacing one wall in place
-function updateWall(
-  floors: Floor[],
-  floorId: string,
-  wallId: string,
-  update: (wall: Wall) => Wall,
-): Floor[] {
-  return floors.map((floor) =>
-    floor.id === floorId
-      ? { ...floor, walls: floor.walls.map((wall) => (wall.id === wallId ? update(wall) : wall)) }
-      : floor,
-  )
+// A position counts from the start of the wall. When the start moves, the positions change by the
+// change of the length, so that doors, windows, and bays keep their distance from the fixed end.
+function moveEndOnFloor(floor: Floor, { wallId, end, to }: MoveWallEndpointParams): Floor {
+  const wall = floor.walls.find((candidate) => candidate.id === wallId)
+  if (wall === undefined) return floor
+  const moved = { ...wall, [end]: to }
+  requireWallLength(moved)
+  const shift = end === 'start' ? pathLength(wallPath(moved)) - pathLength(wallPath(wall)) : 0
+  return {
+    ...shiftHostedPositions(floor, wallId, shift),
+    walls: floor.walls.map((candidate) => (candidate === wall ? moved : candidate)),
+  }
 }
 
 const moveWallEndpointHandler: CommandHandler<Project, MoveWallEndpointParams> = {
   apply(state, params) {
-    state.floors = updateWall(state.floors, params.floorId, params.wallId, (wall) => {
-      const moved = { ...wall, [params.end]: params.to }
-      requireWallLength(moved)
-      return moved
-    })
+    mapTargetFloor(state, params.floorId, (floor) => moveEndOnFloor(floor, params))
   },
 }
 
@@ -138,9 +132,11 @@ export function setWallThickness(
 const setWallThicknessHandler: CommandHandler<Project, SetWallThicknessParams> = {
   apply(state, params) {
     requireWallThickness(params.thickness)
-    state.floors = updateWall(state.floors, params.floorId, params.wallId, (wall) => ({
-      ...wall,
-      thickness: params.thickness,
+    mapTargetFloor(state, params.floorId, (floor) => ({
+      ...floor,
+      walls: floor.walls.map((wall) =>
+        wall.id === params.wallId ? { ...wall, thickness: params.thickness } : wall,
+      ),
     }))
   },
 }

@@ -100,11 +100,13 @@ describe('ProjectsPage state lines', () => {
     'Already open in this tab.',
     'Already open in another tab.',
     'This folder needs permission again.',
+    'The storage of this project did not answer. Reload the page to try again.',
   ]
   const stateLines: ProjectCardModel['stateLines'] = [
     'open-here',
     'open-elsewhere',
     'needs-permission',
+    'unreachable',
   ]
 
   it('shows each state line as plain text that cannot take focus', () => {

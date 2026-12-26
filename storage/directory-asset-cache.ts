@@ -12,15 +12,19 @@ export class DirectoryAssetCache implements AssetCache {
   constructor(private readonly directory: DirectoryPort) {}
 
   /**
-   * Asks whether a file is there. It asks the port for the time of the last change and does not
-   * ask for the content; what that costs depends on the port.
+   * Asks whether a file with content is there. An interrupted write of a new file leaves an empty
+   * file, so an empty file counts as absent. It asks the port for the size and does not ask for
+   * the content; what that costs depends on the port.
    */
   async has(contentHash: string): Promise<boolean> {
-    return (await this.directory.modifiedAt(assetPathFor(contentHash))) !== undefined
+    const byteLength = await this.directory.byteLengthOf(assetPathFor(contentHash))
+    return byteLength !== undefined && byteLength > 0
   }
 
+  /** The content of the asset; an empty file counts as absent, as it does for `has`. */
   async get(contentHash: string): Promise<Uint8Array | undefined> {
-    return this.directory.readFile(assetPathFor(contentHash))
+    const bytes = await this.directory.readFile(assetPathFor(contentHash))
+    return bytes?.byteLength === 0 ? undefined : bytes
   }
 
   async put(contentHash: string, bytes: Uint8Array): Promise<void> {

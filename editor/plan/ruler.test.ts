@@ -5,8 +5,30 @@ import {
   MM_PER_FOOT,
   formatLength,
   lengthFormatOptions,
+  parseLength,
 } from '../../core'
-import { rulerTicks, RULER_THICKNESS_PX, RULER_MIN_LABEL_GAP_PX } from './ruler'
+import { rulerTicks, RULER_THICKNESS_PX, RULER_MIN_LABEL_GAP_PX, type RulerTick } from './ruler'
+import { ZOOM_SWEEP } from './zoom-sweep-test-support'
+
+// The world origin sits mid-ruler, so the ticks have positions of both signs.
+const CENTERED = { x: 400, y: 400 }
+const RULER_LENGTH_PX = 800
+const POSITION_TOLERANCE_MM = 1e-6
+const SCREEN_TOLERANCE_PX = 1e-9
+
+function misstated(ticks: readonly RulerTick[]): RulerTick[] {
+  return ticks.filter(
+    (tick) => Math.abs(parseLength(tick.label) - tick.worldValue) > POSITION_TOLERANCE_MM,
+  )
+}
+
+function crowdedOrRepeated(ticks: readonly RulerTick[]): RulerTick[] {
+  return ticks.slice(1).filter((tick, index) => {
+    const before = ticks[index]!
+    const gap = Math.abs(tick.screen - before.screen)
+    return gap < RULER_MIN_LABEL_GAP_PX - SCREEN_TOLERANCE_PX || tick.label === before.label
+  })
+}
 
 // World-value step between each labelled tick and the one before it.
 function consecutiveWorldSteps(worldValues: number[]): number[] {
@@ -131,4 +153,20 @@ describe('rulerTicks', () => {
       metricTicks.map((tick) => tick.worldValue),
     )
   })
+})
+
+describe('imperial ruler labels at every zoom', () => {
+  it.each(['horizontal', 'vertical'] as const)(
+    'state the exact position of each %s tick, apart from their neighbors',
+    (axis) => {
+      for (const scale of ZOOM_SWEEP) {
+        const viewport = { scale, offset: CENTERED }
+        const ticks = rulerTicks(viewport, RULER_LENGTH_PX, axis, DEFAULT_IMPERIAL_PREFERENCES)
+
+        expect(misstated(ticks), `scale ${scale}`).toEqual([])
+        expect(crowdedOrRepeated(ticks), `scale ${scale}`).toEqual([])
+        expect(ticks.length, `scale ${scale}`).toBeGreaterThan(1)
+      }
+    },
+  )
 })

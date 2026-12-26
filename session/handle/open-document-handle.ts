@@ -13,6 +13,7 @@ import type {
   OpenResult,
 } from './handle-types'
 import { readForOpen, type ReadForOpen } from './read-for-open'
+import { reportedFailure } from './reported-failure'
 import { setAsideRecoveredCopy } from './set-aside-recovered-copy'
 import { setAsideRefusedCopies } from './set-aside-refused-copies'
 import { markSession } from './session-mark'
@@ -127,16 +128,18 @@ export async function openDocumentHandle(
   const result = await openUnderLock({
     request,
     store: found.store,
+    build: ports.build,
     hold: lock.hold,
     records,
     ...options,
   })
-  if (!result.ok) {
-    if (result.failure.kind === 'did-not-open') {
-      await recordFailedOpen(ports, request.id, result.failure.decode)
-    }
-    // A release that fails goes to the console; the open still reports its own failure.
-    await callGuardedAsync(() => lock.hold.release())
+  if (result.ok) {
+    return result
   }
-  return result
+  if (result.failure.kind === 'did-not-open') {
+    await recordFailedOpen(ports, request.id, result.failure.decode)
+  }
+  // A release that fails goes to the console; the open still reports its own failure.
+  await callGuardedAsync(() => lock.hold.release())
+  return reportedFailure(ports, request, result)
 }

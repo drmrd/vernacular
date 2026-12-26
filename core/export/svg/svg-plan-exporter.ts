@@ -2,48 +2,51 @@ import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import type { ElementKindRegistry } from '../../elements/element-kind'
 import type { PlacedPlanPrimitive, PlanLayer } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
-import type { DimensionGeometry } from '../../geometry/dimension'
-import { wallFaceGeometry } from '../../geometry/wall-face'
-import type { WallFaceRun, WallFaceStretch } from '../../geometry/wall-face'
-import { pathEnd, pathStart } from '../../geometry/wall-path'
-import type { WallPath } from '../../geometry/wall-path'
 import type { Point, Project } from '../../model/types'
 import type { UnitPreferences } from '../../units'
-import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
-import { effectiveWallThickness } from '../../scene/construction-profile'
+import { preferencesForUnits } from '../../units'
 import { deriveSceneGraph } from '../../scene/scene-graph'
 import { openingProjectionBox } from '../../scene/opening-projection'
-import { roomLabelAnchor } from '../../scene/room-label-anchor'
 import { sceneGraphOf } from '../../scene/scene-graph-of'
 import { scopeSceneGraph } from '../../scene/scene-scope'
-import type {
-  DimensionSceneNode,
-  OpeningSceneNode,
-  RoomSceneNode,
-  SceneGraph,
-  WallSceneNode,
-} from '../../scene/scene-graph'
+import type { DimensionSceneNode, OpeningSceneNode, SceneGraph } from '../../scene/scene-graph'
 import {
   planPrimitivesWithoutLayer,
   planPrimitivesWithoutRoofLines,
 } from '../../elements/plan-primitive'
 import type { Exporter, ExportResult } from '../exporter'
-import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
+import { DIMENSION_STROKE, dimensionArrowheads } from './svg-arrowheads'
 import { svgDocument, svgGroup, svgLine, svgText } from './svg-document'
-import { SVG_PLAN_PALETTE } from './svg-plan-palette'
+import {
+  SVG_PLAN_LABEL_FONT_SIZE_MM,
+  dimensionLabel,
+  roomLabels,
+  svgPlanLabels,
+} from './svg-plan-labels'
+import type { SvgPlanLabel } from './svg-plan-labels'
+import { SVG_PLAN_LAYER_STROKE_WIDTH_MM, SVG_PLAN_PALETTE } from './svg-plan-palette'
 import { collectDrawnPrimitives, renderPlanPrimitiveLayer } from './svg-plan-primitives'
 import { svgRoomShape } from './svg-room-shape'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
-import { openingJambPoints, wallOpeningGaps } from './svg-wall-gaps'
-import type { PathedWall } from './svg-wall-gaps'
+import { openingJambPoints } from './svg-wall-gaps'
+import { wallStrokes } from './svg-wall-strokes'
 
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
 const LABEL_INK = '#37414d'
-/** Room label font size in world millimeters. */
-const LABEL_FONT_SIZE = 280
-/** Vertical advance between the name and area label lines, in world millimeters. */
-const LABEL_LINE_HEIGHT = 320
+
+/* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
+/** Stroke of the cap an opening leaves at each of its jambs. */
+const JAMB_STROKE = {
+  stroke: SVG_PLAN_PALETTE.wall,
+  'stroke-width': SVG_PLAN_LAYER_STROKE_WIDTH_MM.atWalls,
+}
+/** Stroke of the box outside the wall of a window that projects. */
+const OPENING_BOX_STROKE = {
+  stroke: SVG_PLAN_PALETTE.wall,
+  'stroke-width': SVG_PLAN_LAYER_STROKE_WIDTH_MM.annotation,
+}
+/* eslint-enable @typescript-eslint/naming-convention */
 
 export interface SvgPlanExportOptions {
   /** Margin around the content in world millimeters. Default 100. */
@@ -77,21 +80,20 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
       options,
     )
     const graph = narrowGraph(wholeGraph, options)
-    const bounds = planContentBounds(graph, drawn)
-    const view = createSvgView(bounds, options)
     const preferences = options?.preferences ?? preferencesForUnits(project.meta.units)
+    const labels = showsAnnotations(options) ? svgPlanLabels(graph, preferences) : []
+    const view = createSvgView(planContentBounds(graph, drawn, labels), options)
     const context: SvgPlanContext = { view, preferences }
     const primitiveLayer = (layer: PlanLayer): string[] =>
       renderPlanPrimitiveLayer(drawn, layer, view)
-    const annotationLayers =
-      options?.annotations === false
-        ? []
-        : [
-            renderRoomLabels(graph, context),
-            // Dimensions are annotation overlays painted above the plan.
-            renderDimensions(graph, context),
-            ...primitiveLayer('annotation'),
-          ]
+    const annotationLayers = showsAnnotations(options)
+      ? [
+          renderRoomLabels(graph, context),
+          // Dimensions are annotation overlays painted above the plan.
+          renderDimensions(graph, context),
+          ...primitiveLayer('annotation'),
+        ]
+      : []
     const body = svgGroup(
       [
         renderRooms(graph, context),
@@ -115,7 +117,7 @@ function withoutSwitchedOffLayers(
   options: SvgPlanExportOptions | undefined,
 ): readonly PlacedPlanPrimitive[] {
   const shown = options?.roofLines === false ? planPrimitivesWithoutRoofLines(placed) : placed
-  return options?.annotations === false ? planPrimitivesWithoutLayer(shown, 'annotation') : shown
+  return showsAnnotations(options) ? shown : planPrimitivesWithoutLayer(shown, 'annotation')
 }
 
 /** The ids of the floors the plan draws, in project order. */
@@ -129,6 +131,11 @@ function isDrawnFloor(floorId: string, options: SvgPlanExportOptions | undefined
   return floorIds === undefined || floorIds.includes(floorId)
 }
 
+/** Whether the plan draws the room labels, dimensions, and annotation: yes unless switched off. */
+function showsAnnotations(options: SvgPlanExportOptions | undefined): boolean {
+  return options?.annotations !== false
+}
+
 /**
  * The graph the plan draws: only the nodes of the listed floors, and no dimensions
  * when annotations are off, so neither widens the view.
@@ -137,94 +144,15 @@ function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefine
   const scoped = scopeSceneGraph(graph, (floorId) => isDrawnFloor(floorId, options))
   return sceneGraphOf({
     ...scoped,
-    dimensions: options?.annotations === false ? [] : scoped.dimensions,
+    dimensions: showsAnnotations(options) ? scoped.dimensions : [],
   })
 }
 
-/** Render every wall as one `<line>` per standing stretch, wrapped in a walls layer group. */
+/** Render every wall as the strokes of its standing stretches, wrapped in a walls layer group. */
 function renderWalls(graph: SceneGraph, { view }: SvgPlanContext): string {
-  const lines = graph.walls.flatMap((wall) => wallStrokeLines(wall, graph.openings, view))
+  const strokes = graph.walls.flatMap((wall) => wallStrokes(wall, graph.openings, view))
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
-  return svgGroup(lines, { 'data-layer': 'walls' })
-}
-
-/**
- * One `<line>` per stretch of `wall`'s centerline left standing by its openings,
- * in order from the wall's start.
- */
-function wallStrokeLines(
-  wall: WallSceneNode,
-  openings: readonly OpeningSceneNode[],
-  view: SvgView,
-): string[] {
-  const pathed: PathedWall = { node: wall, path: wall.path }
-  const stretches = wallFaceGeometry(wallCenterlineRun(pathed, openings))
-  return stretches.map((stretch) => wallStrokeLine(pathed, stretch, view))
-}
-
-/**
- * `wall` as a `wallFaceGeometry` run whose two faces are the centerline itself.
- * The exported wall symbol is a stroked centerline rather than a poche between two
- * drawn faces, so every corner collapses to the wall's own start or end; each
- * returned stretch then carries the centerline sub-segment the `<line>` needs as
- * `plusFace`.
- */
-function wallCenterlineRun(wall: PathedWall, openings: readonly OpeningSceneNode[]): WallFaceRun {
-  const { path } = wall
-  const start = pathStart(path)
-  const end = pathEnd(path)
-  return {
-    start,
-    end,
-    corners: {
-      aPlus: start,
-      aMinus: start,
-      bPlus: end,
-      bMinus: end,
-    },
-    gaps: wallOpeningGaps(wall, openings),
-  }
-}
-
-/** One projected `<line>` for a wall stretch, capped square where a cut bounds it. */
-function wallStrokeLine(
-  { node, path }: PathedWall,
-  stretch: WallFaceStretch,
-  view: SvgView,
-): string {
-  const [from, to] = stretch.plusFace
-  const start = view.project(from)
-  const end = view.project(to)
-  /* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
-  return svgLine({
-    x1: start.x,
-    y1: start.y,
-    x2: end.x,
-    y2: end.y,
-    attributes: {
-      stroke: SVG_PLAN_PALETTE.wall,
-      'stroke-width': effectiveWallThickness(node),
-      'stroke-linecap': isUncutStretch(path, from, to) ? 'round' : 'butt',
-      // node.id already carries the `wall:` scene-node prefix (see scene-graph).
-      'data-node-id': node.id,
-    },
-  })
-  /* eslint-enable @typescript-eslint/naming-convention */
-}
-
-/**
- * True when a stretch still reaches both of the wall's own endpoints, rather than
- * being bounded by a cut. A round cap belongs only here: `wallFaceGeometry` passes
- * the run's own corners through untouched at its ends, so exact coordinate equality
- * is the right test and no epsilon is needed.
- */
-function isUncutStretch(path: WallPath, from: Point, to: Point): boolean {
-  return pointsEqual(from, pathStart(path)) && pointsEqual(to, pathEnd(path))
-}
-
-/** Exact coordinate equality. */
-function pointsEqual(a: Point, b: Point): boolean {
-  return a.x === b.x && a.y === b.y
+  return svgGroup(strokes, { 'data-layer': 'walls' })
 }
 
 /** Render every opening as its jamb caps, wrapped in an openings layer group. */
@@ -258,7 +186,7 @@ function openingBoxLines(opening: OpeningSceneNode, context: SvgPlanContext): st
     svgLineWorld(context, {
       from: outline[index] as Point,
       to,
-      attributes: { stroke: SVG_PLAN_PALETTE.wall },
+      attributes: OPENING_BOX_STROKE,
     }),
   )
 }
@@ -279,7 +207,7 @@ function jambCap(jamb: Point, opening: OpeningSceneNode, { view }: SvgPlanContex
     y1: near.y,
     x2: far.x,
     y2: far.y,
-    attributes: { stroke: SVG_PLAN_PALETTE.wall },
+    attributes: JAMB_STROKE,
   })
 }
 
@@ -297,28 +225,19 @@ function renderRooms(graph: SceneGraph, context: SvgPlanContext): string {
 
 /** Render every room's name and area labels, wrapped in a labels layer group painted last. */
 function renderRoomLabels(graph: SceneGraph, context: SvgPlanContext): string {
-  const labels = graph.rooms.flatMap((room) => renderRoomLabel(room, context))
+  const labels = graph.rooms
+    .flatMap((room) => roomLabels(room, context.preferences))
+    .map((label) => labelText(label, context))
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
   return svgGroup(labels, { 'data-layer': 'room-labels' })
 }
 
-/** Render one room's label: its name above its area, or just the area when unnamed. */
-function renderRoomLabel(room: RoomSceneNode, context: SvgPlanContext): string[] {
-  const anchor = context.view.project(roomLabelAnchor(room))
-  const areaText = formatArea(room.area, context.preferences)
-  if (room.name === undefined) {
-    return [labelText(areaText, anchor)]
-  }
-  const areaAnchor = { x: anchor.x, y: anchor.y + LABEL_LINE_HEIGHT }
-  return [labelText(room.name, anchor), labelText(areaText, areaAnchor)]
-}
-
 /** Emit a centered `<text>` line styled like the on-screen room label. */
-function labelText(text: string, position: { x: number; y: number }): string {
+function labelText({ text, at }: SvgPlanLabel, { view }: SvgPlanContext): string {
   /* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
-  return svgText(text, position, {
+  return svgText(text, view.project(at), {
     fill: LABEL_INK,
-    'font-size': LABEL_FONT_SIZE,
+    'font-size': SVG_PLAN_LABEL_FONT_SIZE_MM,
     'text-anchor': 'middle',
   })
   /* eslint-enable @typescript-eslint/naming-convention */
@@ -354,36 +273,22 @@ function renderDimensions(graph: SceneGraph, context: SvgPlanContext): string {
 /** Render one dimension: offset line, two extension lines, arrowheads, and length text. */
 function renderDimension(dimension: DimensionSceneNode, context: SvgPlanContext): string {
   const geom = dimensionGeometry(dimension.start, dimension.end, dimension.offset)
-  const ink = { stroke: DIMENSION_INK }
   const fragments = [
-    svgLineWorld(context, { from: geom.lineStart, to: geom.lineEnd, attributes: ink }),
+    svgLineWorld(context, { from: geom.lineStart, to: geom.lineEnd, attributes: DIMENSION_STROKE }),
     svgLineWorld(context, {
       from: geom.extensionStart[0],
       to: geom.extensionStart[1],
-      attributes: ink,
+      attributes: DIMENSION_STROKE,
     }),
     svgLineWorld(context, {
       from: geom.extensionEnd[0],
       to: geom.extensionEnd[1],
-      attributes: ink,
+      attributes: DIMENSION_STROKE,
     }),
     ...dimensionArrowheads(geom, context.view),
-    dimensionLabel(dimension, geom, context),
+    labelText(dimensionLabel(dimension, context.preferences), context),
   ]
   // dimension.id already carries the `dimension:` scene-node prefix (see scene-graph).
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
   return svgGroup(fragments, { 'data-node-id': dimension.id })
-}
-
-/** Emit the formatted length `<text>` centered at the projected dimension-line midpoint. */
-function dimensionLabel(
-  dimension: DimensionSceneNode,
-  geom: DimensionGeometry,
-  context: SvgPlanContext,
-): string {
-  const start = context.view.project(geom.lineStart)
-  const end = context.view.project(geom.lineEnd)
-  const midpoint = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }
-  const text = formatLength(dimension.length, lengthFormatOptions(context.preferences))
-  return labelText(text, midpoint)
 }

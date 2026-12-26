@@ -1,19 +1,20 @@
 import {
-  BAY_KIND_ID,
-  buildClipboardSnapshot,
-  DIMENSION_KIND_ID,
+  clipboardElements,
+  clipboardSourceOf,
+  freePasteOffset,
   instantiateClipboard,
-  OPENING_KIND_ID,
   pasteEntities,
+  preparePaste,
   removeElements,
+  takeForClipboard,
   translatableElements,
   translateElements,
-  WALL_KIND_ID,
-  type ClipboardSnapshot,
+  withoutMissingElements,
+  type ClipboardTake,
   type ElementKindRegistry,
-  type ElementRef,
   type Floor,
   type Point,
+  type PreparedPaste,
 } from '../../core'
 import {
   readSystemClipboard,
@@ -24,28 +25,43 @@ import {
 } from '../../bridge'
 import { ownsKeystroke } from './keyboard-guard'
 import { rejectionMessage } from './rejection-message'
-import { selectedEntityIds } from './selection-entities'
 
 // A plain arrow nudge moves by a grid step; holding shift moves by a coarse step.
 const NUDGE_STEP_MM = 100
 const NUDGE_SHIFT_STEP_MM = 1000
-// Paste lands the copy offset from the original so it is visible and distinct;
-// paste-at-pointer is a documented follow-up.
-const PASTE_OFFSET: Point = { x: 300, y: 300 }
+// Paste lands the copy whole steps away from the original, on the first place that no earlier copy
+// takes, so it is visible and distinct; paste-at-pointer is a documented follow-up.
+const PASTE_STEP: Point = { x: 300, y: 300 }
+
+const FIELDS_LEFT_OUT_MESSAGE =
+  'Some details of the copied elements come from a newer version of Vernacular and were left out.'
+
+const OTHER_FORMAT_MESSAGE =
+  'These elements come from a version of Vernacular that uses another file format, so nothing was pasted.'
+const NOT_VALID_MESSAGE = 'The copied elements do not fit the file format, so nothing was pasted.'
+
+type PasteRefusalReason = Extract<PreparedPaste, { ok: false }>['reason']
+
+function pasteRefusalMessage(reason: PasteRefusalReason): string {
+  return reason === 'other-version' ? OTHER_FORMAT_MESSAGE : NOT_VALID_MESSAGE
+}
+
+const SEVERAL_STORIES_NOTICE = 'Copy and cut take the walls and dimensions of one story at a time.'
+const NOTHING_TO_COPY_NOTICE =
+  'Only walls and dimensions can be copied, with the openings and bays of the walls.'
 
 export interface SelectionKeyContext {
   session: EditorSession
   selection: SelectionStore
   clipboard: ClipboardStore
-  selectedIds: ReadonlySet<string>
   kinds: ElementKindRegistry
-  /** The floor the clipboard keys read and write; null before any floor is selected. */
+  /** The floor a paste goes to; null before any floor is selected. */
   activeFloorId: string | null
-  /** Shows the sentence of the rule that refused a paste or a nudge. */
+  /** Shows why a paste or a nudge was refused, or what a copy, a cut, or a paste left out. */
   showRefusal?: (message: string) => void
 }
 
-// The floor the clipboard keys target: the active floor, falling back to the
+// The floor a paste goes to: the active floor, falling back to the
 // first floor when none is active yet (a single-floor project before any switch).
 function activeFloor(ctx: SelectionKeyContext): Floor | undefined {
   const project = ctx.session.getProject()
@@ -76,87 +92,103 @@ export function arrowStep({
   return nudgeDelta(key, shiftKey ? NUDGE_SHIFT_STEP_MM : NUDGE_STEP_MM)
 }
 
-// The element references of a set of entities: the pasted copies to select, or the copied
-// originals to remove.
-function elementRefsOf(entities: ClipboardSnapshot): ElementRef[] {
-  return [
-    ...entities.walls.map((wall) => ({ kind: WALL_KIND_ID, id: wall.id })),
-    ...entities.openings.map((opening) => ({ kind: OPENING_KIND_ID, id: opening.id })),
-    ...entities.dimensions.map((dimension) => ({ kind: DIMENSION_KIND_ID, id: dimension.id })),
-    ...(entities.bays ?? []).map((bay) => ({ kind: BAY_KIND_ID, id: bay.id })),
-  ]
+function copyLeftOutNotice(count: number): string {
+  return `${count} selected ${count === 1 ? 'element' : 'elements'} cannot be copied.`
 }
 
-// Writes the selection's snapshot and returns the elements it holds; an empty
-// snapshot is not written, so copying nothing leaves the clipboard as it was.
-function copyElementsToClipboard(
+function cutLeftOutNotice(count: number): string {
+  return count === 1
+    ? '1 selected element cannot be cut and stays in place.'
+    : `${count} selected elements cannot be cut and stay in place.`
+}
+
+// Writes what the selection gives to both clipboards and returns it. A selection that gives
+// nothing leaves the clipboards as they were, and a notice says why. An undo leaves the elements it
+// removes in the selection, where the user no longer sees them, so they do not count here.
+function takeSelection(
   ctx: SelectionKeyContext,
-  floor: Floor,
-  ids: string[],
-): ElementRef[] {
-  const snapshot = buildClipboardSnapshot(floor, ids)
-  const copied = elementRefsOf(snapshot)
-  if (copied.length > 0) {
-    ctx.clipboard.write(snapshot)
-    void writeSystemClipboard(snapshot)
+): Extract<ClipboardTake, { status: 'taken' }> | undefined {
+  const project = ctx.session.getProject()
+  const elements = withoutMissingElements(project, ctx.kinds, ctx.selection.getSelectedElements())
+  if (elements.length === 0) return undefined
+  const take = takeForClipboard(project, ctx.kinds, elements)
+  if (take.status !== 'taken') {
+    ctx.showRefusal?.(
+      take.status === 'several-stories' ? SEVERAL_STORIES_NOTICE : NOTHING_TO_COPY_NOTICE,
+    )
+    return undefined
   }
-  return copied
+  const snapshot = { ...take.snapshot, source: clipboardSourceOf(ctx.session.getProject()) }
+  ctx.clipboard.write(snapshot)
+  void writeSystemClipboard(snapshot)
+  return take
 }
 
-function copySelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): void {
-  copyElementsToClipboard(ctx, floor, ids)
+function copySelection(ctx: SelectionKeyContext): void {
+  const leftOutCount = takeSelection(ctx)?.leftOut.length ?? 0
+  if (leftOutCount > 0) ctx.showRefusal?.(copyLeftOutNotice(leftOutCount))
 }
 
-// Cut removes exactly what the clipboard copied, so an opening without its wall stays.
-function cutSelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): void {
-  const copied = copyElementsToClipboard(ctx, floor, ids)
-  if (copied.length === 0) {
+// Cut removes exactly what the clipboard copied, so an opening without its wall stays. The notice
+// comes last, because each change of the project or the selection ends a notice that stands.
+function cutSelection(ctx: SelectionKeyContext): void {
+  const take = takeSelection(ctx)
+  if (take === undefined) {
     return
   }
-  ctx.session.dispatch(removeElements(copied))
-  ctx.selection.clear()
+  const { snapshot, leftOut } = take
+  ctx.session.dispatch(removeElements(clipboardElements(snapshot)))
+  ctx.selection.setSelection(leftOut)
+  if (leftOut.length > 0) ctx.showRefusal?.(cutLeftOutNotice(leftOut.length))
+}
+
+// The floor as it is now: an earlier paste may have landed on it since the keystroke.
+function currentFloor(ctx: SelectionKeyContext, floor: Floor): Floor {
+  return ctx.session.getProject().floors.find(({ id }) => id === floor.id) ?? floor
 }
 
 // Prefers a valid operating-system payload, falling back to the in-app store, so
 // paste works within a session and across tabs when clipboard access is granted.
 // A refused paste adds nothing, so the selection stays on what it was.
-async function pasteSelection(ctx: SelectionKeyContext, floorId: string): Promise<void> {
+async function pasteSelection(ctx: SelectionKeyContext, floor: Floor): Promise<void> {
   const snapshot = (await readSystemClipboard()) ?? ctx.clipboard.read()
   if (snapshot === undefined) {
     return
   }
-  const entities = instantiateClipboard(snapshot, PASTE_OFFSET)
-  const refusal = rejectionMessage(ctx.session.dispatch(pasteEntities(floorId, entities)))
+  const prepared = preparePaste(snapshot, ctx.session.getProject())
+  if (!prepared.ok) {
+    ctx.showRefusal?.(pasteRefusalMessage(prepared.reason))
+    return
+  }
+  const offset = freePasteOffset(prepared.snapshot, currentFloor(ctx, floor), PASTE_STEP)
+  const entities = instantiateClipboard(prepared.snapshot, offset)
+  const refusal = rejectionMessage(ctx.session.dispatch(pasteEntities(floor.id, entities)))
   if (refusal !== null) {
     ctx.showRefusal?.(refusal)
     return
   }
-  ctx.selection.setSelection(elementRefsOf(entities))
+  ctx.selection.setSelection(clipboardElements(entities))
+  if (prepared.droppedFields > 0) {
+    ctx.showRefusal?.(FIELDS_LEFT_OUT_MESSAGE)
+  }
 }
 
-// One clipboard keystroke against a resolved floor and selection.
-interface ClipboardKeyAction {
-  event: KeyboardEvent
-  ctx: SelectionKeyContext
-  floor: Floor
-  ids: string[]
-}
-
-function handleClipboardKey({ event, ctx, floor, ids }: ClipboardKeyAction): void {
+function handleClipboardKey(event: KeyboardEvent, ctx: SelectionKeyContext, floor: Floor): void {
   const key = event.key.toLowerCase()
   if (key === 'c') {
     event.preventDefault()
-    copySelection(ctx, floor, ids)
-  } else if (key === 'x' && ids.length > 0) {
+    copySelection(ctx)
+  } else if (key === 'x' && ctx.selection.getSelectedElements().length > 0) {
     event.preventDefault()
-    cutSelection(ctx, floor, ids)
+    cutSelection(ctx)
   } else if (key === 'v') {
     event.preventDefault()
-    void pasteSelection(ctx, floor.id)
+    void pasteSelection(ctx, floor)
   }
 }
 
 function handleNudgeKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
+  if (event.defaultPrevented) return
   const delta = arrowStep(event)
   const movable = translatableElements(ctx.kinds, ctx.selection.getSelectedElements())
   if (delta !== null && movable.length > 0) {
@@ -179,5 +211,5 @@ export function handleSelectionKey(event: KeyboardEvent, ctx: SelectionKeyContex
   if (floor === undefined) {
     return
   }
-  handleClipboardKey({ event, ctx, floor, ids: selectedEntityIds(ctx.selectedIds) })
+  handleClipboardKey(event, ctx, floor)
 }

@@ -44,6 +44,10 @@ export class InMemoryDirectory implements DirectoryPort {
     return this.modifiedTimes.get(path)
   }
 
+  async byteLengthOf(path: string): Promise<number | undefined> {
+    return this.files.get(path)?.byteLength
+  }
+
   async list(prefix: string): Promise<string[]> {
     const directoryPath = prefix === '' ? '' : `${prefix}/`
     const children = new Set<string>()

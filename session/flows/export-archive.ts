@@ -1,6 +1,8 @@
 import { bundleFilename, exportProjectBundle } from '../../storage'
 import type { PackSupplies } from '../../storage'
+import { committedSnapshot } from '../editor-session/committed-snapshot'
 import { assetsOf } from '../handle/handle-assets'
+import { internalsOf } from '../handle/handle-internals'
 import type { DocumentHandle } from '../handle/handle-types'
 import { messageOf } from '../handle/thrown-failures'
 
@@ -34,8 +36,9 @@ export type ExportArchiveResult =
 /**
  * Packs the open project and the assets it refers to into a `.building` archive. It flushes first,
  * so a pending change is stored before the archive exists, and it exports also when that flush
- * fails: the save status shows the failed save. The project is read after the flush ended. The
- * promise never rejects; a thrown value, also for an object that no open built, gives a message.
+ * fails: the save status shows the failed save. The project is copied after the flush ended, so a
+ * change made while the archive is packed does not reach it. The promise never rejects; a thrown
+ * value, also for an object that no open built, gives a message.
  */
 export async function exportArchive(
   handle: DocumentHandle,
@@ -44,9 +47,10 @@ export async function exportArchive(
   try {
     const assets = assetsOf(handle)
     await handle.flush()
-    const project = handle.session.getCommittedProject()
+    const project = committedSnapshot(handle.session)
     const { bytes, missingAssets } = await exportProjectBundle(handle.id, project, {
       assets,
+      codec: { appVersion: internalsOf(handle).build },
       ...(options.onProgress === undefined ? {} : { onProgress: options.onProgress }),
       ...(options.packSupplies === undefined ? {} : { packSupplies: options.packSupplies }),
     })

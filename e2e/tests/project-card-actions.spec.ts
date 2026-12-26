@@ -1,10 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
 import {
+  deleteFromCard,
   drawTwoWallsAndWaitForSave,
   drawWallAndWaitForSave,
   expectWallCount,
   gotoEditor,
+  renameFromCard,
   selectors,
+  showProjectsPage,
 } from './journeys/support'
 
 // The "..." menu of a card on the Projects page renames and deletes the stored project that
@@ -15,31 +18,6 @@ import {
 
 const FIRST_NAME = 'Hubbard House'
 const SECOND_NAME = 'Untitled project'
-
-async function showProjectsPage(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    window.location.hash = '#/projects'
-  })
-  await expect(selectors.projectsPage(page)).toBeVisible()
-}
-
-async function renameFromCard(page: Page, from: string, to: string): Promise<void> {
-  await selectors.cardActionsButton(page, from).click()
-  await selectors.cardMenuItem(page, 'Rename').click()
-  const form = selectors.projectCard(page, from).getByRole('textbox', { name: 'Project name' })
-  await form.fill(to)
-  await page.getByRole('button', { name: 'Save name' }).click()
-  await expect(selectors.projectCard(page, to)).toBeVisible()
-}
-
-async function deleteFromCard(page: Page, name: string): Promise<void> {
-  await selectors.cardActionsButton(page, name).click()
-  await selectors.cardMenuItem(page, 'Delete').click()
-  const dialog = page.getByRole('alertdialog', { name: `Delete "${name}"?` })
-  await dialog.getByRole('button', { name: 'Delete project' }).click()
-  await expect(dialog).toHaveCount(0)
-  await expect(selectors.projectCard(page, name)).toHaveCount(0)
-}
 
 // One project with a wall, renamed from its card, and a second project with two walls, which
 // is the one open. The Projects page shows both cards.

@@ -48,13 +48,29 @@ function liveHashesOf(current: DocumentHandle): readonly string[] | undefined {
   return assetHashesOf(project)
 }
 
+/** What is known of the open project when the users are read. */
+export interface UsersOptions {
+  /** False when the last save of the open project failed. Absent means true. */
+  readonly currentSaved?: boolean
+}
+
+/** Both lists as one, or undefined when either is not known. */
+function unionOf(
+  live: readonly string[] | undefined,
+  stored: readonly string[] | undefined,
+): readonly string[] | undefined {
+  return live && stored && [...new Set([...live, ...stored])]
+}
+
 /**
  * Every project that the workspace lists, with the assets it uses. The open project counts by its
- * live document, also when the store does not hold it yet. Rejects only when a read rejects.
+ * live document, also when the store does not hold it yet. When its last save failed and the
+ * workspace lists it, it counts by its stored file too. Rejects only when a read rejects.
  */
 async function readUsers(
   ports: SessionPorts,
   current: DocumentHandle | undefined,
+  { currentSaved = true }: UsersOptions,
 ): Promise<AssetUsers> {
   const listed = await ports.workspace.list()
   const records = new Map((await ports.index.all()).map((record) => [record.id, record]))
@@ -63,7 +79,9 @@ async function readUsers(
     users.set(summary.id, listedBy(records.get(summary.id), summary))
   }
   if (current !== undefined) {
-    users.set(current.id, liveHashesOf(current))
+    const live = liveHashesOf(current)
+    const countsStoredFile = !currentSaved && users.has(current.id)
+    users.set(current.id, countsStoredFile ? unionOf(live, users.get(current.id)) : live)
   }
   return users
 }
@@ -72,9 +90,10 @@ async function readUsers(
 export async function usersOf(
   ports: SessionPorts,
   current: DocumentHandle | undefined,
+  options: UsersOptions = {},
 ): Promise<UsersResult> {
   try {
-    return { ok: true, users: await readUsers(ports, current) }
+    return { ok: true, users: await readUsers(ports, current, options) }
   } catch (error) {
     return { ok: false, failure: storageFailureOf(error) }
   }

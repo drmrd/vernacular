@@ -79,8 +79,8 @@ describe('deriveOpeningNodesForFloor', () => {
     const nodes = deriveOpeningNodesForFloor(floor, [])
 
     expect(nodes).toHaveLength(1)
-    expect(nodes[0]).toEqual(
-      sceneNode<OpeningSceneNode>({
+    expect(nodes[0]).toEqual({
+      ...sceneNode<OpeningSceneNode>({
         id: `${OPENING_NODE_PREFIX}o1`,
         kind: 'opening',
         floorId: 'g',
@@ -95,7 +95,8 @@ describe('deriveOpeningNodesForFloor', () => {
         orientation: opening.orientation,
         hostWallId: 'w1',
       }),
-    )
+      hostHeight: floor.defaultCeilingHeight,
+    })
   })
 
   it('carries the host wall id so the opening can be resolved to a graph edge', () => {

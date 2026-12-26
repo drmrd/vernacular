@@ -1,10 +1,11 @@
+import type { BayFloor } from '../bay/bay-placement'
 import { pointInPolygon } from '../geometry/polygon'
 import { TURN_STOP_TOLERANCE_RAD } from '../geometry/tolerance'
 import { directionAngle, subtract } from '../geometry/vector'
-import type { Point, Wall } from '../model/types'
+import type { Point } from '../model/types'
 import type { Room } from '../topology/rooms'
 import { derivePlanRooms } from '../topology/wall-network'
-import { wallNetworkFor } from '../topology/wall-network-memo'
+import { floorNetworkFor } from '../topology/wall-network-memo'
 import { preferredWallFace } from './chimney-wall-snap'
 import { wallFaceLines } from './wall-face-lines'
 
@@ -43,8 +44,8 @@ function directionsOfRoom(room: Room): number[] {
 }
 
 /** The direction of the face the wall snap prefers at `point`, or zero when the floor has no wall. */
-function directionOfPreferredFace(walls: readonly Wall[], point: Point): number {
-  const face = preferredWallFace(point, { faces: wallFaceLines(walls), toleranceMm: Infinity })
+function directionOfPreferredFace(floor: BayFloor, point: Point): number {
+  const face = preferredWallFace(point, { faces: wallFaceLines(floor), toleranceMm: Infinity })
   return face === undefined ? 0 : directionAngle(subtract(face.end, face.start))
 }
 
@@ -65,12 +66,12 @@ function stopsSquareTo(directions: readonly number[]): number[] {
  * any hole in it, each with its quarter turns. A point in no room takes the directions of the
  * wall face the snap prefers there, and a floor with no walls takes the four quarter turns from zero.
  */
-export function chimneyTurnStops(walls: readonly Wall[], point: Point): number[] {
-  const room = derivePlanRooms(wallNetworkFor(walls)).find((candidate) =>
+export function chimneyTurnStops(floor: BayFloor, point: Point): number[] {
+  const room = derivePlanRooms(floorNetworkFor(floor)).find((candidate) =>
     roomHolds(candidate, point),
   )
   return stopsSquareTo(
-    room === undefined ? [directionOfPreferredFace(walls, point)] : directionsOfRoom(room),
+    room === undefined ? [directionOfPreferredFace(floor, point)] : directionsOfRoom(room),
   )
 }
 

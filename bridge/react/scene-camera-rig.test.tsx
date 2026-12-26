@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   linePath,
+  type Bounds3,
   type EnvironmentState,
   type OpeningSceneNode,
   type PlanDirection,
@@ -25,6 +26,8 @@ import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 const received = vi.hoisted(() => ({
   frame: [] as Array<{ front?: unknown; side?: unknown }>,
   preset: [] as Array<{ front?: unknown; side?: unknown }>,
+  depth: [] as Array<{ bounds?: unknown; walking?: boolean }>,
+  order: [] as string[],
 }))
 
 vi.mock('./scene-camera-effects', () => ({
@@ -35,9 +38,19 @@ vi.mock('./scene-camera-effects', () => ({
   },
   PresetCamera: (props: { front?: unknown; side?: unknown }) => {
     received.preset.push(props)
+    received.order.push('preset')
     return null
   },
   /* eslint-enable @typescript-eslint/naming-convention */
+}))
+
+vi.mock('./scene-depth-range', () => ({
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- component export keeps its PascalCase name in a module mock
+  SceneDepthRange: (props: { bounds?: unknown; walking?: boolean }) => {
+    received.depth.push(props)
+    received.order.push('depth')
+    return null
+  },
 }))
 
 // The controls read the live canvas, which jsdom cannot mount, and are not under test here.
@@ -47,13 +60,18 @@ vi.mock('./orbit-camera-controls', () => ({
 }))
 vi.mock('./walk-camera-controls', () => ({
   // eslint-disable-next-line @typescript-eslint/naming-convention -- component export keeps its PascalCase name in a module mock
-  WalkCameraControls: () => null,
+  WalkCameraControls: () => {
+    received.order.push('walk')
+    return null
+  },
 }))
 
 afterEach(cleanup)
 beforeEach(() => {
   received.frame.length = 0
   received.preset.length = 0
+  received.depth.length = 0
+  received.order.length = 0
 })
 
 const GROUND_FLOOR = 'ground'
@@ -152,13 +170,24 @@ const NAV = {
   noteOpenDoors: () => {},
 } as unknown as SceneNavigationState
 
-const FRAMED = { root: {}, pose: POSE } as unknown as FramedScene
+const ACTIVE_FLOOR: Bounds3 = {
+  min: { x: 0, y: 3000, z: 0 },
+  max: { x: ROOM_SIZE, y: 5700, z: ROOM_SIZE },
+}
+const EVERYTHING_DRAWN: Bounds3 = { min: { x: 0, y: 0, z: 0 }, max: ACTIVE_FLOOR.max }
 
-function renderRig(): void {
+const FRAMED = {
+  root: {},
+  pose: POSE,
+  framingBounds: ACTIVE_FLOOR,
+  bounds: EVERYTHING_DRAWN,
+} as unknown as FramedScene
+
+function renderRig(nav: SceneNavigationState = NAV): void {
   render(
     <EditorSessionProvider session={session}>
       <EnvironmentSessionProvider store={createEnvironmentSessionStore(OPENING_LIGHT)}>
-        <SceneCameraRig nav={NAV} framed={FRAMED} doorway={null} />
+        <SceneCameraRig nav={nav} framed={FRAMED} doorway={null} />
       </EnvironmentSessionProvider>
     </EditorSessionProvider>,
   )
@@ -192,5 +221,40 @@ describe('the scene camera rig', () => {
     const props = received.preset.at(-1)
     expectFrontNorth(props?.front)
     expect(props?.side).toBe(expectedSide)
+  })
+})
+
+describe('the depth range of the scene camera rig', () => {
+  it('covers the box of everything drawn, not only the framed floor', () => {
+    renderRig()
+
+    expect(received.depth.at(-1)?.bounds).toBe(EVERYTHING_DRAWN)
+  })
+
+  it('is not told of a walk while the user orbits', () => {
+    renderRig()
+
+    expect(received.depth.at(-1)?.walking).toBe(false)
+  })
+
+  it('is told of a walk in walk mode', () => {
+    renderRig({ ...NAV, mode: 'walk' })
+
+    expect(received.depth.at(-1)?.walking).toBe(true)
+  })
+
+  it('is set after a preset pose, so the walk planes outlast a preset request', () => {
+    renderRig()
+
+    expect(received.order.lastIndexOf('depth')).toBeGreaterThan(
+      received.order.lastIndexOf('preset'),
+    )
+  })
+
+  it('is set after the walk controls, so it sees the walk step of the same frame', () => {
+    renderRig({ ...NAV, mode: 'walk' })
+
+    expect(received.order).toContain('walk')
+    expect(received.order.lastIndexOf('depth')).toBeGreaterThan(received.order.lastIndexOf('walk'))
   })
 })

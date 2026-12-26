@@ -17,7 +17,7 @@ import {
 } from '../../core'
 
 /**
- * How far the front and the ends of a lining stand inside the trough, in millimeters. In their own
+ * How far the sides and the ends of a lining stand inside the trough, in millimeters. In their own
  * planes, those of the fascia, the eave end, or a wall, edge lines of the lining would show on the
  * fascia, and its faces would fight with the wall. `SLAB_SIDE_FACE_INSET_MM` is too small here: a
  * 20 m house seen from 30 m has a depth step of about 0.27 mm.
@@ -33,8 +33,8 @@ interface BorderLine {
   inset: number
 }
 
-function sideLine({ edgeId, kind, from, to }: RoofGutterSide): BorderLine {
-  return { edgeId, from, to, inset: kind === 'front' ? LINING_INSET_MM : 0 }
+function sideLine({ edgeId, from, to }: RoofGutterSide): BorderLine {
+  return { edgeId, from, to, inset: LINING_INSET_MM }
 }
 
 function endLine({ edgeId, corners: [from, to] }: RoofGutterEnd): BorderLine {
@@ -139,9 +139,8 @@ function fittedEnd(end: RoofGutterEnd, border: readonly BorderLine[]): RoofGutte
 }
 
 /**
- * The gutter parts as their lining draws them: a little smaller than the troughs at the front and
- * at the ends, and closed where the parts meet. The back sides stay in their plane, where the face
- * of the roof ends.
+ * The gutter parts as their lining draws them: a little smaller than the troughs at the sides and
+ * at the ends, and closed where the parts meet.
  */
 export function insetGutterParts({ floors, sides, ends }: RoofGutterParts): RoofGutterParts {
   const lines = [...sides.map(sideLine), ...ends.map(endLine)]

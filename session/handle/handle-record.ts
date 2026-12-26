@@ -1,6 +1,6 @@
 /**
  * The queue of the record writes of one handle, the builder of the records, and the keeper that
- * ties them together. The session mark, the bounded wait with its warnings, and the note of a
+ * ties them together. The keeper also asks to keep the storage after a store save. The session mark, the bounded wait with its warnings, and the note of a
  * failed open have their own modules.
  */
 import type { ProjectRecord, SaveReport, SecondFileState } from '../../storage'
@@ -20,12 +20,17 @@ import type { SessionMark } from './session-mark'
 export { RECORD_WAIT_MS } from './record-wait'
 
 /** The ports that a record write needs. */
-export type RecordPorts = Pick<SessionPorts, 'index' | 'build' | 'now'>
+export type RecordPorts = Pick<SessionPorts, 'index' | 'build' | 'now' | 'requestLastingStorage'>
 
-/** Writes the record of one project into the index, one write at a time. */
+/**
+ * Writes the record of one project into the index, one write at a time, and asks to keep the
+ * storage that holds the project.
+ */
 export interface RecordKeeper {
   /** A read found the stored project. Writes its record with a new time of use. */
   opened(mark: SessionMark, lastChangedAt: string | undefined, secondFile?: SecondFileState): void
+  /** Asks only for a project in the browser store. Nobody waits for the answer. */
+  askToKeepStorage(): void
   /** A write stored the project of the marked session. Writes its record with a new time of use. */
   saved(mark: SessionMark, report: SaveReport): void
   /**
@@ -222,6 +227,11 @@ export function createRecordKeeper(ports: RecordPorts, request: OpenRequest): Re
       const mark = whileLockHeld(asked, lockFreed)
       const moment = { mark, passedCheck: true, lastChangedAt, secondFile }
       askAt((lastUsedAt) => recordOfOpen(ports, request, { ...moment, lastUsedAt }))
+    },
+    askToKeepStorage() {
+      if (request.location.kind === 'workspace') {
+        void ports.requestLastingStorage()
+      }
     },
     saved(asked, report) {
       secondFile = secondFileAfterSave(secondFile, report)

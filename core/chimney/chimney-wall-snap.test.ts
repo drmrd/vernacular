@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { rotatePoint } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
+import { at, partitionEndingAt } from '../topology/partition-end-test-support'
 import {
   closedRectangleWalls,
   expectPose,
   HALF_DEPTH_MM,
   SNAP_RADIUS_MM,
+  floorOf,
 } from './chimney-wall-test-support'
 import { chimneyPoseAgainstWall, type ChimneyWallSnapQuery } from './chimney-wall-snap'
 import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
@@ -18,7 +20,7 @@ const TURN_RADIANS = Math.PI / 6
 const ORIGIN: Point = { x: 0, y: 0 }
 
 function queryOver(turnRadians = 0, toleranceMm = SNAP_RADIUS_MM): ChimneyWallSnapQuery {
-  return { faces: wallFaceLines(closedRectangleWalls(turnRadians)), toleranceMm }
+  return { faces: wallFaceLines(floorOf(closedRectangleWalls(turnRadians))), toleranceMm }
 }
 
 describe('chimneyPoseAgainstWall', () => {
@@ -169,7 +171,7 @@ describe('chimneyPoseAgainstWall', () => {
 
 describe('chimneyPoseAgainstWall ties', () => {
   it('gives a center-line pointer the positive face whatever order the faces come in', () => {
-    const faces = [...wallFaceLines(closedRectangleWalls())].reverse()
+    const faces = [...wallFaceLines(floorOf(closedRectangleWalls()))].reverse()
 
     const pose = chimneyPoseAgainstWall({ x: 4000, y: 0 }, { faces, toleranceMm: SNAP_RADIUS_MM })
 
@@ -221,4 +223,17 @@ describe('chimneyPoseAgainstWall ties', () => {
       expectPose(pose, { x: 0.5, y: HALF_DEPTH_MM }, 0)
     }
   })
+})
+
+describe('chimneyPoseAgainstWall where a partition ends inside a wall', () => {
+  it.each([0, 20, 100])(
+    'sets the stack flush on the far face when the partition ends %s mm past the center line',
+    (end) => {
+      const faces = wallFaceLines(floorOf(partitionEndingAt(at(0, end))))
+
+      const pose = chimneyPoseAgainstWall(at(0, 20), { faces, toleranceMm: SNAP_RADIUS_MM })
+
+      expectPose(pose, at(0, 150 + HALF_DEPTH_MM), 0)
+    },
+  )
 })

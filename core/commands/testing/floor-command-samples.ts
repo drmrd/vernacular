@@ -309,7 +309,7 @@ const SELECTION = [ids.mainWall, ids.mainDimension]
 
 const TRANSFORM_SAMPLES: CommandSamples<transforms.TransformCommands> = {
   [transforms.ROTATE_ENTITIES]: () =>
-    transforms.rotateEntities(floor, [...SELECTION], { x: 0, y: 0 }, QUARTER_TURN_RADIANS).params,
+    transforms.rotateEntities([...SELECTION], { x: 0, y: 0 }, QUARTER_TURN_RADIANS).params,
   [transforms.PASTE_ENTITIES]: () => {
     const wall = createWall(step(), { x: SIDE_WALL_LENGTH_MM, y: STEP_MM }, { id: 'wall-pasted' })
     const pasted = { walls: [wall], openings: [], dimensions: [], ids: [wall.id] }
@@ -317,7 +317,7 @@ const TRANSFORM_SAMPLES: CommandSamples<transforms.TransformCommands> = {
   },
 }
 
-/** Sample parameters for every command type that acts on one floor, keyed by command type. */
+/** Sample parameters for every command type that acts on the objects of floors, keyed by command type. */
 export const FLOOR_COMMAND_SAMPLES = {
   ...WALL_SAMPLES,
   ...UNDERLAY_SAMPLES,

@@ -353,3 +353,21 @@ describe('drawOpening symbol ink weight', () => {
     expect(recorder.ctx.lineWidth).toBe(PLAN_INK_WIDTH.cut + 1)
   })
 })
+
+describe('drawOpening curved head of a low window', () => {
+  it('draws a pointed head no higher than the window, with the arcs of the 3D void', () => {
+    const recorder = recordingContext()
+    const node = { type: 'lancet-window', width: 900, height: 600, sillHeight: 1500 }
+
+    drawOpening(recorder.ctx, drawable('window-fixed', { head: 'lancet', node }), RENDER)
+
+    // A drop arch 900 wide and 600 high: each center 175 past the middle, radius 625.
+    const centers = [1175, 825].map((x) => worldToScreen({ x, y: 0 }, VIEWPORT))
+    expect(recorder.arcs).toHaveLength(2)
+    recorder.arcs.forEach((arc, index) => {
+      expect(arc.x).toBeCloseTo(centers[index]?.x ?? Number.NaN)
+      expect(arc.y).toBeCloseTo(centers[index]?.y ?? Number.NaN)
+      expect(arc.radius).toBeCloseTo(625 * VIEWPORT.scale)
+    })
+  })
+})

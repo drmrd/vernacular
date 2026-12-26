@@ -6,6 +6,7 @@ import {
   createEmptyProject,
   createFloor,
   moveWallEndpoint,
+  type Floor,
   type ViewStyle,
 } from '../../core'
 import { sampleRoof } from '../../core/roof/roof-samples-test-support'
@@ -29,6 +30,8 @@ import { HEIGHT_MM, RIGHT_MM, partitionedWalls } from './partitioned-floor-test-
 
 export const FLOOR_ID = 'g'
 export const FLOOR_NODE_ID = `${FLOOR_NODE_PREFIX}${FLOOR_ID}`
+/** Where the upper story stands, when the project has one. */
+export const UPPER_ELEVATION_MM = 2700
 const PARTITION_ID = 'g-partition'
 
 export interface FramedSceneEnvironmentOptions {
@@ -38,6 +41,8 @@ export interface FramedSceneEnvironmentOptions {
   style?: ViewStyle
   /** A roof on the floor, so the scene holds one to show or hide. */
   withRoof?: boolean
+  /** A second story over the ground floor, holding these roofs or porches. */
+  upperStory?: Pick<Floor, 'roofs' | 'porches'>
 }
 
 export interface FramedSceneEnvironment {
@@ -56,16 +61,25 @@ export interface FramedSceneEnvironment {
   movePartitionTo(xMm: number): void
 }
 
-function framedSceneProject(withFloors: boolean, withRoof: boolean) {
+function upperFloor(holding: Pick<Floor, 'roofs' | 'porches'>): Floor {
+  const walls = partitionedWalls(RIGHT_MM, 'u-')
+  return {
+    ...createFloor('Upper', { id: 'u', elevation: UPPER_ELEVATION_MM, walls }),
+    ...holding,
+  }
+}
+
+function framedSceneProject(options: FramedSceneEnvironmentOptions) {
   const project = createEmptyProject({
     name: 'Framed scene hook',
     units: 'metric',
     period: 'period',
     appVersion: '0',
   })
-  if (withFloors) {
+  if (options.withoutFloors !== true) {
     const floor = createFloor('Ground', { id: FLOOR_ID, walls: partitionedWalls(RIGHT_MM, 'g-') })
-    project.floors.push(withRoof ? { ...floor, roofs: [sampleRoof()] } : floor)
+    project.floors.push(options.withRoof === true ? { ...floor, roofs: [sampleRoof()] } : floor)
+    if (options.upperStory) project.floors.push(upperFloor(options.upperStory))
   }
   return project
 }
@@ -73,7 +87,7 @@ function framedSceneProject(withFloors: boolean, withRoof: boolean) {
 export function framedSceneEnvironment(
   options: FramedSceneEnvironmentOptions = {},
 ): FramedSceneEnvironment {
-  const project = framedSceneProject(options.withoutFloors !== true, options.withRoof === true)
+  const project = framedSceneProject(options)
   const session = createEditorSession(project)
   const sceneSession = createSceneSessionStore()
   const environmentSession = createEnvironmentSessionStore({

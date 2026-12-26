@@ -4,7 +4,12 @@ import { type Autosave, type AutosaveStatus, createAutosave } from '../autosave/
 import { createEditorSession, type EditorSession } from '../editor-session/editor-session'
 import { callGuarded } from '../guarded-call'
 import { registerHandle } from './handle-internals'
-import { createHandleNotices, raiseOpenNotices, reportNoticesTo } from './handle-notices'
+import {
+  createHandleNotices,
+  type HandleNotices,
+  raiseOpenNotices,
+  reportNoticesTo,
+} from './handle-notices'
 import type { RecordKeeper } from './handle-record'
 import { createSavePath } from './handle-save-path'
 import { createStoredFlag, type StoredFlag } from './handle-stored'
@@ -17,6 +22,8 @@ import { markSession } from './session-mark'
 export interface DocumentHandleParts {
   readonly request: OpenRequest
   readonly store: DocumentStore
+  /** The version of the application, which an export of the handle writes into its archive. */
+  readonly build: string
   readonly hold: ProjectLockHold
   readonly opened: OpenedProject
   /** A session built ahead on the opened project; when absent, the handle builds its own. */
@@ -98,7 +105,7 @@ interface WriteListeners {
 interface WriteListenerParts {
   readonly session: EditorSession
   readonly status: SaveStatusCell
-  readonly reportNotices: (report: SaveReport) => void
+  readonly notices: HandleNotices
   readonly records: RecordKeeper
   readonly storedFlag: StoredFlag
 }
@@ -110,13 +117,15 @@ interface WriteListenerParts {
  * its write reports saved, so the last report is that of the write.
  */
 function listenToWrites(parts: WriteListenerParts): WriteListeners {
-  const { session, status, reportNotices, records, storedFlag } = parts
+  const { session, status, notices, records, storedFlag } = parts
+  const reportNotices = reportNoticesTo(notices)
   let lastReport: SaveReport | undefined
   return {
     onReport(report) {
       lastReport = report
       status.noteFileWritten(report.secondFile !== undefined)
       reportNotices(report)
+      records.askToKeepStorage()
     },
     onStatusChange(next) {
       // The mark is taken before the status listeners run, so an edit that one of them makes
@@ -188,9 +197,8 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
   const notices = createHandleNotices()
   const ruleBreaks = ruleBreaksOf(opened.project)
   raiseOpenNotices(notices, opened, { recoveryCopyKept: parts.recoveryCopyKept, ruleBreaks })
-  const reportNotices = reportNoticesTo(notices)
   const storedFlag = createStoredFlag(parts.stored ?? false)
-  const writes = listenToWrites({ session, status, reportNotices, records, storedFlag })
+  const writes = listenToWrites({ session, status, notices, records, storedFlag })
   const autosave = createHandleAutosave(parts, session, writes)
   const snapshots = snapshotsOfHandle(parts.snapshots, autosave)
   const savePath = createSavePath({ autosave, hold, records, session })
@@ -212,8 +220,10 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
   registerHandle(handle, {
     request,
     store,
+    build: parts.build,
     records,
     handOver: savePath.handOver,
+    endWithoutSaving: savePath.endWithoutSaving,
     leaveSnapshots: autosave.leaveSnapshots,
     leavesSnapshots: autosave.leavesSnapshots,
     stored: storedFlag.get,

@@ -1,6 +1,7 @@
 import { interiorPoint } from '../geometry/interior-point'
 import { pointInPolygon } from '../geometry/polygon'
-import type { Point, RoomFaceRef, RoomRecord } from '../model/types'
+import { roomNameOf } from '../model/room-name'
+import type { Point, RoomFaceRef, RoomOverride, RoomRecord } from '../model/types'
 import type { PlanRoom } from './wall-face-records'
 import type { WallNetwork } from './wall-network'
 
@@ -121,6 +122,34 @@ function byPriority(first: Candidate, second: Candidate): number {
   )
 }
 
+type BindingKey = Exclude<keyof RoomRecord, keyof RoomOverride>
+
+const BINDING_KEYS: ReadonlySet<string> = new Set<BindingKey>([
+  'id',
+  'floorId',
+  'boundary',
+  'anchor',
+])
+
+/** Whether a record holds a value in a field of the room. An empty name is no value. */
+export function holdsAnyField(record: { readonly name?: string | undefined }): boolean {
+  return Object.entries({ ...record, name: roomNameOf(record.name) }).some(
+    ([key, value]) => !BINDING_KEYS.has(key) && value !== undefined,
+  )
+}
+
+/**
+ * Whether the only field of a record is a name with no text. A record with no name at all does not
+ * count: it may be kept for a reason of its own.
+ */
+function holdsOnlyAnEmptyName(record: RoomRecord): boolean {
+  return record.name !== undefined && !holdsAnyField(record)
+}
+
+/**
+ * Binds each record to at most one room. A record that holds only an empty name gives way: it binds
+ * after every other record, to a room that is left.
+ */
 export function bindRoomRecords(
   rooms: readonly PlanRoom[],
   records: readonly RoomRecord[],
@@ -132,18 +161,25 @@ export function bindRoomRecords(
     boundRecords.add(recordIndex)
     recordByRoom.set(roomIndex, recordId)
   }
-  for (const candidate of admittedCandidates(rooms, records, facetHosts).sort(byPriority)) {
-    if (!boundRecords.has(candidate.recordIndex) && !recordByRoom.has(candidate.roomIndex)) {
-      assign(candidate.recordIndex, candidate.recordId, candidate.roomIndex)
+  const candidates = admittedCandidates(rooms, records, facetHosts).sort(byPriority)
+  const bindTurn = (takesPart: (recordIndex: number) => boolean): void => {
+    for (const { recordIndex, recordId, roomIndex } of candidates) {
+      if (!takesPart(recordIndex)) continue
+      if (!boundRecords.has(recordIndex) && !recordByRoom.has(roomIndex)) {
+        assign(recordIndex, recordId, roomIndex)
+      }
     }
+    records.forEach((record, recordIndex) => {
+      if (!takesPart(recordIndex) || boundRecords.has(recordIndex)) return
+      const roomIndex = rooms.findIndex(
+        (room, index) => !recordByRoom.has(index) && holdsAnchor(room, record),
+      )
+      if (roomIndex >= 0) assign(recordIndex, record.id, roomIndex)
+    })
   }
-  records.forEach((record, recordIndex) => {
-    if (boundRecords.has(recordIndex)) return
-    const roomIndex = rooms.findIndex(
-      (room, index) => !recordByRoom.has(index) && holdsAnchor(room, record),
-    )
-    if (roomIndex >= 0) assign(recordIndex, record.id, roomIndex)
-  })
+  const givesWay = records.map(holdsOnlyAnEmptyName)
+  bindTurn((recordIndex) => !givesWay[recordIndex])
+  bindTurn((recordIndex) => givesWay[recordIndex] === true)
   const unbound = records.filter((_, index) => !boundRecords.has(index)).map((record) => record.id)
   return { recordByRoom, unbound }
 }

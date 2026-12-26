@@ -5,6 +5,7 @@ import {
   signedDistance,
 } from '../geometry/convex-clip'
 import { nextOf } from '../geometry/convex-loop-rules'
+import { liesOn, type Segment } from '../geometry/segment-parts'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import { atHeight, outsetHalfPlane, type RoofBody } from './roof-body'
@@ -104,17 +105,10 @@ export function troughsOf(
 }
 
 /** An edge of a trough's region with the trough on its right, so a lining on it faces the trough. */
-export interface TroughEdge {
-  from: Point
-  to: Point
-}
+export type TroughEdge = Segment
 
 export function troughEdges(region: readonly Point[]): TroughEdge[] {
   return region.map((corner, index) => ({ from: nextOf(region, index, corner), to: corner }))
-}
-
-function liesOn({ from, to }: TroughEdge, line: HalfPlane): boolean {
-  return [from, to].every((point) => Math.abs(signedDistance(point, line)) <= LENGTH_TOLERANCE_MM)
 }
 
 /** Whether the edge carries a side of the trough, and not an end. */

@@ -1,4 +1,4 @@
-import type { Project } from '../model/types'
+import type { Project, ProjectMeta } from '../model/types'
 import { CURRENT_SCHEMA_VERSION } from '../model/factories'
 import { SCHEMA_MIGRATIONS } from './schema'
 import { REGISTRY_MIGRATIONS } from './registries'
@@ -38,13 +38,19 @@ function readSchemaVersion(raw: unknown): number {
   return schemaVersion
 }
 
-function readRegistryVersions(working: ProjectShape): Record<string, number> | undefined {
-  const meta = working.meta as { registryVersions?: unknown }
-  const registryVersions = meta.registryVersions
-  if (typeof registryVersions !== 'object' || registryVersions === null) {
-    return undefined
-  }
-  return registryVersions as Record<string, number>
+/** The version a document records for a registry; 0 when it does not name the registry. */
+function registryVersionOf(meta: unknown, registry: string): number {
+  const { registryVersions } = meta as { registryVersions?: Record<string, number> | null }
+  return registryVersions?.[registry] ?? 0
+}
+
+function withRegistryVersion<Meta extends object>(
+  meta: Meta,
+  registry: string,
+  version: number,
+): Meta {
+  const { registryVersions } = meta as { registryVersions?: Record<string, number> }
+  return { ...meta, registryVersions: { ...registryVersions, [registry]: version } }
 }
 
 function findRegistryMigration(
@@ -61,24 +67,15 @@ function applyRegistryMigrations(
   project: ProjectShape,
   migrations: readonly RegistryMigration[],
 ): ProjectShape {
-  const registryVersions = readRegistryVersions(project)
-  if (registryVersions === undefined) {
-    return project
-  }
-
   let working = project
-  for (const registry of Object.keys(registryVersions)) {
-    let version = registryVersions[registry] ?? 0
+  for (const registry of new Set(migrations.map((migration) => migration.registry))) {
+    let version = registryVersionOf(project.meta, registry)
     let migration = findRegistryMigration(migrations, registry, version)
     while (migration !== undefined) {
       working = migration.migrate(working)
-      const meta = working.meta as Record<string, unknown>
-      const versions = meta.registryVersions as Record<string, number>
-      working = {
-        ...working,
-        meta: { ...meta, registryVersions: { ...versions, [registry]: version + 1 } },
-      }
       version += 1
+      const meta = working.meta as Record<string, unknown>
+      working = { ...working, meta: withRegistryVersion(meta, registry, version) }
       migration = findRegistryMigration(migrations, registry, version)
     }
   }
@@ -87,22 +84,37 @@ function applyRegistryMigrations(
 
 /**
  * Whether `migrateProject` with the same options would change the document: its schema version is
- * below the target, or a registry named in `meta.registryVersions` has a step from its stored
- * version. Answers false for a version above the target, where `migrateProject` throws instead.
- * Both functions read the same two lists the same way: a registry that `meta.registryVersions`
- * does not name is ignored by both, and a missing registry version counts as 0. Throws
+ * below the target, or a registry has a step from its stored version. Answers false for a version
+ * above the target, where `migrateProject` throws instead. Both functions read the same two lists
+ * the same way: a registry that `meta.registryVersions` does not name is at version 0. Throws
  * `MalformedProjectError` when the document has no numeric schema version.
  */
 export function isMigrationPending(raw: unknown, options: MigrateOptions = {}): boolean {
   const target = targetVersionOf(options)
   const schemaVersion = readSchemaVersion(raw)
   if (schemaVersion !== target) return schemaVersion < target
-  const registryVersions = readRegistryVersions(raw as ProjectShape)
-  if (registryVersions === undefined) return false
+  const { meta } = raw as ProjectShape
   const migrations = options.registryMigrations ?? REGISTRY_MIGRATIONS
-  return Object.keys(registryVersions).some(
-    (registry) =>
-      findRegistryMigration(migrations, registry, registryVersions[registry] ?? 0) !== undefined,
+  return migrations.some(({ registry, from }) => from === registryVersionOf(meta, registry))
+}
+
+/**
+ * The meta with each registry that has a step recorded at its current version, which is one above
+ * its highest step. A recorded version above that stays.
+ */
+export function withCurrentRegistryVersions(
+  meta: ProjectMeta,
+  options: MigrateOptions = {},
+): ProjectMeta {
+  const migrations = options.registryMigrations ?? REGISTRY_MIGRATIONS
+  return migrations.reduce(
+    (current, { registry, from }) =>
+      withRegistryVersion(
+        current,
+        registry,
+        Math.max(registryVersionOf(current, registry), from + 1),
+      ),
+    meta,
   )
 }
 

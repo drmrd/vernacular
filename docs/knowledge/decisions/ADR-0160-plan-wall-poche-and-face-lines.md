@@ -7,6 +7,7 @@ related:
   [
     decisions/ADR-0159-plan-ink-weight-hierarchy,
     decisions/ADR-0080-generalized-wall-junction-geometry,
+    decisions/ADR-0082-three-dimensional-wall-junction-fill,
     decisions/ADR-0137-wall-construction-profiles,
     decisions/ADR-0018-scene-graph-derivation,
     decisions/ADR-0201-wall-path-accessor-and-the-arc-wall-made-by-bending,
@@ -15,6 +16,8 @@ sourceFiles:
   [
     core/geometry/wall-face.ts,
     core/topology/wall-footprint.ts,
+    core/topology/junction-fill.ts,
+    core/topology/wall-cut.ts,
     core/scene/construction-profile.ts,
     core/scene/scene-graph.ts,
     editor/plan/draw-plan.ts,
@@ -29,7 +32,7 @@ sourceFiles:
     editor/design-system/tokens.css,
   ]
 status: current
-updated: 2026-11-29
+updated: 2026-12-26
 ---
 
 # ADR-0160: Plan walls draw as poche between two face lines
@@ -375,7 +378,7 @@ It passes the wall's `thickness` to the graph builder as well.
 - `core/geometry/wall-face.ts` (`wallFaceGeometry`, `WallFaceStretch`).
 - `core/topology/wall-footprint.ts` (`wallFootprints`, the mitred corners).
 - `core/scene/construction-profile.ts` (`effectiveWallThickness` and its fallback rule).
-- `editor/plan/draw-plan.ts` (`drawableWallEdges`, `drawWallPoche`, `drawWallFaces`).
+- `editor/plan/draw-plan.ts` (`drawableWalls`, `drawWallPoche`, `drawWallFaces`).
 - Issue #414 (size the 2D plan wall symbol from the construction-profile thickness).
 - Issue #521 (the durable geometric break for the wall-break gap fill, closed by the 2026-09-07
   update).
@@ -389,3 +392,30 @@ It passes the wall's `thickness` to the graph builder as well.
   off the resolved assembly face the 3D view renders; ADR-0135 carries the record).
 - Issue #661 (retire the opening gap fill in the SVG plan export, closed by the 2026-09-07 export
   update above).
+
+## Update (2026-12-25): the wall ends and line widths of the SVG export
+
+A stretch of wall that an opening cuts gets a disc where it reaches an end of its own wall, so the
+corner of the house stays filled. The jamb stays square. Every line of the export states its width.
+See [[ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size]], rule 4.
+
+## Update (2026-12-26): the core of a junction is solid in the plan
+
+Mitered pieces do not always tile a junction, as decision 2 assumed. At a T, a crossing, or a corner
+of three walls they leave a core open between their ends, and the plan showed it as a pale wedge. The
+3D walls close that core with `junctionFills`
+([[ADR-0082-three-dimensional-wall-junction-fill]]). `cutWalls` in `core/topology/wall-cut.ts` now
+gives the plan the same fills, together with the pieces of the walls.
+
+- An opening that lies across a junction, or reaches into it, stays clear. It cuts the fill only when
+  its wall goes on past the junction. A door in a partition that starts inside an outside wall
+  leaves the outside wall whole.
+- The canvas fills all pieces and cores as one path. Filled one by one, two rings that share an edge
+  leave a pale seam along it.
+- A piece between a jamb and a miter is drawn also where only one of its faces has a length. The
+  consequences above describe that triangle as dropped. `wallFaceGeometry` cuts the piece along the
+  miter, and the plan strokes the one face that stands there. Where both faces have a length, the
+  piece joins their ends with a straight line and still leaves out the small triangle beyond it.
+
+The 3D walls and the exports are unchanged. The SVG export strokes each wall over its whole length at
+its full width, and the PNG and PDF exports are made from it, so none of them had the wedge.

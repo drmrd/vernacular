@@ -341,7 +341,7 @@ Design:
    The values sit in one module. They are a first estimate and can change with evidence.
 
 6. The reader writes only the document and the entries under `assets/`. An entry with a path outside the archive layout is ignored.
-7. Deleting a project removes an asset only when no other project in the workspace and no entry of the user's library refers to it. The asset lists in the index records answer that. A list that came from a best-effort read of a project that did not open can be incomplete. While the workspace holds another project in that state, a delete removes no asset. A project in the workspace store that has no record counts the same way, because nothing says which assets it uses. So does a project whose record is older than its stored document. So does a project that has a second document file, because its record lists the assets of one of the two documents. A delete writes the pending changes of the open project first, so that its record is current. Assets inside a folder project are never removed.
+7. Deleting a project removes an asset only when no other project in the workspace and no entry of the user's library refers to it. The asset lists in the index records answer that. A list that came from a best-effort read of a project that did not open can be incomplete. While the workspace holds another project in that state, a delete removes no asset. A project in the workspace store that has no record counts the same way, because nothing says which assets it uses. So does a project whose record is older than its stored document. So does a project that has a second document file, because its record lists the assets of one of the two documents. A delete also keeps every asset that a recovery copy or a backup of another project names, or that undo or redo can bring back in the open project. The copies of a project without a document count too, whether or not this build can open them. A copy that cannot be read, and a project that is open in another tab, count as not known, so the delete removes no asset (ADR-0325). A delete writes the pending changes of the open project first, so that its record is current. When that write fails, a delete of another project goes on. An open project that the workspace lists then counts with the assets of its live document and those of its record together; if its record is not current, the delete removes no asset. An open project that is not listed, because it was never stored or is in a folder, counts by its live document alone. While a store of this browser did not answer at the start, a delete removes no asset either, because a project that cannot be listed may use it (ADR-0318). Assets inside a folder project are never removed.
 
 Left to the builder: which asset scopes an archive must carry, and the wording of the two reports.
 
@@ -392,9 +392,9 @@ The dialog shows on the Projects page in three cases: at start when the most rec
   | The storage did not answer       | "The storage did not answer."                                       |
   | The folder cannot be reached     | "The folder is not available."                                      |
 
-- Two more sentences follow: "The stored file is kept unchanged." and "You can export a copy from the Projects page."
+- Two more sentences follow: "The stored file is kept unchanged." and "You can export a copy from the Projects page." When the storage did not answer, the second sentence is "Reload the page to try again."
 - A details box, closed at first, holds the technical text: the error, the paths in the document, the format version, and the build.
-- The controls are Close and Export. "Try again" shows only when the storage did not answer or the folder was not available. Close returns to the page.
+- The controls are Close and Export. "Try again" shows only when the folder was not available. When the storage did not answer, the controls are Close and "Reload page", with no Export. Close returns to the page.
 - When a repair applies, the dialog says what it removes, for example "It removes the extra data from 2 paint entries.", and offers to open with the repair. The repair has already run in memory by then, and nothing has been written.
 - That offer leads to a choice dialog titled "Open the repaired project". Its first sentence is "A new file stores a repaired version of this project. The stored file stays unchanged." "Open as a new project" comes first and is the primary control. The stored project is not touched, and the new project's name says that it is a repaired copy. "Replace the stored project" carries the warning "The data that the repair removes is lost. You cannot undo this action." A replace keeps a backup of the stored bytes by the backup rule of the first stage before it writes. Cancel returns to the dialog. For a folder project, a new project made from a repair is stored in this browser, and a replace writes into the folder.
 - For a stored project whose document did not decode, the dialog lists the project's copies under the heading "Recovery copies": every file in `.house-backups/` and in `.house-autosave/` that is not empty. Its sentence is "Vernacular keeps these copies of the project. A copy that opens becomes a new project, and the stored files stay unchanged." The list is not shown for a failed import, nor when the storage did not answer or the folder is not available (ADR-0244).
@@ -472,6 +472,7 @@ State lines:
 - "Already open in another tab."
 - "This folder needs permission again."
 - "This project has a second plan file."
+- "The storage of this project did not answer. Reload the page to try again."
 
 A state line is text. It cannot take focus and it is not a control.
 
@@ -487,13 +488,14 @@ A state line is text. It cannot take focus and it is not a control.
 
 The order is Rename, Export, Choose a plan file, Delete.
 
-| Card                                  | Actions                                                            |
-| ------------------------------------- | ------------------------------------------------------------------ |
-| A project in this browser             | Rename, Export, Delete                                             |
-| A folder project                      | Rename, Export, Remove from list                                   |
-| A project open in another tab         | Export                                                             |
-| A project that did not open           | Export, Delete                                                     |
-| A project with a second document file | Rename, Export, Choose a plan file, and Delete or Remove from list |
+| Card                                   | Actions                                                            |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| A project in this browser              | Rename, Export, Delete                                             |
+| A folder project                       | Rename, Export, Remove from list                                   |
+| A project open in another tab          | Export                                                             |
+| A project that did not open            | Export, Delete                                                     |
+| A project with a second document file  | Rename, Export, Choose a plan file, and Delete or Remove from list |
+| A project whose storage did not answer | None                                                               |
 
 #### Rename
 
@@ -514,7 +516,7 @@ The card action and the Project menu entry both dispatch `project/rename`. For a
 - A delete removes everything that only that project uses: the document, the recovery snapshots, the migration backups, the index record with its preview, and the assets that section 5.6 allows.
 - The project open in this tab can be deleted. The page stays, and no project is open afterward.
 - A project open in another tab cannot be deleted. A project that did not open can.
-- A delete takes the project's lock before it removes anything and holds it until it is done, so no tab can open the project while its files and assets go. When another tab holds the lock, the delete is refused and nothing is removed. For the project open in this tab, the handle closes first and the delete then takes the lock.
+- A delete takes the project's lock before it removes anything and holds it until it is done, so no tab can open the project while its files and assets go. When another tab holds the lock, the delete is refused and nothing is removed. For the project open in this tab, the handle closes first and the delete then takes the lock. When the changes of that project cannot be saved, the handle ends without them, because the delete removes them too. When the changes of another open project cannot be saved, the delete goes on, that project stays open with its changes, and its save is tried again after the removal (ADR-0318).
 - A folder project has "Remove from list". It forgets the folder and the record, removes no file, and shows no dialog.
 
 #### Page actions
@@ -553,11 +555,11 @@ Today:
 Design:
 
 1. The application has two kinds of place: a project, whose address carries its id, and the Projects page. The bare address of the application means start.
-2. Start opens the record with the latest use and replaces the bare address with the project's, so Back does not return to a blank step. With no record, start makes an empty project in the editor.
+2. Start opens the record with the latest use and replaces the bare address with the project's, so Back does not return to a blank step. With no record, start makes an empty project in the editor. When the storage of the latest project did not answer, start does not make an empty project in its place: the dialog of section 5.7 says that the storage did not answer (ADR-0318).
 3. A project address opens that project. A reload is the same address, so it opens the same project.
-4. When the project at start or at an address cannot open, the application shows the Projects page. If the project did not open, the dialog of section 5.7 shows on it. If another tab has the project, its card says so. If the id is not in this browser, the page says that.
+4. When the project at start or at an address cannot open, the application shows the Projects page. If the project did not open, the dialog of section 5.7 shows on it. If another tab has the project, its card says so. If the id is not in this browser, the page says that. When a store of this browser did not answer, and the index has a record of the id or could not be read, the dialog says that the storage did not answer.
 5. A switch runs in `session/` in this order: flush the current project, open the target, close the current project. If the flush fails, the switch stops, both projects are as they were, and the application says that the changes could not be saved. If the target does not open, the current project stays open with its history. If the close of the current project fails after the target has opened, the target closes and the current project stays open.
-6. A stuck save does not trap the user. The Projects page shows while the project stays open, so the user can export it, or delete another project to free space.
+6. A stuck save does not trap the user. The Projects page shows while the project stays open, so the user can export it, or delete another project to free space. That delete does not need the stuck save to work (section 5.6, point 7).
 7. Each switch adds a step to the browser history. Back from one project to another is a switch like any other, so the history of the project that closed has ended.
 8. A card is a link, so the browser's own control for a new tab works on it. The page has no control of its own for that.
 9. The query parameters that exist keep working.
@@ -587,6 +589,7 @@ Design:
 3. The banner shows on the Projects page as well as in the editor. Its text names the way out: export the project, or open a folder where the browser offers that.
 4. In temporary storage the save status never reads as saved. It says that the project is in this tab only.
 5. A folder project opened from a temporary workspace is durable, because its files are in the folder. Its index record ends with the tab.
+6. A browser can offer both durable backends and fail to open the first one at one start. The application tries it three times, then works on IndexedDB. The projects of the first one stay in the index, and their cards say that their storage did not answer. A browser that has never opened the first one has no such projects, so there an id that IndexedDB does not hold is not stored, as on a browser with one backend. A later start on the first one also lists, opens, and saves the projects that IndexedDB holds, each in its own store. Where both hold one id, the project of the second one has a second name. A later start on the second one alone uses that name too, from a note that the start on both left in the browser, and the plain id is then a project whose storage did not answer. Without that note, and while projects may be missing, no delete removes the project `current`, the one id that both backends can hold (ADR-0318).
 
 Left to the builder: the banner text and the wording of the save status.
 

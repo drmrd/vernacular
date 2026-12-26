@@ -22,6 +22,7 @@ import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 import { scopeSceneToLayer } from './edit-layer-scope'
+import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import { planClickTarget } from './plan-click-target'
 import type { PlanSelectables } from './plan-hit-test'
 
@@ -165,6 +166,10 @@ const WALL_BESIDE_THE_DECK: Point = { x: 3000, y: 2430 }
 
 const NO_WALLS = sceneGraph({ underlays: [underlayNode] })
 
+function targetAt(selectables: PlanSelectables, world: Point): ElementRef | null {
+  return planClickTarget(selectables, world, DEFAULT_HIT_TOLERANCE_MM)
+}
+
 describe('planClickTarget', () => {
   it('selects a furniture piece over a wall', () => {
     const graph = sceneGraph({
@@ -172,7 +177,7 @@ describe('planClickTarget', () => {
       furniture: [furnitureAt({ x: 1000, y: 1000 })],
     })
 
-    expect(planClickTarget(selectablesOf(graph), { x: 1000, y: 1000 })).toEqual({
+    expect(targetAt(selectablesOf(graph), { x: 1000, y: 1000 })).toEqual({
       kind: 'furniture',
       id: 'f1',
     })
@@ -181,7 +186,7 @@ describe('planClickTarget', () => {
   it('selects a stair', () => {
     const graph = sceneGraph({ stairs: [stairAt({ x: 1000, y: 1000 })] })
 
-    expect(planClickTarget(selectablesOf(graph), { x: 1000, y: 1000 })).toEqual({
+    expect(targetAt(selectablesOf(graph), { x: 1000, y: 1000 })).toEqual({
       kind: 'stair',
       id: 's1',
     })
@@ -193,20 +198,18 @@ describe('planClickTarget', () => {
       underlays: [underlayNode],
     })
 
-    expect(planClickTarget(selectablesOf(graph), { x: 500, y: 1000 })).toEqual({
+    expect(targetAt(selectablesOf(graph), { x: 500, y: 1000 })).toEqual({
       kind: 'wall',
       id: 'a',
     })
   })
 
   it('selects the underlay when the point is over only an underlay', () => {
-    expect(planClickTarget(selectablesOf(NO_WALLS), { x: 1500, y: 1000 })).toEqual(
-      underlayNode.element,
-    )
+    expect(targetAt(selectablesOf(NO_WALLS), { x: 1500, y: 1000 })).toEqual(underlayNode.element)
   })
 
   it('selects nothing when the point is over nothing', () => {
-    expect(planClickTarget(selectablesOf(NO_WALLS), { x: 9000, y: 9000 })).toBeNull()
+    expect(targetAt(selectablesOf(NO_WALLS), { x: 9000, y: 9000 })).toBeNull()
   })
 
   it('selects the room beneath a hidden dimension', () => {
@@ -215,9 +218,9 @@ describe('planClickTarget', () => {
       dimensions: [dimension('dimension:d1', { x: 0, y: 2000 }, { x: 4000, y: 2000 })],
     })
 
-    expect(
-      planClickTarget(selectablesOf(graph, new Set(['dimension:d1'])), { x: 2000, y: 2000 }),
-    ).toEqual({ kind: 'room', id: 'a' })
+    expect(targetAt(selectablesOf(graph, new Set(['dimension:d1'])), { x: 2000, y: 2000 })).toEqual(
+      { kind: 'room', id: 'a' },
+    )
   })
 
   it('selects the inner room when a room sits inside another', () => {
@@ -229,7 +232,7 @@ describe('planClickTarget', () => {
       ],
     })
 
-    expect(planClickTarget(selectablesOf(graph), { x: 2000, y: 2000 })).toEqual({
+    expect(targetAt(selectablesOf(graph), { x: 2000, y: 2000 })).toEqual({
       kind: 'room',
       id: 'inner',
     })
@@ -239,7 +242,7 @@ describe('planClickTarget', () => {
     const center = { x: 1000, y: 1000 }
     const graph = sceneGraph({ elements: { chimney: [stackOn(floorId, center)] } })
 
-    expect(planClickTarget(selectablesOf(graph), center)).toEqual({
+    expect(targetAt(selectablesOf(graph), center)).toEqual({
       kind: 'chimney',
       id: 'stack',
     } satisfies ElementRef)
@@ -248,7 +251,7 @@ describe('planClickTarget', () => {
   it('selects a roof on its eave', () => {
     const graph = sceneGraph({ elements: { roof: [hipRoof] } })
 
-    expect(planClickTarget(selectablesOf(graph), SOUTH_EAVE_MIDPOINT)).toEqual(hipRoof.element)
+    expect(targetAt(selectablesOf(graph), SOUTH_EAVE_MIDPOINT)).toEqual(hipRoof.element)
   })
 
   it('selects the room under a roof in the middle of a roof plane', () => {
@@ -264,7 +267,7 @@ describe('planClickTarget', () => {
       elements: { roof: [hipRoof] },
     })
 
-    expect(planClickTarget(selectablesOf(graph), SOUTH_PLANE_MIDDLE)).toEqual({
+    expect(targetAt(selectablesOf(graph), SOUTH_PLANE_MIDDLE)).toEqual({
       kind: 'room',
       id: 'a',
     })
@@ -273,7 +276,7 @@ describe('planClickTarget', () => {
   it('selects a porch on its deck', () => {
     const graph = sceneGraph({ elements: { porch: [porch] } })
 
-    expect(planClickTarget(selectablesOf(graph), DECK_MIDDLE)).toEqual(porch.element)
+    expect(targetAt(selectablesOf(graph), DECK_MIDDLE)).toEqual(porch.element)
   })
 
   it('selects the house wall beside a porch deck rather than the porch', () => {
@@ -282,7 +285,7 @@ describe('planClickTarget', () => {
       elements: { porch: [porch] },
     })
 
-    expect(planClickTarget(selectablesOf(graph), WALL_BESIDE_THE_DECK)).toEqual({
+    expect(targetAt(selectablesOf(graph), WALL_BESIDE_THE_DECK)).toEqual({
       kind: 'wall',
       id: 'house',
     })
@@ -295,7 +298,7 @@ describe('planClickTarget on the walls edit layer', () => {
   it('does not hit a furniture piece', () => {
     const graph = scopeSceneToLayer(sceneGraph({ furniture: [furnitureAt(click)] }), 'walls')
 
-    expect(planClickTarget(selectablesOf(graph), click)).toBeNull()
+    expect(targetAt(selectablesOf(graph), click)).toBeNull()
   })
 
   it.each([
@@ -309,7 +312,7 @@ describe('planClickTarget on the walls edit layer', () => {
       'walls',
     )
 
-    expect(planClickTarget(selectablesOf(graph), point)).not.toBeNull()
-    expect(planClickTarget(selectablesOf(graph), point)?.kind).not.toBe('furniture')
+    expect(targetAt(selectablesOf(graph), point)).not.toBeNull()
+    expect(targetAt(selectablesOf(graph), point)?.kind).not.toBe('furniture')
   })
 })

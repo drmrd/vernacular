@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type LibraryItem, type Point, type SceneGraph } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
-import { isActivationPressAlreadyHandled } from './activation-keys'
+import { isActivationPressAlreadyHandled, isRepeatedEnter } from './activation-keys'
 import { buttonOwnsEnter, fieldOwnsKey } from './keyboard-guard'
 import { IDLE_DIMENSION_TOOL, type DimensionToolState } from './dimension-tool'
 import {
@@ -14,8 +14,9 @@ import {
   type DimensionKeyContext,
   type OpeningKeyContext,
 } from './authoring-tool-handlers'
+import { useClaimBackspaceWhile } from './use-claim-backspace-while'
 import type { WallRun } from './use-wall-run'
-import { handleWallKey } from './wall-key-handler'
+import { handleWallKey, NEWER_CHANGE_REASON } from './wall-key-handler'
 import { drawingVertex } from './wall-tool'
 import { useOpeningTool } from './opening-tool-context'
 import type { RunScope } from './run-scope'
@@ -141,9 +142,9 @@ function listenForAuthoringKeys(tools: AuthoringTools): () => void {
     if (fieldOwnsKey(event.target, event.key) || buttonOwnsEnter(event.target, event.key)) {
       return
     }
-    if (!isActivationPressAlreadyHandled(event)) {
-      routeAuthoringKey(tools, event)
-    }
+    if (isActivationPressAlreadyHandled(event)) return
+    if (isRepeatedEnter(event)) event.preventDefault()
+    else routeAuthoringKey(tools, event)
   }
   window.addEventListener('keydown', listener)
   return () => {
@@ -206,8 +207,9 @@ function usePlacementDeps(deps: PlanAuthoringDeps): AuthoringPlacementDeps {
 }
 
 // Keyboard runs and their announcement do not outlive the tool and the floor
-// they began under. The setters and the callback are stable, so each effect runs
-// on a change of tool or floor and one time at mount, where it changes nothing.
+// they began under. The setters and the callback are stable, so the effects that
+// discard them run on a change of tool or floor and one time at mount, where they
+// change nothing.
 
 // A measurement left open would continue, unseen, when the tool is armed again or
 // on the other floor. `useDiscardPointerMeasurement` does the same for the pointer
@@ -221,7 +223,7 @@ function useDiscardKeyboardRuns(
   }, [tool, activeFloorId, setDimensionState])
 }
 
-function useAuthoringFeedback({ tool, activeFloorId }: RunScope) {
+function useAuthoringFeedback({ tool, activeFloorId, wallRun }: RunScope & { wallRun: WallRun }) {
   const [announcement, setAnnouncement] = useState('')
   const [wallNotice, setWallNotice] = useState<WallDrawNotice>()
   const reportWallDraw = useCallback((note: string | undefined) => {
@@ -230,6 +232,12 @@ function useAuthoringFeedback({ tool, activeFloorId }: RunScope) {
   }, [])
   const clearAnnouncement = useCallback(() => setAnnouncement(''), [])
   useEffect(() => reportWallDraw(undefined), [tool, activeFloorId, reportWallDraw])
+  // A refused Backspace leaves the run state as it is, so a new state means that its reason may no
+  // longer be true. An overlap note arrives together with a new state, so it stays.
+  useEffect(() => {
+    setWallNotice((last) => (last?.text === NEWER_CHANGE_REASON ? undefined : last))
+    setAnnouncement((last) => (last === NEWER_CHANGE_REASON ? '' : last))
+  }, [wallRun.state])
   return { announcement, wallNotice, reportWallDraw, clearAnnouncement, setAnnouncement }
 }
 
@@ -266,6 +274,7 @@ export function usePlanAuthoring(deps: PlanAuthoringDeps): PlanAuthoringResult {
   const { setAnnouncement, reportWallDraw } = feedback
   useDiscardKeyboardRuns(deps, setDimensionToolState)
   useCandidateFollowsWallCorner(wallRun, setCandidate)
+  useClaimBackspaceWhile(tool === 'draw-wall', () => wallRun.state.phase === 'drawing')
 
   useEffect(() => {
     if (!isAuthoringTool(tool)) {

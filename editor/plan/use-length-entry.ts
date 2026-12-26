@@ -1,9 +1,10 @@
-import { useRef, useState, type InputHTMLAttributes, type RefObject } from 'react'
-import { formatEntryMagnitude, parseLength, type AssumedUnit, type UnitSystem } from '../../core'
-import { isComposingKey } from '../design-system'
+import { useState, type InputHTMLAttributes } from 'react'
+import { parseLength, type AssumedUnit, type UnitSystem } from '../../core'
+import { answerEntryKey } from '../design-system'
 import { useTurnedReadOnly } from '../elements/use-turned-read-only'
 import { DEFAULT_ENTRY_UNIT } from './default-entry-unit'
 import { commitRefusal, rejectionMessage, type CommitOutcome } from './rejection-message'
+import { entryText, useLengthDraft } from './use-length-draft'
 import {
   useLiveEntry,
   type EntryReading,
@@ -30,7 +31,6 @@ interface LengthEntry {
   // Callbacks.
   inputHandlers: InputHTMLAttributes<HTMLInputElement>
   changeUnit: (next: string) => void
-  pressUnit: () => void
 }
 
 // The unit the user picked and the unit system it was picked under.
@@ -94,28 +94,15 @@ function readLength(text: string, entryUnit: AssumedUnit): EntryReading {
   }
 }
 
-// Re-express the current text in millimetres, falling back to the committed value
-// when the entry cannot be parsed so a unit switch never loses the field.
-function currentMm(
-  text: string,
-  entryUnit: AssumedUnit,
-  fallbackMm: number | undefined,
-): number | undefined {
-  try {
-    return parseLength(text, { assumeUnit: entryUnit })
-  } catch {
-    return fallbackMm
-  }
+function readableMm(text: string, entryUnit: AssumedUnit): number | undefined {
+  const reading = readLength(text, entryUnit)
+  return 'value' in reading ? reading.value : undefined
 }
 
 // A refused commit leaves the entry as typed, so the text stays until the user changes it.
 function settledUnlessRefused(outcome: CommitOutcome, settle: () => void): CommitOutcome {
   if (rejectionMessage(outcome) === null) settle()
   return outcome
-}
-
-function entryText(mm: number | undefined, unit: AssumedUnit): string {
-  return mm === undefined ? '' : formatEntryMagnitude(mm, unit)
 }
 
 // Holds the editable text. Whenever the value changes and no uncommitted edit is pending (after an
@@ -126,37 +113,26 @@ function useEntryText(
   entryUnit: AssumedUnit,
   { onCommitMm, onClear, readOnly }: LengthActions,
 ) {
-  const [text, setText] = useState(() => entryText(valueMm, entryUnit))
-  const [edited, setEdited] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const draft = useLengthDraft(entryText(valueMm, entryUnit))
   const [seenMm, setSeenMm] = useState(valueMm)
-  const showValue = (mm: number | undefined, unit: AssumedUnit): void => {
-    setText(entryText(mm, unit))
-    setError(null)
-    setEdited(false)
-  }
+  const showValue = (mm: number | undefined, unit: AssumedUnit): void =>
+    draft.showText(entryText(mm, unit))
+  const showStored = (): void => showValue(valueMm, entryUnit)
   const valueChanged = seenMm !== valueMm
   if (valueChanged) setSeenMm(valueMm)
   const turnedReadOnly = useTurnedReadOnly(readOnly)
-  if (turnedReadOnly || (valueChanged && !edited)) showValue(valueMm, entryUnit)
+  if (turnedReadOnly || (valueChanged && !draft.edited)) showStored()
+  const showsValue = valueMm !== undefined && draft.text.trim() === entryText(valueMm, entryUnit)
   return {
-    text,
-    edited,
-    error,
+    ...draft,
+    valueMm,
     // The text is rounded, so the shown text stands for the value and not for the number it reads as.
-    showsValue: valueMm !== undefined && text.trim() === entryText(valueMm, entryUnit),
+    exactMm: draft.exactMm ?? (showsValue ? valueMm : undefined),
     readOnly,
-    setError,
     showValue,
-    showStored: () => showValue(valueMm, entryUnit),
-    settle: () => setEdited(false),
-    typeText: (typed: string) => {
-      setText(typed)
-      setEdited(true)
-    },
-    commitMm: (mm: number) => settledUnlessRefused(onCommitMm(mm), () => setEdited(false)),
-    clearValue:
-      onClear && (() => settledUnlessRefused(onClear(), () => showValue(valueMm, entryUnit))),
+    showStored,
+    commitMm: (mm: number) => settledUnlessRefused(onCommitMm(mm), draft.settleApplied),
+    clearValue: onClear && (() => settledUnlessRefused(onClear(), showStored)),
   }
 }
 
@@ -190,67 +166,64 @@ function useLiveLengthEntry(
   })
 }
 
-// The handlers of a field that commits its entry on Enter and on blur.
-function committingHandlers(
-  entry: TextInUnit,
-  switchingUnit: RefObject<boolean>,
-): LengthEntry['inputHandlers'] {
-  const { text, entryUnit, edited, setError, settle, typeText, commitMm, clearValue } = entry
+// The handlers of a field that commits its entry on Enter and on blur, and drops it on Escape.
+function committingHandlers(entry: TextInUnit): LengthEntry['inputHandlers'] {
+  const { text, entryUnit, edited, exactMm, setError, settle, commitMm, clearValue } = entry
   const commit = (): void => {
     if (entry.readOnly) return
-    if (entry.showsValue) entry.showStored()
-    else commitText(text, entryUnit, { onCommitMm: commitMm, onClear: clearValue, setError })
+    if (exactMm === undefined)
+      commitText(text, entryUnit, { onCommitMm: commitMm, onClear: clearValue, setError })
+    else if (exactMm === entry.valueMm) entry.showStored()
+    else showOutcome(() => commitMm(exactMm), setError)
   }
   return {
-    onChange: (event) => typeText(event.currentTarget.value),
-    onKeyDown: (event) => {
-      // An Enter inside a text composition belongs to the input method.
-      if (event.key === 'Enter' && !isComposingKey(event)) commit()
-    },
+    onChange: (event) => entry.typeText(event.currentTarget.value),
+    onKeyDown: (event) => answerEntryKey(event, { enter: commit, escape: entry.showStored }),
     onBlur: () => {
-      if (!switchingUnit.current) {
-        if (edited) commit()
-        settle()
-      }
+      if (edited) commit()
+      settle()
     },
   }
 }
 
-// Drives the editable text and selected entry unit. Pressing a unit button steals
-// focus from the input; the switching flag turns that blur into a re-express rather
-// than a commit, so a unit switch never dispatches a resize. In a live field the value
-// is applied already, so the press ends the edit like any other blur.
+// Shows the entry in another unit. A typed length stays an edit that is not applied yet, and so does
+// an emptied field that its owner can clear. Text that cannot be read gives way to the stored value.
+function rewriteInUnit(entry: TextInUnit, unit: AssumedUnit): void {
+  const { text, valueMm } = entry
+  if (entry.clearValue && text.trim() === '') return
+  const mm = entry.exactMm ?? readableMm(text, entry.entryUnit)
+  if (mm === undefined || mm === valueMm) entry.showValue(valueMm, unit)
+  else entry.rewriteLength(mm, unit)
+}
+
+// Drives the editable text and selected entry unit. In a committing field a unit change sends
+// nothing. In a live field it applies what the field still holds back and ends the edit.
 export function useLengthEntry(
   system: UnitSystem,
   valueMm: number | undefined,
   actions: LengthActions,
 ): LengthEntry {
-  const switchingUnit = useRef(false)
   const entry = useTextInUnit(system, valueMm, actions)
   const live = useLiveLengthEntry(valueMm, entry, actions)
-  const { entryUnit, text, error, showsValue, showValue, pickUnit } = entry
-  const isLive = actions.liveEdit !== undefined
 
   function changeUnit(next: string): void {
     // Ignore an unrecognised option so a stray value never formats with a bad unit.
     if (!ENTRY_UNITS[system].includes(next as AssumedUnit)) return
     const nextUnit = next as AssumedUnit
-    // A touch on a unit button can leave the focus in the input, so no blur has ended the edit.
-    if (isLive) live.leave()
-    showValue(isLive || showsValue ? valueMm : currentMm(text, entryUnit, valueMm), nextUnit)
-    pickUnit(nextUnit)
-    switchingUnit.current = false
+    if (actions.liveEdit) {
+      // A touch on a unit button can leave the focus in the input, so no blur has ended the edit.
+      live.leave()
+      entry.showValue(valueMm, nextUnit)
+    } else rewriteInUnit(entry, nextUnit)
+    entry.pickUnit(nextUnit)
   }
 
   return {
-    entryUnit,
-    text,
-    error,
+    entryUnit: entry.entryUnit,
+    text: entry.text,
+    error: entry.error,
     errorRole: live.errorRole,
-    inputHandlers: live.inputHandlers ?? committingHandlers(entry, switchingUnit),
+    inputHandlers: live.inputHandlers ?? committingHandlers(entry),
     changeUnit,
-    pressUnit: () => {
-      switchingUnit.current = !isLive
-    },
   }
 }

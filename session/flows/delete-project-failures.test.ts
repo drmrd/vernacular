@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { failSaves, openOrThrow, rename, workspaceRequest } from '../handle/handle-test-kit'
-import type { TestPorts } from '../handle/handle-test-kit'
-import type { DocumentHandle } from '../handle/handle-types'
+import { DEFAULT_AUTOSAVE_DELAY_MS } from '../autosave/create-autosave'
+import { gateSaves, settle } from '../autosave/save-gate-test-kit'
+import {
+  failSaves,
+  openOrThrow,
+  rename,
+  settlementOf,
+  storedName,
+  workspaceRequest,
+} from '../handle/handle-test-kit'
+import type { HandleNotice } from '../handle/handle-types'
 import { listProjectCards } from '../projects/project-cards'
 import { FIRST_ID, SECOND_ID, storedBytesOf } from './card-flows-test-kit'
 import { deleteProject } from './delete-project'
@@ -9,10 +17,11 @@ import {
   EMPTY_LIBRARY,
   STEPS_OF_A_DELETE,
   everythingStored,
+  expectNothingLeftOfTheFirstProject,
   expectOnlyRecoveryFilesAdded,
   failOnce,
+  fillStorageUntilADelete,
   inOrder,
-  placeFurnitureUsing,
   poolHashes,
   sharedScenario,
 } from './delete-project-test-kit'
@@ -30,53 +39,135 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** Lets the saves of the store work again, then expects the open handle to store its project. */
-async function expectHandleSavesAgain(
-  ports: TestPorts,
-  handle: DocumentHandle,
-  realSave: TestPorts['workspace']['save'],
-) {
-  ports.workspace.save = realSave
-  expect(await handle.save()).toEqual({ ok: true })
-}
-
-const unavailable = (error: Error) => ({
+const unavailable = (error: Error, currentClosed = false) => ({
   ok: false,
   failure: { kind: 'storage-unavailable', message: expect.stringContaining(error.message) },
-  currentClosed: false,
+  currentClosed,
 })
 
+/** Long enough for every autosave that was waiting to have run. */
+async function letTheTimersRun(): Promise<void> {
+  await vi.advanceTimersByTimeAsync(DEFAULT_AUTOSAVE_DELAY_MS * 2)
+  await settle()
+}
+
+/** The open first project with a change that no save can store. */
+async function openFirstWithUnsavableChange() {
+  const { ports } = await sharedScenario()
+  const handle = await openOrThrow(ports, workspaceRequest(FIRST_ID))
+  rename(handle, UNSAVED_NAME)
+  failSaves(ports.workspace)
+  return { ports, handle }
+}
+
 describe('a delete when the open project cannot be saved', () => {
-  it('a delete stops when the open project cannot be saved, and removes nothing', async () => {
-    const { ports, only } = await sharedScenario()
+  it('deletes another project, keeps the open one, and stores its change once there is room', async () => {
+    const { ports } = await sharedScenario({ durable: true })
     const handle = await openOrThrow(ports, workspaceRequest(SECOND_ID))
-    placeFurnitureUsing(handle, only)
-    const realSave = ports.workspace.save.bind(ports.workspace)
-    failSaves(ports.workspace)
-    const before = await everythingStored(ports)
+    rename(handle, UNSAVED_NAME)
+    fillStorageUntilADelete(ports.workspace)
 
     const result = await deleteProject(ports, handle, request(FIRST_ID))
+    await settle()
 
-    expect(result).toEqual({ ok: false, failure: { kind: 'flush-failed' }, currentClosed: false })
-    await expectOnlyRecoveryFilesAdded(ports, before, SECOND_ID)
+    expect(result).toMatchObject({ ok: true, currentClosed: false })
+    await expectNothingLeftOfTheFirstProject(ports)
     expect([...ports.lockRegistry]).toEqual([SECOND_ID])
-    await expectHandleSavesAgain(ports, handle, realSave)
+    expect(await storedName(ports.workspace, SECOND_ID)).toBe(UNSAVED_NAME)
+    expect(handle.saveStatus()).toBe('saved')
+    await handle.close()
   })
 
-  it('a hand-over that fails gives flush-failed, keeps the handle open, and keeps every stored file byte-identical', async () => {
+  it('deletes the open project with its unsaved change, and nothing writes it back', async () => {
+    const { ports, handle } = await openFirstWithUnsavableChange()
+
+    const result = await deleteProject(ports, handle, request(FIRST_ID))
+    const saves = vi.fn(ports.workspace.save.bind(ports.workspace))
+    ports.workspace.save = saves
+    await letTheTimersRun()
+
+    expect(result).toMatchObject({ ok: true, currentClosed: true })
+    expect(saves).not.toHaveBeenCalled()
+    expect((await handle.save()).ok).toBe(false)
+    await expectNothingLeftOfTheFirstProject(ports)
+    expect([...ports.lockRegistry]).toEqual([])
+  })
+
+  it('refuses an edit of the deleted project afterwards, as a closed handle does', async () => {
+    const { ports, handle } = await openFirstWithUnsavableChange()
+    const notices: HandleNotice[] = []
+    handle.onNotice((notice) => notices.push(notice))
+
+    await deleteProject(ports, handle, request(FIRST_ID))
+    rename(handle, 'Edited after the delete')
+
+    expect(handle.session.getProject().meta.name).toBe(UNSAVED_NAME)
+    expect(notices).toEqual(['edit-refused-after-close'])
+  })
+
+  it('waits for a save of the open project that runs, and nothing appears under its id', async () => {
     const { ports } = await sharedScenario()
     const handle = await openOrThrow(ports, workspaceRequest(FIRST_ID))
+    const gate = gateSaves(ports.workspace)
     rename(handle, UNSAVED_NAME)
-    const realSave = ports.workspace.save.bind(ports.workspace)
+    const saving = handle.save()
+    await settle()
     failSaves(ports.workspace)
+    const removal = vi.spyOn(ports.workspace, 'delete')
+
+    const deleting = deleteProject(ports, handle, request(FIRST_ID))
+    const settlement = settlementOf(deleting)
+    await settle()
+
+    expect(gate.started()).toBe(1)
+    expect(settlement().status).toBe('pending')
+    expect(removal).not.toHaveBeenCalled()
+    gate.endOldestSave(new Error('disk full'))
+    expect(await deleting).toMatchObject({ ok: true, currentClosed: true })
+    await saving
+    await letTheTimersRun()
+    await expectNothingLeftOfTheFirstProject(ports)
+  })
+
+  it('waits for a save that starts while the delete hands over, so that it brings nothing back', async () => {
+    const { ports } = await sharedScenario()
+    const handle = await openOrThrow(ports, workspaceRequest(FIRST_ID))
+    const gate = gateSaves(ports.workspace)
+    rename(handle, UNSAVED_NAME)
+    const saving = handle.save()
+    await settle()
+    const removal = vi.spyOn(ports.workspace, 'delete')
+
+    const deleting = deleteProject(ports, handle, request(FIRST_ID))
+    const settlement = settlementOf(deleting)
+    rename(handle, `${UNSAVED_NAME} again`)
+    const savingAgain = handle.save()
+    await settle()
+    gate.endOldestSave(new Error('disk full'))
+    await settle()
+
+    expect(gate.started()).toBe(2)
+    expect(settlement().status).toBe('pending')
+    expect(removal).not.toHaveBeenCalled()
+    gate.endOldestSave()
+    expect(await deleting).toMatchObject({ ok: true, currentClosed: true })
+    await Promise.all([saving, savingAgain])
+    await letTheTimersRun()
+    await expectNothingLeftOfTheFirstProject(ports)
+    expect([...ports.lockRegistry]).toEqual([])
+  })
+
+  it('says that the storage is unavailable when the removal fails, and changes no stored file', async () => {
+    const { ports, handle } = await openFirstWithUnsavableChange()
+    const error = failOnce(ports, 'removeDocument')
     const before = await everythingStored(ports)
 
     const result = await deleteProject(ports, handle, request(FIRST_ID))
+    await letTheTimersRun()
 
-    expect(result).toEqual({ ok: false, failure: { kind: 'flush-failed' }, currentClosed: false })
+    expect(result).toEqual(unavailable(error, true))
     await expectOnlyRecoveryFilesAdded(ports, before, FIRST_ID)
-    expect([...ports.lockRegistry]).toEqual([FIRST_ID])
-    await expectHandleSavesAgain(ports, handle, realSave)
+    expect([...ports.lockRegistry]).toEqual([])
   })
 })
 

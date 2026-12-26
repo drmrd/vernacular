@@ -153,15 +153,17 @@ numbered in outline order and then by position: "South steps 1" and "South steps
 which applies ADR-0269). The name shows as text over the fields of the flight (ADR-0293).
 
 The inspector also carries the notice of section 12.4 of the roofs and porches spec, for a porch
-whose deck is at or below the grade while it has steps. It shows when a flight has no riser. The
-proposed text is "The deck is at or below the ground, so these steps have no risers".
+whose deck is at or below the grade. It stands with the deck fields, whether or not the porch has
+steps: "The deck is at or below the ground, so the ground hides it. Lower the ground level in the
+Site settings." For a porch with steps it ends with "The steps have no risers." (ADR-0323).
 
 ### 3.5 Moving and resizing
 
 A selected porch with a right-angled outline shows a handle at each corner and at the middle of each
 edge. A convex porch that is not a rectangle has none. An edge handle moves its edge in or out. A
 corner handle moves the two edges that meet at it. The corners stay square, and the handle snaps to
-wall faces as the tool's corners do. The porch editor defines the handles, and one plan hook that
+wall faces as the tool's corners do. A dragged edge handle also snaps to the line of a parallel side
+of the porch within the snap radius (ADR-0289). The porch editor defines the handles, and one plan hook that
 serves any element kind draws them and runs the drag (ADR-0289). A selected roof gets its handles
 the same way (#1552).
 
@@ -172,7 +174,8 @@ long as the overlap does not get larger (ADR-0289).
 
 The handles work from the keyboard. While the porch is selected, the accessible overlay has a
 button for each handle, such as "Northeast corner of Porch 1". An arrow key moves a focused
-handle 100 mm, and Shift with an arrow moves it 1000 mm. Then the live region says the size of
+handle 100 mm, and Shift with an arrow moves it 1000 mm. When the rules refuse that step, an edge
+handle goes on to the next line of a parallel side past it that they allow. Then the live region says the size of
 the porch in the units of the project, for example "Porch 6.00 m by 2.50 m". The buttons stand in
 one application element, "Handles of Porch 1", so that a screen reader passes the arrow keys to
 them, and each says what the arrow keys do.

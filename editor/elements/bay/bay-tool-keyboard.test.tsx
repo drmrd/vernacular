@@ -7,12 +7,14 @@ import {
   armBayTool,
   houseWithDoor,
   keyOf,
+  liveRegionText,
   mountArmed,
   moveCandidateTo,
   planNotice,
   press,
   pressEscape,
 } from './bay-tool-test-support'
+import { pressClaimed } from '../../plan/plan-keyboard-test-support'
 
 const STEPS_TO_CLEAR_THE_FIRST_BAY = 26
 const ON_SOUTH_WALL: Point = { x: 4000, y: -100 }
@@ -29,22 +31,6 @@ const INSIDE_THE_HOUSE = [
   { x: 4600, y: 600 },
   { x: 5200, y: 0 },
 ]
-
-/** Dispatches a key press on the window and returns whether the tool claimed it. */
-async function pressClaimed(key: string, modifiers: KeyboardEventInit = {}): Promise<boolean> {
-  let claimed = false
-  await act(async () => {
-    const event = new KeyboardEvent('keydown', {
-      key,
-      bubbles: true,
-      cancelable: true,
-      ...modifiers,
-    })
-    window.dispatchEvent(event)
-    claimed = event.defaultPrevented
-  })
-  return claimed
-}
 
 /** Lets the task that ends a key press pass, which is when the plan decides on a fit. */
 async function endOfKeyPressTask(): Promise<void> {
@@ -245,6 +231,21 @@ describe('Enter with the Bay window tool', () => {
     expect(bays()).toEqual([])
     expect(dispatched()).toEqual([])
     expect(selection.getSelectedIds().size).toBe(0)
+  })
+
+  it('held down places one bay and claims its repeats, which refuse nothing', async () => {
+    const { candidate, bays } = await mountArmed()
+    await moveCandidateTo(candidate, ON_SOUTH_WALL)
+    await press('Enter')
+    const spoken = liveRegionText()
+
+    await press('Enter', 5, { repeat: true })
+
+    expect(bays()).toHaveLength(1)
+    expect(planNotice()).toBeNull()
+    expect(spoken).toMatch(/placed|added/i)
+    expect(liveRegionText()).toBe(spoken)
+    expect(await pressClaimed('Enter', { repeat: true })).toBe(true)
   })
 
   it('on the focused armed Bay window chip places a bay at the candidate', async () => {

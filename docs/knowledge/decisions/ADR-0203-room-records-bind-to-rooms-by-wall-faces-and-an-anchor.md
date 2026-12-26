@@ -15,6 +15,7 @@ related:
     decisions/ADR-0199-derived-tolerances-exact-junctions-and-lengths-that-read-back,
     decisions/ADR-0201-wall-path-accessor-and-the-arc-wall-made-by-bending,
     decisions/ADR-0202-overlapping-walls-share-one-edge-and-drawing-over-a-wall-merges,
+    decisions/ADR-0319-a-typed-entry-keeps-its-text-unit-and-focus-until-it-is-applied-and-an-empty-room-name-is-no-name,
   ]
 sourceFiles:
   [
@@ -111,6 +112,11 @@ The binding now treats the wall as part of the room for this one test:
 - Deleting the end wall of a named room still leaves its record unbound. The anchor then lies in
   open space, and no outer outline holds it.
 - The format, the schema version, and the format specification do not change.
+
+Note (2026-12-24), an empty name: a room name with no text in it is no name. No command stores one any
+more. A record of an older file that holds only an empty name binds after every other record, so it
+cannot take a room from a record with something in it
+([[ADR-0319-a-typed-entry-keeps-its-text-unit-and-focus-until-it-is-applied-and-an-empty-room-name-is-no-name]]).
 
 Limits:
 

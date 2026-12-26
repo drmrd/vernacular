@@ -27,6 +27,10 @@ function withCurrentRevision(project: Project): Project {
 }
 
 describe('ZipBundleProjectStore', () => {
+  it('is not durable', () => {
+    expect(new ZipBundleProjectStore('house').durable).toBe(false)
+  })
+
   it('round-trips its project through a real exported and reopened bundle', async () => {
     const project = sampleProject()
     const store = new ZipBundleProjectStore('house')

@@ -1,6 +1,6 @@
-import { elementKey, type ElementRef, type Point } from '../../core'
+import { elementKey, type ElementRef } from '../../core'
 import type { PlanSelectables } from './plan-hit-test'
-import { planClickTarget } from './plan-click-target'
+import { planClickTarget, type PlanPick } from './plan-click-target'
 
 /**
  * The element a Select-mode hover should highlight, or null for no highlight.
@@ -9,12 +9,12 @@ import { planClickTarget } from './plan-click-target'
  */
 export function hoverTarget(
   selectables: PlanSelectables,
-  point: Point,
+  pick: PlanPick,
   selectedKeys: ReadonlySet<string>,
 ): ElementRef | null {
-  const pick = planClickTarget(selectables, point)
-  if (pick === null || selectedKeys.has(elementKey(pick))) {
+  const hit = planClickTarget(selectables, pick.world, pick.catchMm)
+  if (hit === null || selectedKeys.has(elementKey(hit))) {
     return null
   }
-  return pick
+  return hit
 }

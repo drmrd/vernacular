@@ -26,7 +26,7 @@ const WALL_THICKNESS_MM = 114
 const WALL_LENGTH_MM = 2000
 const DOOR_TYPE = 'single-swing-door'
 // The wall runs along y = 0, so a click at y = 0 lands on it and a click 500 mm
-// away is well clear of the 150 mm hit tolerance.
+// away is well clear of the catch distance, 12 mm at this scale of 1.
 const WALL_MIDPOINT_X = 1000
 const CLEAR_OF_WALL_Y = 500
 

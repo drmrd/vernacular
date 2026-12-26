@@ -9,29 +9,19 @@ import {
   type ProjectCardModel,
   type SessionPorts,
 } from '../session'
-import type { AssetCache, LibraryItem } from '../storage'
 import { useCardExport } from './card-export'
 import { deleteFailureText, removeFromListFailureText, renameFailureText } from './card-action-text'
-import { createAssetLibrary } from './create-asset-library-registry'
 import { libraryHashesOf } from './library-hashes'
+import type { PackCatalog } from './pack-supplies'
 import type { HistoryNavigation } from './use-history-navigation'
-
-/**
- * A library read through its catalog. A delete keeps the assets of every source, so it needs the
- * catalog, which includes unlisted sources and rejects when a source cannot be read; the list
- * skips both and would let a delete remove an asset that a library source still holds.
- */
-interface LibraryCatalog {
-  catalog(): Promise<readonly LibraryItem[]>
-}
 
 export interface CardActionsParts {
   readonly navigation: HistoryNavigation
   readonly ports: SessionPorts | null
   /** The cards on the page, which name the projects that an export shows. */
   readonly cards?: readonly ProjectCardModel[] | undefined
-  /** The library: its packs supply an export, and its hashes are kept by a delete. */
-  readonly libraryAssets?: AssetCache | null | undefined
+  /** The packs of the library: they supply an export, and their hashes are kept by a delete. */
+  readonly packs: PackCatalog | undefined
   /** The action that offers the choice between a project's two plan files. */
   readonly onChooseFile?: ((id: string) => void) | undefined
   /** The start of an action that runs clears the page's sentence. */
@@ -43,14 +33,6 @@ export interface CardActionsParts {
 /** What each action of a card needs besides its own request. */
 type ActionRunner = Pick<HistoryNavigation, 'runPageAction'> &
   Pick<CardActionsParts, 'onActionStart' | 'onActionEnd'>
-
-/** The catalog of the library, or undefined while there is no library. */
-function useLibraryCatalog(libraryAssets: CardActionsParts['libraryAssets']) {
-  return useMemo(
-    () => (libraryAssets ? createAssetLibrary(libraryAssets).registry : undefined),
-    [libraryAssets],
-  )
-}
 
 function useRename({ runPageAction, onActionStart, onActionEnd }: ActionRunner) {
   return useCallback(
@@ -109,14 +91,19 @@ function useListChange<Failure>(
   )
 }
 
-/** The library's hashes are read inside the change, at the click, so they are never stale. */
-function useDelete(runner: ActionRunner, library: LibraryCatalog | undefined) {
+/**
+ * The library's hashes are read inside the change, at the click, so they are never stale. A delete
+ * keeps the assets of every source, so it needs the catalog, which includes unlisted sources and
+ * rejects when a source cannot be read; the list skips both and would let a delete remove an asset
+ * that a library source still holds.
+ */
+function useDelete(runner: ActionRunner, packs: Pick<PackCatalog, 'catalog'> | undefined) {
   const deleteWithLibrary = useCallback<ListChange<DeleteFailure>>(
     async (ports, current, id) => {
-      const libraryHashes = library ? await libraryHashesOf(() => library.catalog()) : undefined
+      const libraryHashes = packs ? await libraryHashesOf(() => packs.catalog()) : undefined
       return deleteProject(ports, current, { id, libraryHashes })
     },
-    [library],
+    [packs],
   )
   return useListChange(runner, deleteWithLibrary, deleteFailureText)
 }
@@ -129,17 +116,16 @@ export function useCardActions({
   navigation,
   ports,
   cards,
-  libraryAssets,
+  packs,
   onChooseFile,
   onActionStart,
   onActionEnd,
 }: CardActionsParts): ProjectCardActions {
   const runner = { runPageAction: navigation.runPageAction, onActionStart, onActionEnd }
   const onRename = useRename(runner)
-  const library = useLibraryCatalog(libraryAssets)
-  const onDelete = useDelete(runner, library)
+  const onDelete = useDelete(runner, packs)
   const onRemoveFromList = useListChange(runner, removeFolderFromList, removeFromListFailureText)
-  const onExport = useCardExport({ ports, handle: navigation.handle, cards, packs: library })
+  const onExport = useCardExport({ ports, handle: navigation.handle, cards, packs })
   return useMemo(
     () => ({
       onRename,

@@ -4,8 +4,9 @@ import type { CommandOf } from './command'
 import type { CommandRegistry } from './command-registry'
 import type { DispatchOutcome } from './dispatch-outcome'
 import { restoreAfter, restoreBefore } from './document-patch'
-import type { DocumentPatch } from './document-patch'
+import type { DocumentPatch, SliceValue } from './document-patch'
 import { History } from './history'
+import { revertingEntry } from './history-entry'
 import type { HistoryEntry } from './history-entry'
 import { recordAssignments } from './inverse-capture'
 import { Transaction } from './open-transaction'
@@ -118,6 +119,24 @@ export class Dispatcher<S extends object, Commands> {
     return { status: 'applied', changes: entry.changes }
   }
 
+  /** The newest step that was not taken back, or none while the open transaction holds a step. */
+  standingStep(): HistoryEntry<Commands> | undefined {
+    return this.open?.hasSteps() === true ? undefined : this.steps.standing()
+  }
+
+  /**
+   * Takes the standing step back as a new step, which undo reverts. No handler runs. For any other
+   * step it is `unchanged` and leaves the history and the open transaction alone.
+   */
+  revert(step: HistoryEntry<Commands>): DispatchOutcome {
+    if (step !== this.standingStep()) return { status: 'unchanged' }
+    this.open?.commit()
+    const entry = revertingEntry(step)
+    restoreAfter(this.state, entry.patch)
+    this.steps.add(entry)
+    return { status: 'applied', changes: entry.changes }
+  }
+
   canUndo(): boolean {
     return this.open?.hasSteps() === true || this.steps.canUndo()
   }
@@ -135,6 +154,11 @@ export class Dispatcher<S extends object, Commands> {
   /** The steps that can be undone, the oldest first. */
   history(): readonly HistoryEntry<Commands>[] {
     return this.steps.entries()
+  }
+
+  /** The slices before and after each step that can be undone or redone. */
+  recordedValues(): readonly SliceValue[] {
+    return this.steps.recordedValues()
   }
 
   /** A command that leaves the content as it was is undone at once and is `unchanged`. */

@@ -348,13 +348,6 @@ describe('isMigrationPending', () => {
     expect(isMigrationPending(document, { registryMigrations })).toBe(false)
   })
 
-  it('is false at the target version when the document records no version for the registry', () => {
-    const document = makeRegistryDocument(CURRENT_SCHEMA_VERSION, {})
-    const registryMigrations = [appendTrailRegistryMigration('finishes', 0, 'finishes:0->1')]
-
-    expect(isMigrationPending(document, { registryMigrations })).toBe(false)
-  })
-
   it('is false for a current-version project under the default steps', () => {
     expect(isMigrationPending(makeCurrentProject())).toBe(false)
   })

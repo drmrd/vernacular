@@ -17,6 +17,7 @@ import { useActiveTool } from '../tools/active-tool-context'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { BUILTIN_TOOLS } from '../tools/builtin-tools'
 import { EditLayerProvider } from '../tools/edit-layer-provider'
+import { pressPlan } from '../tools/registered-tool-test-support'
 import { createToolRegistry, type ToolEntry } from '../tools/tool-entry'
 import { ToolRegistryProvider } from '../tools/tool-registry-context'
 import type { ToolId } from '../tools/tool-types'
@@ -85,7 +86,7 @@ describe('PlanView active tool pointer handlers', () => {
   it('routes a canvas press to the pointer handlers of the active registered tool', () => {
     const { onPointerDown } = renderPlanWithStampRegistered('test-stamp')
 
-    fireEvent.pointerDown(screen.getByLabelText('Floor plan'))
+    pressPlan()
 
     expect(onPointerDown).toHaveBeenCalledTimes(1)
   })
@@ -93,7 +94,7 @@ describe('PlanView active tool pointer handlers', () => {
   it('does not route a canvas press to a registered tool that is not active', () => {
     const { onPointerDown } = renderPlanWithStampRegistered('select')
 
-    fireEvent.pointerDown(screen.getByLabelText('Floor plan'))
+    pressPlan()
 
     expect(onPointerDown).not.toHaveBeenCalled()
   })
@@ -124,7 +125,7 @@ describe('PlanView active tool pointer handlers', () => {
     renderPlanWithTools([useStateTool, useRefMemoTool], 'hooks-state')
 
     fireEvent.click(screen.getByRole('button', { name: 'Switch tool' }))
-    fireEvent.pointerDown(screen.getByLabelText('Floor plan'))
+    pressPlan()
 
     expect(secondDown).toHaveBeenCalledTimes(1)
     expect(firstDown).not.toHaveBeenCalled()

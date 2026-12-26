@@ -15,6 +15,7 @@ import { loadPackSupplies } from './pack-supplies'
 import type { RunFlow } from './use-open-project'
 import type { ProjectActionsContext } from './use-project-actions'
 import { useSwitchNotices } from './use-switch-notices'
+import { warnOfMissingAssets } from './warn-of-missing-assets'
 
 // Reads the bytes through the file's own reader, so a file that cannot be read rejects with its
 // own error. A File with no such reader (the test environment's) is read through a FileReader.
@@ -102,8 +103,7 @@ function refusedFileFailure(
 
 /**
  * Runs the import of the file that was read through the owner of the open project, and gives what
- * the owner gave. An import that opened the project with assets missing shows one warning with the
- * count.
+ * the owner gave. An import that opened the project with assets missing warns with the count.
  */
 export async function importWithAssetWarning(
   runFlow: RunFlow,
@@ -115,8 +115,8 @@ export async function importWithAssetWarning(
     imported = await importFile(ports, current, request)
     return imported
   })
-  if (imported?.ok === true && imported.missingAssets.length > 0) {
-    notifications.warning(importMissingAssetsText(imported.missingAssets.length))
+  if (imported?.ok === true) {
+    warnOfMissingAssets(imported, notifications, importMissingAssetsText)
   }
   return result
 }
@@ -136,7 +136,7 @@ async function importRequest(file: File, bytes: Uint8Array, packs: OpenFileConte
 // the flow, so a file that cannot be read shows why and runs no flow. The import then opens the
 // copy under a new id and stores it. A failure shows "Open failed: " with the reason, with no
 // Retry, unless the context takes the refusal of a file that holds no project it can open. An
-// import that opened the project with assets missing shows one warning with the count.
+// import that opened the project with assets missing warns with the count.
 export function useOpenFileAction(context: OpenFileContext): {
   onImportDroppedFile: (file: File) => Promise<void>
   onImportFile: () => void

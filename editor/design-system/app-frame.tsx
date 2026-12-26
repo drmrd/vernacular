@@ -112,8 +112,10 @@ function PaneResizeHandle({ label, size, bounds, onResizeStep }: PaneResizeHandl
       aria-valuemax={bounds.max}
       onKeyDown={(event) => {
         if (event.key === 'ArrowRight') {
+          event.preventDefault()
           onResizeStep(RESIZE_STEP_REM)
         } else if (event.key === 'ArrowLeft') {
+          event.preventDefault()
           onResizeStep(-RESIZE_STEP_REM)
         }
       }}

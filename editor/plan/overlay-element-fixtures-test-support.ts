@@ -24,13 +24,8 @@ export const ROOM_AREA_MM2 = 12_000_000
 export const OPENING_WIDTH_MM = 900
 export const DIMENSION_LENGTH_MM = 2500
 export const DIMENSION_OFFSET_MM = 100
-const L_SHAPED_VERTEX_COUNT = 6
-const L_SHAPED_VERTEX_SUM: Point = { x: 10_000, y: 8000 }
-/** The vertex mean of the L-shaped room, which is not the center of its bounds (2000, 1500). */
-export const L_SHAPED_ROOM_CENTROID: Point = {
-  x: L_SHAPED_VERTEX_SUM.x / L_SHAPED_VERTEX_COUNT,
-  y: L_SHAPED_VERTEX_SUM.y / L_SHAPED_VERTEX_COUNT,
-}
+/** A point inside the upright arm of the L-shaped room: its area centroid lies on a wall. */
+export const L_SHAPED_ROOM_ANCHOR: Point = { x: 500, y: 1943 }
 
 const WALL_THICKNESS_MM = 114
 const OPENING_HEIGHT_MM = 2040
@@ -75,12 +70,20 @@ export function lShapedRoomNode(): RoomSceneNode {
     { x: 1000, y: 3000 },
     { x: 0, y: 3000 },
   ]
+  const clearPolygon: Point[] = [
+    { x: 57, y: 57 },
+    { x: 3943, y: 57 },
+    { x: 3943, y: 943 },
+    { x: 943, y: 943 },
+    { x: 943, y: 2943 },
+    { x: 57, y: 2943 },
+  ]
   return sceneNode<RoomSceneNode>({
     id: 'room:r2',
     kind: 'room',
     floorId: PLAN_FLOOR_ID,
     polygon,
-    clearPolygon: polygon,
+    clearPolygon,
     area: 6_000_000,
   })
 }

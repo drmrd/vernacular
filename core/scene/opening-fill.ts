@@ -1,6 +1,7 @@
 import { builtinElementTypes, type ElementType } from '../registries/element-types'
 import { getEntry, type Registry } from '../registries/registry'
 import type { OpeningSceneNode } from './scene-graph'
+import { wallTopOf } from './wall-height'
 
 /** One of the two sashes of a hung window. */
 export type HungSash = 'lower' | 'upper'
@@ -77,12 +78,25 @@ export const HUNG_SASH_MIN_DEPTH_MM = 20
  * `scene3D.fill`, so a new body is a new `case` here, not a change in the builder
  * that calls it. A node whose type is missing from the registry, or whose type
  * omits `fill`, yields no parts, so a cased opening keeps the empty void the void
- * slice cuts.
+ * slice cuts. The body ends at the top of the host wall: a part that crosses the
+ * top is cut there, and a part above it is left out.
  */
 export function openingFill(
   node: OpeningSceneNode,
   elementTypes: Registry<ElementType> = builtinElementTypes,
 ): OpeningFillPart[] {
+  return partsBelow(wallTopOf(node), uncutFill(node, elementTypes))
+}
+
+/** The parts that start below `top` (mm above the floor), each cut there if it crosses it. */
+function partsBelow(top: number, parts: readonly OpeningFillPart[]): OpeningFillPart[] {
+  return parts
+    .filter((part) => part.up.min < top)
+    .map((part) => ({ ...part, up: { min: part.up.min, max: Math.min(part.up.max, top) } }))
+}
+
+/** The whole body of an opening, whatever the height of its wall. */
+function uncutFill(node: OpeningSceneNode, elementTypes: Registry<ElementType>): OpeningFillPart[] {
   const entry = getEntry(elementTypes, node.type)
   switch (entry?.scene3D.fill) {
     case 'door-leaf': {

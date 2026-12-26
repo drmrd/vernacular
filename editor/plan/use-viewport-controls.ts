@@ -1,56 +1,55 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type Dispatch,
-  type PointerEvent,
-  type RefObject,
-  type SetStateAction,
-} from 'react'
+import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import type { ElementKindRegistry, SceneGraph } from '../../core'
 import { computeFitViewport, planFitBounds } from './fit'
-import { wasKeystrokeClaimed } from './keyboard-guard'
-import { eventToCanvas, PRIMARY_BUTTON } from './plan-pointer'
-import {
-  panBy,
-  wheelZoomFactor,
-  zoomAtCursor,
-  type ScreenPoint,
-  type Viewport,
-  type ViewportSize,
-} from './viewport'
+import { focusedControlOwnsKey, hasForeignModifier, wasKeystrokeClaimed } from './keyboard-guard'
+import { eventToCanvas } from './plan-pointer'
+import { usePanGesture, type PanGesture } from './use-pan-gesture'
+import { wheelZoomFactor, zoomAtCursor, type Viewport, type ViewportSize } from './viewport'
 
-const MIDDLE_BUTTON = 1
 const FIT_TO_CONTENT_KEY = 'f'
 
-/** True when a keyboard target is a control that owns its own space/typing behavior. */
-export function isEditableTarget(target: EventTarget | null): boolean {
+/** True for a form control, a button, or an editable element, where the fit key stands down. */
+function isEditableTarget(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName))
   )
 }
 
-/** Tracks whether the spacebar is held (outside text controls); drives spacebar-drag pan. */
+/**
+ * Tracks whether the spacebar is held; drives spacebar-drag pan. A window that loses the focus
+ * lets go, because the key release then goes elsewhere.
+ */
 function useSpaceHeld(): RefObject<boolean> {
   const spaceHeld = useRef(false)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code === 'Space' && !isEditableTarget(event.target)) {
+      // The armed tool may prevent the default of Space before this listener runs, and the hold
+      // starts all the same.
+      if (event.code === 'Space' && !focusedControlOwnsKey(event)) {
         spaceHeld.current = true
       }
     }
+    const letGo = () => {
+      spaceHeld.current = false
+    }
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.code === 'Space') {
-        spaceHeld.current = false
+      if (event.code !== 'Space') {
+        return
       }
+      // A focused button is pressed by the release of Space, which after a hold belongs to the pan.
+      if (spaceHeld.current && event.target instanceof HTMLButtonElement) {
+        event.preventDefault()
+      }
+      letGo()
     }
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', letGo)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', letGo)
     }
   }, [])
   return spaceHeld
@@ -82,71 +81,7 @@ function useWheelZoom(
   }, [canvasRef, setViewport])
 }
 
-export interface ViewportControls {
-  panning: boolean
-  onPanPointerDown: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  onPanPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  onPanPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
-}
-
-const pointDelta = (from: ScreenPoint, to: ScreenPoint): ScreenPoint => ({
-  x: to.x - from.x,
-  y: to.y - from.y,
-})
-
-/** A pan starts on a middle-button drag or a spacebar-held primary-button drag. */
-function isPanGesture(
-  event: PointerEvent<HTMLCanvasElement>,
-  spaceHeld: RefObject<boolean>,
-): boolean {
-  return event.button === MIDDLE_BUTTON || (event.button === PRIMARY_BUTTON && spaceHeld.current)
-}
-
-/** Middle-mouse or spacebar-drag pan; the down/move handlers report whether they consumed the event. */
-function usePanGesture(
-  spaceHeld: RefObject<boolean>,
-  setViewport: Dispatch<SetStateAction<Viewport>>,
-): ViewportControls {
-  const panOrigin = useRef<ScreenPoint | null>(null)
-  const [panning, setPanning] = useState(false)
-
-  const onPanPointerDown = useCallback(
-    (event: PointerEvent<HTMLCanvasElement>): boolean => {
-      if (!isPanGesture(event, spaceHeld)) {
-        return false
-      }
-      event.currentTarget.setPointerCapture(event.pointerId)
-      panOrigin.current = eventToCanvas(event, event.currentTarget)
-      setPanning(true)
-      return true
-    },
-    [spaceHeld],
-  )
-
-  const onPanPointerMove = useCallback(
-    (event: PointerEvent<HTMLCanvasElement>): boolean => {
-      const origin = panOrigin.current
-      if (!origin) {
-        return false
-      }
-      const canvasPoint = eventToCanvas(event, event.currentTarget)
-      setViewport((viewport) => panBy(viewport, pointDelta(origin, canvasPoint)))
-      panOrigin.current = canvasPoint
-      return true
-    },
-    [setViewport],
-  )
-
-  const onPanPointerUp = useCallback((event: PointerEvent<HTMLCanvasElement>) => {
-    if (panOrigin.current) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-      panOrigin.current = null
-      setPanning(false)
-    }
-  }, [])
-
-  return { panning, onPanPointerDown, onPanPointerMove, onPanPointerUp }
-}
+export type ViewportControls = PanGesture
 
 /**
  * Owns the browser-only camera input: spacebar-held / middle-mouse drag pan and
@@ -169,6 +104,12 @@ export interface FitTarget {
   size: ViewportSize
 }
 
+/** The fit key alone, also with Shift or Caps Lock. With a command modifier it is a shortcut. */
+function isFitKeyPress(event: KeyboardEvent): boolean {
+  if (hasForeignModifier(event)) return false
+  return event.key.toLowerCase() === FIT_TO_CONTENT_KEY
+}
+
 /**
  * Pressing the fit key (snap-to-fit) frames every element of the floor within the canvas.
  *
@@ -185,7 +126,7 @@ export function useFitToContent(
   useEffect(() => {
     const pendingTimers = new Set<ReturnType<typeof setTimeout>>()
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== FIT_TO_CONTENT_KEY || isEditableTarget(event.target)) {
+      if (!isFitKeyPress(event) || isEditableTarget(event.target)) {
         return
       }
       const timer = setTimeout(() => {

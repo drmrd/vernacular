@@ -25,3 +25,25 @@ test('pastes onto the active non-ground floor, not the ground floor', async ({ p
   await selectors.floorButton(page, 'Ground').click()
   await expect(selectors.wallProxies(page)).toHaveCount(1)
 })
+
+test('pastes onto the floor that is shown after an undo removed the active one', async ({
+  page,
+}) => {
+  await gotoEditor(page)
+  await drawWall(page, { x: 150, y: 200 }, { x: 480, y: 200 })
+  await expect(selectors.wallProxies(page)).toHaveCount(1)
+  await selectors.selectTool(page).click()
+  await selectors.planCanvas(page).click({ position: { x: 300, y: 200 } })
+  await page.keyboard.press('ControlOrMeta+c')
+
+  await selectors.addFloorButton(page).click()
+  await selectors.floorButton(page, '2nd Floor').click()
+  await expect(selectors.wallProxies(page)).toHaveCount(0)
+  await selectors.undoButton(page).click()
+  await expect(selectors.floorButton(page, '2nd Floor')).toHaveCount(0)
+  await expect(selectors.floorButton(page, 'Ground')).toHaveAttribute('aria-pressed', 'true')
+  await expect(selectors.wallProxies(page)).toHaveCount(1)
+
+  await page.keyboard.press('ControlOrMeta+v')
+  await expect(selectors.wallProxies(page)).toHaveCount(2)
+})

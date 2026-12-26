@@ -3,7 +3,13 @@ import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BAY_MESSAGES, type Bay } from '../../../core'
 import { southBay } from '../../../core/bay/bay-house-test-support'
-import { SAMPLE_GLAZING, SAMPLE_WINDOW, sampleBoxBay } from '../../../core/bay/bay-test-support'
+import {
+  BOW_WINDOW,
+  SAMPLE_GLAZING,
+  SAMPLE_WINDOW,
+  sampleBowBay,
+  sampleBoxBay,
+} from '../../../core/bay/bay-test-support'
 import { bayWithWindowsOfEachKind } from './bay-facet-windows-test-support'
 import { enter, lockButton, renderBayInspector, storedBay } from './bay-inspector-test-support'
 
@@ -23,12 +29,20 @@ const DEEP_BOX = sampleBoxBay({ side: 'negative', width: 1500, depth: 1000 })
 // is 1800 wide and 600 deep, and each such side takes about 1039 of the width.
 const UNEQUAL_SIDES = southBay({ width: 1800, sideAngle: 80, endSideAngle: 30 })
 // A reshape left the front window wider than the front, which a load allows.
+const TOO_WIDE_FRONT_WINDOW = { ...SAMPLE_WINDOW, width: 1500 }
 const TOO_WIDE_FRONT = southBay({
   facets: [
     { window: { ...SAMPLE_WINDOW } },
-    { window: { ...SAMPLE_WINDOW, width: 1500 } },
+    { window: TOO_WIDE_FRONT_WINDOW },
     { window: { ...SAMPLE_WINDOW } },
   ],
+})
+// The middle facet of the sample bow has 472 mm between its two posts, and its casement window
+// fits there. A double-hung sash takes a post of 100 mm and not 50 mm at each end, which leaves
+// 422 mm.
+const BOW_FACET = { window: { ...BOW_WINDOW } }
+const FITTING_BOW_FACET = sampleBowBay({
+  facets: [BOW_FACET, BOW_FACET, { window: { ...BOW_WINDOW, width: 450 } }, BOW_FACET, BOW_FACET],
 })
 
 // A default window with no height is not a window that a facet can take.
@@ -61,14 +75,14 @@ const REFUSED_PRESSES: ReadonlyArray<[string, RefusedPress]> = [
     },
   ],
   [
-    'choosing another type for a window that no longer fits its facet',
+    'choosing a type whose wider posts leave too little room for a window that fits its facet',
     {
-      bay: TOO_WIDE_FRONT,
+      bay: FITTING_BOW_FACET,
       message: BAY_MESSAGES.windowTooWideForTheFacet,
       press: async () => {
         const user = userEvent.setup()
-        await user.selectOptions(screen.getByLabelText('Facet'), 'Front')
-        await user.selectOptions(screen.getByLabelText('Window type'), 'casement-window')
+        await user.selectOptions(screen.getByLabelText('Facet'), 'Facet 3')
+        await user.selectOptions(screen.getByLabelText('Window type'), 'double-hung-window')
       },
     },
   ],
@@ -106,6 +120,18 @@ describe('a press in a bay inspector that no rule refuses', () => {
       .selectOptions(screen.getByLabelText('Default window type'), 'casement-window')
 
     expect(storedBay(session)?.glazing?.type).toBe('casement-window')
+  })
+
+  it('stores another type for a window that no longer fits its facet, without a message', async () => {
+    const { session } = renderBayInspector(TOO_WIDE_FRONT)
+    const user = userEvent.setup()
+    await user.selectOptions(screen.getByLabelText('Facet'), 'Front')
+
+    await user.selectOptions(screen.getByLabelText('Window type'), 'casement-window')
+
+    const window = { ...TOO_WIDE_FRONT_WINDOW, type: 'casement-window' }
+    expect(storedBay(session)?.facets?.[1]).toEqual({ window })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('gives a blank facet the default window when its window is switched on', async () => {

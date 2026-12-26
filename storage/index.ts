@@ -15,7 +15,11 @@ export type { UserLibraryIndex, UserAssetMeta } from './assets/user-source'
 export { AssetRegistry } from './assets/asset-registry'
 export type { ScopedAssetSource, AssetRegistryOptions } from './assets/asset-registry'
 export type { ProjectStorage } from './project-storage'
-export { createOpfsProjectStorage, createDefaultProjectStorage } from './project-storage'
+export {
+  createOpfsProjectStorage,
+  createDefaultProjectStorage,
+  createFallbackProjectStorage,
+} from './project-storage'
 export { InMemoryProjectStore } from './in-memory-project-store'
 export { IndexedDbProjectStore } from './indexeddb/indexeddb-project-store'
 export { IndexedDbDirectory } from './indexeddb/indexeddb-directory'
@@ -29,8 +33,9 @@ export type { StorageCapabilities, StorageProbeHost } from './storage-capabiliti
 export type { SettingsPort } from './settings/settings-port'
 export { InMemorySettingsPort } from './settings/in-memory-settings-port'
 export { LocalStorageSettingsPort } from './settings/local-storage-settings-port'
+export { createLastingStorageRequest } from './lasting-storage'
 export { originPrivateRoot } from './opfs/origin-private-root'
-export { opfsUsable } from './opfs/opfs-probe'
+export { findOriginPrivateRoot } from './opfs/opfs-probe'
 export { registerServiceWorker } from './service-worker/register-service-worker'
 export type {
   ServiceWorkerContainerLike,

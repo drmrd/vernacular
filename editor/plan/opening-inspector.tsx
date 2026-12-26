@@ -7,6 +7,7 @@ import {
   inchesToMillimeters,
   markMainEntrance,
   millimetersToInches,
+  openingHeadIsAboveWall,
   openingKindOfType,
   roundToDecimalPlaces,
   setOpeningType,
@@ -131,6 +132,8 @@ export interface OpeningInspectorProps {
   siblingBays?: readonly Bay[]
   /** Walls on the same floor; a widened opening slides to stay on its own. */
   siblingWalls?: readonly Wall[]
+  /** The height of the walls on the floor; a head above it is noted. */
+  wallHeightMm?: number | undefined
   /** True when the opening's wall has a room along only one side, which sets a hung window's sashes. */
   wallHasOneRoomSide?: boolean | undefined
   /** How the door relates to the main entrance; a door that is neither marked nor guessed is 'other'. */
@@ -161,6 +164,7 @@ function openingDimensions(opening: Opening): OpeningDimensions {
 }
 
 interface DimensionFieldProps {
+  opening: Opening
   inputId: string
   label: string
   valueMm: number
@@ -169,14 +173,23 @@ interface DimensionFieldProps {
   notice?: string | undefined
 }
 
+interface RefusedChip {
+  message: string
+  opening: Opening
+}
+
 /** One dimension, typed or, in an imperial project, set by a fraction chip. */
-function DimensionField({ notice, ...field }: DimensionFieldProps): ReactElement {
+function DimensionField({ opening, notice, ...field }: DimensionFieldProps): ReactElement {
   const { label, valueMm, preferences, onCommitMm } = field
-  // The text of the field stays valid when a chip is refused, so the reason goes in its notice.
-  const [chipRefusal, setChipRefusal] = useState<string | null>(null)
-  const explanation = chipRefusal ?? notice
-  const setFraction = (fraction: number): void =>
-    setChipRefusal(commitRefusal(() => onCommitMm(withFractionSetMm(valueMm, fraction))))
+  // The text of the field stays valid when a chip is refused, so the reason goes in its notice. It
+  // stands for the opening it was refused on: any change of that opening ends it.
+  const [refusedChip, setRefusedChip] = useState<RefusedChip | null>(null)
+  if (refusedChip !== null && refusedChip.opening !== opening) setRefusedChip(null)
+  const explanation = refusedChip?.message ?? notice
+  const setFraction = (fraction: number): void => {
+    const message = commitRefusal(() => onCommitMm(withFractionSetMm(valueMm, fraction)))
+    setRefusedChip(message === null ? null : { message, opening })
+  }
   return (
     <Stack gap="space-2">
       <LengthField {...field} {...(explanation !== undefined ? { notice: explanation } : {})} />
@@ -187,12 +200,17 @@ function DimensionField({ notice, ...field }: DimensionFieldProps): ReactElement
   )
 }
 
+function headAboveWallNotice(opening: Opening, wallHeightMm: number): string | undefined {
+  if (!openingHeadIsAboveWall(opening, wallHeightMm)) return undefined
+  return 'The head is above the top of the wall, so the opening is cut off there.'
+}
+
 interface DimensionFieldsProps {
   opening: Opening
   preferences: UnitPreferences
   onResize: (dimensions: OpeningDimensions) => CommitOutcome
-  // Only the width has limits on the wall, so only its field is given a notice.
   widthNotice?: string | undefined
+  wallHeightMm: number
 }
 
 function DimensionFields({
@@ -200,19 +218,26 @@ function DimensionFields({
   preferences,
   onResize,
   widthNotice,
+  wallHeightMm,
 }: DimensionFieldsProps): ReactElement {
   const current = openingDimensions(opening)
+  const notices = {
+    width: widthNotice,
+    height: headAboveWallNotice(opening, wallHeightMm),
+    sillHeight: undefined,
+  }
   return (
     <>
       {DIMENSION_DESCRIPTORS.map(({ key, label }) => (
         <DimensionField
           key={key}
+          opening={opening}
           inputId={`opening-${kebabCase(key)}-${opening.id}`}
           label={label}
           valueMm={current[key]}
           preferences={preferences}
           onCommitMm={(value) => onResize({ ...current, [key]: value })}
-          notice={key === 'width' ? widthNotice : undefined}
+          notice={notices[key]}
         />
       ))}
     </>
@@ -293,6 +318,7 @@ export function OpeningInspector({
   siblingOpenings = [],
   siblingBays = [],
   siblingWalls = [],
+  wallHeightMm = Infinity,
   wallHasOneRoomSide = false,
   entranceRole = 'other',
   dispatch,
@@ -312,8 +338,7 @@ export function OpeningInspector({
         onChangeType={(type) => dispatch(setOpeningType(floorId, opening.id, type))}
       />
       <DimensionFields
-        opening={opening}
-        preferences={preferences}
+        {...{ opening, preferences, wallHeightMm }}
         widthNotice={widthLimitNotice(opening, widthLimit)}
         onResize={resize}
       />

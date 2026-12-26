@@ -42,6 +42,10 @@ on a handle that leaves its snapshots keeps every rolling snapshot. Landed with 
 Updated on 2026-12-04. The start now also weighs never-saved projects when the index has records.
 See the bullet on how the start picks among never-saved projects, and issue #1245.
 
+Decided on 2026-12-24. A project whose first save was interrupted has an empty plan file. When it
+also holds a copy that restores, the start treats it as never saved. See
+[[ADR-0318-stored-projects-stay-reachable-when-a-store-or-a-write-fails]].
+
 ## Context
 
 A crash leaves its unsaved work in the newest rolling snapshot of the project, and the next open

@@ -1,9 +1,10 @@
 import type { InstantiatedEntities } from '../../clipboard/clipboard'
+import { mapFloors, mapIds } from '../../elements/project-slices'
 import { rotatePoint } from '../../geometry/point'
 import { pathEnd, pathStart, wallPath } from '../../geometry/wall-path'
 import type { Bay } from '../../model/bay'
 import type { Dimension, Floor, Opening, Point, Project, Wall } from '../../model/types'
-import { requireClearWall } from '../../topology/require-clear-wall'
+import { requireClearOfStored, requireClearWall } from '../../topology/require-clear-wall'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
@@ -11,32 +12,29 @@ import { mapTargetFloor } from './map-target-floor'
 
 // Moves the start/end of every wall and dimension whose id is in `idSet` through `move`,
 // leaving openings and every unselected entity reference-equal so dirty tracking stays
-// entity-keyed. Always returns a new floor object; only the moved entities are new.
+// entity-keyed. A floor that holds none of them is returned as it is.
 function transformFloorEntities(
   floor: Floor,
   idSet: ReadonlySet<string>,
   move: (point: Point) => Point,
 ): Floor {
-  return {
-    ...floor,
-    walls: floor.walls.map((wall) => {
-      if (!idSet.has(wall.id)) return wall
-      const path = wallPath(wall)
-      return { ...wall, start: move(pathStart(path)), end: move(pathEnd(path)) }
-    }),
-    dimensions: floor.dimensions.map((dimension) =>
-      idSet.has(dimension.id)
-        ? { ...dimension, start: move(dimension.start), end: move(dimension.end) }
-        : dimension,
-    ),
-  }
+  const walls = mapIds(floor.walls, idSet, (wall) => {
+    const path = wallPath(wall)
+    return { ...wall, start: move(pathStart(path)), end: move(pathEnd(path)) }
+  })
+  const dimensions = mapIds(floor.dimensions, idSet, (dimension) => ({
+    ...dimension,
+    start: move(dimension.start),
+    end: move(dimension.end),
+  }))
+  const unmoved = walls === floor.walls && dimensions === floor.dimensions
+  return unmoved ? floor : { ...floor, walls, dimensions }
 }
 
 export const ROTATE_ENTITIES = 'floor/rotate-entities'
 export const PASTE_ENTITIES = 'floor/paste-entities'
 
 export interface RotateEntitiesParams {
-  floorId: string
   entityIds: string[]
   pivot: Point
   radians: number
@@ -50,16 +48,14 @@ export interface PasteEntitiesParams {
   bays?: Bay[]
 }
 
-// eslint-disable-next-line max-params -- floor, the entity ids, the pivot, and the angle is the natural signature for rotating a selection
 export function rotateEntities(
-  floorId: string,
   entityIds: string[],
   pivot: Point,
   radians: number,
 ): CommandOf<TransformCommands, typeof ROTATE_ENTITIES> {
   return {
     type: ROTATE_ENTITIES,
-    params: { floorId, entityIds, pivot, radians },
+    params: { entityIds, pivot, radians },
     description: 'Rotate',
   }
 }
@@ -67,11 +63,12 @@ export function rotateEntities(
 const rotateEntitiesHandler: CommandHandler<Project, RotateEntitiesParams> = {
   apply(state, params) {
     const idSet = new Set(params.entityIds)
-    mapTargetFloor(state, params.floorId, (floor) =>
+    const turned = mapFloors(state, (floor) =>
       transformFloorEntities(floor, idSet, (point) =>
         rotatePoint(point, params.pivot, params.radians),
       ),
     )
+    if (turned !== state) state.floors = turned.floors
   },
 }
 
@@ -94,24 +91,28 @@ export function pasteEntities(
   }
 }
 
-function withPastedOpening(floor: Floor, opening: Opening): Floor {
-  requireClearWall(opening, floor)
-  return { ...floor, openings: [...floor.openings, withoutEntranceMark(opening)] }
+/**
+ * The pasted openings keep clear of what the floor held before the paste. Among themselves only their
+ * stored places count, so a wall too short for its openings can be pasted. No rule refuses a pasted
+ * bay or lets it block a pasted opening: derivation sets aside one that does not fit on its new wall.
+ */
+function withPasted(floor: Floor, pasted: PasteEntitiesParams): Floor {
+  const withWalls = { ...floor, walls: [...floor.walls, ...pasted.walls] }
+  for (const opening of pasted.openings) {
+    requireClearWall(opening, withWalls)
+    requireClearOfStored(opening, pasted.openings)
+  }
+  return {
+    ...withWalls,
+    openings: [...floor.openings, ...pasted.openings.map(withoutEntranceMark)],
+    dimensions: [...floor.dimensions, ...pasted.dimensions],
+    ...(pasted.bays && { bays: [...(floor.bays ?? []), ...pasted.bays] }),
+  }
 }
 
-// The openings come last, one by one, so each has to keep clear of the pasted bays and of the
-// openings pasted before it. No rule refuses a pasted bay: derivation sets aside one that does not
-// fit on its new wall.
 const pasteEntitiesHandler: CommandHandler<Project, PasteEntitiesParams> = {
   apply(state, params) {
-    mapTargetFloor(state, params.floorId, (floor) =>
-      params.openings.reduce(withPastedOpening, {
-        ...floor,
-        walls: [...floor.walls, ...params.walls],
-        dimensions: [...floor.dimensions, ...params.dimensions],
-        ...(params.bays && { bays: [...(floor.bays ?? []), ...params.bays] }),
-      }),
-    )
+    mapTargetFloor(state, params.floorId, (floor) => withPasted(floor, params))
   },
 }
 
@@ -134,10 +135,12 @@ function midpoint(min: number, max: number): number {
 
 /**
  * Midpoint of the axis-aligned bounding box of every selected wall and dimension
- * endpoint. Returns the origin when the selection has no measurable geometry.
+ * endpoint, on whichever floors they stand. Returns the origin when the selection
+ * has no measurable geometry.
  */
-export function selectionCenter(floor: Floor, entityIds: Iterable<string>): Point {
-  const endpoints = collectSelectedEndpoints(floor, new Set(entityIds))
+export function selectionCenter(floors: readonly Floor[], entityIds: Iterable<string>): Point {
+  const idSet = new Set(entityIds)
+  const endpoints = floors.flatMap((floor) => collectSelectedEndpoints(floor, idSet))
   if (endpoints.length === 0) return { x: 0, y: 0 }
   const xs = endpoints.map((point) => point.x)
   const ys = endpoints.map((point) => point.y)

@@ -11,6 +11,7 @@ import {
 } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import type { ToolId } from '../tools/active-tool-context'
+import { clickTargetOver } from './click-target-test-support'
 import { PRIMARY_BUTTON } from './plan-pointer'
 import { useUnderlayMove } from './use-underlay-move'
 import { recordSentCommands } from './sent-commands-test-support'
@@ -79,6 +80,7 @@ function openSelectedUnderlay(tool: ToolId = 'select') {
       tool,
       viewport: IDENTITY_VIEWPORT,
       activeFloorId: FLOOR_ID,
+      clickTargetAt: clickTargetOver(session.getSceneGraph(), IDENTITY_VIEWPORT),
     }),
   )
   const consume = (handler: () => boolean) => {

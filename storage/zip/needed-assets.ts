@@ -1,5 +1,4 @@
 import type { AssetReference, Project } from '../../core'
-import type { LibraryItem } from '../assets/asset-source'
 import { collectReferencedAssets } from '../project-files/referenced-assets'
 
 /** Whether an installed pack supplies the asset of a `pack:` reference. */
@@ -35,7 +34,9 @@ export function neededAssetHashes(project: Project, packSupplies?: PackSupplies)
  * the scope of the asked reference does not count, so a project made with an older version of an
  * installed pack still finds its assets. Only items whose own scope is a pack count.
  */
-export function packSuppliesFrom(items: readonly LibraryItem[]): PackSupplies {
+export function packSuppliesFrom(
+  items: readonly { readonly reference: AssetReference }[],
+): PackSupplies {
   const packHashes = new Set<string>()
   for (const item of items) {
     if (isPackReference(item.reference)) {

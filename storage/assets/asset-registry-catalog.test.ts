@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { AssetReference, TextureDescription } from '../../core'
+import { missingAsset, type AssetReference, type TextureDescription } from '../../core'
 import { AssetRegistry } from './asset-registry'
-import type { AssetSource, LibraryItem } from './asset-source'
+import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
 
 const OLD_PACK_ID = 'pack:vernacular-starter@1.0.0'
 const NEW_PACK_ID = 'pack:vernacular-starter@1.1.0'
@@ -101,5 +101,77 @@ describe('AssetRegistry unlisted sources', () => {
     const described = await registry.describe({ scope: OLD_PACK_ID, contentHash: OLD_PACK_HASH })
 
     expect(described).toEqual(description)
+  })
+})
+
+function textureIn(scope: AssetReference['scope'], contentHash: string): TextureItem {
+  return {
+    reference: { scope, contentHash },
+    name: 'Mown grass',
+    categories: ['ground'],
+    tileSize: { width: 1000, height: 1000 },
+    eras: [],
+    license: 'CC0-1.0',
+    attribution: 'Vernacular project',
+    mediaType: 'image/png',
+  }
+}
+
+function textureSourceOf(id: string, textures: readonly TextureItem[]): AssetSource {
+  return { id, read: async () => undefined, textures: async () => [...textures] }
+}
+
+describe('AssetRegistry catalogTextures', () => {
+  it('lists the textures of every source, unlisted ones included, in scope precedence order', async () => {
+    const userTexture = textureIn('user', 'ut')
+    const oldPackTexture = textureIn(OLD_PACK_ID, 'ot')
+    const newPackTexture = textureIn(NEW_PACK_ID, 'nt')
+    const registry = new AssetRegistry([
+      { kind: 'pack', source: textureSourceOf(OLD_PACK_ID, [oldPackTexture]), listed: false },
+      { kind: 'pack', source: textureSourceOf(NEW_PACK_ID, [newPackTexture]) },
+      { kind: 'user', source: textureSourceOf('user', [userTexture]) },
+      { kind: 'project', source: sourceOf('project', []) },
+    ])
+
+    expect(await registry.catalogTextures()).toEqual([userTexture, oldPackTexture, newPackTexture])
+  })
+
+  it('rejects when a source cannot list its textures', async () => {
+    const unreachable: AssetSource = {
+      id: OLD_PACK_ID,
+      read: async () => undefined,
+      textures: () => Promise.reject(new Error('manifest fetch failed')),
+    }
+    const registry = new AssetRegistry([{ kind: 'pack', source: unreachable, listed: false }])
+
+    await expect(registry.catalogTextures()).rejects.toThrow('manifest fetch failed')
+  })
+})
+
+describe('AssetRegistry withSource', () => {
+  const inFolder: AssetReference = { scope: 'user', contentHash: 'folder-hash' }
+  const folderSource: AssetSource = {
+    id: 'project',
+    read: async (hash) => (hash === inFolder.contentHash ? Uint8Array.of(1) : undefined),
+  }
+
+  it('gives a registry that also reads the added source, and leaves the first one as it was', async () => {
+    const first = registryWithAnUnlistedOldPack()
+
+    const extended = first.withSource({ kind: 'project', source: folderSource })
+
+    expect(await extended.resolve(inFolder)).toMatchObject({ outcome: 'resolved' })
+    expect(await extended.catalog()).toEqual(await first.catalog())
+    expect(await first.resolve(inFolder)).toMatchObject({ outcome: 'missing' })
+  })
+
+  it('keeps the options of the first registry', async () => {
+    const footprint = { width: 600, depth: 400, height: 900 }
+    const first = new AssetRegistry([], { footprintFor: () => footprint })
+    const absent: AssetReference = { scope: 'user', contentHash: 'absent' }
+
+    const extended = first.withSource({ kind: 'project', source: folderSource })
+
+    expect(await extended.resolve(absent)).toEqual(missingAsset(absent, footprint))
   })
 })

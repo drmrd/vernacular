@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { openingHeadArcs } from './opening-head'
+import type { Point } from '../model/types'
+import { openingHeadArcs, type OpeningHeadArc } from './opening-head'
 
 const WIDTH_MM = 900
 const HALF_WIDTH_MM = WIDTH_MM / 2
@@ -66,5 +67,78 @@ describe('openingHeadArcs', () => {
       Math.hypot(p.x - left.center.x, p.y - left.center.y)
     expect(leftRadius(left.from)).toBeCloseTo(leftRadius(left.crown))
     expect(leftRadius(left.to)).toBeCloseTo(leftRadius(left.crown))
+  })
+})
+
+/** The distance from the center of an arc to a point, which is its radius for a point on it. */
+function fromCenter(arc: OpeningHeadArc, point: Point): number {
+  return Math.hypot(point.x - arc.center.x, point.y - arc.center.y)
+}
+
+/** Expects one arc from jamb to jamb through `(0, rise)`, around a center at `(0, centerY)`. */
+function expectSegmentalArc(arcs: OpeningHeadArc[], rise: number, centerY: number): void {
+  expect(arcs).toHaveLength(1)
+  const [arc] = arcs as [OpeningHeadArc]
+  expect(arc.from).toEqual({ x: -HALF_WIDTH_MM, y: 0 })
+  expect(arc.to).toEqual({ x: HALF_WIDTH_MM, y: 0 })
+  expect(arc.crown.x).toBeCloseTo(0)
+  expect(arc.crown.y).toBeCloseTo(rise)
+  expect(arc.center.x).toBeCloseTo(0)
+  expect(arc.center.y).toBeCloseTo(centerY)
+  expect(fromCenter(arc, arc.from)).toBeCloseTo(fromCenter(arc, arc.crown))
+}
+
+describe('openingHeadArcs with a highest rise below the usual one', () => {
+  it.each([
+    { shape: 'round', highestRise: 400, centerY: -53.125 },
+    { shape: 'arched', highestRise: 150, centerY: -600 },
+    { shape: 'lancet', highestRise: 300, centerY: -187.5 },
+  ] as const)(
+    'flattens the $shape head to the segmental arc of a rise of $highestRise',
+    ({ shape, highestRise, centerY }) => {
+      const arcs = openingHeadArcs(shape, WIDTH_MM, highestRise)
+
+      expectSegmentalArc(arcs, highestRise, centerY)
+    },
+  )
+
+  it('flattens a lancet at least half its width high to a drop arch', () => {
+    const arcs = openingHeadArcs('lancet', WIDTH_MM, 600)
+
+    expect(arcs).toHaveLength(2)
+    const [left, right] = arcs as [OpeningHeadArc, OpeningHeadArc]
+    expect(left.from).toEqual({ x: -HALF_WIDTH_MM, y: 0 })
+    expect(right.from).toEqual({ x: HALF_WIDTH_MM, y: 0 })
+    expect(left.center).toEqual({ x: 175, y: 0 })
+    expect(right.center).toEqual({ x: -175, y: 0 })
+    for (const arc of arcs) {
+      expect(arc.to.x).toBeCloseTo(0)
+      expect(arc.to.y).toBeCloseTo(600)
+      expect(fromCenter(arc, arc.from)).toBeCloseTo(625)
+      expect(fromCenter(arc, arc.to)).toBeCloseTo(625)
+    }
+  })
+
+  it('makes a lancet of a rise of half its width a semicircle', () => {
+    const arcs = openingHeadArcs('lancet', WIDTH_MM, HALF_WIDTH_MM)
+
+    expect(Math.max(...arcs.map((arc) => arc.to.y))).toBeCloseTo(HALF_WIDTH_MM)
+    for (const arc of arcs) {
+      expect(arc.center.x).toBeCloseTo(0)
+      expect(arc.center.y).toBeCloseTo(0)
+    }
+  })
+})
+
+describe('openingHeadArcs with a highest rise the head does not reach', () => {
+  it.each([
+    { shape: 'round', usualRise: HALF_WIDTH_MM },
+    { shape: 'arched', usualRise: HALF_WIDTH_MM / 2 },
+    { shape: 'lancet', usualRise: Math.sqrt(3) * HALF_WIDTH_MM },
+  ] as const)('keeps the usual $shape head as it is', ({ shape, usualRise }) => {
+    const usual = openingHeadArcs(shape, WIDTH_MM)
+
+    expect(Math.max(...usual.flatMap((arc) => [arc.to.y, arc.crown.y]))).toBeCloseTo(usualRise)
+    expect(openingHeadArcs(shape, WIDTH_MM, 2000)).toEqual(usual)
   })
 })

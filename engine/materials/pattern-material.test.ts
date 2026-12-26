@@ -77,6 +77,18 @@ describe('pattern materials', () => {
     expect(material.roughness).toBe(plank.roughness)
   })
 
+  it('gives a plank floor a texture four times as wide as high, to hold its end joints', () => {
+    const plank = builtin('plank')
+    const paint = { [surfaceKey(FLOOR_REF)]: patternTreatment('plank', 150, plank.colors) }
+    const provider = new PhysicalMaterialProvider({ paint })
+
+    const material = provider.material('top', FLOOR_REF) as THREE.MeshStandardMaterial
+
+    const image = mapOf(material).image
+    expect([image.width, image.height]).toEqual([1024, 256])
+    expect(image.data).toHaveLength(4 * 1024 * 256)
+  })
+
   it('shares one texture between surfaces with the same pattern and colors', () => {
     const colors = [colorFromHex('#112233'), colorFromHex('#445566')]
     const otherColors = [colorFromHex('#aabbcc'), colorFromHex('#445566')]

@@ -40,12 +40,15 @@ const METRIC_PARSERS: Record<string, (value: number) => Millimeters> = {
   meters: METRIC_CONVERTERS.m,
 }
 
+// A decimal without a sign. Its whole part may be left out (".5").
+const UNSIGNED_DECIMAL = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`
+
 // Anchored to the full trimmed string so trailing text (e.g. "2 m x 3 m") is
 // rejected rather than silently parsed.
-const METRIC_PATTERN = /^(-?\d+(?:\.\d+)?)\s*([a-zA-Z]+)$/
+const METRIC_PATTERN = new RegExp(String.raw`^(-?${UNSIGNED_DECIMAL})\s*([a-zA-Z]+)$`)
 
 // A bare number with no unit token; interpreted only when a caller supplies assumeUnit.
-const BARE_NUMBER = /^-?\d+(?:\.\d+)?$/
+const BARE_NUMBER = new RegExp(`^-?${UNSIGNED_DECIMAL}$`)
 
 // The canonical millimeter converter for each assumable unit. The metric units
 // reuse METRIC_CONVERTERS so the mm/cm/m converter choice lives in one place.
@@ -62,11 +65,16 @@ const ASSUMED_UNIT_CONVERTERS: Record<AssumedUnit, (value: number) => Millimeter
 // "6'8\"" all match; the caller requires at least one to have matched. The order is
 // significant: the feet component must precede the inch component if both are present,
 // so reversed input like "8\" 6'" is rejected by design (it falls through to the throw).
+// A hyphen after the feet unit separates the feet from the inches ("6'-8\""), so it is
+// not a sign and is read only when an inch value follows it.
 // The inch group captures raw text non-greedily (digits, dots, slashes, spaces, hyphens)
 // because the inch value may be a decimal or a mixed/bare fraction; parseInchValueText
-// interprets that text separately. Feet stays a plain decimal number.
-const IMPERIAL_PATTERN =
-  /^(-?)\s*(?:(\d+(?:\.\d+)?)\s*(?:feet|foot|ft|'))?\s*(?:([\d./\s-]+?)\s*(?:inches|inch|in|"))?$/i
+// interprets that text separately. It starts with a digit or a dot, so the only sign is
+// the leading one. Feet stays a plain decimal number.
+const IMPERIAL_PATTERN = new RegExp(
+  String.raw`^(-?)\s*(?:(${UNSIGNED_DECIMAL})\s*(?:feet|foot|ft|')(?:\s*-(?=\s*[\d.]))?)?\s*(?:([\d.][\d./\s-]*?)\s*(?:inches|inch|in|"))?$`,
+  'i',
+)
 
 function buildMetric(match: RegExpMatchArray): Millimeters {
   // Both capture groups are mandatory in METRIC_PATTERN, so the undefined branch is

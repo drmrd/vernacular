@@ -12,10 +12,8 @@ interface SelectionKeyboardDeps {
   session: EditorSession
   selection: SelectionStore
   clipboard: ClipboardStore
-  selectedIds: ReadonlySet<string>
   tool: ToolId
-  // The floor the keyboard actions target (the active floor); null before any
-  // floor is selected.
+  /** The floor a paste goes to; null before any floor is selected. */
   activeFloorId: string | null
 }
 
@@ -49,7 +47,7 @@ function useSelectionTurnKey(
  * panel moves between chips rather than shifting the plan.
  */
 export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
-  const { session, selection, clipboard, selectedIds, tool, activeFloorId } = deps
+  const { session, selection, clipboard, tool, activeFloorId } = deps
   const kinds = useElementKinds()
   const handleTurnKey = useSelectionTurnKey(session, selection)
   const { show } = useToolFeedback()
@@ -61,7 +59,6 @@ export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
       session,
       selection,
       clipboard,
-      selectedIds,
       kinds,
       activeFloorId,
       showRefusal: (notice) => show({ notice }),
@@ -74,5 +71,5 @@ export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
     return () => {
       window.removeEventListener('keydown', listener)
     }
-  }, [session, selection, clipboard, selectedIds, kinds, handleTurnKey, show, tool, activeFloorId])
+  }, [session, selection, clipboard, kinds, handleTurnKey, show, tool, activeFloorId])
 }

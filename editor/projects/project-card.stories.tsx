@@ -65,6 +65,17 @@ export const WithASecondFile: Story = {
   },
 }
 
+export const StorageDidNotAnswer: Story = {
+  args: { card: cardWith({ stateLines: ['unreachable'], actions: [] }) },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(
+      screen.getByText('The storage of this project did not answer. Reload the page to try again.'),
+    ).toBeInTheDocument()
+    await expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  },
+}
+
 export const InThisBrowser: Story = {
   args: { card: cardWith({ stateLines: [], preview: { svg: DRAWING } }) },
   play: async ({ canvasElement }) => {

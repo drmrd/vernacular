@@ -58,15 +58,7 @@ function RoomMetadataEditors({ target, fields, dispatch }: RoomMetadataEditorsPr
     <section className="inspector__character">
       <SectionLabel>Character and period</SectionLabel>
       <RoomPurposeEditor target={target} purpose={fields?.purpose} dispatch={dispatch} />
-      {/* Key on the room id and sub-purpose so the editor remounts when the
-          selected room changes or an undo restores a different value; the editor
-          seeds its input from the sub-purpose at mount. */}
-      <RoomSubPurposeEditor
-        key={`${target.roomId}:sub:${fields?.subPurpose ?? ''}`}
-        target={target}
-        subPurpose={fields?.subPurpose}
-        dispatch={dispatch}
-      />
+      <RoomSubPurposeEditor target={target} subPurpose={fields?.subPurpose} dispatch={dispatch} />
       <RoomPeriodEditor target={target} period={fields?.periodOverride} dispatch={dispatch} />
       <RoomStyleEditor target={target} style={fields?.styleOverride} dispatch={dispatch} />
     </section>
@@ -89,26 +81,15 @@ interface RoomBasicsEditorsProps {
   dispatch: (command: ProjectCommand) => void
 }
 
-// The name and ceiling-height editors of a room.
+// The name and ceiling-height editors of a room. They have no key: both follow their values, and the
+// id of a room can change while one of them is edited.
 function RoomBasicsEditors({ roomNode, target, project, dispatch }: RoomBasicsEditorsProps) {
-  const height = resolveCeilingHeight(roomNode)
   return (
     <>
-      {/* Key on the node id and name so the editor remounts when the selected room
-          changes or an undo restores a different name; the editor seeds its input
-          from the effective name at mount. */}
-      <RoomNameEditor
-        key={`${roomNode.id}:${roomNode.name ?? ''}`}
-        target={target}
-        name={roomNode.name ?? ''}
-        dispatch={dispatch}
-      />
-      {/* Key on the node id and resolved height so the editor remounts when the
-          selected room changes or an undo restores a different height. */}
+      <RoomNameEditor target={target} name={roomNode.name ?? ''} dispatch={dispatch} />
       <RoomCeilingHeightEditor
-        key={`${roomNode.id}:ceiling:${height}`}
         target={target}
-        ceilingHeight={height}
+        ceilingHeight={resolveCeilingHeight(roomNode)}
         dispatch={dispatch}
         preferences={preferencesForUnits(project.meta.units)}
       />

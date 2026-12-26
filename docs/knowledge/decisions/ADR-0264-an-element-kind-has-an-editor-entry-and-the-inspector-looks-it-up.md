@@ -173,7 +173,8 @@ selected references, and `useSelectedElement(graph)` in `editor/elements/use-sel
 joins the two.
 
 The shell asks the registry for the entry of the selected kind and renders its `Inspector`, keyed
-by the element key, so a new element of the same kind mounts a new section. With no entry it
+by the element key, so a new element of the same kind mounts a new section. The key stays when
+only the id of the selected room changes (`editor/elements/use-inspector-key.ts`). With no entry it
 renders no section, and with nothing selected it shows the empty-state hint. Since 24 December 2026
 the heights of the active floor stand above that hint
 ([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]).

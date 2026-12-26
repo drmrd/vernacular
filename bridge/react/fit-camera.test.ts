@@ -154,11 +154,14 @@ describe('applyCameraPose', () => {
     expect(ty).toBe(pose.target.y)
     expect(tz).toBe(pose.target.z)
 
-    expect(camera.up.set).toHaveBeenCalledTimes(1)
-    const [ux, uy, uz] = firstCallXyz(camera.up.set)
-    expect(ux).toBe(0)
-    expect(uy).toBe(0)
-    expect(uz).toBe(-1)
+    expect(camera.up.set.mock.calls).toEqual([
+      [0, 0, -1],
+      [0, 1, 0],
+    ])
+    const [poseUp = 0, worldUp = 0] = camera.up.set.mock.invocationCallOrder
+    const [aim = 0] = camera.lookAt.mock.invocationCallOrder
+    expect(poseUp).toBeLessThan(aim)
+    expect(worldUp).toBeGreaterThan(aim)
 
     expect(camera.updateProjectionMatrix).toHaveBeenCalledTimes(1)
   })

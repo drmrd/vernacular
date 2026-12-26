@@ -33,8 +33,7 @@ export const Default: Story = {
     await userEvent.clear(input)
     await userEvent.type(input, `${ENTERED_DEGREES}{Enter}`)
 
-    // Degrees in, radians out: degrees are what people type, radians are what the
-    // model and the rotation commands carry.
+    // Degrees in, radians out.
     await expect(args.onCommit).toHaveBeenCalledWith(Number(ENTERED_DEGREES) * DEG_TO_RAD)
   },
 }

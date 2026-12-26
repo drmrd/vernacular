@@ -1,10 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { isTextEntry, isToggleInput } from '../../bridge'
 import { isActivationKey, isActivationPressAlreadyHandled } from './activation-keys'
-
-// Fields that swallow whatever is typed into them: editing a name, a thickness,
-// or an angle, and choosing from a menu, all belong to the control rather than to
-// a tool shortcut.
-const TEXT_ENTRY_TAGS: ReadonlySet<string> = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
 
 // The keys a focused button answers to itself. The tool rail and the tools panel
 // are radiogroups built from buttons, so the arrows and Home/End rove between
@@ -18,33 +14,13 @@ const CONTROL_NAVIGATION_KEYS: ReadonlySet<string> = new Set([
   'End',
 ])
 
-// isContentEditable covers a keystroke anywhere inside an editable region, but
-// jsdom leaves the property undefined, which made the earlier guard answer
-// undefined instead of false. Reading the attribute off the nearest editable
-// ancestor gives the same answer under the test environment and the browser alike.
-const EDITABLE_SELECTOR = '[contenteditable]:not([contenteditable="false"])'
+export { isTextEntry }
 
-function isEditableRegion(element: HTMLElement): boolean {
-  return element.isContentEditable === true || element.closest(EDITABLE_SELECTOR) !== null
-}
-
-/**
- * True when the keystroke landed in a field that consumes everything typed into
- * it, so no tool shortcut hijacks a name, a thickness, or an angle being edited.
- * Buttons are deliberately absent: a focused button consumes only the keys it
- * navigates with, which is what `ownsKeystroke` answers.
- */
-export function isTextEntry(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false
-  }
-  return TEXT_ENTRY_TAGS.has(target.tagName) || isEditableRegion(target)
-}
-
-const TOGGLE_INPUT_TYPES: ReadonlySet<string> = new Set(['radio', 'checkbox'])
-
-function isToggleInput(target: EventTarget | null): target is HTMLInputElement {
-  return target instanceof HTMLInputElement && TOGGLE_INPUT_TYPES.has(target.type)
+/** The keys with a modifier other than Shift belong to the browser and to assistive technology. */
+export function hasForeignModifier(
+  event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey'>,
+): boolean {
+  return event.altKey || event.ctrlKey || event.metaKey
 }
 
 /** A field owns every key, except that a radio or checkbox has no use for Escape. */
@@ -122,9 +98,9 @@ function buttonOwnsActivation(event: KeyboardEvent): boolean {
 const claimedKeystrokes = new WeakSet<KeyboardEvent>()
 
 /**
- * Record that a tool has answered this keystroke, so the later rungs of the Escape
- * ladder stand down. A tool claims only when it actually did something: cancelling
- * an open run claims, pressing Escape at rest does not.
+ * Record that a tool has taken this keystroke, which keeps the editor's shortcuts and the
+ * later rungs of the Escape ladder off the key. The shortcuts listen before the tools do, so
+ * a tool that must win over one claims in the capture phase.
  */
 export function claimKeystroke(event: KeyboardEvent): void {
   claimedKeystrokes.add(event)
@@ -145,6 +121,7 @@ export function wasKeystrokeClaimed(event: KeyboardEvent): boolean {
 export function useArmedToolKeydown(
   armed: boolean,
   onKeyDown: (event: KeyboardEvent) => void,
+  { capture = false }: { capture?: boolean } = {},
 ): void {
   const handlerRef = useRef(onKeyDown)
   handlerRef.current = onKeyDown
@@ -153,9 +130,9 @@ export function useArmedToolKeydown(
       return undefined
     }
     const listener = (event: KeyboardEvent): void => handlerRef.current(event)
-    window.addEventListener('keydown', listener)
-    return () => window.removeEventListener('keydown', listener)
-  }, [armed])
+    window.addEventListener('keydown', listener, capture)
+    return () => window.removeEventListener('keydown', listener, capture)
+  }, [armed, capture])
 }
 
 /** Marks the element that holds the armed tool's options, and nothing else. */
@@ -169,16 +146,20 @@ function isArmedToolToggle(target: EventTarget | null): boolean {
 }
 
 /**
- * Whether a key is not the armed tool's: a key the focused field owns, except Enter and
- * Backspace on a toggle of the tool's own options, a button's own Enter or Space, or a press an
- * entity proxy already handled.
+ * Whether the focused control keeps a key from the armed tool: a key the focused field owns,
+ * except Enter and Backspace on a toggle of the tool's own options, or a button's own Enter or
+ * Space.
  */
-export function keyBelongsElsewhere(event: KeyboardEvent): boolean {
+export function focusedControlOwnsKey(event: KeyboardEvent): boolean {
   const { target, key } = event
   const toolKeepsKey = TOOL_KEYS_ON_OWN_TOGGLES.has(key) && isArmedToolToggle(target)
-  return (
-    (fieldOwnsKey(target, key) && !toolKeepsKey) ||
-    buttonOwnsActivation(event) ||
-    isActivationPressAlreadyHandled(event)
-  )
+  return (fieldOwnsKey(target, key) && !toolKeepsKey) || buttonOwnsActivation(event)
+}
+
+/**
+ * Whether a key is not the armed tool's: a key the focused control owns, or a press an entity
+ * proxy already handled.
+ */
+export function keyBelongsElsewhere(event: KeyboardEvent): boolean {
+  return focusedControlOwnsKey(event) || isActivationPressAlreadyHandled(event)
 }

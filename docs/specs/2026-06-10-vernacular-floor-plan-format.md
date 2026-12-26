@@ -320,6 +320,8 @@ surface of the format.
   removes the `roomOverrides` map of version 18, which was keyed by the sorted ids of a room's
   bounding walls. The migration turns each entry into a record whose `id` is the old key and whose
   `boundary` is the key's walls with no side, and it keeps every field. A migrated record has no anchor and no side on any face, so it takes the exact wall-set rule above, as the version 18 key did, until the first wall edit on its floor writes its sides and anchor.
+  An empty `name`, or one of spaces only, is no name. A writer leaves it out, and a record that holds
+  such a name and no other field binds after every other record (ADR-0319).
 - **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
   three kinds. `solid` has `color` and `finishId`. `pattern` has `patternId`, `scale`, and
   `colors`. `scale` is the motif unit size in millimeters: the plank width, the tile size, the
@@ -349,6 +351,20 @@ surface of the format.
   (section 4.1), and all are referenced by id (for example
   `Opening.hostWallId`). Registry ids (`period`, `style`, `type`, `purpose`) are validated as
   well-formed strings only; their meaning is resolved against registries (section 5).
+- **Floor ids are unique.** A floor `id` is unique in the whole Document, because a reader finds a
+  floor by its id alone. A writer MUST NOT repeat one. A reader that meets a repeat keeps the id
+  for the first floor in `floors`, gives each later floor an id that nothing in the Document uses,
+  keeps all of its content, and tells the user (ADR-0190). The rest of the Document that names the
+  repeated id goes to these floors:
+  - A room record goes to each floor that has the most of the walls in its `boundary`, and to each
+    other floor that has at least one of them and a room that the record names. If no floor has any
+    of these walls, the record goes to each floor where it names a room, or else to the first floor.
+    The first floor that the record goes to keeps the record `id`. Each other one gets a copy with a
+    new record `id`.
+  - The finishes under the `paint` keys `floor:<floorId>` and `ceiling:<floorId>` are copied to each
+    later floor.
+  - A stair and a chimney stack stay with the first floor, at both ends of the stair if both name
+    the repeated id. The Document holds one of each, so no copy is made.
 
 ## 5. Identifiers, registries, and assets
 
@@ -450,8 +466,13 @@ accompanying ADR.
 ## 7. Versioning, migration, and compatibility
 
 - **Three independent version surfaces.** `schemaVersion` is the format version and drives the
-  schema-migration chain. `appVersion` records the writing application. `registryVersions`
-  records vocabulary versions. They move independently.
+  schema-migration chain. `appVersion` records the application that last wrote the file, and every
+  save, recovery copy, and export writes it. `registryVersions` records vocabulary versions. They
+  move independently.
+- **Registry versions.** A write records the current version of each registry that has a migration
+  step and never lowers a stored one. A registry that the file does not name is at version 0, and
+  its migrations start from there. No registry has a migration step yet, so the map is empty
+  (ADR-0325).
 - **Version and revision.** `schemaVersion` counts breaking changes. `schemaRevision` is an
   OPTIONAL non-negative integer beside it in `ProjectMeta` that counts additive changes to the
   CORE schema within one `schemaVersion` (ADR-0178). A Document without `schemaRevision` is at

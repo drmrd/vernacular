@@ -72,8 +72,9 @@ export {
 export type { AssetReference, AssetScope } from './model/asset-reference'
 export { formatAssetReference, parseAssetReference } from './model/asset-reference'
 export type { Rejection } from './model/rejection'
+export { openingHeadIsAboveWall } from './model/opening-length-rules'
 export { ruleBreaksOf, type RuleBreak } from './model/rule-breaks-of'
-export { floorAbove, floorAboveOf, floorBelowOf } from './model/floor-above'
+export { floorAbove, floorAboveOf, floorBelow, floorBelowOf } from './model/floor-above'
 export { storyHeightUpTo } from './model/story-height'
 export { isBlankName } from './model/name-rules'
 export { UNDERLAY_OPACITY_RANGE } from './model/underlay-rules'
@@ -204,7 +205,11 @@ export type { PatternMotif } from './patterns/pattern-motif'
 export type { PatternTiling } from './patterns/pattern-tiling'
 export { motifUnitSize, patternTiling } from './patterns/pattern-tiling'
 export type { PatternRaster } from './patterns/pattern-raster'
-export { PATTERN_RASTER_SIZE, rasterPattern } from './patterns/pattern-raster'
+export {
+  PATTERN_RASTER_MAX_SIZE,
+  PATTERN_RASTER_SIZE,
+  rasterPattern,
+} from './patterns/pattern-raster'
 export { resolvePeriod } from './architecture-era/resolve-period'
 export { resolveStyle } from './architecture-era/resolve-style'
 export type {
@@ -259,6 +264,7 @@ export type {
 } from './commands/project-command-map'
 export type { DispatcherOptions } from './commands/dispatcher'
 export { DEFAULT_MAX_HISTORY, Dispatcher } from './commands/dispatcher'
+export type { HistoryEntry } from './commands/history-entry'
 export type { OpenTransaction } from './commands/open-transaction'
 export type {
   AddFloorParams,
@@ -644,7 +650,7 @@ export { roomSidesAt, wallStretches } from './scene/wall-room-sides'
 export { createSceneGraphDeriver } from './scene/scene-graph-deriver'
 export { roomAfterChange } from './scene/room-after-change'
 export { sceneGraphForFloor } from './scene/scene-graph-for-floor'
-export { roomLabelAnchor } from './scene/room-label-anchor'
+export { roomFloor, roomInteriorPoint, roomLabelAnchor } from './scene/room-label-anchor'
 export type { ScopedSceneGraph } from './scene/scene-scope'
 export { scopeSceneGraph } from './scene/scene-scope'
 export { sceneGraphHasGeometry } from './scene/scene-graph-empty'
@@ -658,11 +664,12 @@ export {
   FADE_START_DIAGONALS,
 } from './scene/fade-by-distance'
 export type { RunRectangle } from './scene/fade-by-distance'
-export type { CameraPose, CameraViewport } from './scene/camera-framing'
+export type { CameraPose, CameraViewport, EyeClearance } from './scene/camera-framing'
 export {
   cameraDepthRange,
   cameraFitDistance,
   frameSceneCamera,
+  sceneDepthRange,
   withDepthRangeOf,
   DEFAULT_CAMERA_POSE,
 } from './scene/camera-framing'
@@ -730,6 +737,8 @@ export {
 } from './scene/walk-camera'
 export type { PlanarPoint, WallSegment, WalkCollisionWorld } from './scene/walk-collision'
 export {
+  WALK_STEP_HEIGHT_MM,
+  chimneySegmentsForWalk,
   furnitureSegmentsForWalk,
   passableDoorIds,
   resolveWalkCollision,
@@ -813,6 +822,7 @@ export { rightAngleRegionOutline } from './geometry/right-angle-region'
 export { boundarySideLengths, isOneOverlappingGroup } from './geometry/rectangle-union'
 export type { LoopEdge, WoundLoop } from './geometry/convex-loop-rules'
 export { woundConvexLoop } from './geometry/convex-loop-rules'
+export { interiorRowPoints } from './geometry/interior-point'
 export { insetPolygon, pointInPolygon, polygonArea, polygonCentroid } from './geometry/polygon'
 export {
   distanceToSegment,
@@ -876,12 +886,13 @@ export type {
   WallFaceRun,
   WallFaceStretch,
 } from './geometry/wall-face'
-export { wallFaceGeometry } from './geometry/wall-face'
+export { standingFaces, wallFaceGeometry } from './geometry/wall-face'
 export type { OpeningGeometry } from './topology/openings'
 export {
   deriveOpeningGeometry,
   keptOnHostWall,
   openingFootprint,
+  openingsAsDrawn,
   MIN_OPENING_WIDTH_MM,
 } from './topology/openings'
 export type { OpeningSurroundings } from './topology/opening-room'
@@ -892,9 +903,10 @@ export type { WallCoverage } from './topology/register-wall-stretches'
 export type { WallPart } from './topology/uncovered-parts'
 export { drawnWallNote, uncoveredParts, uncoveredPartsOf } from './topology/uncovered-parts'
 export type { WallFootprint } from './topology/wall-footprint'
-export { MITER_LIMIT, wallFootprints } from './topology/wall-footprint'
+export { isPointFootprint, MITER_LIMIT, wallFootprints } from './topology/wall-footprint'
 export type { JunctionFill } from './topology/junction-fill'
 export { junctionFills } from './topology/junction-fill'
+export { cutWalls } from './topology/wall-cut'
 export type { OpeningPlacement, ResolvedOpeningEdge } from './topology/opening-edge'
 export { edgeCarriesWall, resolveOpeningEdge } from './topology/opening-edge'
 export type { Room } from './topology/rooms'
@@ -929,16 +941,27 @@ export { wallNetworkBuildCount, wallNetworkFor } from './topology/wall-network-m
 export { joinPointerPoint } from './topology/join'
 export { junctionFanBuildCount } from './topology/junction-fans'
 export { stairWellPolygon } from './topology/stair-well'
-export type { ClipboardSnapshot, InstantiatedEntities } from './clipboard/clipboard'
+export type {
+  ClipboardSnapshot,
+  ClipboardSource,
+  InstantiatedEntities,
+} from './clipboard/clipboard'
 export {
   buildClipboardSnapshot,
   deserializeClipboard,
   instantiateClipboard,
   serializeClipboard,
 } from './clipboard/clipboard'
+export { freePasteOffset } from './clipboard/paste-offset'
+export type { PreparedPaste } from './clipboard/prepare-paste'
+export { clipboardSourceOf, preparePaste } from './clipboard/prepare-paste'
+export type { ClipboardTake } from './clipboard/take-for-clipboard'
+export { clipboardElements, takeForClipboard } from './clipboard/take-for-clipboard'
 export type { ExportMediaType, ExportResult, Exporter } from './export/exporter'
 export type { SvgView, SvgViewOptions } from './export/svg/svg-view'
 export { createSvgView, planContentBounds } from './export/svg/svg-view'
+export type { SvgPlanLabel } from './export/svg/svg-plan-labels'
+export { svgPlanLabels } from './export/svg/svg-plan-labels'
 export type { SvgPlanExportOptions } from './export/svg/svg-plan-exporter'
 export { SvgPlanExporter } from './export/svg/svg-plan-exporter'
 export { createPlanPreview } from './export/svg/plan-preview'
@@ -1232,7 +1255,13 @@ export type {
 } from './format/codec/codec-types'
 export { decodeDocument } from './format/codec/decode-document'
 export { encodeDocument } from './format/codec/encode-document'
-export { bestEffortProjectName, readStoredFacts } from './format/best-effort-read'
+export { withOwnFloorIds, type OwnFloorIds } from './format/codec/own-floor-ids'
+export {
+  bestEffortProjectName,
+  readStoredFacts,
+  storedContentHashes,
+} from './format/best-effort-read'
+export { contentHashesIn } from './assets/content-hashes-in'
 export type { CatalogId, CatalogIdParse } from './assets/catalog-id'
 export {
   parseCatalogId,
@@ -1266,7 +1295,12 @@ export { frameSurfaceUv } from './scene/surface-frame'
 export type { RoofPlaneNode, RoofSceneNode } from './scene/roof-scene-node'
 export { ROOF_NODE_PREFIX, isRoofSceneNode, roofSceneNode } from './scene/roof-scene-node'
 export { roofPlanesOf } from './scene/roof-planes'
-export type { GableWallNode } from './scene/roof-gable-walls'
+export type {
+  GableWallCorner,
+  GableWallNode,
+  GableWallPart,
+  GableWallSide,
+} from './scene/roof-gable-walls'
 export type { WallUnderEdge } from './scene/wall-under-edge'
 export { wallUnderEdge } from './scene/wall-under-edge'
 export type { SurfaceTextureRole, SurfaceTextureRoleMap } from './scene/surface-roles'
@@ -1325,7 +1359,7 @@ export type { CompassPoint } from './geometry/outline-edge-facing'
 export { outlineCornerFacing, outlineEdgeFacing } from './geometry/outline-edge-facing'
 export { roofEdgeFacing } from './roof/roof-edge-facing'
 export { sidesAgainstWalls, withSidesAgainstWalls } from './roof/sides-against-walls'
-export type { GableEndWall, GableWallPiece } from './roof/gable-end-walls'
+export type { GableEndWall } from './roof/gable-end-walls'
 export { gableEndWalls } from './roof/gable-end-walls'
 export { DEFAULT_ROOF_THICKNESS_MM, roofThickness } from './roof/roof-thickness'
 export type {
@@ -1369,13 +1403,21 @@ export { bayFaceMeasures, facetFaceSpans } from './bay/bay-face-measures'
 export type { BayFacetLine } from './bay/bay-facets'
 export { bayFacets, bayForm, facetLengths, sideAngles } from './bay/bay-facets'
 export type { TypedBayMeasure } from './bay/bay-from-face-measure'
-export { bayFromFaceMeasure } from './bay/bay-from-face-measure'
+export { bayFromTypedMeasure } from './bay/bay-from-typed-measure'
+export type { BayFloor } from './bay/bay-placement'
 export { drawnBays } from './bay/bay-placement'
 export { BAY_MESSAGES } from './bay/bay-messages'
+export { bayRejection } from './bay/bay-rejection'
 export { checkBayPlace, checkBaySize, MAX_BOW_SEGMENTS, MIN_BOW_SEGMENTS } from './bay/bay-rules'
 export type { BayStretch } from './bay/bay-span'
 export { bayStretch, checkBaySpan } from './bay/bay-span'
-export { checkBayWindows, checkFacetWindow, facetClearSpan } from './bay/bay-window-rules'
+export type { FacetClearSpan } from './bay/bay-window-rules'
+export {
+  checkBayWindows,
+  checkFacetWindow,
+  facetClearSpan,
+  fittedWindow,
+} from './bay/bay-window-rules'
 export { bayTypeNamed } from './bay/bay-type-named'
 export { bowSegmentCount } from './bay/bow-arc'
 export { startingBayPreset } from './bay/bay-starting-preset'
@@ -1437,11 +1479,14 @@ export { PORCH_MANSARD_BREAK_HEIGHT_MM } from './porch/porch-mansard-roof'
 export { porchOutlineCarriedOver } from './porch/porch-outline-carried-over'
 export { porchHandleChangeRefusal } from './porch/porch-house-overlap'
 export type { PorchArmPlacement, PorchArmRefusal } from './porch/porch-arm'
-export { middleOfLongestOpenEdge, porchArmPlacement } from './porch/porch-arm'
+export { middleOfLongestOpenEdge, porchArmDirection, porchArmPlacement } from './porch/porch-arm'
 export type { PorchPlacement, PorchPlacementRefusal } from './porch/porch-placement'
 export { porchPlacement } from './porch/porch-placement'
+export { edgeEnd } from './porch/porch-flight-span'
 export { acceptedPorch, checkedPorch, porchRuleRefusal } from './porch/porch-rules'
 export { woundStoredPorch } from './porch/porch-winding'
+export type { PorchResize } from './porch/porch-resized-steps'
+export { stepsAfterResize } from './porch/porch-resized-steps'
 export type { PorchFlight, PorchTread } from './porch/porch-steps'
 export { porchFlights } from './porch/porch-steps'
 export { stepsFittedTo } from './porch/porch-steps-fit'
@@ -1494,7 +1539,11 @@ export {
 export type { ElementRef } from './elements/element-ref'
 export { elementKey, parseElementKey, sameElement } from './elements/element-ref'
 export type { ElementEditFields } from './elements/element-edit'
-export { removableElements, translatableElements } from './elements/element-edit'
+export {
+  removableElements,
+  translatableElements,
+  withoutMissingElements,
+} from './elements/element-edit'
 export type { ElementHostFields } from './elements/element-host'
 export type { ElementSceneNode } from './elements/element-scene-node'
 export type {
@@ -1550,7 +1599,12 @@ export { polygonHitFields, segmentHitFields } from './elements/element-hit'
 export { CHIMNEY_HIT_PRIORITY, chimneyHit } from './scene/chimney-hit'
 export { ROOF_HIT_PRIORITY, roofHit } from './scene/roof-hit'
 export { PORCH_HIT_PRIORITY, porchHit } from './scene/porch-hit'
-export { WALL_HIT_PRIORITY, wallHit } from './scene/wall-hit'
+export {
+  WALL_HIT_PRIORITY,
+  distancePastWallEnd,
+  distanceToWallBody,
+  wallHit,
+} from './scene/wall-hit'
 export { DIMENSION_HIT_PRIORITY, dimensionHit } from './scene/dimension-hit'
 export { OPENING_HIT_PRIORITY, openingHit } from './scene/opening-hit'
 export { FURNITURE_HIT_PRIORITY, furnitureHit } from './scene/furniture-hit'

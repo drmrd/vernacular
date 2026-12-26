@@ -1,9 +1,15 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
-import { expectSameView, frameAfterChange, navButton } from './journeys/close-openings-support'
-import { frameReader } from './frame-pixels'
+import {
+  enterWalkReady,
+  expectSameView,
+  frameAfterChange,
+  navButton,
+} from './journeys/close-openings-support'
+import { frameReader, mirroredFrame } from './frame-pixels'
+import { dragFromCanvasCentre } from './live-pane-camera-drags'
 import { waitForLiveViewReady } from './live-pane'
-import { chooseDrafting, waitForDrawnSceneChange } from './live-pane-frames'
+import { captureLiveFrame, chooseDrafting, waitForDrawnSceneChange } from './live-pane-frames'
 import {
   drawnRoomCanvas,
   drawnRoomWithDoorCanvas,
@@ -67,6 +73,10 @@ const PARTITION_DOOR_AT = { x: 180, y: 190 }
 // well above the noise of two frames of one view, and well below what a turned view reads.
 const DIFFERENT_VIEW_MEAN_FLOOR = 10
 const READING_DIGITS = 3
+
+// The share of pixels that may differ between a level frame of a symmetric house and its mirror
+// image: the drafting light gives the two long walls different tones, and lines move by a pixel.
+const LEVEL_CHANGED_FRACTION_LIMIT = 0.03
 
 // The tests that draw several rooms or floors take several settled frames of the live view. A
 // software renderer draws each frame slowly, and the default time limit is too short there.
@@ -180,6 +190,33 @@ async function expectDifferentView(
   )
   expect(mean, 'mean channel difference over the whole canvas').toBeGreaterThan(
     DIFFERENT_VIEW_MEAN_FLOOR,
+  )
+}
+
+// A drag across the whole height of the canvas turns the orbit camera once around, so a quarter of
+// the height is a quarter turn. The drag also goes up a little, which brings the camera down from
+// straight above, so that the frame has an up and a down.
+async function dragAQuarterTurn(page: Page, canvas: Locator): Promise<void> {
+  const box = await canvas.boundingBox()
+  if (box === null) throw new Error('the 3D canvas has no bounding box')
+  await dragFromCanvasCentre(page, 'left', { dx: box.height / 4, dy: -box.height / 8 })
+}
+
+// Expects the frame that the pane drew to match its own mirror image, left for right.
+async function expectMirrorSymmetry(page: Page, label: string): Promise<void> {
+  const frame = await captureLiveFrame(page)
+  const reader = frameReader(page)
+  const { changedFraction } = await reader.difference(
+    frame,
+    await mirroredFrame(page, frame),
+    await reader.whole(frame),
+  )
+  logReading(
+    `the mirror image of ${label}`,
+    `changed ${changedFraction.toFixed(READING_DIGITS)} (limit ${LEVEL_CHANGED_FRACTION_LIMIT})`,
+  )
+  expect(changedFraction, 'fraction of pixels that differ from the mirror image').toBeLessThan(
+    LEVEL_CHANGED_FRACTION_LIMIT,
   )
 }
 
@@ -342,5 +379,30 @@ test.describe('Live three-dimensional camera presets', () => {
         second: after,
       },
     )
+  })
+})
+
+test.describe('The live camera after the top-down preset', () => {
+  test.beforeEach(() => test.setTimeout(SLOW_RENDERER_TIMEOUT_MS))
+  // After a quarter turn the camera looks along the long axis of a plain rectangular house, so a
+  // level view shows the house as its own mirror image. A tilted horizon leans it to one side.
+  test('the horizon is level in an orbit and in a walk that follow the top-down preset', async ({
+    page,
+  }) => {
+    await startOnPlan(page)
+    await drawWalls(page, ROOM_CORNERS, 1)
+    await leaveTools(page)
+    const canvas = await settledSceneCanvas(page)
+    await waitForLiveViewReady(page)
+    const settled = await stableFrame(canvas)
+    await navButton(page, 'Top down').click()
+    const topDown = await frameAfterChange(canvas, settled)
+
+    await dragAQuarterTurn(page, canvas)
+    await frameAfterChange(canvas, topDown)
+    await expectMirrorSymmetry(page, 'an orbit after Top down')
+
+    await enterWalkReady(page, canvas)
+    await expectMirrorSymmetry(page, 'a walk after Top down')
   })
 })

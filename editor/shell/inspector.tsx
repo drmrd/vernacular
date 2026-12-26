@@ -8,8 +8,11 @@ import {
   type EditorSession,
 } from '../../bridge'
 import { elementKey, selectionCenter, type Project, type SceneGraph } from '../../core'
+import type { ElementEditor } from '../elements/element-editor'
 import { useElementEditors } from '../elements/element-editors-context'
 import { useElementLabels } from '../elements/use-element-labels'
+import type { SelectedElement } from '../elements/selected-element'
+import { useInspectorKey } from '../elements/use-inspector-key'
 import { useSelectedElement } from '../elements/use-selected-element'
 import { SectionLabel } from '../design-system'
 import './inspector.css'
@@ -65,26 +68,53 @@ interface TransformPanelProps {
 }
 
 // The rotate controls for any non-empty selection of transformable entities
-// (walls and dimensions), about the selection center. Openings ride their
-// host wall and rooms are derived, so neither is moved by the transform
-// commands (ADR-0040); an opening-only or room-only selection renders nothing.
+// (walls and dimensions), about the selection center, on whichever floors they
+// stand. Openings ride their host wall and rooms are derived, so neither is moved
+// by the transform commands (ADR-0040); an opening-only or room-only selection
+// renders nothing.
 function TransformPanel({ session, selectedIds }: TransformPanelProps) {
-  const activeFloorId = useActiveFloorId()
-  const floor = activeFloor(session.getProject(), activeFloorId)
   const entityIds = transformableEntityIds(selectedIds)
-  if (floor === undefined || entityIds.length === 0) {
+  if (entityIds.length === 0) {
     return null
   }
   return (
     <section className="inspector__transform">
       <SectionLabel>Transform</SectionLabel>
       <SelectionTransformPanel
-        floorId={floor.id}
         entityIds={entityIds}
-        center={selectionCenter(floor, entityIds)}
+        center={selectionCenter(session.getProject().floors, entityIds)}
         dispatch={session.dispatch}
       />
     </section>
+  )
+}
+
+interface SelectedElementInspectorProps {
+  session: EditorSession
+  graph: SceneGraph
+  selected: SelectedElement
+  entry: ElementEditor
+}
+
+function SelectedElementInspector({
+  session,
+  graph,
+  selected,
+  entry,
+}: SelectedElementInspectorProps) {
+  const activeFloorId = useActiveFloorId()
+  const inspectorKey = useInspectorKey(selected.element, graph)
+  const EntryInspector = entry.Inspector
+  return (
+    <EntryInspector
+      key={inspectorKey}
+      element={selected.element}
+      nodes={selected.nodes}
+      project={session.getProject()}
+      graph={graph}
+      activeFloorId={activeFloorId}
+      dispatch={session.dispatch}
+    />
   )
 }
 
@@ -99,20 +129,10 @@ function EntrySection({
 }) {
   const selected = useSelectedElement(graph)
   const editors = useElementEditors()
-  const activeFloorId = useActiveFloorId()
   const entry = selected === null ? undefined : editors.editor(selected.kind.id)
   if (selected === null || entry === undefined) return <>{children}</>
-  const EntryInspector = entry.Inspector
   return (
-    <EntryInspector
-      key={elementKey(selected.element)}
-      element={selected.element}
-      nodes={selected.nodes}
-      project={session.getProject()}
-      graph={graph}
-      activeFloorId={activeFloorId}
-      dispatch={session.dispatch}
-    />
+    <SelectedElementInspector session={session} graph={graph} selected={selected} entry={entry} />
   )
 }
 

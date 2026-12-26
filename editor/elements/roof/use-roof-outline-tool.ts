@@ -1,5 +1,5 @@
 import { useSelection } from '../../../bridge'
-import { claimKeystroke, keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
+import { keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
 import {
   cornerAtCandidate,
   sayWithOutline,
@@ -7,6 +7,7 @@ import {
   type OutlineCorner,
   type OutlineCorners,
 } from '../../plan/outline-corners'
+import { useClaimBackspaceWhile } from '../../plan/use-claim-backspace-while'
 import { useCornerToolKeys } from '../../plan/use-corner-tool-keys'
 import { useCornerToolPointer } from '../../plan/use-corner-tool-pointer'
 import { useCornerSnap } from '../../plan/use-outline-corners'
@@ -38,18 +39,18 @@ export interface RoofOutlineToolOptions {
   readonly placeBuiltRoof: PlaceBuiltRoof
 }
 
-/** Backspace with corners set removes the last one, draws what is left, and claims the key. */
+/** Backspace with corners set removes the last one, draws what is left, and keeps the selection. */
 function useRemoveLastCorner(
   corners: OutlineCorners,
   { armed, showCorners }: { armed: boolean; showCorners: (sentence: string) => void },
 ): void {
+  useClaimBackspaceWhile(armed, () => corners.first() !== undefined)
   useArmedToolKeydown(armed, (event) => {
     if (event.key !== BACKSPACE_KEY || keyBelongsElsewhere(event)) return
     if (corners.first() === undefined) return
     event.preventDefault()
     corners.removeLast()
     showCorners(CORNER_REMOVED_SENTENCE)
-    claimKeystroke(event)
   })
 }
 

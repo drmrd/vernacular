@@ -55,7 +55,7 @@ function sendTap(
 }
 
 /** The tool rail and the plan over the invented story, with the Chimney tool not yet armed. */
-function mountChimneyTool(options: MountRoofToolOptions = {}) {
+export function mountChimneyTool(options: MountRoofToolOptions = {}) {
   const mounted = mountRoofTool(options)
   return {
     ...mounted,
@@ -74,11 +74,11 @@ function mountChimneyTool(options: MountRoofToolOptions = {}) {
      * unturned stack centered on `point`.
      */
     stackWhereItSnaps: (point: Point): Point[] => {
-      const walls =
-        mounted.session.getProject().floors.find((floor) => floor.id === GROUND_FLOOR_ID)?.walls ??
-        []
+      const ground = mounted.session
+        .getProject()
+        .floors.find((floor) => floor.id === GROUND_FLOOR_ID)
       const snapped = chimneyPoseAgainstWall(point, {
-        faces: wallFaceLines(walls),
+        faces: ground === undefined ? [] : wallFaceLines(ground),
         toleranceMm: mounted.snapRadiusMm(),
       })
       return inMillimeters(placedChimneyFootprint(snapped ?? { position: point, rotation: 0 }))

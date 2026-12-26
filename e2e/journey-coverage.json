@@ -184,6 +184,11 @@
       "id": "set-the-heights-of-a-floor",
       "title": "sets the ceiling and story height of a floor, moves the floor above, and undoes each as one step",
       "status": "required"
+    },
+    {
+      "id": "edit-a-house-with-thick-walls",
+      "title": "keeps a door in place while its thick wall is dragged by the start, and undoes the drag as one step",
+      "status": "required"
     }
   ]
 }

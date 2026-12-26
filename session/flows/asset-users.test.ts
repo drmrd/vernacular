@@ -49,7 +49,7 @@ describe('the assets that the open project uses, while a transaction of its sess
     })
     handle.session.beginTransaction('Place a chair').dispatch(placeFurniture(FLOOR_ID, furniture))
 
-    const result = await usersOf(ports, handle)
+    const result = await usersOf(ports, handle, { currentSaved: true })
 
     if (!result.ok) throw new Error('Expected the users to be read')
     expect(result.users.get(PROJECT_ID)).toEqual([ASSET_HASH])

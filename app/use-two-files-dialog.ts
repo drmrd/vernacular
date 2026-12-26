@@ -10,6 +10,7 @@ import {
 } from '../session'
 import type { TwoDocumentFiles } from '../storage'
 import { openFailureReason } from './open-failure-text'
+import type { PackCatalog } from './pack-supplies'
 import type { PageNotice } from './resolve-place'
 import { isSwitchFailure } from './use-open-project'
 import { choicesOn, type ChoiceRun, type PageRunners } from './two-files-dialog-choices'
@@ -18,6 +19,8 @@ import { choicesOn, type ChoiceRun, type PageRunners } from './two-files-dialog-
 export interface TwoFilesDialogParts {
   readonly ports: SessionPorts | null
   readonly navigation: PageRunners
+  /** The packs of the library, which supply assets for the second file as a new project. */
+  readonly packs: PackCatalog | undefined
   /** The start of a choice clears the page's sentence. */
   readonly onActionStart: () => void
   /**
@@ -78,7 +81,7 @@ type FailureEnd = (id: string, failure: SwitchFailure | KeptFileRefusal) => void
 
 /** The state of a running choice, and the run of a choice with the page around it. */
 function useChoose(
-  { ports, navigation, onActionStart, onActionEnd, onTryFailed }: TwoFilesDialogParts,
+  { ports, navigation, packs, onActionStart, onActionEnd, onTryFailed }: TwoFilesDialogParts,
   { hold, show, close }: Pick<ShownFiles, 'hold' | 'show' | 'close'>,
 ) {
   const notifications = useNotifications()
@@ -106,7 +109,7 @@ function useChoose(
       end(id, answer.failure)
     }
   }
-  return { busy, choose, endAsOpen, choices: choicesOn(navigation, notifications) }
+  return { busy, choose, endAsOpen, choices: choicesOn({ navigation, packs, notifications }) }
 }
 
 /**

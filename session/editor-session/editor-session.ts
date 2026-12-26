@@ -3,10 +3,12 @@ import {
   CommandRegistry,
   Dispatcher,
   NO_CHANGES,
+  contentHashesIn,
   createSceneGraphDeriver,
   projectChangeReader,
   registerAllProjectCommands,
   type DispatchOutcome,
+  type HistoryEntry,
   type ProjectCommand,
   type ProjectCommandMap,
   type Project,
@@ -34,6 +36,13 @@ export interface EditorSession {
   undo(): DispatchOutcome
   /** Puts back the step that was undone last and returns what that changed. */
   redo(): DispatchOutcome
+  /** The newest step that was not taken back, or none while the open transaction holds a step. */
+  standingStep(): HistoryEntry | undefined
+  /**
+   * Takes the standing step back as a new step, which undo reverts, and returns what that changed.
+   * For any other step it is `unchanged` and leaves the open transaction alone.
+   */
+  revert(step: HistoryEntry): DispatchOutcome
   /** Reports whether there is a dispatched command available to undo. */
   canUndo(): boolean
   /** Reports whether there is an undone command available to redo. */
@@ -49,8 +58,16 @@ export interface EditorSession {
    * must not mutate it; all changes flow through dispatch.
    */
   getProject(): Readonly<Project>
-  /** The project without the open transaction: what a save, an export, and a record read. */
+  /**
+   * The project without the open transaction. While none is open this is the live object of
+   * `getProject`, so a caller that keeps it across a wait takes `committedSnapshot` instead.
+   */
   getCommittedProject(): Readonly<Project>
+  /**
+   * The content hash of every asset that the project names, with and without the open transaction,
+   * or that an undo or a redo can bring back.
+   */
+  heldAssetHashes(): ReadonlySet<string>
   /**
    * Returns the derived scene graph, memoized by an internal version so the
    * reference is stable between mutations. This makes it safe to use directly
@@ -85,6 +102,7 @@ export function createEditorSession(project: Project): EditorSession {
   // transact, undo, and redo do it here, and beginTransaction and commitChangeInProgress in the
   // keeper. The dispatcher also commits an open transaction before a write, but silently: a path
   // that skipped the keeper would leave subscribers, autosave, and the saved mark unaware of it.
+  // Revert is the exception, since it never has an uncommitted change to announce.
   const afterCommit = (write: () => DispatchOutcome): DispatchOutcome => {
     transactions.commitOpen()
     return announced(write())
@@ -98,13 +116,35 @@ export function createEditorSession(project: Project): EditorSession {
     commitChangeInProgress: transactions.commitOpen,
     undo: () => afterCommit(() => dispatcher.undo()),
     redo: () => afterCommit(() => dispatcher.redo()),
+    ...historyMethods(dispatcher, announced),
+    getProject: () => project,
+    getCommittedProject: () => dispatcher.committed(),
+    heldAssetHashes: () => hashesHeldBy(project, dispatcher),
+    getSceneGraph: sceneGraph.get,
+    subscribe: notifier.subscribe,
+  }
+}
+
+function hashesHeldBy(
+  project: Project,
+  dispatcher: Dispatcher<Project, ProjectCommandMap>,
+): ReadonlySet<string> {
+  return contentHashesIn([project, dispatcher.committed(), ...dispatcher.recordedValues()])
+}
+
+/**
+ * A revert needs no commit first: the dispatcher refuses it while the open transaction holds a step.
+ */
+function historyMethods(
+  dispatcher: Dispatcher<Project, ProjectCommandMap>,
+  announced: (outcome: DispatchOutcome) => DispatchOutcome,
+): Pick<EditorSession, 'standingStep' | 'revert' | 'canUndo' | 'canRedo' | 'forgetUndone'> {
+  return {
+    standingStep: () => dispatcher.standingStep(),
+    revert: (step) => announced(dispatcher.revert(step)),
     canUndo: () => dispatcher.canUndo(),
     canRedo: () => dispatcher.canRedo(),
     forgetUndone: () => dispatcher.forgetUndone(),
-    getProject: () => project,
-    getCommittedProject: () => dispatcher.committed(),
-    getSceneGraph: sceneGraph.get,
-    subscribe: notifier.subscribe,
   }
 }
 

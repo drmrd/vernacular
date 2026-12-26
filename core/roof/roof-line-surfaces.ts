@@ -6,12 +6,11 @@ import {
 } from '../geometry/plan-bounds'
 import { pointInPolygon } from '../geometry/polygon'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import { dot } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { getOrCreate } from '../topology/get-or-create'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { roofBodyPlanes, roofFootprint, type RoofPoint } from './roof-body'
-import { eaveHeightPlane, type HeightPlane } from './roof-hidden-regions'
+import { eaveHeightPlane, heightPlaneAt, type HeightPlane } from './roof-hidden-regions'
 import { regionsHiddenFrom } from './shared-gable-line'
 
 /** One body's footprint and the world planes of its surface, derived once for sampling. */
@@ -51,10 +50,6 @@ export function bodySurfacesOf(placed: PlacedRoofBody): BodySurfaces {
     planes: roofBodyPlanes(placed.body.roof).map((plane) => eaveHeightPlane(placed, plane)),
     regionsHiddenBy: hiddenRegionsDerivedOnce(placed),
   }
-}
-
-function heightPlaneAt(plane: HeightPlane, point: Point): number {
-  return plane.base + dot(point, plane.gradient)
 }
 
 function surfaceAt(body: BodySurfaces, point: Point): SampledSurface[] {

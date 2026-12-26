@@ -23,6 +23,10 @@ function withCurrentRevision(project: Project): Project {
 }
 
 describe('OpfsProjectStore', () => {
+  it('says that it keeps projects durably', () => {
+    expect(new OpfsProjectStore(new InMemoryDirectory()).durable).toBe(true)
+  })
+
   it('round-trips each project under its own id namespace', async () => {
     const root = new InMemoryDirectory()
     const store = new OpfsProjectStore(root)

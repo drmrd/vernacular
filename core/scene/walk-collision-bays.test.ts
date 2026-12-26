@@ -3,7 +3,13 @@ import { bayHouseWallNodes } from '../bay/bay-scene-nodes-test-support'
 import { linePath } from '../geometry/wall-path'
 import type { OpeningSceneNode, WallSceneNode } from './scene-graph'
 import { sceneNode } from './scene-node-test-support'
-import { sweepWalkCollision, wallSegmentsForWalk, type WallSegment } from './walk-collision'
+import {
+  sweepWalkCollision,
+  wallSegmentsForWalk,
+  type PlanarPoint,
+  type WallSegment,
+} from './walk-collision'
+import { walk } from './walk-through-a-thick-wall-door-test-support'
 
 const RADIUS_MM = 250
 
@@ -32,6 +38,38 @@ function doorInTheSouthWall(x: number, width: number): OpeningSceneNode {
     orientation: { hinge: 'start', facing: 'positive' },
   })
 }
+
+/** The south wall of the bay house alone, 600 thick. Its bay opens it from x = 2800 to 5200. */
+function thickSouthWall(): WallSceneNode {
+  const south = bayHouseWallNodes().find((node) => node.openStretches !== undefined)!
+  return { ...south, thickness: 600 }
+}
+
+/** Where one second of a held key takes a walker facing world -z. */
+function held(key: 'back' | 'left' | 'right', from: PlanarPoint): PlanarPoint {
+  const segments = wallSegmentsForWalk([thickSouthWall()], [])
+  const path = walk(segments, { from, key, seconds: 1 })
+  return path[path.length - 1]!
+}
+
+describe('walking through the open stretch of a bay in a thick wall', () => {
+  it('passes as near a jamb as the radius of the walker', () => {
+    const reached = held('back', { x: 2900, z: -1000 })
+
+    expect(reached.x).toBeCloseTo(2800 + RADIUS_MM, 0)
+    expect(reached.z).toBeGreaterThan(300 + RADIUS_MM)
+  })
+
+  it.each([
+    { key: 'left' as const, x: 2800 + RADIUS_MM },
+    { key: 'right' as const, x: 5200 - RADIUS_MM },
+  ])('stops a walker in the stretch who steps $key at their radius', ({ key, x }) => {
+    const reached = held(key, { x: 4000, z: 0 })
+
+    expect(reached.x).toBeCloseTo(x, 3)
+    expect(reached.z).toBeCloseTo(0, 3)
+  })
+})
 
 describe('walking on a floor with a bay', () => {
   it('lets the walker from the room into the bay and stops at the front of the bay', () => {
