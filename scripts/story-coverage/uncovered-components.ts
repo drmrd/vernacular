@@ -472,6 +472,12 @@ export const UNCOVERED_COMPONENTS: {
       'a test harness that mounts the shell providers over test-made stores with a reader of what the shell holds, so the shell tool tests can mount it; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
   },
   {
+    component: 'PaintTarget',
+    file: 'editor/shell/paint-target-test-support.tsx',
+    reason:
+      'moves the paint target with the selection as the shell does and renders nothing, so the inspector tests can mount it beside the inspector; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
+  },
+  {
     component: 'ToolRail',
     file: 'editor/shell/tool-rail.tsx',
     reason:
