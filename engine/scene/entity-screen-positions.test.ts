@@ -36,6 +36,31 @@ function aimedCamera(target: THREE.Vector3): THREE.PerspectiveCamera {
   return camera
 }
 
+function meshOf(id: string, geometry: THREE.BufferGeometry): THREE.Mesh {
+  const mesh = new THREE.Mesh(geometry)
+  mesh.userData.entityId = id
+  return mesh
+}
+
+/** What a wall wholly under its cut is built as. */
+function meshWithoutVertices(id: string): THREE.Mesh {
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([], 3))
+  return meshOf(id, geometry)
+}
+
+/** A cube away from the world origin and from the middle of the view. */
+function drawnMesh(id: string): THREE.Mesh {
+  return meshOf(id, new THREE.BoxGeometry(200, 200, 200).translate(1500, 1400, 0))
+}
+
+function positionsOf(...meshes: THREE.Mesh[]) {
+  const root = new THREE.Group().add(...meshes)
+  root.updateMatrixWorld(true)
+  const camera = aimedCamera(new THREE.Vector3(1000, 1200, 0))
+  return entityScreenPositions(root, camera, { width: SIZE, height: SIZE })
+}
+
 describe('entityScreenPositions', () => {
   it('projects an entity centre to roughly the middle when the camera faces it', () => {
     const root = sceneOnce(graph).root
@@ -58,5 +83,18 @@ describe('entityScreenPositions', () => {
     const positions = entityScreenPositions(root, camera, { width: SIZE, height: SIZE })
 
     expect(positions.find((position) => position.id === 'wall:w1')).toBeUndefined()
+  })
+
+  it('omits an entity whose only mesh has no vertices', () => {
+    expect(positionsOf(meshWithoutVertices('wall:w1'))).toEqual([])
+  })
+
+  it('places an entity with an empty mesh and a drawn one at the center of the drawn one', () => {
+    const drawnAlone = positionsOf(drawnMesh('wall:w1'))
+
+    const positions = positionsOf(meshWithoutVertices('wall:w1'), drawnMesh('wall:w1'))
+
+    expect(drawnAlone).toHaveLength(1)
+    expect(positions).toEqual(drawnAlone)
   })
 })
