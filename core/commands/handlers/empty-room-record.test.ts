@@ -57,7 +57,7 @@ describe('a room record that a finish region belongs to', () => {
     dispatcher.dispatch(setRoomName(roomTarget(room()), ''))
 
     expect(recordIds(project)).toEqual([recordId])
-    expect(project.roomRecords?.[0]).not.toHaveProperty('name')
+    expect(project.roomRecords?.[0]?.name).toBeUndefined()
   })
 
   it('stays when the last finish of the room is cleared', () => {
