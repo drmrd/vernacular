@@ -98,6 +98,64 @@ function describeReopenFailures(): void {
   })
 }
 
+function describeListingFailures(): void {
+  const answers = [
+    ['NotFoundError', 'missing'],
+    ['NotAllowedError', 'denied'],
+    ['SecurityError', 'denied'],
+  ] as const
+  const cases = answers.flatMap(([name, answer]) => [
+    { name, answer, how: 'rejects', synchronously: false },
+    { name, answer, how: 'throws at once', synchronously: true },
+  ])
+
+  it.each(cases)(
+    'reports a granted folder as $answer when its listing $how with $name',
+    async ({ name, answer, synchronously }) => {
+      const keys = { error: new DOMException('unreadable', name), synchronously }
+      const stand = new StandInHandle('x', { failing: { keys } })
+      const access = await accessRemembering(FIRST_ID, stand)
+
+      expect(await access.reopen(FIRST_ID)).toBe(answer)
+    },
+  )
+
+  it.each([
+    ['a DOMException named InvalidStateError', new DOMException('odd', 'InvalidStateError')],
+    ['a plain error', new Error('odd')],
+  ])('rejects with the same error object when the listing fails with %s', async (_n, error) => {
+    const stand = new StandInHandle('x', { failing: { keys: { error } } })
+    const access = await accessRemembering(FIRST_ID, stand)
+
+    await expect(access.reopen(FIRST_ID)).rejects.toBe(error)
+  })
+}
+
+function describeReadOfTheListing(): void {
+  it.each([
+    ['an empty folder', []],
+    ['a folder with files', ['vernacular.json', 'notes.txt', 'photo.jpg']],
+  ])('gives the files of %s after asking its listing for one entry', async (_what, names) => {
+    const stand = new StandInHandle('x', { names })
+    const access = await accessRemembering(FIRST_ID, stand)
+
+    expect(await access.reopen(FIRST_ID)).toBeInstanceOf(FolderFiles)
+    expect(stand.entriesAsked).toBe(1)
+  })
+
+  it.each(['denied', 'prompt'] as const)(
+    'reads nothing of a folder whose request answers %s',
+    async (request) => {
+      const stand = new StandInHandle('x', { request })
+      const access = await accessRemembering(FIRST_ID, stand)
+
+      await access.reopen(FIRST_ID)
+
+      expect(stand.entriesAsked).toBe(0)
+    },
+  )
+}
+
 function describeStoreFailures(): void {
   const failure = new Error('the handle store is broken')
 
@@ -127,3 +185,5 @@ describe(
 describe('BrowserFolderAccess permission of a failing handle', describePermissionFailures)
 describe('BrowserFolderAccess reopening when the request fails', describeReopenFailures)
 describe('BrowserFolderAccess over a failing handle store', describeStoreFailures)
+describe('BrowserFolderAccess reopening when the listing fails', describeListingFailures)
+describe('BrowserFolderAccess reading the listing of a granted folder', describeReadOfTheListing)
