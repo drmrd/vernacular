@@ -4,8 +4,8 @@ import type { Point, Project } from '../model/types'
 import type { Roof, RoofEdgeKind } from '../model/roof'
 import { eavesAlone, joinedEavesOf } from './joined-roof-eaves-test-support'
 import { bothOrders, turned, turnedPoint } from './joined-roof-gutter-runs-test-support'
-import { roofOfCorners } from './joined-roof-samples-test-support'
-import { turnedBack } from './roof-eave-ends-test-support'
+import { oneStory, placedOf, roofOfCorners, sampleFloor } from './joined-roof-samples-test-support'
+import { expectEaveEnds, turnedBack } from './roof-eave-ends-test-support'
 import type { RoofEaveEnd, RoofEaves, RoofFascia } from './roof-eaves'
 
 /** A board in an upright plane, its outline as (distance along the plane, height). */
@@ -87,26 +87,34 @@ function stepsBetween(from: number, to: number, offset: number): number[] {
   return Array.from({ length: count }, (_, step) => from + offset + step * GRID_MM)
 }
 
-const samplesOf = ({ from, to }: Plane): Point[] =>
+const samplesOf = ({ from, to }: Plane, floor: number): Point[] =>
   stepsBetween(from, to, ALONG_OFFSET_MM).flatMap((x) =>
-    stepsBetween(LOWEST_MM, HIGHEST_MM, HEIGHT_OFFSET_MM).map((y) => ({ x, y })),
+    stepsBetween(floor + LOWEST_MM, floor + HIGHEST_MM, HEIGHT_OFFSET_MM).map((y) => ({ x, y })),
   )
+
+const raised = ({ name, outline }: Board, elevation: number): Board => ({
+  name,
+  outline: outline.map(({ x, y }) => ({ x, y: y + elevation })),
+})
 
 const HOUSE = 'house'
 const WING = 'wing'
 
 /**
  * What draws each spot of the opening that the two roofs have between them when each stands
- * alone, listed where it is not exactly one board.
+ * alone, listed where it is not exactly one board. The spots are read above the floor of the house.
  */
 function notDrawnOnce(project: Pick<Project, 'floors'>, plane: Plane, degrees: number): string[] {
   const boards = (read: typeof eavesAlone): Board[] =>
-    [HOUSE, WING].flatMap((id) => boardsOf(read(project, id), plane, degrees))
+    [HOUSE, WING].flatMap((id) => {
+      const { elevation } = placedOf(project, id)
+      return boardsOf(read(project, id), plane, degrees).map((board) => raised(board, elevation))
+    })
   const alone = boards(eavesAlone)
   const joined = boards(joinedEavesOf)
   const covering = (all: Board[], spot: Point): string[] =>
     all.filter(({ outline }) => pointInPolygon(spot, outline)).map(({ name }) => name)
-  const wrong = samplesOf(plane)
+  const wrong = samplesOf(plane, placedOf(project, HOUSE).elevation)
     .filter((spot) => covering(alone, spot).length > 0)
     .map((spot) => covering(joined, spot))
     .filter((names) => names.length !== 1)
@@ -148,7 +156,7 @@ function rectangle(
 }
 
 /** A gable-ended house with a wing to its south, one eave wall of which is flush with a gable wall. */
-function flushWingProjects({ side, back, rake, housePlate, wingPlate, degrees }: FlushWing) {
+function flushWingRoofs({ side, back, rake, housePlate, wingPlate, degrees }: FlushWing) {
   const west = side === 'west' ? 0 : HOUSE_WIDTH_MM - WING_WIDTH_MM
   const house: Roof = {
     ...rectangle(
@@ -174,7 +182,12 @@ function flushWingProjects({ side, back, rake, housePlate, wingPlate, degrees }:
     rakeOverhang: rake,
     plateHeight: wingPlate,
   }
-  return bothOrders(turned(house, degrees), turned(wing, degrees))
+  return { house: turned(house, degrees), wing: turned(wing, degrees) }
+}
+
+function flushWingProjects(flush: FlushWing) {
+  const { house, wing } = flushWingRoofs(flush)
+  return bothOrders(house, wing)
 }
 
 /** The plane of the south wall of the house, beyond the corner that the wing is flush with. */
@@ -230,6 +243,112 @@ describe('joinedRoofEaves a flush wing whose eave line is the rake line of the h
 
       for (const project of flushWingProjects({ ...wing, rake: EAVE_OVERHANG_MM })) {
         expect(notDrawnOnce(project, sharedEaveAndRakePlane(side), degrees)).toEqual([])
+      }
+    },
+  )
+})
+
+const UPPER_FLOOR_MM = 300
+
+/** The wing on a floor at 0 and the house on a floor above it, their plates at one height. */
+function twoFloorProjects(side: FlushWing['side'], degrees: number): Pick<Project, 'floors'>[] {
+  const { house, wing } = flushWingRoofs({
+    side,
+    degrees,
+    back: 'abutting',
+    rake: EAVE_OVERHANG_MM,
+    housePlate: LEVEL_PLATE_MM,
+    wingPlate: UPPER_FLOOR_MM + LEVEL_PLATE_MM,
+  })
+  const floors = [
+    sampleFloor('ground', 0, { roofs: [wing] }),
+    sampleFloor('upper', UPPER_FLOOR_MM, { roofs: [house] }),
+  ]
+  return [{ floors }, { floors: [...floors].reverse() }]
+}
+
+describe('joinedRoofEaves an abutting wing flush with a house that stands a floor higher', () => {
+  it.each(SIDES_AND_TURNS)(
+    'draws each spot at the $side corner once, turned by $degrees degrees',
+    ({ side, degrees }) => {
+      for (const project of twoFloorProjects(side, degrees)) {
+        expect(notDrawnOnce(project, houseWallPlane(side), degrees)).toEqual([])
+        expect(notDrawnOnce(project, sharedEaveAndRakePlane(side), degrees)).toEqual([])
+      }
+    },
+  )
+})
+
+/** A low roof south-west of the house whose abutting side lies on the west rake line of the house. */
+const besideTheWing: Roof = {
+  ...rectangle(
+    'beside',
+    [
+      { x: -3000, y: -4000 },
+      { x: -EAVE_OVERHANG_MM, y: 0 },
+    ],
+    ['eave', 'abutting', 'eave', 'gable'],
+  ),
+  pitch: 0.5,
+  plateHeight: 2600,
+}
+
+/** The foot of the eave end of the house: its plate, less the fall of the eave and the fascia. */
+const HOUSE_END_FOOT_MM = 2300
+
+/** The open end of the south eave box of the house on its west rake line. */
+const southEndOfHouse = (eaves: RoofEaves, degrees: number): RoofEaveEnd[] =>
+  turnedBack(eaves.eaveEnds, degrees).filter(
+    ({ edgeId, kind, corners }) =>
+      edgeId === 'south' &&
+      kind === 'end' &&
+      corners.every(({ x }) => Math.abs(x + EAVE_OVERHANG_MM) <= IN_PLANE_MM),
+  )
+
+describe('joinedRoofEaves a flush wing whose fascia on the rake line a third roof takes', () => {
+  it.each([0, 17])('keeps the south end of the house whole, turned by %i degrees', (degrees) => {
+    const { house, wing } = flushWingRoofs({
+      side: 'west',
+      degrees,
+      back: 'abutting',
+      rake: EAVE_OVERHANG_MM,
+      housePlate: LEVEL_PLATE_MM,
+      wingPlate: 2620,
+    })
+    const beside = turned(besideTheWing, degrees)
+
+    for (const roofs of [
+      [house, wing, beside],
+      [beside, wing, house],
+    ]) {
+      const project = oneStory(roofs)
+      const own = southEndOfHouse(eavesAlone(project, HOUSE), degrees)
+      const foot = Math.min(...own.flatMap(({ corners }) => corners.map(({ height }) => height)))
+
+      expect(own).toHaveLength(1)
+      expect(foot).toBeCloseTo(HOUSE_END_FOOT_MM)
+      expectEaveEnds(southEndOfHouse(joinedEavesOf(project, HOUSE), degrees), own)
+    }
+  })
+})
+
+const STEEP_PITCH = 0.8
+
+describe('joinedRoofEaves an abutting wing flush with a house corner and steeper than it', () => {
+  it.each(SIDES_AND_TURNS)(
+    'draws each spot past the $side corner once, turned by $degrees degrees',
+    ({ side, degrees }) => {
+      const { house, wing } = flushWingRoofs({
+        side,
+        degrees,
+        back: 'abutting',
+        rake: EAVE_OVERHANG_MM,
+        housePlate: LEVEL_PLATE_MM,
+        wingPlate: 2600,
+      })
+
+      for (const project of bothOrders(house, { ...wing, pitch: STEEP_PITCH })) {
+        expect(notDrawnOnce(project, houseWallPlane(side), degrees)).toEqual([])
       }
     },
   )
