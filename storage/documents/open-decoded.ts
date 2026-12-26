@@ -7,6 +7,8 @@ export interface OpenedDocument {
   readonly project: Project
   /** The stored schema version when a migration ran; undefined when the file was current. */
   readonly migratedFrom: number | undefined
+  /** True when floors of the file shared an id, so that a floor of `project` has a new one. */
+  readonly floorIdsReplaced: boolean
 }
 
 function warnFaults(message: string, faults: readonly FormatFault[]): void {
@@ -30,7 +32,8 @@ export function openDecodedDocument(bytes: Uint8Array, options?: CodecOptions): 
   if (!result.ok) {
     throw new DocumentDecodeError(result.failure)
   }
-  return { project: result.value.project, migratedFrom: result.value.migratedFrom }
+  const { project, migratedFrom, floorIdsReplaced } = result.value
+  return { project, migratedFrom, floorIdsReplaced }
 }
 
 /**

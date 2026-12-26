@@ -79,7 +79,7 @@ const addWallHandler: CommandHandler<Project, AddWallParams> = {
       return { ...wall, ...part, id }
     })
 
-    mapTargetFloor(state, floorId, () => ({ ...floor, walls: [...floor.walls, ...walls] }))
+    mapTargetFloor(state, floorId, (target) => ({ ...target, walls: [...target.walls, ...walls] }))
   },
 }
 

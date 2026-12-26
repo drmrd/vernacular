@@ -11,6 +11,8 @@ import { switchProject } from './switch-project'
 /** A project to open as a new workspace project, with where the assets that it needs come from. */
 export interface NewProjectCopy {
   readonly project: Project
+  /** True when the read of the source gave a floor a new id, so the new handle says so. */
+  readonly floorIdsReplaced?: boolean | undefined
   /** Whether an installed pack supplies a `pack:` reference. With none, no pack does. */
   readonly packSupplies?: PackSupplies | undefined
   /** The assets that the source holds of the needed ones. Read after the switch. */
@@ -96,6 +98,7 @@ export async function openAsNewProject(
     id,
     location: { kind: 'workspace' },
     create: () => project,
+    floorIdsReplaced: copy.floorIdsReplaced,
   })
   if (!switched.ok) {
     return switched

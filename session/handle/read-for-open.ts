@@ -8,6 +8,8 @@ import { storageUnavailable } from './thrown-failures'
 export interface OpenedProject {
   readonly project: Project
   readonly savedByNewerBuild: boolean
+  /** True when floors of the stored file shared an id, so that a floor of `project` has a new one. */
+  readonly floorIdsReplaced?: boolean | undefined
   readonly secondFile?: SecondFileState
 }
 
@@ -50,8 +52,9 @@ function refusedDecode(decode: DecodeFailure): ReadForOpen {
 }
 
 /** A project that the store does not hold yet. */
-function createdProject(create: () => Project): ReadForOpen {
-  return { ok: true, opened: openedProject(create()), stored: false, lastChangedAt: undefined }
+function createdProject(create: () => Project, floorIdsReplaced?: boolean): ReadForOpen {
+  const opened = openedProject(create(), { floorIdsReplaced })
+  return { ok: true, opened, stored: false, lastChangedAt: undefined }
 }
 
 /**
@@ -77,15 +80,19 @@ async function createdOverEmptyFile(
 async function readStored(store: DocumentStore, request: OpenRequest): Promise<ReadForOpen> {
   const read = await store.read(request.id)
   if (read.ok) {
-    const { project, savedByNewerBuild } = read.value
+    const { project, savedByNewerBuild, floorIdsReplaced } = read.value
     const { secondFile } = read
-    const flags = { savedByNewerBuild, ...(secondFile === undefined ? {} : { secondFile }) }
+    const flags = {
+      savedByNewerBuild,
+      floorIdsReplaced,
+      ...(secondFile === undefined ? {} : { secondFile }),
+    }
     return foundStored(openedProject(project, flags), read.lastChangedAt)
   }
   if (read.failure.kind === 'not-found') {
     return request.create === undefined
       ? { ok: false, failure: { kind: 'not-found' } }
-      : createdProject(request.create)
+      : createdProject(request.create, request.floorIdsReplaced)
   }
   const refused = refusedDecode(read.failure.decode)
   return read.failure.emptyFile

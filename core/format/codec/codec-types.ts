@@ -32,6 +32,8 @@ export interface DecodedDocument {
   readonly migratedFrom: number | undefined
   /** True when the file's revision is above this build's, so it was read tolerantly. */
   readonly savedByNewerBuild: boolean
+  /** True when floors of the file shared an id, so that a floor of `project` has a new one. */
+  readonly floorIdsReplaced: boolean
 }
 
 /** The outcome of decoding stored bytes. */

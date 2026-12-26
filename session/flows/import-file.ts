@@ -81,6 +81,7 @@ function archiveFailureOf(archive: ArchiveFailure): ImportFailure {
 /** The project to open and the assets that the file supplied for it. */
 interface CopySource {
   readonly project: Project
+  readonly floorIdsReplaced?: boolean
   readonly assets: ReadonlyMap<string, Uint8Array>
 }
 
@@ -125,9 +126,10 @@ export async function importFile(
   if (!read.ok) {
     return read
   }
-  const { project, assets } = read.source
+  const { project, floorIdsReplaced, assets } = read.source
   return openAsNewProject(ports, current, {
     project,
+    floorIdsReplaced,
     packSupplies: file.packSupplies,
     supplied: () => Promise.resolve(assets),
   })

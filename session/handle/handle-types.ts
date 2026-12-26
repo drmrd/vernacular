@@ -38,6 +38,7 @@ export type HandleNotice =
   | 'unreadable-file-replaced'
   | 'breaks-rules'
   | 'edit-refused-after-close'
+  | 'floor-id-replaced'
 
 /** One open project: its session, its save state, and the lock that keeps it in this tab. */
 export interface DocumentHandle {
@@ -97,6 +98,8 @@ export interface OpenRequest {
    * project with an empty plan file beside a copy that restores, and the read removes that file.
    */
   readonly create?: () => Project
+  /** True when the read that gave the project of `create` gave one of its floors a new id. */
+  readonly floorIdsReplaced?: boolean | undefined
   /** True opens the main file without asking when a second file sits beside it. */
   readonly keepBothFiles?: boolean
 }
