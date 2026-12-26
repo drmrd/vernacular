@@ -9,6 +9,21 @@ function ringCrossings(ring: readonly Point[], y: number): number[] {
   })
 }
 
+/** The middle of the widest stretch of area along the row at `y`. Undefined when the row has none. */
+function widestStretchMiddle(rings: readonly (readonly Point[])[], y: number): Point | undefined {
+  const crossings = rings
+    .flatMap((ring) => ringCrossings(ring, y))
+    .sort((first, second) => first - second)
+  const stretches = crossings.flatMap((from, index) =>
+    index % 2 === 0 ? [{ from, to: crossings[index + 1] ?? from }] : [],
+  )
+  if (stretches.length === 0) return undefined
+  const widest = stretches.reduce((best, stretch) =>
+    stretch.to - stretch.from > best.to - best.from ? stretch : best,
+  )
+  return { x: (widest.from + widest.to) / 2, y }
+}
+
 /**
  * A point strictly inside the outline and outside its holes: the middle of the widest stretch of
  * area along a horizontal line near half the outline's height. The line runs halfway between two
@@ -25,16 +40,22 @@ export function interiorPoint(
   const middle = (Math.min(...outlineHeights) + Math.max(...outlineHeights)) / 2
   const below = Math.max(...vertexHeights.filter((height) => height <= middle))
   const above = Math.min(...vertexHeights.filter((height) => height > middle))
-  const y = (below + above) / 2
-  const crossings = rings
-    .flatMap((ring) => ringCrossings(ring, y))
-    .sort((first, second) => first - second)
-  const stretches = crossings.flatMap((from, index) =>
-    index % 2 === 0 ? [{ from, to: crossings[index + 1] ?? from }] : [],
-  )
-  if (stretches.length === 0) return undefined
-  const widest = stretches.reduce((best, stretch) =>
-    stretch.to - stretch.from > best.to - best.from ? stretch : best,
-  )
-  return { x: (widest.from + widest.to) / 2, y }
+  return widestStretchMiddle(rings, (below + above) / 2)
+}
+
+/**
+ * One point inside the outline and outside its holes for each row between neighboring vertex
+ * heights, from the lowest y up: the middle of the widest stretch of that row.
+ */
+export function interiorRowPoints(
+  outline: readonly Point[],
+  holes: readonly (readonly Point[])[],
+): Point[] {
+  const rings = [outline, ...holes]
+  const vertexHeights = new Set(rings.flatMap((ring) => ring.map((point) => point.y)))
+  const heights = [...vertexHeights].sort((first, second) => first - second)
+  return heights
+    .slice(1)
+    .map((height, index) => widestStretchMiddle(rings, ((heights[index] ?? height) + height) / 2))
+    .filter((point) => point !== undefined)
 }

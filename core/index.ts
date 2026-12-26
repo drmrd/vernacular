@@ -821,6 +821,7 @@ export { rightAngleRegionOutline } from './geometry/right-angle-region'
 export { boundarySideLengths, isOneOverlappingGroup } from './geometry/rectangle-union'
 export type { LoopEdge, WoundLoop } from './geometry/convex-loop-rules'
 export { woundConvexLoop } from './geometry/convex-loop-rules'
+export { interiorRowPoints } from './geometry/interior-point'
 export { insetPolygon, pointInPolygon, polygonArea, polygonCentroid } from './geometry/polygon'
 export {
   distanceToSegment,

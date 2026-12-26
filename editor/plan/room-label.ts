@@ -1,6 +1,7 @@
 import {
   boundsInsidePolygon,
   formatArea,
+  interiorRowPoints,
   planBoundsOf,
   polygonCrossesBounds,
   roomFloor,
@@ -181,14 +182,36 @@ function shownLineCount({ showName, showArea }: RoomLabelPlacement): number {
   return Number(showName) + Number(showArea)
 }
 
+/** The points of the plan where the label of a room may stand, the preferred ones first. */
+function* labelPlaces(room: RoomSceneNode, anchor: Point): Generator<Point> {
+  yield anchor
+  yield roomInteriorPoint(room) ?? anchor
+  yield* roomFloor(room).flatMap(({ outline, holes }) => interiorRowPoints(outline, holes))
+}
+
+/** The first of `places` that shows the most lines. No place is tried after one that shows all. */
+function fullestPlacement(
+  content: RoomLabelContent,
+  places: Iterable<Point>,
+  space: RoomLabelSpace,
+): RoomLabelPlacement {
+  const lineCount = content.name === undefined ? 1 : 2
+  let fullest = hiddenPlacement(content.anchor)
+  for (const anchor of places) {
+    const placement = placementAtAnchor({ ...content, anchor }, space)
+    if (shownLineCount(placement) > shownLineCount(fullest)) fullest = placement
+    if (shownLineCount(fullest) === lineCount) break
+  }
+  return fullest
+}
+
 /**
  * Decide which label lines a room shows at the current zoom, and where. A line shows only when
  * it seats within the room's on-screen footprint and, where it is painted, lies wholly on the
- * floor. The label stands at the room's label anchor, unless a point inside the largest piece of
- * the floor has space for more lines. A room with space for both lines keeps the name and the
- * area; one without drops the area, and one with no space for the name is hidden. The decision is
- * a pure function of the room's `worldToScreen`-projected shape and the `labelBox` estimate, with
- * no canvas measurement.
+ * floor. The label stands at the room's label anchor, unless another place on the floor has space
+ * for more lines. A room with space for both lines keeps the name and the area; one without drops
+ * the area, and one with no space for the name is hidden. The decision is a pure function of the
+ * room's `worldToScreen`-projected shape and the `labelBox` estimate, with no canvas measurement.
  */
 export function roomLabelPlacement(
   room: RoomSceneNode,
@@ -201,8 +224,5 @@ export function roomLabelPlacement(
     return hiddenPlacement(content.anchor)
   }
   const space = { viewport, footprint, floor: projectedFloor(room, viewport) }
-  const interior = roomInteriorPoint(room) ?? content.anchor
-  const atAnchor = placementAtAnchor(content, space)
-  const atInterior = placementAtAnchor({ ...content, anchor: interior }, space)
-  return shownLineCount(atInterior) > shownLineCount(atAnchor) ? atInterior : atAnchor
+  return fullestPlacement(content, labelPlaces(room, content.anchor), space)
 }
