@@ -14,6 +14,7 @@ import {
 import { DEFAULT_ENTRY_UNIT } from '../../plan/default-entry-unit'
 import type { PressOptions } from '../use-press-refusal'
 import { leftSideEnd, type BaySideEnd } from './bay-facet-names'
+import { sizeChanges } from './bay-size-changes'
 import { useMessageOfOneChange } from './use-message-of-one-change'
 
 const FOLLOWS_LEFT_SIDE = 'Follows the left side while both sides are kept equal'
@@ -22,18 +23,6 @@ const FOLLOWS_LEFT_SIDE = 'Follows the left side while both sides are kept equal
 export const ANGLE_KEY = { start: 'sideAngle', end: 'endSideAngle' } as const
 
 const SQUARE_SIDE_DEGREES = 90
-
-/** Every size of a bay as a change, so that a value which the bay no longer stores is removed. */
-export function sizeChanges(bay: Bay): BayChanges {
-  const { width, depth, sideAngle, endSideAngle, endDepth } = bay
-  return {
-    width,
-    depth,
-    sideAngle: sideAngle ?? null,
-    endSideAngle: endSideAngle ?? null,
-    endDepth: endDepth ?? null,
-  }
-}
 
 /** The angle of a side in degrees. A side with no stored angle stands square to the wall. */
 export function angleOf(bay: Bay, end: BaySideEnd): number {
@@ -82,13 +71,13 @@ export function useBaySideLock(
 ): BaySideLock {
   const [released, setReleased] = useState(false)
   if (released && bayForm(bay) === 'bow') setReleased(false)
-  const storesOneSide = bay.endSideAngle === undefined && bay.endDepth === undefined
-  const locked = !released && storesOneSide
+  const storesNoSecondSide = bay.endSideAngle === undefined && bay.endDepth === undefined
+  const locked = !released && storesNoSecondSide
   const { message, say } = useMessageOfOneChange([bay, leftSide.face])
   const toggle = () => {
     say('')
     if (locked) return setReleased(true)
-    if (storesOneSide) return setReleased(false)
+    if (storesNoSecondSide) return setReleased(false)
     const { face, hostThickness } = leftSide
     const equal = bayWithEqualSides(bay, hostThickness, { face, side: leftSideEnd(bay) })
     const changesASide = sidesDiffer(bay, leftSide)

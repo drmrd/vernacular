@@ -20,13 +20,8 @@ import type { CommitOutcome } from '../../plan/rejection-message'
 import type { PressOptions } from '../use-press-refusal'
 import { leftSideEnd, rightSideEnd, type BaySideEnd } from './bay-facet-names'
 import { BaySidePair } from './bay-side-lock'
-import {
-  ANGLE_KEY,
-  angleOf,
-  sizeChanges,
-  useBaySideLock,
-  type BaySideLock,
-} from './use-bay-side-lock'
+import { sizeChanges } from './bay-size-changes'
+import { ANGLE_KEY, angleOf, useBaySideLock, type BaySideLock } from './use-bay-side-lock'
 
 export interface BaySizeFieldsProps {
   bay: Bay
