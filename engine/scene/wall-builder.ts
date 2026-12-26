@@ -118,9 +118,9 @@ export function buildFloorWalls({ openings, ...input }: FloorWallsInput): THREE.
 
 /**
  * One mesh for each junction fill, rising to the tallest wall incident to its
- * junction; a junction where three or more walls meet can have more than one fill.
- * A fill whose incident walls all resolve to no wall node is skipped (no height to
- * rise to).
+ * junction, or to the cuts in the tops of those walls where they are lower; a
+ * junction where three or more walls meet can have more than one fill. A fill whose
+ * incident walls all resolve to no wall node is skipped (no height to rise to).
  */
 function buildJunctionFills(
   input: WallBuildInput,
@@ -129,27 +129,24 @@ function buildJunctionFills(
 ): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = []
   for (const fill of junctionFills(input.graph, thicknessByEdge)) {
-    const height = fillHeight(fill, input.graph, wallsByModelId)
-    if (height === null) continue
-    meshes.push(buildJunctionFill(fill, height, input.materials))
+    const walls = incidentWalls(fill, input.graph, wallsByModelId)
+    if (walls.length === 0) continue
+    const height = Math.max(...walls.map(wallHeight))
+    const topCut = walls.flatMap((wall) => wall.topCut ?? [])
+    meshes.push(buildJunctionFill({ ...fill, topCut }, height, input.materials))
   }
   return meshes
 }
 
-/**
- * The height a junction fill rises to: the maximum height over the walls incident
- * to the junction. Returns null when no incident edge resolves to a wall node.
- */
-function fillHeight(
+/** The nodes of the walls that meet at the junction, one for each edge that resolves to a wall node. */
+function incidentWalls(
   fill: JunctionFill,
   graph: PlanarGraph,
   wallsByModelId: Map<string, WallSceneNode>,
-): number | null {
-  const heights = fill.edgeIndexes
+): WallSceneNode[] {
+  return fill.edgeIndexes
     .map((edgeIndex) => wallsByModelId.get(graph.edges[edgeIndex]?.wallId ?? ''))
     .filter((node): node is WallSceneNode => node !== undefined)
-    .map(wallHeight)
-  return heights.length === 0 ? null : Math.max(...heights)
 }
 
 /** Indexes wall nodes by their stripped model id (the graph edges' `wallId`). */
