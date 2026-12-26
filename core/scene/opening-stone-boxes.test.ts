@@ -180,6 +180,18 @@ const BESIDE_ANOTHER_OPENING: readonly Case[] = [
     ...between([-550, 530], [-600, 530]),
   },
   {
+    name: 'a neighbor with no sill and no lintel, whose void is level with neither stone',
+    site: beside(
+      neighbor(1060, {
+        sillHeight: 950,
+        height: 1082,
+        sill: { kind: 'none' },
+        lintel: { kind: 'none' },
+      }),
+    ),
+    ...PLAIN,
+  },
+  {
     name: 'a neighbor level with neither stone',
     site: beside(neighbor(1060, { sillHeight: 0, height: 700 })),
     ...PLAIN,
