@@ -8,8 +8,10 @@ import {
   type PorchMaterialId,
   type PorchTreadSlabSize,
 } from '../registries/porch-materials'
+import { cheekWallThickness, flightCheekWalls, type PorchCheekWall } from './porch-cheek-walls'
+import { solidDeckEdge } from './porch-deck'
 import { MAXIMUM_RISER_HEIGHT_MM } from './porch-dimensions'
-import { flightFrame, pointInFlight, type FlightFrame } from './porch-flight-frame'
+import { flightFrame, flightStrip, type DepthRange, type FlightFrame } from './porch-flight-frame'
 import type { PorchLevels } from './porch-levels'
 
 /** The slab of one tread, and the base it lies on. */
@@ -45,18 +47,8 @@ export interface PorchFlight {
   treads: PorchTread[]
   /** The material the flight resolves to. Always one this build knows. */
   material: PorchMaterialId
-}
-
-/** Millimeters out from the edge. */
-interface DepthRange {
-  near: number
-  far: number
-}
-
-/** The part of a flight between two depths over its whole width, counterclockwise. */
-function stripCorners(frame: FlightFrame, width: number, { near, far }: DepthRange): Point[] {
-  const at = (side: number, depth: number): Point => pointInFlight(frame, (side * width) / 2, depth)
-  return [at(-1, near), at(-1, far), at(1, far), at(1, near)]
+  /** The wall on the start side, then the one on the end side. Empty for a flight with none. */
+  cheekWalls: PorchCheekWall[]
 }
 
 /** The middle of the outer edge of the lowest tread, or undefined for a flight with no tread. */
@@ -102,8 +94,12 @@ function flightOnEdge(flight: PorchSteps, frame: FlightFrame, levels: PorchLevel
   const riserHeight = riserCount > 0 ? rise / riserCount : 0
   const material = porchMaterialFor(flight.material)
   const { treadSlab } = material
-  const cornersOver = (depths: DepthRange): Point[] => stripCorners(frame, flight.width, depths)
-  const treads = Array.from({ length: treadCountFor(riserCount) }, (_, index): PorchTread => {
+  const treadCount = treadCountFor(riserCount)
+  const walls = material.takesCheekWalls && treadCount > 0 ? flight.cheekWalls : undefined
+  const treadSide = flight.width / 2 - (walls ? cheekWallThickness(flight, walls) : 0)
+  const cornersOver = (depths: DepthRange): Point[] =>
+    flightStrip(frame, { start: -treadSide, end: treadSide }, depths)
+  const treads = Array.from({ length: treadCount }, (_, index): PorchTread => {
     const depths = { near: index * flight.treadDepth, far: (index + 1) * flight.treadDepth }
     const top = levels.deckTop - (index + 1) * riserHeight
     const tread = { corners: cornersOver(depths), top }
@@ -118,16 +114,23 @@ function flightOnEdge(flight: PorchSteps, frame: FlightFrame, levels: PorchLevel
     bottom: levels.grade,
     treads,
     material: material.id,
+    cheekWalls: walls
+      ? flightCheekWalls({ ...flight, walls, treadCount, riserHeight, levels }, frame)
+      : [],
   }
 }
 
 /** One flight for each of the porch's steps, in order. */
 export function porchFlights(porch: Porch, levels: PorchLevels): PorchFlight[] {
+  const deckEdge = solidDeckEdge(porch, levels)
   return porch.steps.flatMap((flight) => {
     const index = porch.outline.findIndex((edge) => edge.id === flight.edgeId)
     const edge = porch.outline[index]
-    if (edge === undefined) return [] // checkedPorch refuses a flight on an unknown edge
-    const end = nextOf(porch.outline, index, edge).start
-    return [flightOnEdge(flight, flightFrame(flight, edge, end), levels)]
+    const deckCorner = deckEdge[index]
+    // checkedPorch refuses a flight on an unknown edge.
+    if (edge === undefined || deckCorner === undefined) return []
+    const side = [edge.start, nextOf(porch.outline, index, edge).start] as const
+    const deckSide = [deckCorner, nextOf(deckEdge, index, deckCorner)] as const
+    return [flightOnEdge(flight, flightFrame(flight, side, deckSide), levels)]
   })
 }
