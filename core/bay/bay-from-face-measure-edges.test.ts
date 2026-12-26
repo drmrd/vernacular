@@ -110,8 +110,16 @@ describe('a measure typed that makes the sides of a bay with two depths cross', 
 })
 
 describe('a front length below zero typed at the inner face of a bay on thick walls', () => {
+  // The rules name the width of a bay before its front. The length applies at the centerlines, so
+  // the bay 900 mm deep comes out 462 mm wide. The one 1200 mm deep stays 623 mm wide.
   it.each([
-    { name: 'one depth', overrides: {}, value: -20, refusal: BAY_MESSAGES.frontTooShort },
+    { name: 'one depth', overrides: {}, value: -20, refusal: BAY_MESSAGES.widthTooSmall },
+    {
+      name: 'one depth that stays wide enough',
+      overrides: { depth: 1200 },
+      value: -20,
+      refusal: BAY_MESSAGES.frontTooShort,
+    },
     { name: 'two depths', overrides: { endDepth: 925 }, value: -34, refusal: expect.any(String) },
   ])('is refused on a bay with $name', ({ overrides, value, refusal }) => {
     const bay = southBay({ width: 1200, depth: 900, sideAngle: 75, ...overrides })
