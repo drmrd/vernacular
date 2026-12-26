@@ -26,25 +26,36 @@ function markOn(layer: PlanLayer): PlacedPlanPrimitive {
   }
 }
 
+function hidingWithRoofLines(placed: PlacedPlanPrimitive): PlacedPlanPrimitive {
+  return { ...placed, primitive: { ...placed.primitive, hidesWithRoofLines: true } }
+}
+
 const BELOW_WALLS = markOn('belowWalls')
 const AT_WALLS = markOn('atWalls')
-const ABOVE_WALLS = markOn('aboveWalls')
+const ROOF_LINE = hidingWithRoofLines(markOn('aboveWalls'))
 const ANNOTATION = markOn('annotation')
-const ONE_PRIMITIVE_PER_LAYER = [BELOW_WALLS, AT_WALLS, ABOVE_WALLS, ANNOTATION]
+const ONE_PRIMITIVE_PER_LAYER = [BELOW_WALLS, AT_WALLS, ROOF_LINE, ANNOTATION]
+const UNMARKED_ABOVE_WALLS = { ...markOn('aboveWalls'), nodeId: 'mark:head-line' }
 
 describe('buildDrawOptions with the roof lines state', () => {
-  const scene = { ...emptyScene(), elementPrimitives: ONE_PRIMITIVE_PER_LAYER }
+  const elementPrimitives = [...ONE_PRIMITIVE_PER_LAYER, UNMARKED_ABOVE_WALLS]
+  const scene = { ...emptyScene(), elementPrimitives }
 
   it('passes every element primitive while the roof lines show', () => {
     const options = buildDrawOptions(scene, DEFAULT_PLAN_PALETTE, ALL_OVERLAYS_SHOWN)
 
-    expect(options.elementPrimitives).toEqual(ONE_PRIMITIVE_PER_LAYER)
+    expect(options.elementPrimitives).toEqual(elementPrimitives)
   })
 
-  it('drops the layer above the walls and keeps the other three in order when they hide', () => {
+  it('drops the marked roof line and keeps every unmarked primitive in order when they hide', () => {
     const options = buildDrawOptions(scene, DEFAULT_PLAN_PALETTE, ROOF_LINES_HIDDEN)
 
-    expect(options.elementPrimitives).toEqual([BELOW_WALLS, AT_WALLS, ANNOTATION])
+    expect(options.elementPrimitives).toEqual([
+      BELOW_WALLS,
+      AT_WALLS,
+      ANNOTATION,
+      UNMARKED_ABOVE_WALLS,
+    ])
   })
 
   it('leaves the grid flag to the grid state alone', () => {
@@ -77,7 +88,7 @@ describe('the Roof lines toggle', () => {
       usePlanRedraw(canvasRef, scene, DEFAULT_PLAN_PALETTE)
       return null
     }
-    const scene = { ...emptyScene(), elementPrimitives: [ABOVE_WALLS] }
+    const scene = { ...emptyScene(), elementPrimitives: [ROOF_LINE] }
     render(createElement(ViewOverlayProvider, null, createElement(Probe, { scene })))
     const segmentsShown = draws.at(-1)!.segments.length
 

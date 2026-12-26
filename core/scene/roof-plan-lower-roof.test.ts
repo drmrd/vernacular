@@ -9,10 +9,11 @@ import {
   UPPER_FLOOR_ELEVATION_MM,
   wingRoof,
 } from '../roof/joined-roof-samples-test-support'
+import { gutteredHipRoof } from '../roof/roof-gutter-samples-test-support'
 import { nodesOf } from './nodes-of'
 import { roofPlanPrimitives } from './roof-plan-primitives'
 import { roofKind } from './roof-kind'
-import type { RoofSceneNode } from './roof-scene-node'
+import { roofSceneNode, withFloorAbove, type RoofSceneNode } from './roof-scene-node'
 import { deriveSceneGraph } from './scene-graph'
 
 const SHARED_ELEVATION_MM = UPPER_FLOOR_ELEVATION_MM
@@ -55,6 +56,28 @@ describe('a lower roof in the plan of the floor above', () => {
       polylines.every(({ style }) => style.stroke === 'outline' && style.dash === undefined),
     ).toBe(true)
     expect(primitives.every(({ layer }) => layer === 'aboveWalls')).toBe(true)
+  })
+
+  it('marks every fill and line to hide with the roof lines, on the floor above and its own', () => {
+    for (const floorId of ['upper', 'ground']) {
+      const primitives = roofPlanPrimitives(wing, { floorId })
+
+      expect(primitives.length).toBeGreaterThan(0)
+      expect(primitives.filter((primitive) => !primitive.hidesWithRoofLines)).toEqual([])
+    }
+  })
+
+  it('marks the floor of a box gutter with the rest of a guttered roof', () => {
+    const floor = sampleFloor('ground', 0)
+    const guttered = withFloorAbove(roofSceneNode(gutteredHipRoof(), floor), 'upper')
+    const pieceCount = guttered.planes.flatMap((plane) => plane.pieces).length
+
+    const above = roofPlanPrimitives(guttered, { floorId: 'upper' })
+    const onHost = roofPlanPrimitives(guttered, { floorId: 'ground' })
+
+    expect(shapesOf(above, 'polygon').length).toBeGreaterThan(pieceCount)
+    expect(onHost.length).toBeGreaterThan(0)
+    expect([...above, ...onHost].filter((primitive) => !primitive.hidesWithRoofLines)).toEqual([])
   })
 
   it('keeps the dashed lines and draws no polygon on its own floor', () => {

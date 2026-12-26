@@ -9,10 +9,13 @@ import {
   porchRoofPrimitives,
   porchStepPrimitives,
 } from './porch-plan-lines'
+import { porchPlanPrimitives } from './porch-plan-primitives'
 import { porchSceneNode, type PorchSceneNode } from './porch-scene-node'
 import { roofPlanPrimitives } from './roof-plan-primitives'
 
 const FLOOR_ID = 'floor-1'
+const UPPER_FLOOR_ID = 'floor-2'
+const RAISED_PIER_HEIGHT_MM = 750
 const FLIGHT_WIDTH_MM = 1200
 const FLIGHT_LENGTH_MM = 840
 const TREAD_COUNT = 3
@@ -300,5 +303,32 @@ describe('the roof lines in the plan of a porch', () => {
     delete porch.roof
 
     expect(roofLinesOf(porch)).toEqual([])
+  })
+})
+
+describe('the roof lines mark in the plan of a porch', () => {
+  it('is on every roof primitive, on the floor of the porch and the floor above', () => {
+    const node = porchSceneNode(samplePorch(), { ...context, floorAboveId: UPPER_FLOOR_ID })
+
+    for (const floorId of [FLOOR_ID, UPPER_FLOOR_ID]) {
+      const primitives = porchRoofPrimitives(node, { floorId })
+
+      expect(primitives.length).toBeGreaterThan(0)
+      expect(primitives.filter((primitive) => !primitive.hidesWithRoofLines)).toEqual([])
+    }
+  })
+
+  it('is on no deck, pier, column, railing, tread, or arrow', () => {
+    const porch = samplePorch()
+    const supports = { ...porch.supports!, pierHeight: RAISED_PIER_HEIGHT_MM }
+    const node = nodeOf({ ...porch, supports })
+    const parts = [node.piers, node.columns, node.railings, node.flights]
+
+    const primitives = porchPlanPrimitives(node, PLAN_CONTEXT)
+
+    expect(parts.filter((part) => part.length === 0)).toEqual([])
+    expect(primitives.filter((primitive) => primitive.hidesWithRoofLines)).toEqual(
+      porchRoofPrimitives(node, PLAN_CONTEXT),
+    )
   })
 })

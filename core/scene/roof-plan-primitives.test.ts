@@ -68,6 +68,17 @@ describe('roof plan primitives', () => {
     }
   })
 
+  it('marks every line on the host floor to hide with the roof lines', () => {
+    for (const node of [hipRoof, gableRoof]) {
+      const primitives = roofPlanPrimitives(node, { floorId: HOST })
+
+      expect(primitives.length).toBeGreaterThan(0)
+      expect(primitives.map((primitive) => primitive.hidesWithRoofLines)).toEqual(
+        primitives.map(() => true),
+      )
+    }
+  })
+
   it('draws the eave, the rake, and the abutment as a dashed hidden line', () => {
     expect(styleOf('eave')).toEqual(HIDDEN)
     expect(styleOf('rake')).toEqual(HIDDEN)
