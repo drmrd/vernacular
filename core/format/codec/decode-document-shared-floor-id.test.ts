@@ -8,23 +8,16 @@ import {
 import {
   SHARED_FLOOR_ID,
   groundStory,
-  planFileBytes,
   projectWithFloors,
   upperStory,
 } from '../../model/shared-floor-id-test-support'
 import { createWall } from '../../model/factories'
-import type { Floor, Project, RoomRecord } from '../../model/types'
-import { decodeDocument } from './decode-document'
+import type { Floor, RoomRecord } from '../../model/types'
+import { projectRead } from './shared-floor-id-read-test-support'
 
 const ROOM_SIDE_MM = 3000
 /** The last schema version that names a room by its walls alone, with no floor. */
 const VERSION_WITH_ROOM_KEYS = 18
-
-function projectRead(stored: Project): Project {
-  const result = decodeDocument(planFileBytes(stored))
-  if (!result.ok) throw new Error(`Expected a project: ${JSON.stringify(result.failure)}`)
-  return result.value.project
-}
 
 function floorsRead(...floors: Floor[]): readonly Floor[] {
   return projectRead(projectWithFloors(...floors)).floors
