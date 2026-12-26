@@ -40,7 +40,7 @@ describe('the material of the derived deck of a porch', () => {
   it.each([
     ['no deck material', undefined, 'wood'],
     ['a masonry deck', 'masonry', 'masonry'],
-    ['a material this build does not know', 'stone', 'wood'],
+    ['a material this build does not know', 'invented-material', 'wood'],
   ])('resolves %s', (_label, stored, resolved) => {
     const porch = samplePorch(stored === undefined ? {} : { deckMaterial: stored })
 
@@ -60,7 +60,7 @@ describe('the material of each derived flight of porch steps', () => {
 
   it.each([
     ['a masonry flight on a deck with no material', 'masonry', 'masonry'],
-    ['a material this build does not know', 'stone', 'wood'],
+    ['a material this build does not know', 'invented-material', 'wood'],
   ])('resolves %s', (_label, stored, resolved) => {
     const porch = samplePorch({ steps: [frontFlight(stored)] })
 

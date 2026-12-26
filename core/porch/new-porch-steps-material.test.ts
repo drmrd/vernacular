@@ -21,13 +21,16 @@ function newFlightOf(porch: Porch): PorchSteps {
 }
 
 describe.each(BOTH_WINDINGS)('a new flight on a porch stored %s', (_winding, stored) => {
-  it.each(['masonry', 'stone'])('starts in the %s of its deck, as stored', (deckMaterial) => {
-    const porch = stored(samplePorch({ deckMaterial }))
+  it.each(['masonry', 'invented-material'])(
+    'starts in the %s of its deck, as stored',
+    (deckMaterial) => {
+      const porch = stored(samplePorch({ deckMaterial }))
 
-    const added = newFlightOf(porch)
+      const added = newFlightOf(porch)
 
-    expect(added.material).toBe(deckMaterial)
-  })
+      expect(added.material).toBe(deckMaterial)
+    },
+  )
 
   it.each([
     { deck: 'with no material', overrides: {} },

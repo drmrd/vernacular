@@ -79,21 +79,21 @@ describe('the base of a wood porch deck', () => {
   })
 })
 
-describe('the base of a masonry porch deck', () => {
-  const node = nodeOf('masonry')
+describe.each(['masonry', 'stone'] as const)('the base of a %s porch deck', (material) => {
+  const node = nodeOf(material)
 
   it.each([
     ['with no paint', unpainted()],
     ['with a finish on the trim, which it does not take', paintOf(node.surfaces.trim)],
     ['with a finish of its own', paintOf(baseSurfaceOf(node))],
-  ])('is drawn in the masonry role of its own surface %s', (_name, paint) => {
-    expectBaseDrawnWith(build(node, paint), 'masonry', baseSurfaceOf(node))
+  ])('is drawn in the role of its material, on its own surface, %s', (_name, paint) => {
+    expectBaseDrawnWith(build(node, paint), material, baseSurfaceOf(node))
   })
 
   it('stands on the same positions as the base of a wood deck', () => {
-    const positions = (material: string): number[][] =>
-      baseMeshesOf(build(nodeOf(material))).map(positionsOf)
+    const positions = (deckMaterial: string): number[][] =>
+      baseMeshesOf(build(nodeOf(deckMaterial))).map(positionsOf)
 
-    expect(positions('masonry')).toEqual(positions('wood'))
+    expect(positions(material)).toEqual(positions('wood'))
   })
 })

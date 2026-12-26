@@ -19,6 +19,8 @@ import { materialNameOf, RecordingProvider } from './recording-provider-test-sup
 import { meshesOf } from './wall-test-support'
 
 const FRONT_STEPS_POSITION_MM = 3000
+/** The top of the deck of the sample porch, its sides, and its three aprons. */
+const DECK_MESH_COUNT = 5
 
 /** The sample porch with its deck and its one flight stored as `material`. */
 const porchNodeStoredAs = (material: string): PorchSceneNode =>
@@ -61,10 +63,17 @@ describe('porch deck top and flights in the look of their material', () => {
   })
 
   it('draws a deck and a flight of an unknown material in the decking role', () => {
-    const node = porchNodeStoredAs('stone')
+    const node = porchNodeStoredAs('invented-material')
 
     expect(roleOf(deckMeshesOf(node)[0]!)).toBe('decking')
     expect(flightMeshesOf(node).map(roleOf)).toEqual(['decking'])
+  })
+
+  it('draws the deck top, sides, aprons, and flight of a stone porch in the stone role', () => {
+    const node = porchNodeStoredAs('stone')
+
+    expect(deckMeshesOf(node).map(roleOf)).toEqual(Array(DECK_MESH_COUNT).fill('stone'))
+    expect(flightMeshesOf(node).map(roleOf)).toEqual(['stone'])
   })
 
   it('builds the deck top and the flight on the same positions for wood and for masonry', () => {
