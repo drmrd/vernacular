@@ -1,3 +1,4 @@
+import { expect } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
@@ -8,6 +9,7 @@ import {
   type PeriodId,
   type Project,
   type Roof,
+  type RoofEdgeKind,
   type UnitSystem,
 } from '../../../core'
 import { renderElementInspector } from '../element-editor-test-support'
@@ -56,6 +58,11 @@ export function storedRoof(project: Project): Roof | undefined {
   return project.floors.find((floor) => floor.id === UPPER_FLOOR_ID)?.roofs?.[0]
 }
 
+/** The kinds of the sides of the inspected roof, in the order of its outline. */
+export function storedKinds(project: Project): RoofEdgeKind[] {
+  return (storedRoof(project)?.outline ?? []).map((edge) => edge.kind)
+}
+
 export function formGroup() {
   return screen.getByRole('group', { name: 'Form' })
 }
@@ -87,4 +94,10 @@ export function ruleSentenceFor(refused: Roof): string {
     if (error instanceof Error) return error.message
   }
   throw new Error('The roof rules accepted the roof')
+}
+
+/** Expects the Form picker to show this form as pressed, and no "Mixed". */
+export function expectPressed(form: string) {
+  expect(pressedForms()).toEqual([form])
+  expect(screen.queryByText('Mixed')).not.toBeInTheDocument()
 }

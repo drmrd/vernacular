@@ -48,12 +48,12 @@ describe('a smaller roof that lies wholly within the larger one', () => {
 })
 
 describe('two roofs that overlap by a few millimeters', () => {
-  it('join, as a wing run 3 mm into the main roof', () => {
+  it('do not join, as a wing run 3 mm into the main roof', () => {
     const wing = hip('wing', [3000, 5997, 7000, 10000])
 
     expect(joinedSidesOfEach([mainRoof(), wing])).toEqual([
       ['roof-sample', []],
-      ['wing', ['south']],
+      ['wing', []],
     ])
   })
 })

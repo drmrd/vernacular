@@ -123,7 +123,7 @@ const PLANS_AROUND_THE_MAIN_ROOF: [string, Roof[], JoinedSides][] = [
     [mainRoof(), shortGableRoof()],
     [
       ['roof-sample', []],
-      ['roof-gable', ['north']],
+      ['roof-gable', []],
     ],
   ],
   [

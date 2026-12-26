@@ -89,7 +89,7 @@ const OUTLINE_AND_HEIGHT_PLANS: [string, Roof[], JoinedSides][] = [
 const GABLE_TRIAL_PLANS: [string, Roof[], JoinedSides][] = [
   [
     'with an abutting side of the roof kept abutting, which lifts the inner gable into sight',
-    [mainRoof(), withSides(hip('wing', [3000, -1000, 7000, 3000]), { east: 'abutting' })],
+    [mainRoof(), withSides(hip('wing', [3000, -1000, 7000, 3500]), { east: 'abutting' })],
     [
       ['roof-sample', []],
       ['wing', ['north']],
@@ -97,7 +97,7 @@ const GABLE_TRIAL_PLANS: [string, Roof[], JoinedSides][] = [
   ],
   [
     'with gables on both ends, which lets a wide wing rise over a steeper main roof',
-    [{ ...mainRoof(), pitch: 0.8 }, hip('wing', [1000, -1000, 9000, 2000])],
+    [{ ...mainRoof(), pitch: 0.8 }, hip('wing', [1000, -1000, 9000, 4500])],
     [
       ['roof-sample', []],
       ['wing', ['north']],

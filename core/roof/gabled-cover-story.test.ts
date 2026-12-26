@@ -5,8 +5,9 @@ import type { Roof } from '../model/roof'
 import type { Floor, Point } from '../model/types'
 import { coverStoryRoofs } from './cover-story'
 import { endsJoiningAnotherRoof } from './ends-joining-another-roof'
+import { hip } from './ends-joining-another-roof-test-support'
 import { deriveJoinedRoofGeometry } from './joined-roof-geometry'
-import { mainRoof, oneStory, sampleFloor, shortGableRoof } from './joined-roof-samples-test-support'
+import { mainRoof, oneStory, sampleFloor } from './joined-roof-samples-test-support'
 import { placedRoofBodies } from './placed-roof-bodies'
 import { withKinds } from './roof-form-test-support'
 import type { RoofGeometry } from './roof-geometry'
@@ -230,21 +231,20 @@ describe.each(STORIES)('the cover of $name, gabled body by body', (story) => {
   })
 })
 
-describe('a short cross gable given the gable form beside the main roof', () => {
-  const [, gable] = withGableForm([mainRoof(), shortGableRoof()], shortGableRoof().id) as [
-    Roof,
-    Roof,
-  ]
+describe('a cross gable that stops 2 m short of the main ridge, given the gable form', () => {
+  const wing = hip('wing', [3000, -4000, 7000, 1000])
+  const [, gable] = withGableForm([mainRoof(), wing], wing.id) as [Roof, Roof]
   const geometries = geometriesOf([gable, mainRoof()]).filter(({ roofId }) => roofId === gable.id)
 
-  it('has a gable on its south side only', () => {
+  it('has a gable on both of its ends', () => {
     expect(gable.outline.filter((edge) => edge.kind === 'gable').map(({ id }) => id)).toEqual([
       'south',
+      'north',
     ])
-    expect(wallsWithAPiece(geometries)).toBe(1)
+    expect(wallsWithAPiece(geometries)).toBe(2)
   })
 
-  it('has no gable edge above the main roof', () => {
-    expect(geometries.map(gableEdgesAboveAnotherRoof)).toEqual([[]])
+  it('has a gable edge above the main roof, which the notice names', () => {
+    expect(geometries.map(gableEdgesAboveAnotherRoof)).toEqual([['north']])
   })
 })
