@@ -25,7 +25,8 @@ function placeCornerAtCandidate(ctx: WallKeyContext): void {
 
 function stepBackWallRun(ctx: WallKeyContext): void {
   ctx.event.preventDefault()
-  ctx.setAnnouncement(ctx.wallRun.stepBack() ? '' : NEWER_CHANGE_REASON)
+  const steppedBack = ctx.wallRun.stepBack()
+  ctx.reportWallDraw?.(steppedBack ? undefined : NEWER_CHANGE_REASON)
 }
 
 // Abandon an open run, claiming the key so the Escape ladder stops here and leaves
@@ -34,6 +35,7 @@ function cancelWallRun(ctx: WallKeyContext): void {
   if (ctx.wallRun.cancel()) {
     ctx.event.preventDefault()
     claimKeystroke(ctx.event)
+    ctx.reportWallDraw?.(undefined)
     ctx.setAnnouncement('Wall run cancelled')
   }
 }
