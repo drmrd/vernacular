@@ -1,5 +1,11 @@
-import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
+import {
+  clipToHalfPlanes,
+  halfPlaneLeftOf,
+  insideHalfPlanes,
+  signedDistance,
+} from '../geometry/convex-clip'
 import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
+import { distance } from '../geometry/point'
 import { hitNearPolygon } from '../geometry/plan-hit'
 import { polygonArea, polygonPerimeter } from '../geometry/polygon'
 import { isDegenerateFace, LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
@@ -27,11 +33,27 @@ interface Side {
 
 type RoofedFloor = Floor & { roofs: Roof[] }
 
+function lengthOf({ edge, end }: Side): number {
+  return distance(edge.start, end)
+}
+
+function sharedArea(one: Roof, other: Roof): Point[] {
+  return clipToHalfPlanes(cornersOf(one.outline), insideHalfPlanes(cornersOf(other.outline)))
+}
+
+/**
+ * Of two roofs that overlap: whether the roof runs past the middle of the other one at the side,
+ * and at least half the length of the side deep, so that a hip on the side lies over the other roof.
+ */
+function runsWellInto(roof: Roof, other: Roof, side: Side): boolean {
+  const inward = halfPlaneLeftOf(side.edge.start, side.end)
+  const lap = Math.max(...sharedArea(roof, other).map((point) => signedDistance(point, inward)))
+  const rest = Math.max(...cornersOf(other.outline).map((point) => -signedDistance(point, inward)))
+  return lap - rest > OUTLINE_TOLERANCE_MM && lengthOf(side) - 2 * lap <= OUTLINE_TOLERANCE_MM
+}
+
 function overlap(one: Roof, other: Roof): boolean {
-  const shared = clipToHalfPlanes(
-    cornersOf(one.outline),
-    insideHalfPlanes(cornersOf(other.outline)),
-  )
+  const shared = sharedArea(one, other)
   return !isDegenerateFace(polygonArea(shared), polygonPerimeter(shared), OUTLINE_TOLERANCE_MM)
 }
 
@@ -119,8 +141,10 @@ export function endsJoiningAnotherRoof(roof: Roof, floor: Floor): ReadonlySet<st
     .filter((other) => other !== own && overlap(own, other))
     .filter((other) => !runsInto(other, own) || !isLarger(own, other, roofs))
     .flatMap((other) =>
-      sidesRunningInto(own, other).filter((side) =>
-        reachesHeightAlong(roofBody(other, floor), side, roofPlateHeight(own, floor)),
+      sidesRunningInto(own, other).filter(
+        (side) =>
+          runsWellInto(own, other, side) &&
+          reachesHeightAlong(roofBody(other, floor), side, roofPlateHeight(own, floor)),
       ),
     )
     .filter((side) => gableWouldShow(own, side, { ...floor, roofs, porches: [] }))
