@@ -259,3 +259,33 @@ describe('a named room that a wall already drawn is moved into', () => {
     expect(roomNamedOn(project, namedOn).name).toBe(row.label.name)
   })
 })
+
+const CLOSET_BESIDE = closedWalls(
+  'free',
+  rectangleCorners({ x: 4500, y: -7000 }, { x: 5500, y: -6500 }),
+)
+const CLOSET_BUILT_ON = [
+  createWall({ x: 3000, y: -8000 }, { x: 4000, y: -8000 }, { id: 'c0' }),
+  createWall({ x: 4000, y: -8000 }, { x: 4000, y: -7000 }, { id: 'c1' }),
+  createWall({ x: 4000, y: -7000 }, { x: 3000, y: -7000 }, { id: 'c2' }),
+]
+const BLOCK = closedWalls('block', rectangleCorners({ x: 2800, y: -9000 }, { x: 3000, y: -6000 }))
+
+describe('a named room that walls enclosing something are moved into', () => {
+  it.each([
+    { what: 'a partition and a free closet', group: [LOOSE_PARTITION, ...CLOSET_BESIDE], x: 4500 },
+    { what: 'a partition with a closet', group: [LOOSE_PARTITION, ...CLOSET_BUILT_ON], x: 4900 },
+    { what: 'a block of four walls', group: BLOCK, x: 4500 },
+  ])('keeps its name when its half moves later: $what', ({ group, x }) => {
+    const floor = floorOf([...WIDE_L, ...group])
+    const study = namedRecord(floor, 'l-1', { ...STUDY_LABEL, anchor: { x, y: 1500 } })
+    const project = projectOf(floor, [study])
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(move(group, { x: 0, y: 9000 }))
+    dispatcher.dispatch(move([...WIDE_L.slice(0, 3), ...group], { x: 14000, y: 0 }))
+
+    expect(project.roomRecords?.[0]?.anchor).toEqual({ x: x + 14000, y: 1500 })
+    expect(roomNamedOn(project, 'l-1').name).toBe('Study')
+  })
+})
