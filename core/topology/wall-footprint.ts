@@ -55,11 +55,13 @@ interface Spoke {
 
 /**
  * The open ground between a spoke and its counter-clockwise neighbor at a vertex, with the
- * `fan` of all spokes there.
+ * `fan` of all spokes there. `incidence` counts every piece that meets at the vertex, also one that
+ * is buried there and so is not in the fan.
  */
 interface Wedge {
   vertex: Point
   fan: readonly Spoke[]
+  incidence: number
   spoke: Spoke
   neighbor: Spoke
 }
@@ -74,12 +76,16 @@ interface FanContext extends FanGraph {
  * A miter that would reach past this multiple of the larger half-thickness of its two
  * walls comes from a corner too acute to cut cleanly, so both ends fall back to a square
  * cap rather than draw a long spike. At a slight bend the smaller half-thickness counts
- * (ADR-0320, rule 8).
+ * (ADR-0320, rule 8). Within the limit, a thin wall ends on the near face of a thick one where a
+ * shared corner would cut into the thick wall.
  */
 export const MITER_LIMIT = 4
 
 /** From this many pieces on, one can stick out of the corner of the others. */
 const MIN_PIECES_PAST_A_CORNER = 3
+
+/** Only where this many pieces meet does a thin wall end on the near face of a thick one. */
+const PIECES_AT_A_CORNER = 2
 
 const EIGHTH_TURN_DIVISOR = 4
 
@@ -92,10 +98,11 @@ const SLIGHT_BEND_RAD = Math.PI / EIGHTH_TURN_DIVISOR
  * junction vertex is resolved as a fan of its incident edges, sharing one miter
  * point per wedge between angular neighbors so the walls tile the joint at any
  * incidence; a free end, a collinear continuation, and an over-limit acute wedge
- * fall back to each wall's own square face-offset point. An end that is buried in the
- * other walls at a junction draws nothing and cuts nothing (ADR-0320, rule 9). With
- * `options.fans`, each junction's order comes from the map; without it the fans are
- * computed here.
+ * fall back to each wall's own square face-offset point. At a sharp corner of two walls the
+ * thicker one ends square and the thinner one on its near face (`thinWallOnNearFace`). An end
+ * that is buried in the other walls at a junction draws nothing and cuts nothing (ADR-0320,
+ * rule 9). With `options.fans`, each junction's order comes from the map; without it the fans
+ * are computed here.
  */
 export function wallFootprints(
   graph: PlanarGraph,
@@ -204,9 +211,10 @@ function wedgesAt(
 ): Wedge[] {
   const vertex = context.graph.vertices[vertexIndex] as Point
   const fan = buildSpokes(context, vertexIndex, members)
+  const incidence = context.fans.get(vertexIndex)?.length ?? fan.length
   return fan.map((spoke, index) => {
     const neighbor = fan[(index + 1) % fan.length] as Spoke
-    return { vertex, fan, spoke, neighbor }
+    return { vertex, fan, incidence, spoke, neighbor }
   })
 }
 
@@ -249,7 +257,7 @@ interface WedgeCorners {
  * wall's own corner when the faces are parallel (collinear) or the miter runs past the
  * limit. The miter is the crossing of the counter-clockwise spoke's `+leftPerp` face and the
  * clockwise neighbor's `-leftPerp` face. A thick wall that `staysSquare` keeps its own corner
- * beside a miter.
+ * beside a miter, and so does one that a thin wall ends on (`thinWallOnNearFace`).
  */
 function wedgeCorners(wedge: Wedge): WedgeCorners {
   const { vertex, spoke, neighbor } = wedge
@@ -258,15 +266,66 @@ function wedgeCorners(wedge: Wedge): WedgeCorners {
   const miter = lineIntersection(spokeFace, spoke.out, neighborFace, neighbor.out)
   const shared = sharedMiterPoint(wedge, miter)
   if (shared !== null) {
-    return {
-      spokeCorner: staysSquare(wedge, spoke, shared) ? spokeFace : shared,
-      neighborCorner: staysSquare(wedge, neighbor, shared) ? neighborFace : shared,
-    }
+    const square = { spokeCorner: spokeFace, neighborCorner: neighborFace }
+    return (
+      thinWallOnNearFace(wedge, square, shared) ?? {
+        spokeCorner: staysSquare(wedge, spoke, shared) ? spokeFace : shared,
+        neighborCorner: staysSquare(wedge, neighbor, shared) ? neighborFace : shared,
+      }
+    )
   }
   return {
     spokeCorner: cornerOnThinnerWall(wedge, spoke) ?? spokeFace,
     neighborCorner: cornerOnThinnerWall(wedge, neighbor) ?? neighborFace,
   }
+}
+
+/**
+ * Whether the square end of a wall reaches past the far face of a thinner wall that leaves its end
+ * at the angle with `cosine`. A corner that the two share would then cut into the thicker wall
+ * (ADR-0320, rule 8). Walls of one thickness never meet this way.
+ */
+export function endReachesPastThinnerWall(
+  thickHalf: number,
+  thinHalf: number,
+  cosine: number,
+): boolean {
+  return thickHalf * cosine > thinHalf + LENGTH_TOLERANCE_MM
+}
+
+/**
+ * The corners of a wedge at a sharp corner of two walls where a `shared` corner would cut into the
+ * thicker one: that wall keeps its `square` corner, and the thinner wall ends where its face
+ * crosses the near face of the thicker one, as a partition does at a T. Null where a third piece
+ * meets the two, also a buried one, where the shared corner leaves the thicker wall whole, and
+ * where a wall with a free end is too short to reach the shared corner.
+ */
+function thinWallOnNearFace(
+  wedge: Wedge,
+  square: WedgeCorners,
+  shared: Point,
+): WedgeCorners | null {
+  const { spoke, neighbor } = wedge
+  if (wedge.incidence !== PIECES_AT_A_CORNER || isPastShortEnd(wedge, shared)) return null
+  const cosine = dot(spoke.out, neighbor.out)
+  if (endReachesPastThinnerWall(neighbor.half, spoke.half, cosine)) {
+    return { ...square, spokeCorner: onNearFace(wedge, square.spokeCorner, spoke) }
+  }
+  if (endReachesPastThinnerWall(spoke.half, neighbor.half, cosine)) {
+    return { ...square, neighborCorner: onNearFace(wedge, square.neighborCorner, neighbor) }
+  }
+  return null
+}
+
+/**
+ * Where the face of `thin` through `onFace` crosses the face of the other wall of the wedge that
+ * lies toward `thin`. The two walls are not in line, so the faces cross.
+ */
+function onNearFace({ vertex, spoke, neighbor }: Wedge, onFace: Point, thin: Spoke): Point {
+  const thick = thin === spoke ? neighbor : spoke
+  const across = leftPerp(thick.out)
+  const nearFace = shift(vertex, across, Math.sign(dot(across, thin.out)) * thick.half)
+  return lineIntersection(onFace, thin.out, nearFace, thick.out) as Point
 }
 
 /**

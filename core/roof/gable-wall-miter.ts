@@ -4,7 +4,7 @@ import { lineIntersection } from '../geometry/segment'
 import { pointsCoincide } from '../geometry/tolerance'
 import { dot, leftNormal, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
-import { MITER_LIMIT, turnsSlightly } from '../topology/wall-footprint'
+import { endReachesPastThinnerWall, MITER_LIMIT, turnsSlightly } from '../topology/wall-footprint'
 import type { GableEndWall } from './gable-end-walls'
 
 /** Where a gable wall stands across its edge line. */
@@ -57,18 +57,23 @@ function endsMeet(one: Point | undefined, other: Point | undefined): boolean {
   return pointsCoincide(one, other)
 }
 
+type Face = 'outside' | 'inside'
+
+/** A point on one face of a gable wall. */
+function onFace({ wall, strip }: StandingGableWall, face: Face): Point {
+  return shift(wall.from, leftNormal(wall.from, wall.to), facesOf(strip)[face])
+}
+
 /** Where the lines of the same face of two walls cross; null for parallel walls. */
 function faceCrossing(
   first: StandingGableWall,
   second: StandingGableWall,
-  face: 'outside' | 'inside',
+  face: Face,
 ): Point | null {
-  const onFace = ({ wall, strip }: StandingGableWall): Point =>
-    shift(wall.from, leftNormal(wall.from, wall.to), facesOf(strip)[face])
   return lineIntersection(
-    onFace(first),
+    onFace(first, face),
     direction(first.wall),
-    onFace(second),
+    onFace(second, face),
     direction(second.wall),
   )
 }
@@ -97,6 +102,16 @@ function joinBelow(one: StandingGableWall, other: StandingGableWall): Point | un
   )
 }
 
+/** The square cut of a gable wall where the walls below it and `other` join; undefined without. */
+function squareCutBelow(
+  standing: StandingGableWall,
+  other: StandingGableWall,
+  side: WallSide,
+): GableWallCut | undefined {
+  const join = joinBelow(standing, other)
+  return join === undefined ? undefined : squareCutAt(join, standing, side)
+}
+
 /** The cut straight across a gable wall at a point of its center line. */
 function squareCutAt(point: Point, { wall }: StandingGableWall, side: WallSide): GableWallCut {
   const along = direction(wall)
@@ -108,9 +123,45 @@ function squareCutAt(point: Point, { wall }: StandingGableWall, side: WallSide):
 }
 
 /**
+ * Whether the square end of `thick` reaches past the far face of `thin` at the corner where the
+ * two meet end to end. The plan walls below then do not share a corner (ADR-0320, rule 8).
+ */
+function endsOnNearFace(thin: StandingGableWall, thick: StandingGableWall): boolean {
+  const cosine = -dot(direction(thin.wall), direction(thick.wall))
+  return endReachesPastThinnerWall(thick.strip.thickness / 2, thin.strip.thickness / 2, cosine)
+}
+
+/**
+ * The cut of `thin` on the face of `thick` that lies toward it, at the corner on the `side` of
+ * `thin`. The two walls are not parallel, so each face of `thin` crosses that face.
+ */
+function cutOnNearFace(
+  thin: StandingGableWall,
+  thick: StandingGableWall,
+  side: WallSide,
+): GableWallCut {
+  const along = direction(thin.wall)
+  const inward = leftNormal(thick.wall.from, thick.wall.to)
+  const toward = Math.sign(dot(side === 'from' ? along : negate(along), inward))
+  const { thickness, centerOffset } = thick.strip
+  const nearFace = shift(thick.wall.from, inward, centerOffset + (toward * thickness) / 2)
+  const reaches = (['outside', 'inside'] as const).map((face) => {
+    const crossing = lineIntersection(onFace(thin, face), along, nearFace, direction(thick.wall))
+    return dot(subtract(crossing as Point, thin.wall.from), along)
+  })
+  const normal = { x: toward * inward.x, y: toward * inward.y }
+  return {
+    ownSide: { normal, offset: dot(nearFace, normal) },
+    reachMm: side === 'from' ? Math.min(...reaches) : Math.max(...reaches),
+  }
+}
+
+/**
  * The cut at one end of a gable wall, where it meets the end of another one at a corner point.
  * Past the miter limit the cut is square, at the point where the walls below join and end square
- * too. Undefined for an end that stays at the corner of the outline.
+ * too. So is the cut of the thicker wall at a sharp corner where the thinner one ends on its near
+ * face, and the thinner one is cut on that face. Undefined for an end that stays at the corner of
+ * the outline.
  */
 export function gableWallMiter(
   standing: StandingGableWall,
@@ -125,10 +176,11 @@ export function gableWallMiter(
   const outside = faceCrossing(standing, neighbor, 'outside')
   const inside = faceCrossing(standing, neighbor, 'inside')
   if (outside === null || inside === null) return undefined
-  if (!isWithinMiterLimit({ outside, inside }, standing, neighbor)) {
-    const join = joinBelow(standing, neighbor)
-    return join === undefined ? undefined : squareCutAt(join, standing, side)
-  }
+  const endsSquare =
+    !isWithinMiterLimit({ outside, inside }, standing, neighbor) ||
+    endsOnNearFace(neighbor, standing)
+  if (endsSquare) return squareCutBelow(standing, neighbor, side)
+  if (endsOnNearFace(standing, neighbor)) return cutOnNearFace(standing, neighbor, side)
   const reaches = [outside, inside].map((point) => dot(subtract(point, wall.from), direction(wall)))
   return side === 'from'
     ? { ownSide: halfPlaneLeftOf(inside, outside), reachMm: Math.min(...reaches) }
