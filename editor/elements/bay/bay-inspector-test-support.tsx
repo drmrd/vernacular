@@ -33,6 +33,20 @@ export function lockStatus(): HTMLElement {
   return within(lockButton().parentElement!).getByRole('status')
 }
 
+export async function pressLock(): Promise<void> {
+  await userEvent.setup().click(lockButton())
+}
+
+/** What the labeled field shows. */
+export function textOf(label: string): string {
+  return (screen.getByLabelText(label) as HTMLInputElement).value
+}
+
+/** What the status line beside the lock says. */
+export function statusText(): string | null {
+  return lockStatus().textContent
+}
+
 type BayInspectorScene = ReturnType<typeof renderElementInspector>
 
 /**

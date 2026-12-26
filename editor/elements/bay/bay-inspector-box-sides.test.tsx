@@ -7,10 +7,12 @@ import type { EditorSession } from '../../../bridge'
 import {
   enter,
   lockButton,
-  lockStatus,
   renderBayInspector,
   resetBayMeasureFace,
   storedBay,
+  textOf,
+  statusText,
+  pressLock,
 } from './bay-inspector-test-support'
 
 afterEach(cleanup)
@@ -20,18 +22,6 @@ afterEach(resetBayMeasureFace)
 // wall, so its left side is the one nearer the end of the wall.
 const box = (overrides: Partial<Bay> = {}): Bay => sampleBoxBay({ side: 'negative', ...overrides })
 const skewedBox = (): Bay => box({ depth: 600, endDepth: 625 })
-
-function textOf(label: string): string {
-  return (screen.getByLabelText(label) as HTMLInputElement).value
-}
-
-function statusText(): string | null {
-  return lockStatus().textContent
-}
-
-async function pressLock(): Promise<void> {
-  await userEvent.setup().click(lockButton())
-}
 
 async function chooseType(name: string): Promise<void> {
   await userEvent.setup().selectOptions(screen.getByLabelText('Type'), name)
