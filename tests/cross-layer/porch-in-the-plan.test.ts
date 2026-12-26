@@ -71,7 +71,7 @@ describe('the porch fixture of the plan pins', () => {
     expect(treads.length).toBeGreaterThan(0)
     expect(roofLines.length).toBeGreaterThan(0)
     expect(onFloorAbove.length).toBeGreaterThan(0)
-    expect(onFloorAbove.every(({ primitive }) => primitive.layer === 'aboveWalls')).toBe(true)
+    expect(onFloorAbove.every(({ primitive }) => primitive.layer === 'belowRooms')).toBe(true)
     expect(roofFills).toHaveLength(roofPieces.length)
     expect(roofOutlines.length).toBeGreaterThan(0)
     expect(roofFills.length + roofOutlines.length).toBe(onFloorAbove.length)
