@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createSceneGraphDeriver, wallNetworkBuildCount } from '../index'
-import { createDimension } from '../model/factories'
+import { createDimension, createWall } from '../model/factories'
 import type { Point, Project, RoomRecord } from '../model/types'
 import type { CommandHandler } from './command'
 import { renameProject } from './handlers/project-commands'
@@ -59,6 +59,17 @@ const moveGroundWallsAndNameTheRooms: CommandHandler<Project, Point> = {
   apply(state, delta) {
     moveGroundWalls.apply(state, delta)
     state.roomRecords = (state.roomRecords ?? []).map((record) => ({ ...record, name: 'Parlor' }))
+  },
+}
+
+/** Moves every wall of the ground floor, and draws a wall away from the room on the upper floor. */
+const moveGroundWallsAndDrawUpstairs: CommandHandler<Project, Point> = {
+  apply(state, delta) {
+    moveGroundWalls.apply(state, delta)
+    const apart = createWall({ x: 9000, y: 0 }, { x: 9000, y: 3000 }, { id: 'u-apart' })
+    state.floors = state.floors.map((floor) =>
+      floor.id === UPPER_FLOOR_ID ? { ...floor, walls: [...floor.walls, apart] } : floor,
+    )
   },
 }
 
@@ -160,6 +171,16 @@ describe('room record binding around a handler', () => {
     dispatcherFor(project).dispatch(drawPartition())
 
     expect(project.roomRecords).toBeUndefined()
+  })
+
+  it('rebinds a still record on one floor though the command carried a room on another', () => {
+    const project = twoLoopsWithSideLessRecords()
+
+    withRoomRecordBinding(moveGroundWallsAndDrawUpstairs).apply(project, NUDGE)
+
+    const [ground, upper] = project.roomRecords ?? []
+    expect(ground?.anchor).toEqual({ x: 1100, y: 700 })
+    expect(upper?.boundary.map((face) => face.side)).not.toContain(undefined)
   })
 
   it('leaves the anchor of a record on an unedited floor that has the same wall ids', () => {
