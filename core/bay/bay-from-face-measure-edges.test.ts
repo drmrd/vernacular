@@ -4,7 +4,7 @@ import { bayFromFaceMeasure } from './bay-from-face-measure'
 import { checkBaySize } from './bay-rules'
 import { HOUSE_WALL_THICKNESS_MM, houseWall, southBay } from './bay-house-test-support'
 import { sampleBoxBay } from './bay-test-support'
-import { SKEWED_BOX, SKEWED_CANTED } from './bay-two-depths-face-test-support'
+import { SHALLOWER_END_CANTED, SKEWED_BOX, SKEWED_CANTED } from './bay-two-depths-face-test-support'
 import { expectStored } from './bay-typed-measure-test-support'
 
 const HOST = HOUSE_WALL_THICKNESS_MM
@@ -46,15 +46,14 @@ describe('a side typed that no side of the bay can have', () => {
 })
 
 describe('a measure typed on a bay with two depths that the bay cannot have', () => {
-  it('is refused as a short front for a front shorter than the difference of the depths', () => {
-    const result = bayFromFaceMeasure(SKEWED_CANTED.bay, HOST, {
-      face: 'outer',
-      measure: 'front',
-      value: 50,
-    })
+  it.each([SKEWED_CANTED, SHALLOWER_END_CANTED])(
+    'is refused as a short front for a front shorter than the difference of the depths on $name',
+    ({ bay }) => {
+      const result = bayFromFaceMeasure(bay, HOST, { face: 'outer', measure: 'front', value: 50 })
 
-    expect(checkBaySize(result, HOST_WALL)).toBe(BAY_MESSAGES.frontTooShort)
-  })
+      expect(checkBaySize(result, HOST_WALL)).toBe(BAY_MESSAGES.frontTooShort)
+    },
+  )
 
   it.each([
     { ...SKEWED_CANTED, value: -1200 },
@@ -163,4 +162,18 @@ describe('a front typed with no run along the wall at the inner face of a box ba
 
     expect(checkBaySize(result, THICKEST_HOST_WALL)).toBe(BAY_MESSAGES.widthTooSmall)
   })
+
+  it.each([
+    { value: 10, width: 0 },
+    { value: -20, width: -20 },
+  ])(
+    'stores a width of $width for a front of $value on a box bay with two depths',
+    ({ value, width }) => {
+      const typed = { face: 'inner', measure: 'front', value } as const
+
+      const result = bayFromFaceMeasure(SKEWED_BOX.bay, THICKEST_MM, typed)
+
+      expectStored(result, { width })
+    },
+  )
 })
