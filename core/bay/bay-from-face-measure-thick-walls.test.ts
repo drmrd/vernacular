@@ -47,3 +47,21 @@ describe('a side depth typed on a bay with two depths and thick walls', () => {
     expect(checkBaySize(result, THICK_HOST_WALL)).toBe(row.refusal)
   })
 })
+
+describe('a depth typed for the whole of a bay with two depths and thick walls', () => {
+  it('moves both depth readings by the same amount where each reading follows both depths', () => {
+    const bay = southBay({ width: 1200, endSideAngle: 75, endDepth: 650 })
+
+    const result = bayFromFaceMeasure(bay, THICK_MM, {
+      face: 'inner',
+      measure: 'depth',
+      value: 723,
+    })
+
+    expectStored(result, { width: 1200, depth: 664.011, endDepth: 824.911 })
+    const { sideDepths } = bayFaceMeasures(result, THICK_MM, 'inner')
+    expect(sideDepths.start).toBeCloseTo(704.8, DIGITS)
+    expect(sideDepths.end).toBeCloseTo(723, DIGITS)
+    expect(checkBaySize(result, THICK_HOST_WALL)).toBeUndefined()
+  })
+})
