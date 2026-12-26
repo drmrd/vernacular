@@ -77,12 +77,18 @@ export function movedNorth<Shape extends { outline: readonly { start: Point }[] 
   return { ...shape, outline }
 }
 
+/** The roof node of a porch in a building of those floors. */
+export function porchRoofInFloors(floors: Floor[], porchId: string): RoofSceneNode {
+  const graph = deriveSceneGraph({ ...projectOf([], []), floors })
+  const { roof } = porchNodeOfId(nodesOf(graph, porchKind), porchId)
+  if (roof === undefined) throw new Error(`the porch ${porchId} has no roof node`)
+  return roof
+}
+
 /** The roof node of a porch on a one-story house with that roof or those roofs, and those walls. */
 export function porchRoofOnHouse(house: Roof | Roof[], porch: Porch, walls: Wall[]): RoofSceneNode {
-  const graph = deriveSceneGraph(withWalls(projectOf([house].flat(), [porch]), walls))
-  const { roof } = porchNodeOfId(nodesOf(graph, porchKind), porch.id)
-  if (roof === undefined) throw new Error(`the porch ${porch.id} has no roof node`)
-  return roof
+  const { floors } = withWalls(projectOf([house].flat(), [porch]), walls)
+  return porchRoofInFloors(floors, porch.id)
 }
 
 /** The least and greatest y that any piece reaches. */

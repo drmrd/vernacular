@@ -5,7 +5,7 @@ import {
   teePorch,
   wrapAroundPorch,
 } from '../porch/porch-inside-corner-samples-test-support'
-import { mainRoof, roofOfCorners } from '../roof/joined-roof-samples-test-support'
+import { mainRoof, roofOfCorners, sampleFloor } from '../roof/joined-roof-samples-test-support'
 import { straightPorch } from '../roof/porch-run-on-test-support'
 import { HIP_KINDS, SAMPLE_OVERHANG_MM, sampleRoof } from '../roof/roof-samples-test-support'
 import {
@@ -13,6 +13,7 @@ import {
   expectUncovered,
   movedNorth,
   porchRoofBeside,
+  porchRoofInFloors,
   porchRoofOnHouse,
   reachOf,
   roofBeside,
@@ -24,6 +25,7 @@ const raisedHip = sampleRoof(HIP_KINDS, { overhang: 300, plateHeight: 2885 })
 const flushHip = sampleRoof(HIP_KINDS, { overhang: 0 })
 const inset = straightPorch(1000, 9000)
 const southWall = wall({ x: 0, y: 0 }, { x: 10000, y: 0 })
+const overhungHip = sampleRoof(HIP_KINDS, { overhang: 300, plateHeight: 2500 })
 
 describe('the wall cover of a porch or bay roof at the house walls', () => {
   it('is unchanged over a porch whose attached edges lie on outer wall faces', () => {
@@ -165,14 +167,38 @@ describe('the wall cover of a porch roof that reaches past its attached edge', (
   ])(
     'covers the wall at x = $x, where a porch roof $porch lies above the eave overhang of the house',
     ({ stored, x, height }) => {
-      const house = sampleRoof(HIP_KINDS, { overhang: 300, plateHeight: 2500 })
-
-      const roof = porchRoofOnHouse(house, stored, [southWall])
+      const roof = porchRoofOnHouse(overhungHip, stored, [southWall])
 
       expect(heightsOver(drawnRoofing(roof), { x, y: -53 })).toEqual([height])
       expect(heightsOver(coverOf(roof), { x, y: -53 })).toEqual([height])
     },
   )
+
+  it('covers the wall above the eave overhang of a house on a floor above the ground', () => {
+    const floors = [
+      sampleFloor('ground', 0),
+      {
+        ...sampleFloor('upper', 3000, { roofs: [overhungHip], porches: [inset] }),
+        walls: [southWall],
+      },
+    ]
+
+    const roof = porchRoofInFloors(floors, inset.id)
+
+    expect(heightsOver(coverOf(roof), { x: 1353, y: -53 })).toEqual([2488])
+  })
+
+  it('ends the cover at the wall where the only roof below the porch roof is of another story', () => {
+    const floors = [
+      sampleFloor('below', -3000, { roofs: [overhungHip] }),
+      { ...sampleFloor('ground', 0, { porches: [inset] }), walls: [southWall] },
+    ]
+
+    const roof = porchRoofInFloors(floors, inset.id)
+
+    expect(heightsOver(drawnRoofing(roof), { x: 1353, y: -53 })).toHaveLength(1)
+    expectUncovered(coverOf(roof), [{ x: 1353, y: -53 }])
+  })
 
   it('ends the cover at the wall just past where a porch roof stops passing over it', () => {
     const crossGable = roofOfCorners(
