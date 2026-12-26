@@ -120,9 +120,10 @@ head band in the engine. A design that needs no engine change does not collide w
    lock off. A press then gives the right side the angle and the depth of the left side, as read
    at the chosen face, in one undo step, with the status line that the press has today. The
    status line speaks only when the press changed something that a field can show: the two angles
-   differ, or the two depth readings differ by more than the length tolerance of 0.001 mm. Two
-   solved depths that show the same number can differ in their last digits, and a press over
-   such a pair says nothing. A canted bay with the lock off also shows "Left side depth" and
+   differ by more than the angle tolerance of 1e-8 radians, or the two depth readings differ by
+   more than the length tolerance of 0.001 mm. Two solved depths, or two angles solved from a
+   typed side length, can show the same number and still differ in their last digits. A press
+   over such a pair says nothing. A canted bay with the lock off also shows "Left side depth" and
    "Right side depth" below its two angle fields. The lock stays editor state and is not stored.
 
 8. **The command and the type change carry the field.** `floor/set-bay` takes `endDepth`, and
