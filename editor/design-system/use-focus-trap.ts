@@ -65,8 +65,9 @@ function isActiveTrap(container: HTMLElement): boolean {
 }
 
 // A repeat of a held Enter presses nothing, so that the press that opened a dialog does not also
-// answer it. A fresh Enter or Escape may close the dialog and give the focus back to the opener, so
-// its repeats are held back until the key is released.
+// answer it. Any Enter or Escape heard inside the container may close the dialog and give the focus
+// back to the opener, so the repeats after it are held back until the key is released. A repeat
+// counts too: when the press began on the page body, the first one heard inside is a repeat.
 function handleTrapKeyDown(event: KeyboardEvent, container: HTMLElement): void {
   if (!isActiveTrap(container)) {
     return
@@ -74,7 +75,7 @@ function handleTrapKeyDown(event: KeyboardEvent, container: HTMLElement): void {
   if (isRepeatedEnter(event)) {
     event.preventDefault()
   }
-  if (!event.repeat && (event.key === 'Enter' || event.key === 'Escape')) {
+  if (event.key === 'Enter' || event.key === 'Escape') {
     ignoreKeyUntilReleased(event.key)
   }
   if (event.key === 'Tab') {
@@ -176,8 +177,8 @@ function restoreFocus(opener: HTMLElement | null, container: HTMLElement): void 
  *   descendants (on the container itself, say), Tab goes to the first and Shift+Tab to the last.
  * - A repeat of a held Enter inside the container has its default prevented, so it presses no
  *   button and submits no form.
- * - The repeats of an Enter or Escape that was pressed inside the container reach nothing on the
- *   page until the key is released, also when that press closed the trap.
+ * - After any Enter or Escape heard inside the container, a repeat included, the further repeats
+ *   reach nothing on the page until the key is released, also when that key closed the trap.
  * - The container can hold focus: it gets `tabindex="-1"` unless it already has a tabindex, so a
  *   press on a part of it that cannot take focus focuses the container instead of the page body.
  * - A mouse press outside the container, its shade included, leaves focus where it is.
