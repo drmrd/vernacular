@@ -12,13 +12,13 @@ import {
 afterEach(cleanup)
 
 describe('the lock of a canted bay whose type is changed', () => {
-  it('keeps both sides equal again after the released bay was a box for a while', async () => {
+  it('keeps both sides equal again after the released bay was a bow window for a while', async () => {
     const user = userEvent.setup()
     renderBayInspector()
     await user.click(lockButton())
     expect(lockButton()).toHaveAttribute('aria-pressed', 'false')
 
-    await user.selectOptions(screen.getByLabelText('Type'), 'Box bay')
+    await user.selectOptions(screen.getByLabelText('Type'), 'Bow window')
     await user.selectOptions(screen.getByLabelText('Type'), 'Canted bay')
 
     expect(lockButton()).toHaveAttribute('aria-pressed', 'true')

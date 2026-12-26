@@ -64,6 +64,11 @@ export const BoxBay: Story = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
     await expect(screen.getByLabelText('Front')).toHaveValue('1.95')
-    await expect(screen.queryByLabelText('Left side')).toBeNull()
+    await expect(screen.getByLabelText('Left side')).toHaveValue('0.45')
+    await expect(screen.getByLabelText('Right side')).toHaveValue('0.45')
+    await expect(screen.getByLabelText('Right side')).toHaveAttribute('readonly')
+    const lock = screen.getByRole('button', { name: 'Keep both sides equal' })
+    await expect(lock).toHaveAttribute('aria-pressed', 'true')
+    await expect(screen.queryByLabelText('Left side angle')).toBeNull()
   },
 }
