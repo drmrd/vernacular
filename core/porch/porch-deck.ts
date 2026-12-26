@@ -43,16 +43,20 @@ function piersRiseThroughDeck(porch: Porch, levels: PorchLevels): boolean {
   return levels.base === levels.grade && columnsStandOnPiers(porch, levels)
 }
 
-export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
-  const outline = cornersOf(porch.outline)
-  const edge = piersRiseThroughDeck(porch, levels)
+/** The corners of `PorchDeck.edge`, one for each corner of the outline and in the same order. */
+export function solidDeckEdge(porch: Porch, levels: PorchLevels): Point[] {
+  return piersRiseThroughDeck(porch, levels)
     ? setBackCorners(porch, {
         setback: PORCH_DECK_SETBACK_MM,
         wallLap: PORCH_DECK_WALL_LAP_MM,
       })
-    : outline
+    : cornersOf(porch.outline)
+}
+
+export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
+  const edge = solidDeckEdge(porch, levels)
   return {
-    outline,
+    outline: cornersOf(porch.outline),
     edge,
     parts: convexParts(edge),
     top: levels.deckTop,

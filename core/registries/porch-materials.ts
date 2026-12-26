@@ -18,6 +18,8 @@ export interface PorchMaterialEntry extends RegistryEntry {
   baseTakesTrimFinish: boolean
   /** The slab of each tread of a flight. Absent: a tread is one block down to the grade. */
   treadSlab?: PorchTreadSlabSize
+  /** Whether a flight of this material can have cheek walls. */
+  takesCheekWalls: boolean
 }
 
 export const PORCH_MATERIAL_REGISTRY_VERSION = 1
@@ -25,13 +27,14 @@ export const PORCH_MATERIAL_REGISTRY_VERSION = 1
 export const DEFAULT_PORCH_MATERIAL_ID: PorchMaterialId = 'wood'
 
 const ENTRY_OF_MATERIAL: Readonly<Record<PorchMaterialId, PorchMaterialEntry>> = {
-  wood: { id: 'wood', name: 'Wood', baseTakesTrimFinish: true },
-  masonry: { id: 'masonry', name: 'Masonry', baseTakesTrimFinish: false },
+  wood: { id: 'wood', name: 'Wood', baseTakesTrimFinish: true, takesCheekWalls: false },
+  masonry: { id: 'masonry', name: 'Masonry', baseTakesTrimFinish: false, takesCheekWalls: true },
   stone: {
     id: 'stone',
     name: 'Stone',
     baseTakesTrimFinish: false,
     treadSlab: { thickness: 75, nosing: 30 },
+    takesCheekWalls: true,
   },
 }
 
