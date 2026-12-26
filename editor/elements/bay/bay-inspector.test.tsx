@@ -9,6 +9,7 @@ import {
   lockButton,
   renderBayInspector,
   storedBay,
+  textOf,
 } from './bay-inspector-test-support'
 
 afterEach(cleanup)
@@ -27,10 +28,6 @@ const FIELD_ORDER = [
   'Left side angle',
   'Right side angle',
 ]
-
-function textOf(label: string): string {
-  return (screen.getByLabelText(label) as HTMLInputElement).value
-}
 
 /** A field by its label, and the lock by its name. */
 function controlNamed(name: string): HTMLElement {

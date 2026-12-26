@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { BAY_KIND_ID } from '../../../core'
 import { houseFloor, houseProject, southBay } from '../../../core/bay/bay-house-test-support'
 import type { EditorSession } from '../../../bridge'
@@ -10,19 +9,12 @@ import {
   BAY_REF,
   enter,
   lockButton,
-  lockStatus,
   renderBayInspector,
+  statusText,
+  pressLock,
 } from './bay-inspector-test-support'
 
 afterEach(cleanup)
-
-function statusText(): string | null {
-  return lockStatus().textContent
-}
-
-async function pressLock(): Promise<void> {
-  await userEvent.setup().click(lockButton())
-}
 
 /** A bay with two stored angles, pressed once, so the status line says what the press changed. */
 async function lockAnUnequalBay(): Promise<{ session: EditorSession }> {
