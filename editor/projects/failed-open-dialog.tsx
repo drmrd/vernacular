@@ -31,7 +31,7 @@ export interface FailedOpenDialogProps {
   readonly onClose: () => void
   /** Absent: no Export control. */
   readonly onExport?: (() => void) | undefined
-  /** "Try again" shows only for `storage-unavailable` and `folder-unavailable`, and only when given. */
+  /** "Try again" shows only for `folder-unavailable`, and only when given. */
   readonly onTryAgain?: (() => void) | undefined
   /** Called for "Open with the repair". It shows only with an offer. */
   readonly onOpenWithRepair?: (() => void) | undefined
@@ -47,7 +47,7 @@ const FILE_TITLE = 'This file did not open.'
 const KEPT_UNCHANGED = 'The stored file is kept unchanged.'
 const EXPORT_HINT = 'You can export a copy from the Projects page.'
 const REPAIR_OPENING = 'A repair can open this project.'
-const RETRY_CAUSES: readonly FailedOpenCause[] = ['storage-unavailable', 'folder-unavailable']
+const RELOAD_HINT = 'Reload the page to try again.'
 
 function TechnicalEntry({
   label,
@@ -127,7 +127,10 @@ function describedSentences(
   return [
     causeEntry,
     { id: `${idBase}-kept`, text: KEPT_UNCHANGED },
-    { id: `${idBase}-export`, text: EXPORT_HINT },
+    // A project whose storage did not answer cannot be exported from the Projects page either.
+    cause === 'storage-unavailable'
+      ? { id: `${idBase}-reload`, text: RELOAD_HINT }
+      : { id: `${idBase}-export`, text: EXPORT_HINT },
   ]
 }
 
@@ -156,14 +159,17 @@ function Controls({
   onTryAgain,
   onOpenWithRepair,
 }: FailedOpenDialogProps & { readonly repairSentences: readonly string[] }): ReactElement {
-  const offersRetry = onTryAgain !== undefined && RETRY_CAUSES.includes(cause)
+  // A retry inside the page does not look for the storage again, so only a reload can help.
+  const offersReload = cause === 'storage-unavailable'
+  const offersRetry = onTryAgain !== undefined && cause === 'folder-unavailable'
   const offersRepair = repairSentences.length > 0 && onOpenWithRepair !== undefined
-  const offersExport = onExport !== undefined && source !== 'file'
+  const offersExport = onExport !== undefined && source !== 'file' && !offersReload
   return (
     <div className="failed-open-dialog__buttons">
       <Button onClick={onClose} data-initial-focus>
         Close
       </Button>
+      {offersReload && <Button onClick={() => window.location.reload()}>Reload page</Button>}
       {offersRetry && <Button onClick={onTryAgain}>Try again</Button>}
       {offersExport && <Button onClick={onExport}>Export</Button>}
       {offersRepair && (
