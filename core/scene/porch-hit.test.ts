@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createElementKindRegistry } from '../elements/element-kind'
 import { createEmptyProject, createFloor } from '../model/factories'
+import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import {
   joinedSamplePorch,
@@ -8,6 +9,7 @@ import {
   roofOfCorners,
 } from '../roof/joined-roof-samples-test-support'
 import { unwalled, walled } from '../porch/porch-cheek-walls-test-support'
+import { turnedAboutOrigin } from '../porch/porch-inside-corner-samples-test-support'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
 import { nodesOf } from './nodes-of'
 import { PORCH_HIT_PRIORITY, porchHit } from './porch-hit'
@@ -18,6 +20,9 @@ import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { around } from './scene-node-test-support'
 
 const TOLERANCE = 50
+const TURN_DEGREES = 10
+/** The corner (2400, -840) of the sample flight, turned by 10 degrees about the origin. */
+const TURNED_WALL_CORNER_Y = -410.48
 
 const context: PorchNodeContext = {
   floor: createFloor('Ground', {
@@ -119,10 +124,15 @@ describe('porchHit on the cheek walls of a flight of porch steps', () => {
     expect(porchHit.crossesRect(withWalls, around(point, 50))).toBe(true)
   })
 
-  it('bounds the porch as it does without the walls', () => {
-    const withoutWalls = porchSceneNode(unwalled(stone), context)
+  it('bounds a turned porch down to the outer foot corner of a wall, as without walls', () => {
+    const turned = turnedAboutOrigin(stone, TURN_DEGREES)
+    const boundsOf = (porchAsStored: Porch) =>
+      porchHit.bounds(porchSceneNode(porchAsStored, context))
+    const bounds = boundsOf(turned)
 
-    expect(porchHit.bounds(withWalls)).toEqual(porchHit.bounds(withoutWalls))
+    // The treads between the walls stop about 35 mm short of this.
+    expect(bounds?.min.y).toBeCloseTo(TURNED_WALL_CORNER_Y, 0)
+    expect(bounds).toEqual(boundsOf(unwalled(turned)))
   })
 })
 
