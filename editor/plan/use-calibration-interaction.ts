@@ -5,9 +5,7 @@ import {
   calibrationScale,
   distance,
   isUnderlayScale,
-  parseLength,
   UNDERLAY_NODE_PREFIX,
-  type AssumedUnit,
   type PixelSegment,
   type Point,
   type SceneGraph,
@@ -17,34 +15,19 @@ import {
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { advanceCalibrationTool, calibrationPreviewSegment, worldToPixel } from './calibration-tool'
-import { DEFAULT_ENTRY_UNIT } from './default-entry-unit'
 import type { PreviewSegment } from './draw-plan'
+import { readKnownDistance, type KnownDistance } from './known-distance'
 import type { NotifyUser } from './notify-user'
 import { eventToWorld } from './plan-pointer'
 import type { CalibrationArming } from './use-calibration-arming'
 import type { Viewport } from './viewport'
-
-// Parse the typed distance to millimeters, assuming the project's base unit for a
-// bare number. An empty or unparseable entry yields undefined so the caller drops
-// the calibration; this try/catch is the only place that tolerance lives.
-function parseKnownDistance(text: string, assumeUnit: AssumedUnit): number | undefined {
-  const trimmed = text.trim()
-  if (trimmed === '') {
-    return undefined
-  }
-  try {
-    return parseLength(trimmed, { assumeUnit })
-  } catch {
-    return undefined
-  }
-}
 
 export interface CalibrationCommit {
   session: EditorSession
   graph: SceneGraph
   armedUnderlayId: string
   units: UnitSystem
-  knownDistanceText: string
+  knownDistance: KnownDistance
   notify: NotifyUser
 }
 
@@ -69,7 +52,7 @@ function armedUnderlayNode(
 /**
  * Complete a calibration: read the entered known distance, derive the new scale from
  * the measured segment, in pixels of the image, and dispatch the calibrated
- * placement. Any cancel (no armed node, blank or unparseable entry, no usable
+ * placement. Any cancel (no armed node, blank or refused distance, no usable
  * scale) dispatches nothing and reports why through notify, so the click never
  * fails in silence.
  * Returns whether a calibration was dispatched, so the caller can tell a
@@ -81,16 +64,16 @@ export function commitCalibration(segment: PixelSegment, commit: CalibrationComm
     commit.notify(MISSING_UNDERLAY_MESSAGE)
     return false
   }
-  const knownMm = parseKnownDistance(commit.knownDistanceText, DEFAULT_ENTRY_UNIT[commit.units])
-  if (knownMm === undefined) {
-    commit.notify(MISSING_KNOWN_DISTANCE_MESSAGE)
+  const known = readKnownDistance(commit.knownDistance, commit.units)
+  if (known.status !== 'read') {
+    commit.notify(known.status === 'refused' ? known.sentence : MISSING_KNOWN_DISTANCE_MESSAGE)
     return false
   }
-  if (!isUnderlayScale(knownMm / distance(segment.start, segment.end))) {
+  if (!isUnderlayScale(known.mm / distance(segment.start, segment.end))) {
     commit.notify(NO_SCALE_MESSAGE)
     return false
   }
-  const scale = calibrationScale(segment, knownMm)
+  const scale = calibrationScale(segment, known.mm)
   const next = applyCalibration(node.placement, scale)
   commit.session.dispatch(calibrateUnderlay(node.floorId, commit.armedUnderlayId, next))
   return true
@@ -136,7 +119,7 @@ function applyCalibrationClick(world: Point, deps: CalibrationInteractionDeps): 
       graph,
       armedUnderlayId,
       units,
-      knownDistanceText: underlay.knownDistanceText,
+      knownDistance: underlay.knownDistance,
       notify,
     })
     if (calibrated) {

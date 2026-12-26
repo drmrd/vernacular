@@ -21,7 +21,7 @@ interface UnitPickerProps {
 
 // The entry-unit picker. Naming the group through `title` keeps it out of label-text
 // queries that target the input.
-function UnitPicker({
+export function UnitPicker({
   label,
   system,
   entryUnit,

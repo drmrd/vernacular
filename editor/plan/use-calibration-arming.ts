@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_TOOL, type ActiveToolValue, type ToolId } from '../tools/active-tool-context'
 import { IDLE_CALIBRATION_TOOL, type CalibrationToolState } from './calibration-tool'
 import { claimKeystroke, ownsKeystroke, useArmedToolKeydown } from './keyboard-guard'
+import { NO_KNOWN_DISTANCE, type KnownDistance } from './known-distance'
 
 /** Everything the calibration arming owns: the armed underlay, the two-click
  *  measurement, and the distance entered against it. */
@@ -15,9 +16,9 @@ export interface CalibrationArming {
   /** The two-click calibration measurement state. */
   calibrationToolState: CalibrationToolState
   setCalibrationToolState: (state: CalibrationToolState) => void
-  /** The known real-world distance the user has entered for the armed calibration, empty when none. */
-  knownDistanceText: string
-  setKnownDistanceText: (text: string) => void
+  /** The known real-world distance the user has entered for the armed calibration. */
+  knownDistance: KnownDistance
+  setKnownDistance: (next: KnownDistance) => void
 }
 
 /**
@@ -48,7 +49,7 @@ export function useCalibrationArming(activeTool: ActiveToolValue): CalibrationAr
   const [armedUnderlayId, setArmedUnderlayId] = useState<string | null>(null)
   const [calibrationToolState, setCalibrationToolState] =
     useState<CalibrationToolState>(IDLE_CALIBRATION_TOOL)
-  const [knownDistanceText, setKnownDistanceText] = useState('')
+  const [knownDistance, setKnownDistance] = useState(NO_KNOWN_DISTANCE)
   const { tool, setTool } = activeTool
   useCalibrationCancel(tool, calibrationToolState, setCalibrationToolState)
 
@@ -89,11 +90,11 @@ export function useCalibrationArming(activeTool: ActiveToolValue): CalibrationAr
       armedUnderlayId,
       calibrationToolState,
       setCalibrationToolState,
-      knownDistanceText,
-      setKnownDistanceText,
+      knownDistance,
+      setKnownDistance,
       startCalibration,
       stopCalibration,
     }),
-    [armedUnderlayId, calibrationToolState, knownDistanceText, startCalibration, stopCalibration],
+    [armedUnderlayId, calibrationToolState, knownDistance, startCalibration, stopCalibration],
   )
 }
