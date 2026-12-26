@@ -13,7 +13,7 @@ import { porchHit } from './porch-hit'
 import { porchEdit } from './porch-edit'
 import { porchLabel } from './porch-label'
 import { porchPlanPrimitives } from './porch-plan-primitives'
-import { porchCoverLimits } from './porch-roof-node'
+import { wallCoverLimitsNear } from './porch-roof-node'
 import { porchSceneNodeOf, type PorchNodeContext, type PorchSceneNode } from './porch-scene-node'
 import { sameItems } from './same-items'
 
@@ -36,14 +36,18 @@ interface CachedPorchNode {
 interface PorchAmongBodies extends PorchNodeContext {
   overStory: boolean
   overlapping: readonly OverlappingBody[]
-  /** Where the walls of the floor end the surface that the porch roof puts over walls, as a key. */
+  /**
+   * Where the walls of the floor end the surface that the porch roof and the roofs near it put over
+   * walls, as a key.
+   */
   roofLimits: string
 }
 
 /**
  * Whether `cached` was built from what the node reads: the same porch object, the floor's id,
  * elevation, and ceiling height, grade, whether the floor stands over another story, the floor
- * above, and the walls that the roof ends against, by value, and the same overlapping bodies.
+ * above, and the walls that the roof and the roofs near it end against, by value, and the same
+ * overlapping bodies.
  */
 function isCurrent(cached: CachedPorchNode, porch: Porch, context: PorchAmongBodies): boolean {
   const { floor, gradeElevation } = context
@@ -102,7 +106,7 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
           joined,
           overlapping,
           roofLimits: JSON.stringify(
-            joined.map((body) => porchCoverLimits(body, porch, floor.walls)),
+            joined.map((body) => wallCoverLimitsNear(body, porch, floor.walls)),
           ),
         })
         if (entry === undefined) return []

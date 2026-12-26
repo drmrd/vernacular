@@ -28,6 +28,12 @@ export interface WallCoverLimit extends HalfPlane {
   sideOffset: number
 }
 
+/** A placed roof body with where the walls of its floor end the surface that it puts over walls. */
+export interface LimitedRoofBody {
+  placed: PlacedRoofBody
+  limits: readonly WallCoverLimit[]
+}
+
 interface DrawnRoof {
   planes: readonly { readonly pieces: WallCover; readonly frame: SurfaceFrame }[]
   gutters: Pick<RoofGutterParts, 'floors'>
@@ -98,17 +104,18 @@ function heightPlaneOf(frame: SurfaceFrame, elevation: number): HeightPlane {
 }
 
 /**
- * The ground beyond the limit where the drawn roofing lies above another roof of its floor. That
- * roof is hidden there, so it puts no surface over the walls. It is the lowest of its planes, so
- * the parts that lie above one plane each are together the ground above it.
+ * The ground beyond the limit where the drawn roofing lies above another roof of its floor, short
+ * of the walls that roof ends against. That roof is hidden there, so it puts no surface over the
+ * walls. It is the lowest of its planes, so the parts that lie above one plane each are together
+ * the ground above it.
  */
 export function groundAboveRoof(
   { planes }: Pick<DrawnRoof, 'planes'>,
   limit: HalfPlane,
-  other: PlacedRoofBody,
+  { placed: other, limits: otherLimits }: LimitedRoofBody,
 ): Point[][] {
   const { roof } = other.body
-  const underOther = [reversed(limit), ...insideHalfPlanes(roofFootprint(roof))]
+  const underOther = [reversed(limit), ...insideHalfPlanes(roofFootprint(roof)), ...otherLimits]
   const otherPlanes = roofBodyPlanes(roof).map((plane) => eaveHeightPlane(other, plane))
   return planes.flatMap(({ frame, pieces }) => {
     const ceiling = heightPlaneOf(frame, other.elevation)
