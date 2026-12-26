@@ -6,6 +6,7 @@ import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import type { ProjectCommandMap } from '../project-command-map'
 import { registerBayCommands } from './bay-command-handlers'
+import { setBayType } from './bay-commands'
 
 export { refusalOf } from './roof-commands-test-support'
 
@@ -55,6 +56,19 @@ export function bayDispatcher(project: Project): Dispatcher<Project, ProjectComm
 
 export function groundBays(project: Project): Bay[] | undefined {
   return project.floors[0]?.bays
+}
+
+export function storedBay(project: Project, id = 'bay-1'): Bay {
+  const bay = groundBays(project)?.find((candidate) => candidate.id === id)
+  if (!bay) throw new Error(`The project has no bay ${id}`)
+  return bay
+}
+
+/** The sample bay `bay-1` as stored after a change to `type`, alone on the ground floor. */
+export function convert(bay: Bay, type: string): Bay {
+  const project = projectWithBays({ ground: [bay] })
+  bayDispatcher(project).dispatch(setBayType(GROUND_FLOOR_ID, 'bay-1', type))
+  return storedBay(project)
 }
 
 /** A door on the host wall, centered at `position`, as wide as `width`. */

@@ -156,7 +156,10 @@ const shallowSkewedCanted = {
   bay: southBay({ wallThickness: THIN_WALL_MM, depth: 160, endDepth: 200, endSideAngle: 60 }),
 }
 
-/** With two depths, the depth that the named side reads is not stored as it was on both sides. */
+/**
+ * The front turns parallel to the wall, so the stored depth moves a little to keep the reading of
+ * the named side.
+ */
 const SHALLOW_TWO_DEPTHS = [
   { ...shallowSkewedBox, side: 'start', reading: -51.099, depth: 198.901, sideAngle: undefined },
   { ...shallowSkewedBox, side: 'end', reading: -8.877, depth: 241.123, sideAngle: undefined },

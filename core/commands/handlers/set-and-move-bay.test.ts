@@ -10,20 +10,14 @@ import {
   bayDispatcher,
   doorOnHostWall,
   expectMessage,
-  groundBays,
   projectWithBays,
   refusalOf,
+  storedBay,
 } from './bay-commands-test-support'
 
 const NEIGHBOR = sampleBoxBay({ id: 'bay-neighbor', position: 1200, width: 1200 })
 const INCH_MM = 25.4
 const WIDE_GLAZING = { ...SAMPLE_GLAZING, height: 1800, sillHeight: 400 }
-
-function storedBay(project: ReturnType<typeof projectWithBays>, id = 'bay-1'): Bay {
-  const bay = groundBays(project)?.find((candidate) => candidate.id === id)
-  if (!bay) throw new Error(`The project has no bay ${id}`)
-  return bay
-}
 
 describe('setBay', () => {
   it('carries its type, its description, and the floor, the bay, and the changes it was given', () => {

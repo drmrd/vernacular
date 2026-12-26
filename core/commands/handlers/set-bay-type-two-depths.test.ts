@@ -2,29 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { BAY_MESSAGES } from '../../bay/bay-messages'
 import { sampleBowBay, sampleBoxBay } from '../../bay/bay-test-support'
 import { SKEWED_BOX, SKEWED_CANTED } from '../../bay/bay-two-depths-face-test-support'
-import type { Bay } from '../../model/bay'
-import type { Project } from '../../model/types'
 import { setBayType } from './bay-commands'
 import {
   GROUND_FLOOR_ID,
   bayDispatcher,
   expectMessage,
-  groundBays,
   projectWithBays,
   refusalOf,
+  storedBay,
+  convert,
 } from './bay-commands-test-support'
-
-function storedBay(project: Project): Bay {
-  const bay = groundBays(project)?.[0]
-  if (!bay) throw new Error('The project has no bay')
-  return bay
-}
-
-function convert(bay: Bay, type: string): Bay {
-  const project = projectWithBays({ ground: [bay] })
-  bayDispatcher(project).dispatch(setBayType(GROUND_FLOOR_ID, 'bay-1', type))
-  return storedBay(project)
-}
 
 describe('a change between a canted bay and a box bay with two depths', () => {
   it('keeps both depths of a canted bay that becomes a box bay', () => {
