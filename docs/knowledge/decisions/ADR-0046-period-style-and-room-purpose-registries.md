@@ -44,7 +44,7 @@ sourceFiles:
     core/commands/handlers/room-commands.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0046: Period, Style, and Room-Purpose registries
@@ -90,6 +90,10 @@ resolving through the identical override hierarchy:
 This extends, rather than replaces, ADR-0006's registry plan: the `EraRegistry`
 slot becomes the Period registry, and the Style registry is a new sibling. Both
 follow the existing `createRegistry` shape and seed `en-US` display names only.
+
+Note, 2026-12-25: the entry `unknown` of the period registry is now labeled "Not set". It has no
+`approximateRange`, so that field is optional. The id means that no period is given, and a house
+whose date nobody knows uses it too (ADR-0304).
 
 ### Vernacular variants: category on the entry, modifier on the tag
 

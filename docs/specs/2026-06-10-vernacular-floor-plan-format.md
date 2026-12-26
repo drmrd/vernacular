@@ -122,7 +122,7 @@ surface of the format.
 - **ProjectMeta**: `name`, `units` (`imperial` or `metric`), `period` (a registry id),
   optional `style` (a registry id with an optional vernacular modifier), `schemaVersion`,
   `appVersion`, and `registryVersions` (a map of registry name to the version the project was
-  written against).
+  written against). The `period` id `unknown` says that no period is given (ADR-0304).
 - **Floor**: `id`, `name`, `elevation`, `defaultCeilingHeight`, optional `periodOverride` and
   `styleOverride`, and the arrays `walls[]`, `openings[]`, `dimensions[]`, `underlays[]`, and
   `furniture[]`, plus an optional `roofs[]`, an optional `porches[]`, and an optional `bays[]`.

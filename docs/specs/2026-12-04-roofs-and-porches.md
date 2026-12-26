@@ -1064,9 +1064,13 @@ ship. They are not claims about history.
 | Victorian, Edwardian     | 0.75       | 400 mm        | round columns on piers, hip roof at 0.25, railing |
 | Interwar                 | 0.4        | 600 mm        | square columns on tall piers, gable or hip roof   |
 | Postwar                  | 0.33       | 500 mm        | a stoop: a deck and steps, no supports, no roof   |
-| Contemporary, Unknown    | 0.5        | 300 mm        | square columns, shed roof                         |
+| Contemporary, Not set    | 0.5        | 300 mm        | square columns, shed roof                         |
 
 The porch presets come with the Porch tool, not with the porch core (ADR-0259).
+
+Note, 2026-12-25: "Not set" is the label of the period id `unknown`, which means that no period is
+given. With nothing selected, the inspector has a "Project period" select and a "Floor period"
+select, and those set the period that a new roof or porch reads (ADR-0304).
 
 Note, 2026-12-23: no preset places steps. A new porch has none until the user adds a flight, so a
 new postwar porch is a bare deck and becomes the stoop of the table with its first flight

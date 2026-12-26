@@ -39,6 +39,8 @@ sourceFiles:
     editor/shell/tool-rail.tsx,
     editor/plan/room-period-editor.tsx,
     editor/elements/room/room-inspector.tsx,
+    editor/metadata/period-field.tsx,
+    editor/shell/period-section.tsx,
   ]
 status: current
 updated: 2026-12-24
