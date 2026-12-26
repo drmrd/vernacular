@@ -93,14 +93,22 @@ function useDisplayMenu() {
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     setPlacement(open ? null : placementBelow(event.currentTarget))
   }
-  const closeOnEscape = (event: KeyboardEvent) => {
+  // A key does one thing for as long as it is held: a repeated Enter does not press the button
+  // again, and the repeat of the Escape that closed the panel stays off the selection.
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Enter' && event.repeat && event.target === buttonRef.current) {
+      event.preventDefault()
+    }
+    if (event.key === 'Escape' && event.repeat && !open) {
+      event.stopPropagation()
+    }
     if (event.key !== 'Escape' || !open) return
     event.stopPropagation()
     event.preventDefault()
     close()
     buttonRef.current?.focus()
   }
-  return { placement, open, buttonRef, panelRef, toggle, closeOnEscape }
+  return { placement, open, buttonRef, panelRef, toggle, handleKeyDown }
 }
 
 /** The muted caret that marks the Display button as a disclosure; it flips while open. */
@@ -129,12 +137,12 @@ interface SceneDisplayMenuProps {
  * again.
  */
 export function SceneDisplayMenu({ children }: SceneDisplayMenuProps) {
-  const { placement, open, buttonRef, panelRef, toggle, closeOnEscape } = useDisplayMenu()
+  const { placement, open, buttonRef, panelRef, toggle, handleKeyDown } = useDisplayMenu()
   const panelId = useId()
   return (
     <div
       className="scene-nav-toolbar__display-menu scene-nav-toolbar__secondary"
-      onKeyDown={closeOnEscape}
+      onKeyDown={handleKeyDown}
     >
       <button
         ref={buttonRef}
