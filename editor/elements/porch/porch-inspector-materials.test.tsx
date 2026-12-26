@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { EditorSession } from '../../../bridge'
-import type { Porch } from '../../../core'
+import type { Porch, PorchSteps } from '../../../core'
 import {
   porchWithAMasonryAndAPlainFlight,
   porchWithFlightsOnTwoSides,
@@ -21,7 +21,8 @@ const WOOD_AND_MASONRY = [
   ['wood', 'Wood'],
   ['masonry', 'Masonry'],
 ]
-const UNKNOWN_STONE = 'Unknown material (stone), drawn as wood'
+const UNKNOWN_STONE = 'Unknown material (stone)'
+const UNKNOWN_DESCRIPTION = 'Drawn as wood'
 const STONE_AND_THE_REGISTRY = [['stone', UNKNOWN_STONE], ...WOOD_AND_MASONRY]
 const NEW_DECK_DROP_MM = 600
 const NEW_FLIGHT_WIDTH_MM = 1500
@@ -83,6 +84,7 @@ describe('Porch inspector "Deck material"', () => {
 
     expect(deckSelect()).toHaveDisplayValue(shown)
     expect(optionsOf(deckSelect())).toStrictEqual(WOOD_AND_MASONRY)
+    expect(deckSelect()).not.toHaveAccessibleDescription()
   })
 
   it('stores a chosen "Masonry" beside every other parameter, in one undo step', async () => {
@@ -104,26 +106,31 @@ describe('Porch inspector "Deck material"', () => {
     expect(storedPorch(session)?.deckMaterial).toBe('wood')
   })
 
-  it('names an unknown stored material in a selected first option and writes nothing', () => {
+  it('names an unknown stored material, describes it as drawn as wood, and writes nothing', () => {
     const dispatch = renderWithDispatchSpy(samplePorch({ deckMaterial: 'stone' }))
 
     expect(optionsOf(deckSelect())).toStrictEqual(STONE_AND_THE_REGISTRY)
     expect(deckSelect()).toHaveDisplayValue(UNKNOWN_STONE)
+    expect(deckSelect()).toHaveAccessibleDescription(UNKNOWN_DESCRIPTION)
     expect(dispatch).not.toHaveBeenCalled()
   })
 
   it.each([
     ['Wood', 'wood'],
     ['Masonry', 'masonry'],
-  ])('replaces an unknown material with a chosen "%s" and drops its option', async (name, id) => {
-    const { session } = renderPorch(samplePorch({ deckMaterial: 'stone' }))
+  ])(
+    'replaces an unknown material with a chosen "%s", option and description',
+    async (name, id) => {
+      const { session } = renderPorch(samplePorch({ deckMaterial: 'stone' }))
 
-    await choose(deckSelect(), name)
+      await choose(deckSelect(), name)
 
-    expect(storedPorch(session)?.deckMaterial).toBe(id)
-    expect(deckSelect()).toHaveDisplayValue(name)
-    expect(optionsOf(deckSelect())).toStrictEqual(WOOD_AND_MASONRY)
-  })
+      expect(storedPorch(session)?.deckMaterial).toBe(id)
+      expect(deckSelect()).toHaveDisplayValue(name)
+      expect(optionsOf(deckSelect())).toStrictEqual(WOOD_AND_MASONRY)
+      expect(deckSelect()).not.toHaveAccessibleDescription()
+    },
+  )
 
   it('is the next stop in the tab order after the wall tie', async () => {
     renderPorch(samplePorch())
@@ -203,6 +210,18 @@ describe('Porch inspector flight "Material"', () => {
     expect(optionsOf(flightSelect('South steps 2'))).toStrictEqual(WOOD_AND_MASONRY)
   })
 
+  it.each<[string, Partial<PorchSteps>]>([
+    ['with no material', {}],
+    ['that stores wood', { material: 'wood' }],
+    ['that stores masonry', { material: 'masonry' }],
+  ])('gives no description to the select of a flight %s', (_case, stored) => {
+    const porch = samplePorch()
+
+    renderPorch({ ...porch, steps: porch.steps.map((flight) => ({ ...flight, ...stored })) })
+
+    expect(flightSelect('South steps')).not.toHaveAccessibleDescription()
+  })
+
   it('stores a chosen "Masonry" on that flight only, in one undo step', async () => {
     const porch = porchWithFlightsOnTwoSides()
     const { session } = renderPorch(porch)
@@ -220,7 +239,9 @@ describe('Porch inspector flight "Material"', () => {
 
     expect(optionsOf(flightSelect('East steps'))).toStrictEqual(STONE_AND_THE_REGISTRY)
     expect(flightSelect('East steps')).toHaveDisplayValue(UNKNOWN_STONE)
+    expect(flightSelect('East steps')).toHaveAccessibleDescription(UNKNOWN_DESCRIPTION)
     expect(optionsOf(flightSelect('South steps'))).toStrictEqual(WOOD_AND_MASONRY)
+    expect(flightSelect('South steps')).not.toHaveAccessibleDescription()
     expect(dispatch).not.toHaveBeenCalled()
   })
 
@@ -232,6 +253,7 @@ describe('Porch inspector flight "Material"', () => {
 
     expect(storedPorch(session)).toStrictEqual(withEastFlightOf(porch, 'wood'))
     expect(optionsOf(flightSelect('East steps'))).toStrictEqual(WOOD_AND_MASONRY)
+    expect(flightSelect('East steps')).not.toHaveAccessibleDescription()
   })
 
   it('keeps an unknown material through a change of the width of that flight', async () => {
