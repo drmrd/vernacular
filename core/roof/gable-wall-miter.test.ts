@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { dot } from '../geometry/vector'
 import { createWall } from '../model/factories'
 import type { Point } from '../model/types'
 import { wallNetworkFor } from '../topology/wall-network-memo'
@@ -75,7 +76,8 @@ function cutsOf(shape: CornerShape): boolean[] {
 
 // The walls below end square where their faces cross farther than four half thicknesses of the
 // thicker wall from the crossing of the center lines: 400 mm for 200 mm walls. Where they turn by
-// less than 45 degrees the thinner wall counts: 228 mm for one of 114 mm.
+// less than 45 degrees the thinner wall counts: 228 mm for one of 114 mm. A 114 mm wall ends on the
+// face of a 200 mm one below 55 degrees, so the rows of a miter between them stay above that.
 describe('the limit on the miter of a gable wall', () => {
   it.each<[string, CornerShape, boolean]>([
     ['30 degrees, crossing 386 mm out', { degrees: 30 }, true],
@@ -83,13 +85,13 @@ describe('the limit on the miter of a gable wall', () => {
     ['30 degrees, walls inside the outline', { degrees: 30, centerOffset: 100 }, true],
     ['28.5 degrees, walls inside the outline', { degrees: 28.5, centerOffset: 100 }, false],
     [
-      '35 degrees beside a 114 mm wall, crossing 262 mm out',
-      { degrees: 35, thickness: [200, 114] },
+      '60 degrees beside a 114 mm wall, crossing 159 mm out',
+      { degrees: 60, thickness: [200, 114] },
       true,
     ],
     [
-      '35 degrees after a 114 mm wall, crossing 262 mm out',
-      { degrees: 35, thickness: [114, 200] },
+      '60 degrees after a 114 mm wall, crossing 159 mm out',
+      { degrees: 60, thickness: [114, 200] },
       true,
     ],
     [
@@ -181,4 +183,72 @@ describe('a gable wall over a plan wall that meets another one at a corner', () 
       expect(reach).toBeCloseTo(reachBelow(shape), 6)
     },
   )
+})
+
+/** The two walls with the walls below them joined at the corner, where their center lines end. */
+function overJoinedWalls(shape: CornerShape): StandingGableWall[] {
+  return cornerOf(shape).map((each) => ({ ...each, endsBelow: [{ x: SIDE_MM, y: 0 }] }))
+}
+
+/** Whether the point of the plan lies on the side of the cut that the wall keeps. */
+function keeps(cut: ReturnType<typeof gableWallMiter>, point: Point): boolean {
+  return cut !== undefined && dot(point, cut.ownSide.normal) >= cut.ownSide.offset
+}
+
+// The square end of a 610 mm wall reaches past the far face of a 114 mm wall below 79 degrees. Its
+// near face crosses the center line of the thin wall 610 mm from the corner at 30 degrees, and the
+// two faces of the thin wall 511 and 709 mm from it.
+describe('a gable wall at a sharp corner of a thick and a thin wall', () => {
+  it('ends square where the walls below join, as the thick one of the two', () => {
+    const walls = overJoinedWalls({ degrees: 30, thickness: [610, 114] })
+
+    const cut = gableWallMiter(walls[0]!, 'to', walls)
+
+    expect(cut?.reachMm).toBeCloseTo(SIDE_MM, 6)
+    expect(keeps(cut, { x: 5990, y: 300 })).toBe(true)
+    expect(keeps(cut, { x: 6010, y: 300 })).toBe(false)
+  })
+
+  it('stays at the corner of the outline as the thick one where no walls stand below', () => {
+    const [arriving, leaving] = cornerOf({ degrees: 30, thickness: [610, 114] })
+    const [thin, thick] = cornerOf({ degrees: 30, thickness: [114, 610] })
+
+    expect(gableWallMiter(arriving, 'to', [arriving, leaving])).toBeUndefined()
+    expect(gableWallMiter(thick, 'from', [thin, thick])).toBeUndefined()
+  })
+
+  it.each([30, 330])(
+    'ends on the near face of the thick wall that leaves a corner of %s degrees',
+    (degrees) => {
+      const walls = cornerOf({ degrees, thickness: [114, 610] })
+
+      const cut = gableWallMiter(walls[0], 'to', walls)
+
+      expect(cut?.reachMm).toBeCloseTo(SIDE_MM - 511.273, 3)
+      expect(keeps(cut, { x: SIDE_MM - 620, y: 0 })).toBe(true)
+      expect(keeps(cut, { x: SIDE_MM - 600, y: 0 })).toBe(false)
+    },
+  )
+
+  it('starts on the near face of the thick wall that arrives at the corner', () => {
+    const walls = cornerOf({ degrees: 30, thickness: [610, 114] })
+    const along = { x: -Math.cos(Math.PI / 6), y: Math.sin(Math.PI / 6) }
+    const onCenterLine = (mm: number): Point => ({ x: SIDE_MM + mm * along.x, y: mm * along.y })
+
+    const cut = gableWallMiter(walls[1], 'from', walls)
+
+    expect(cut?.reachMm).toBeCloseTo(511.273, 3)
+    expect(keeps(cut, onCenterLine(620))).toBe(true)
+    expect(keeps(cut, onCenterLine(600))).toBe(false)
+  })
+
+  // The center lines then cross 1138 mm before the corner of the outline.
+  it('ends on that face with both walls inside the outline', () => {
+    const walls = cornerOf({ degrees: 30, thickness: [114, 610], centerOffset: 305 })
+
+    const cut = gableWallMiter(walls[0], 'to', walls)
+
+    expect(keeps(cut, { x: SIDE_MM - 1758, y: 305 })).toBe(true)
+    expect(keeps(cut, { x: SIDE_MM - 1738, y: 305 })).toBe(false)
+  })
 })

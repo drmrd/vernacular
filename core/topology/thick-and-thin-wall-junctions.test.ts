@@ -158,7 +158,7 @@ function squareEnd(thickness: number, degrees: number): Point[] {
 
 describe('a thick and a thin wall that meet at a bend', () => {
   it.each([
-    { first: 450, second: 100, degrees: 45 },
+    { first: 450, second: 100, degrees: 80 },
     { first: THICK, second: THIN, degrees: 135 },
     { first: 200, second: 150, degrees: 165 },
   ])(

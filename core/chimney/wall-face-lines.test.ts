@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { rotatePoint } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
-import { at, partitionEndingAt } from '../topology/partition-end-test-support'
+import { at, partitionEndingAt, wallOf } from '../topology/partition-end-test-support'
 import { wallNetworkFor } from '../topology/wall-network-memo'
+import { LONG_WALL_MM, ORIGIN, radiansOf } from './chimney-sharp-corner-test-support'
 import {
   closedRectangleWalls,
   RECTANGLE_EAST_MM as EAST_MM,
@@ -118,6 +120,57 @@ describe('wallFaceLines where a partition ends inside a wall', () => {
 
       expect(tee).toHaveLength(6)
       expect(lineKeys(wallFaceLines(floorOf(partitionEndingAt(at(0, end)))))).toEqual(tee)
+    },
+  )
+})
+
+const THICK_HALF_MM = 305
+const THIN_HALF_MM = 57
+const SHARP_DEGREES = 35
+
+/**
+ * The pieces of the face of a 610 mm wall on the x axis that stay open where a 114 mm wall leaves
+ * its start at 35 degrees, to the north for `side` 1 and to the south for -1.
+ */
+function openPiecesOfNearFace(side: 1 | -1): WallFaceLine[] {
+  const angle = radiansOf(SHARP_DEGREES)
+  const faceY = side * THICK_HALF_MM
+  const footAt = (thinOffsetMm: number): Point =>
+    at((THICK_HALF_MM * Math.cos(angle) + thinOffsetMm) / Math.sin(angle), faceY)
+  const [outerFoot, innerFoot] = [footAt(-THIN_HALF_MM), footAt(THIN_HALF_MM)]
+  return side === 1
+    ? [
+        { start: at(0, faceY), end: outerFoot, positiveSide: true },
+        { start: innerFoot, end: at(LONG_WALL_MM, faceY), positiveSide: true },
+      ]
+    : [
+        { start: at(LONG_WALL_MM, faceY), end: innerFoot, positiveSide: false },
+        { start: outerFoot, end: at(0, faceY), positiveSide: false },
+      ]
+}
+
+describe('wallFaceLines where a thin wall ends on the face of a thick one at a sharp corner', () => {
+  it.each([
+    { side: 1 as const, drawn: 'from the corner' },
+    { side: 1 as const, drawn: 'to the corner' },
+    { side: -1 as const, drawn: 'from the corner' },
+    { side: -1 as const, drawn: 'to the corner' },
+  ])(
+    'leaves out the stretch under the end of a thin wall drawn $drawn on side $side',
+    ({ side, drawn }) => {
+      const farEnd = rotatePoint(at(LONG_WALL_MM, 0), ORIGIN, side * radiansOf(SHARP_DEGREES))
+      const thinEnds: [Point, Point] =
+        drawn === 'from the corner' ? [ORIGIN, farEnd] : [farEnd, ORIGIN]
+      const walls = [
+        wallOf('thick', [ORIGIN, at(LONG_WALL_MM, 0)], 2 * THICK_HALF_MM),
+        wallOf('thin', thinEnds, 2 * THIN_HALF_MM),
+      ]
+
+      const onNearFace = wallFaceLines(floorOf(walls)).filter((line) =>
+        [line.start, line.end].every((end) => Math.abs(end.y - side * THICK_HALF_MM) < 1e-6),
+      )
+
+      expect(lineKeys(onNearFace)).toEqual(lineKeys(openPiecesOfNearFace(side)))
     },
   )
 })
