@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FC, type KeyboardEvent, type RefObject } from 'react'
 
 import { useKeptFocus } from '../../bridge'
-import { Button, isComposingKey } from '../design-system'
+import { Button, isComposingKey, isRepeatedEnter } from '../design-system'
 import { UnderlayRow, type UnderlayPanelProps } from './underlay-panel'
 import '../design-system/menu-surface.css'
 import './underlay-menu.css'
@@ -58,10 +58,20 @@ function calibrationPropsOf({
 }
 
 // Escape goes no further than the open flyout, so that it does not also cancel the
-// work on the plan. An Escape inside a text composition belongs to the input method.
-function answerEscape(event: KeyboardEvent, close: () => void): void {
-  if (event.key === 'Escape' && !isComposingKey(event)) {
+// work on the plan, and neither does a repeat of the Escape that closed it. An Escape
+// inside a text composition belongs to the input method. A repeat of a held Enter
+// presses nothing, so that the press that opened the flyout does not also load an image.
+function answerFlyoutKey(event: KeyboardEvent, open: boolean, close: () => void): void {
+  if (isRepeatedEnter(event)) {
+    event.preventDefault()
+  }
+  if (event.key !== 'Escape' || isComposingKey(event)) {
+    return
+  }
+  if (open || event.repeat) {
     event.stopPropagation()
+  }
+  if (open) {
     close()
   }
 }
@@ -132,7 +142,7 @@ export const UnderlayMenu: FC<UnderlayPanelProps> = (props) => {
     <div
       className="underlay-menu"
       ref={rootRef}
-      onKeyDown={open ? (event) => answerEscape(event, closeToButton) : undefined}
+      onKeyDown={(event) => answerFlyoutKey(event, open, closeToButton)}
     >
       <Button
         ref={buttonRef}

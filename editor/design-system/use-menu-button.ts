@@ -8,12 +8,22 @@ import {
   type RefObject,
 } from 'react'
 
+import { isRepeatedEnter } from './held-key'
+
 type MenuKeyboardEvent = KeyboardEvent | ReactKeyboardEvent
 
-// The trigger key handler of a closed menu. This slot is reserved for an
-// ArrowDown-opens-and-focuses-first nicety (a deferred WAI-ARIA Menu Button
-// refinement); it is intentionally inert until that tested behavior lands.
-const noop = (): void => {}
+// The trigger key handler of a closed menu. A press that chose an entry or closed
+// the menu leaves the focus here while its key may still be held: a repeated Enter
+// would open the menu again, and a repeated Escape would cancel the work behind it.
+// ArrowDown does not open the menu yet (a deferred WAI-ARIA Menu Button refinement).
+function handleClosedTriggerKeyDown(event: MenuKeyboardEvent): void {
+  if (isRepeatedEnter(event)) {
+    event.preventDefault()
+  }
+  if (event.key === 'Escape' && event.repeat) {
+    event.stopPropagation()
+  }
+}
 
 // Roving target for ArrowDown/ArrowUp. Returns the index of the menu item to
 // focus next, or `null` when there is nothing to rove (no items). When the
@@ -32,7 +42,8 @@ function nextRovingIndex(items: HTMLElement[], key: 'ArrowDown' | 'ArrowUp'): nu
 }
 
 // Moves focus to the roving target when an arrow key fires on an open menu, and
-// suppresses the default scroll. A no-op for other keys or an absent container.
+// suppresses the default scroll. The key goes no further, so that it does not also
+// nudge the selection. A no-op for other keys or an absent container.
 function roveMenuFocus(event: MenuKeyboardEvent, container: HTMLElement | null): void {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
     return
@@ -46,6 +57,7 @@ function roveMenuFocus(event: MenuKeyboardEvent, container: HTMLElement | null):
     return
   }
   event.preventDefault()
+  event.stopPropagation()
   items[target]?.focus()
 }
 
@@ -58,7 +70,8 @@ function focusTrigger(container: HTMLElement | null): void {
 // Dispatches an open-menu keydown: Escape returns focus to the trigger and
 // closes the menu (focus first, since the trigger is not unmounted on close), and
 // goes no further, so that it does not also cancel the work behind the menu;
-// arrow keys rove. Other keys fall through.
+// arrow keys rove. A repeat of a held Enter presses nothing, so that the press that
+// opened the menu does not also run its first entry. Other keys fall through.
 function handleMenuKeyDown(
   event: MenuKeyboardEvent,
   container: HTMLElement | null,
@@ -69,6 +82,10 @@ function handleMenuKeyDown(
     event.stopPropagation()
     focusTrigger(container)
     close()
+    return
+  }
+  if (isRepeatedEnter(event)) {
+    event.preventDefault()
     return
   }
   roveMenuFocus(event, container)
@@ -136,6 +153,8 @@ export interface MenuButton<C extends HTMLElement> {
   }
   menuProps: {
     role: 'menu'
+    /** Keeps the focus inside the menu when the padding of the list is pressed. */
+    tabIndex: -1
     onKeyDown: (event: MenuKeyboardEvent) => void
   }
 }
@@ -146,8 +165,8 @@ export interface MenuButton<C extends HTMLElement> {
  * `menuProps` onto the `role="menu"` list; `open` gates rendering the list. The
  * menu key handler roves focus across the items and closes the menu on Escape;
  * a pointer-down outside the container also closes an open menu. The trigger
- * answers the same keys while the menu is open, and none while it is closed. An
- * entry runs its action through `choose`.
+ * answers the same keys while the menu is open, and only holds back a key that is
+ * still held while it is closed. An entry runs its action through `choose`.
  */
 export function useMenuButton<C extends HTMLElement = HTMLDivElement>(): MenuButton<C> {
   const [open, setOpen] = useState(false)
@@ -177,7 +196,7 @@ export function useMenuButton<C extends HTMLElement = HTMLDivElement>(): MenuBut
     (event: MenuKeyboardEvent) => handleMenuKeyDown(event, containerRef.current, close),
     [close],
   )
-  const onKeyDown = open ? onMenuKeyDown : noop
+  const onKeyDown = open ? onMenuKeyDown : handleClosedTriggerKeyDown
 
   const triggerProps = useMemo(
     () =>
@@ -193,11 +212,7 @@ export function useMenuButton<C extends HTMLElement = HTMLDivElement>(): MenuBut
   )
 
   const menuProps = useMemo(
-    () =>
-      ({
-        role: 'menu',
-        onKeyDown: onMenuKeyDown,
-      }) as const,
+    () => ({ role: 'menu', tabIndex: -1, onKeyDown: onMenuKeyDown }) as const,
     [onMenuKeyDown],
   )
 
