@@ -133,17 +133,14 @@ describe('a thick wall that another wall continues in a straight line', () => {
     ])
   })
 
-  it('goes on to the corner of the partition where a thicker wall continues it', () => {
-    const thickness = 450
-    const angle = (PARTITION_DEGREES * Math.PI) / 180
-    const onNearFace = thickness / 2 / Math.tan(angle) + THIN / 2 / Math.sin(angle)
+  it('keeps a square end where the partition ends on the face of the thicker wall', () => {
+    const walls = continued(450, THICK)
 
-    const corners = cornersAtOrigin(continued(thickness, THICK), 'east')
-
-    expectPoints(corners, [
-      { x: onNearFace, y: thickness / 2 },
-      { x: 0, y: -thickness / 2 },
+    expectPoints(cornersAtOrigin(walls, 'east'), [
+      { x: 0, y: 450 / 2 },
+      { x: 0, y: -450 / 2 },
     ])
+    expectPoints(cornersAtOrigin(walls, 'partition'), onFaceAt(THICK / 2, THIN))
   })
 })
 
@@ -162,7 +159,6 @@ describe('a partition where a thinner wall continues a thick wall', () => {
   it.each([
     { east: 450, west: 448, partition: THIN },
     { east: THICK, west: 450, partition: THIN },
-    { east: THIN, west: 100, partition: THICK },
   ])(
     'ends a $partition mm partition on the face of the $west mm wall and leaves the $east mm wall square',
     ({ east, west, partition }) => {
@@ -175,6 +171,19 @@ describe('a partition where a thinner wall continues a thick wall', () => {
       ])
     },
   )
+
+  it('ends a thinner run on the face of a thicker partition, which stays square', () => {
+    const walls = continued(THIN, 100, { partition: THICK })
+    const angle = (PARTITION_DEGREES * Math.PI) / 180
+    const across = { x: (THICK / 2) * Math.sin(angle), y: (-THICK / 2) * Math.cos(angle) }
+    const onFace = (y: number): Point => ({
+      x: (y * Math.cos(angle) - THICK / 2) / Math.sin(angle),
+      y,
+    })
+
+    expectPoints(cornersAtOrigin(walls, 'partition'), [across, { x: -across.x, y: -across.y }])
+    expectPoints(cornersAtOrigin(walls, 'west'), [onFace(100 / 2), onFace(-100 / 2)])
+  })
 
   it('holds a corner on the cap of a thinner wall that is too short to reach it', () => {
     const walls = continued(450, 448, { westLength: 200 })
@@ -250,14 +259,12 @@ describe('a thick wall at an acute partition that would be cut on a slant', () =
     expectPoints(cornersAtOrigin(walls, 'west'), [pastFreeEnd, { x: 0, y: -610 / 2 }])
   })
 
-  it('ends square beside a partition as thick as itself', () => {
+  it('shares its corners with a partition as thick as itself, beside a thinner wall', () => {
     const walls = continued(450, THIN, { partition: 450, degrees: 45 })
-    const [onNearFace] = onFaceAt(450 / 2, 450, 45)
+    const [inner] = onFaceAt(450 / 2, 450, 45)
+    const shared = [inner, { x: -inner.x, y: -inner.y }]
 
-    expectPoints(cornersAtOrigin(walls, 'east'), [
-      { x: 0, y: 450 / 2 },
-      { x: 0, y: -450 / 2 },
-    ])
-    expect(cornersAtOrigin(walls, 'partition')).toContainEqual(near(onNearFace))
+    expectPoints(cornersAtOrigin(walls, 'east'), shared)
+    expectPoints(cornersAtOrigin(walls, 'partition'), shared)
   })
 })

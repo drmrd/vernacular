@@ -143,14 +143,14 @@ const wallAt = (degrees: number, thickness: number) => ({
   thickness,
 })
 
-describe('wallFaceOffsets at a mitered corner with a third wall that ends inside it', () => {
+describe('wallFaceOffsets at a mitered corner with a thinner wall that ends inside it', () => {
   it.each([
-    { distanceMm: 0, half: 57, inner: 220.3 },
-    { distanceMm: 53, half: 110, inner: 348.3 },
+    { distanceMm: 0, half: 115.5, inner: 196.1 },
+    { distanceMm: 53, half: 168.5, inner: 324.1 },
   ])(
-    'keeps the miter outside a corner of thin walls with a thick wall between, $distanceMm mm out',
+    'keeps the miter outside the corner of the thick walls, $distanceMm mm out',
     ({ distanceMm, half, inner }) => {
-      const walls = [wallAt(0, THIN), wallAt(45, 231), wallAt(90, THIN)]
+      const walls = [wallAt(0, 231), wallAt(45, THIN), wallAt(90, 231)]
       const start = startOfWallAt(walls, distanceMm)
 
       expect(start('wall-0', 0)).toEqual({
@@ -163,46 +163,86 @@ describe('wallFaceOffsets at a mitered corner with a third wall that ends inside
       })
     },
   )
+})
+
+describe('wallFaceOffsets of a thin wall that ends on thicker walls', () => {
+  it.each([
+    { distanceMm: 0, half: 57, inner: 220.3, outer: 106.3 },
+    { distanceMm: 53, half: 110, inner: 348.3, outer: 128.3 },
+  ])(
+    'starts on both faces of a thick wall between two thin ones, $distanceMm mm out',
+    ({ distanceMm, half, inner, outer }) => {
+      const walls = [wallAt(0, THIN), wallAt(45, 231), wallAt(90, THIN)]
+      const start = startOfWallAt(walls, distanceMm)
+
+      expect(start('wall-0', 0)).toEqual({
+        left: { along: inner, across: half },
+        right: { along: outer, across: -half },
+      })
+      expect(start('wall-90', 90)).toEqual({
+        left: { along: outer, across: half },
+        right: { along: inner, across: -half },
+      })
+    },
+  )
 
   it.each([
-    { middle: 45, last: 90, distanceMm: 0, half: 57, level: -115.5, along: -57, across: 115.5 },
-    { middle: 45, last: 90, distanceMm: 53, half: 110, level: -168.5, along: -110, across: 168.5 },
-    { middle: 60, last: 150, distanceMm: 0, half: 57, level: -132.3, along: 86.1, across: 115.5 },
-    { middle: 60, last: 150, distanceMm: 53, half: 110, level: -146.5, along: 71.9, across: 168.5 },
+    { near: 45, far: 90, distanceMm: 0, half: 57, level: 106.3, along: -278.8, across: 115.5 },
+    { near: 45, far: 90, distanceMm: 53, half: 110, level: 128.3, along: -406.8, across: 168.5 },
+    { near: 60, far: 150, distanceMm: 0, half: 57, level: 100.5, along: -115.5, across: 115.5 },
+    { near: 60, far: 150, distanceMm: 53, half: 110, level: 131.1, along: -168.5, across: 168.5 },
   ])(
-    'keeps the miter outside walls at 0 and $last degrees around one at $middle, $distanceMm mm out',
-    ({ middle, last, distanceMm, half, level, along, across }) => {
-      const walls = [wallAt(0, THIN), wallAt(middle, 231), wallAt(last, 231)]
+    'starts on the near one of thick walls at $near and $far degrees, which keep their miter, $distanceMm mm out',
+    ({ near, far, distanceMm, half, level, along, across }) => {
+      const walls = [wallAt(0, THIN), wallAt(near, 231), wallAt(far, 231)]
       const start = startOfWallAt(walls, distanceMm)
 
       expect(start('wall-0', 0).right).toEqual({ along: level, across: -half })
-      expect(start(`wall-${last}`, last).left).toEqual({ along, across })
+      expect(start(`wall-${far}`, far).left).toEqual({ along, across })
     },
   )
 
   it.each([
-    { distanceMm: 0, half: 57 },
-    { distanceMm: 53, half: 110 },
+    { distanceMm: 0, half: 57, along: 100.5 },
+    { distanceMm: 53, half: 110, along: 131.1 },
   ])(
-    'keeps the miter where the corner of a third wall lies on the face line, $distanceMm mm out',
-    ({ distanceMm, half }) => {
-      const walls = [wallAt(0, THIN), wallAt(30, 57), wallAt(60, 228), wallAt(90, THIN)]
-      const start = startOfWallAt(walls, distanceMm)
-
-      expect(start('wall-0', 0).right).toEqual({ along: -half, across: -half })
-    },
-  )
-
-  it.each([
-    { distanceMm: 0, half: 57, along: -166.3 },
-    { distanceMm: 53, half: 110, along: -258.1 },
-  ])(
-    'keeps the miter with a neighbor whose square end passes the face line, $distanceMm mm out',
+    'starts on the thick wall and not on a thin neighbor, $distanceMm mm out',
     ({ distanceMm, half, along }) => {
       const walls = [wallAt(0, 231), wallAt(10, THIN), wallAt(60, THIN)]
       const start = startOfWallAt(walls, distanceMm)
 
       expect(start('wall-60', 60).left).toEqual({ along, across: half })
+    },
+  )
+
+  it.each([
+    { thick: 90, distanceMm: 0, half: 57, along: 250 },
+    { thick: 90, distanceMm: 53, half: 110, along: 303 },
+    { thick: -20, distanceMm: 0, half: 57, along: 574.3 },
+    { thick: -20, distanceMm: 53, half: 110, along: 583.7 },
+  ])(
+    'starts on a thick wall at $thick degrees beside a thin one at 45, $distanceMm mm out',
+    ({ thick: degrees, distanceMm, half, along }) => {
+      const walls = [wallAt(0, THIN), wallAt(45, THIN), wallAt(degrees, THICK)]
+      const start = startOfWallAt(walls, distanceMm)
+
+      expect(start('wall-0', 0).left).toEqual({ along, across: half })
+    },
+  )
+
+  it.each([
+    { distanceMm: 0, half: 57, along: 164.5 },
+    { distanceMm: 53, half: 110, along: 256.3 },
+  ])(
+    'miters with the thickest wall past two walls that are no thicker, $distanceMm mm out',
+    ({ distanceMm, half, along }) => {
+      const walls = [wallAt(0, THIN), wallAt(30, 57), wallAt(60, 228), wallAt(90, THIN)]
+      const start = startOfWallAt(walls, distanceMm)
+
+      expect(start('wall-0', 0)).toEqual({
+        left: { along, across: half },
+        right: { along: -along, across: -half },
+      })
     },
   )
 })
@@ -218,21 +258,6 @@ describe('wallFaceOffsets where a third wall passes a mitered line', () => {
       const start = startOfWallAt(walls, distanceMm)
 
       expect(start('wall-225', 225).left).toEqual({ along: exit, across: half })
-    },
-  )
-
-  it.each([
-    { thick: 90, distanceMm: 0, half: 57, along: 137.6 },
-    { thick: 90, distanceMm: 53, half: 110, along: 265.6 },
-    { thick: -20, distanceMm: 0, half: 57, along: 137.6 },
-    { thick: -20, distanceMm: 53, half: 110, along: 265.6 },
-  ])(
-    'keeps the miter beside a thick wall at $thick degrees that ends at its own corners, $distanceMm mm out',
-    ({ thick: degrees, distanceMm, half, along }) => {
-      const walls = [wallAt(0, THIN), wallAt(45, THIN), wallAt(degrees, THICK)]
-      const start = startOfWallAt(walls, distanceMm)
-
-      expect(start('wall-0', 0).left).toEqual({ along, across: half })
     },
   )
 })

@@ -48,9 +48,9 @@ describe('junctionFills beside a short wall with a free end', () => {
   })
 
   it('joins the two wall corners where neither end cap reaches the other', () => {
-    const polygon = fillBesideShortWall([114, 610, 450], 135, 100)
+    const polygon = fillBesideShortWall([450, 450, 450], 135, 100)
 
-    expect(polygon).toContainEqual(near(0, -114 / 2))
+    expect(polygon).toContainEqual(near(0, -450 / 2))
     expect(Math.min(...polygon.map((point) => point.x))).toBeGreaterThanOrEqual(-100 - 0.01)
   })
 
@@ -66,18 +66,13 @@ describe('junctionFills beside a short wall with a free end', () => {
     const turn = (200 * Math.PI) / 180
     const bentEnd = { x: 250 * Math.cos(turn), y: 250 * Math.sin(turn) }
     const { graph, thicknessByEdge } = todaysGraphAndThickness([
-      createWall(origin, { x: 3000, y: 0 }, { id: 'east', thickness: 114 }),
+      createWall(origin, { x: 3000, y: 0 }, { id: 'east', thickness: 450 }),
       createWall(bentEnd, origin, { id: 'bent', thickness: 450 }),
-      createWall(origin, { x: 0, y: -3000 }, { id: 'partition', thickness: 610 }),
+      createWall(origin, { x: 0, y: -3000 }, { id: 'partition', thickness: 450 }),
     ])
 
     const polygon = junctionFills(graph, thicknessByEdge).flatMap((fill) => fill.polygon)
 
-    expect(sortPoints(polygon)).toEqual([
-      near(-305, 107.03),
-      near(-76.95, 211.43),
-      near(0, 114 / 2),
-      near(305, -114 / 2),
-    ])
+    expect(sortPoints(polygon)).toEqual([near(-225, -112.77), near(-39.67, 225), near(225, -225)])
   })
 })

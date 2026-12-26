@@ -217,17 +217,17 @@ describe('the rings of the solid part', () => {
     }
   })
 
-  it('are one for each wall and one for the junction, also where the junction has a hollow side', () => {
+  it('are one for each wall where a thinner wall ends on a face, with none for the junction', () => {
     const walls = star([THICK, 0], [THIN, 45], [300, 180])
 
-    expect(solidOf(walls)).toHaveLength(walls.length + 1)
+    expect(solidOf(walls)).toHaveLength(walls.length)
   })
 
-  it('leave the junction in one ring where every opening lies clear of it', () => {
+  it('add no ring for that junction where every opening lies clear of it', () => {
     const [thick, partition, on] = star([THICK, 0], [THIN, 45], [300, 180]) as [Wall, Wall, Wall]
     const openings = [thick, on].map((wall) => ({ wall, from: 1500, to: 2400 }))
 
-    expect(solidOf([thick, partition, on], openings)).toHaveLength(6)
+    expect(solidOf([thick, partition, on], openings)).toHaveLength(5)
   })
 
   it('gives the standing stretches of each edge in the order of the graph', () => {
