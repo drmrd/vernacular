@@ -13,8 +13,9 @@ export interface EqualSidesFrom {
  * The bay whose two sides have the angle of the named side and the depth that side reads at the
  * face. Its stored width stays. A bow has no sides, so it is returned as given.
  *
- * A shallow bay on a much thicker host wall can read 0 or less at the outer face. That is no typed
- * depth for the bay rules to refuse, so the stored depth moves by the difference of the readings.
+ * A shallow bay on a much thicker host wall can read 0 or less at the outer face.
+ * `bayFromFaceMeasure` stores such a depth as typed, for the bay rules to refuse, so the stored
+ * depth is moved here by the difference of the two readings instead.
  */
 export function bayWithEqualSides(
   bay: Bay,
