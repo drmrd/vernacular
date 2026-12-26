@@ -16,10 +16,11 @@ const context = {} as CommandContext
 interface PageProps {
   readonly commands: EditorCommand[]
   readonly onOpen: () => void
+  readonly onOpenerKeyDown: () => void
 }
 
 /** A button that opens the palette, as the command bar of the shell has one. */
-function Page({ commands, onOpen }: PageProps) {
+function Page({ commands, onOpen, onOpenerKeyDown }: PageProps) {
   const [isOpen, setIsOpen] = useState(false)
   const open = () => {
     onOpen()
@@ -27,7 +28,7 @@ function Page({ commands, onOpen }: PageProps) {
   }
   return (
     <>
-      <button type="button" onClick={open}>
+      <button type="button" onClick={open} onKeyDown={onOpenerKeyDown}>
         Commands
       </button>
       {isOpen && (
@@ -45,17 +46,18 @@ async function openThePalette() {
   const runUndo = vi.fn()
   const runRedo = vi.fn()
   const onOpen = vi.fn()
+  const onOpenerKeyDown = vi.fn()
   const commands: EditorCommand[] = [
     { id: 'undo', label: 'Undo', keybindings: [], isEnabled: () => true, run: runUndo },
     { id: 'redo', label: 'Redo', keybindings: [], isEnabled: () => true, run: runRedo },
   ]
   const user = userEvent.setup()
-  render(<Page commands={commands} onOpen={onOpen} />)
+  render(<Page commands={commands} onOpen={onOpen} onOpenerKeyDown={onOpenerKeyDown} />)
   const opener = screen.getByRole('button', { name: 'Commands' })
   await user.click(opener)
   const search = screen.getByRole('textbox', { name: 'Search commands' })
   await user.click(search)
-  return { user, opener, search, onOpen, runUndo, runRedo }
+  return { user, opener, search, onOpen, onOpenerKeyDown, runUndo, runRedo }
 }
 
 describe('one Enter in the search field of the palette', () => {
@@ -126,20 +128,40 @@ async function runWithAHeldEnter(reachTheRunner: (user: UserEvent) => Promise<vo
 
 const stayInTheSearchField = async () => {}
 
+const placesTheRunIsFrom = [
+  ['the search field', stayInTheSearchField],
+  ['a focused row', (user: UserEvent) => user.tab()],
+] as const
+
 describe('the Enter that ran a command, while it is held', () => {
-  it.each([
-    ['the search field', stayInTheSearchField],
-    ['a focused row', (user: UserEvent) => user.tab()],
-  ])('presses nothing after a run from %s until it is released', async (_where, reach) => {
-    const { user, opener, onOpen } = await runWithAHeldEnter(reach)
+  it.each(placesTheRunIsFrom)(
+    'presses nothing after a run from %s until it is released',
+    async (_where, reach) => {
+      const { user, opener, onOpen } = await runWithAHeldEnter(reach)
 
-    fireEvent.keyUp(opener, { key: 'Shift' })
+      fireEvent.keyUp(opener, { key: 'Shift' })
 
-    expect([repeatEnterOn(opener), repeatEnterOn(opener)]).toEqual([false, false])
-    await user.keyboard('{/Enter}{Enter}')
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(onOpen).toHaveBeenCalledTimes(2)
-  })
+      expect([repeatEnterOn(opener), repeatEnterOn(opener)]).toEqual([false, false])
+      await user.keyboard('{/Enter}{Enter}')
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      expect(onOpen).toHaveBeenCalledTimes(2)
+    },
+  )
+
+  it.each(placesTheRunIsFrom)(
+    'reaches no key handler of the opener after a run from %s until it is released',
+    async (_where, reach) => {
+      const { user, opener, onOpenerKeyDown } = await runWithAHeldEnter(reach)
+      onOpenerKeyDown.mockClear()
+
+      const isDefaultAllowed = repeatEnterOn(opener)
+
+      expect(onOpenerKeyDown).not.toHaveBeenCalled()
+      expect(isDefaultAllowed).toBe(false)
+      await user.keyboard('{/Enter}{Enter}')
+      expect(onOpenerKeyDown).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it('leaves the repeats of a later press to the browser once it is released', async () => {
     const { user, opener } = await runWithAHeldEnter(stayInTheSearchField)
