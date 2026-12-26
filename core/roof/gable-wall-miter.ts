@@ -4,7 +4,7 @@ import { lineIntersection } from '../geometry/segment'
 import { pointsCoincide } from '../geometry/tolerance'
 import { dot, leftNormal, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
-import { MITER_LIMIT } from '../topology/wall-footprint'
+import { MITER_LIMIT, turnsSlightly } from '../topology/wall-footprint'
 import type { GableEndWall } from './gable-end-walls'
 
 /** Where a gable wall stands across its edge line. */
@@ -75,15 +75,19 @@ function faceCrossing(
 
 /**
  * Whether both crossings lie within the miter limit of plan walls from the point where the center
- * lines cross. That point is midway between them, so their distance is held to twice the limit.
+ * lines cross. That point is midway between them, so their distance is held to twice the limit. As
+ * for plan walls, the thicker wall sets the limit, and at a slight bend the thinner one.
  */
 function isWithinMiterLimit(
   miter: { outside: Point; inside: Point },
-  one: GableWallStrip,
-  other: GableWallStrip,
+  one: StandingGableWall,
+  other: StandingGableWall,
 ): boolean {
-  const limit = MITER_LIMIT * Math.min(one.thickness, other.thickness)
-  return distance(miter.outside, miter.inside) <= limit
+  const thicknesses = [one.strip.thickness, other.strip.thickness]
+  const thickness = turnsSlightly(direction(one.wall), direction(other.wall))
+    ? Math.min(...thicknesses)
+    : Math.max(...thicknesses)
+  return distance(miter.outside, miter.inside) <= MITER_LIMIT * thickness
 }
 
 /** The point where the walls below two gable walls join; undefined where they do not. */
@@ -121,7 +125,7 @@ export function gableWallMiter(
   const outside = faceCrossing(standing, neighbor, 'outside')
   const inside = faceCrossing(standing, neighbor, 'inside')
   if (outside === null || inside === null) return undefined
-  if (!isWithinMiterLimit({ outside, inside }, standing.strip, neighbor.strip)) {
+  if (!isWithinMiterLimit({ outside, inside }, standing, neighbor)) {
     const join = joinBelow(standing, neighbor)
     return join === undefined ? undefined : squareCutAt(join, standing, side)
   }

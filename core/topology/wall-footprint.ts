@@ -372,8 +372,12 @@ function isPastFreeEnd({ endsFree, far, out }: Spoke, point: Point): boolean {
 
 /** Whether the wedge's two walls turn by less than the slight bend; a turn of exactly that joins. */
 function isSlightBend({ spoke, neighbor }: Wedge): boolean {
-  const turnCosine = -dot(spoke.out, neighbor.out)
-  return turnCosine > Math.cos(SLIGHT_BEND_RAD - ANGLE_TOLERANCE_RAD)
+  return turnsSlightly(negate(spoke.out), neighbor.out)
+}
+
+/** Whether the unit direction `onward` turns by less than the slight bend from `along`. */
+export function turnsSlightly(along: Point, onward: Point): boolean {
+  return dot(along, onward) > Math.cos(SLIGHT_BEND_RAD - ANGLE_TOLERANCE_RAD)
 }
 
 /** Whether `spoke` goes on in a straight line past the junction, at its own thickness or more. */
