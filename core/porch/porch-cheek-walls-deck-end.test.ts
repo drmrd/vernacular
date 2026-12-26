@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { pointOnSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import type { Porch, PorchCheekWalls, PorchSteps } from '../model/porch'
+import type { PorchCheekWalls } from '../model/porch'
 import {
   faceAt,
+  onRaisedPiers,
   RUN_MM,
   sampleLines,
   SLOPE_STARTS_MM,
@@ -14,15 +15,7 @@ import {
 import { about, flightOf } from './porch-flight-test-support'
 import { porchDeck } from './porch-deck'
 import { porchLevels } from './porch-levels'
-import { SAMPLE_PORCH_CONTEXT, samplePorch } from './porch-samples-test-support'
-
-const RAISED_PIER_HEIGHT_MM = 750
-
-function onRaisedPiers(changes: Partial<PorchSteps> = {}): Porch {
-  const { supports } = samplePorch()
-  if (!supports) throw new Error('expected supports')
-  return walled(changes, { supports: { ...supports, pierHeight: RAISED_PIER_HEIGHT_MM } })
-}
+import { SAMPLE_PORCH_CONTEXT } from './porch-samples-test-support'
 
 describe('the deck end of cheek walls behind raised piers', () => {
   it('reaches back over the outline to the edge of the solid deck', () => {
