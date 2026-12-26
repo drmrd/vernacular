@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react'
 import { render } from '@testing-library/react'
 import { EditorShell, type EditorShellProps } from './editor-shell'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
@@ -11,8 +12,9 @@ import {
   createSelectionStore,
   type EditorSession,
 } from '../../bridge'
+import { AssetRegistryProvider } from '../../bridge/react/asset-registry-context'
 import type { SettingsService } from '../../session'
-import { createEditorSession } from '../../session/testing'
+import { createEditorSession, type AssetRegistry } from '../../session/testing'
 import { addWall, createEmptyProject, createFloor, elementKey, WALL_KIND_ID } from '../../core'
 import { ThemeProvider, ToastRegion } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
@@ -26,10 +28,30 @@ export interface RenderEditorShellOptions {
   readonly props?: Partial<EditorShellProps>
   /** When given, the settings provider wraps the shell. */
   readonly settingsService?: SettingsService
+  /** When given, the library of the shell lists what this registry holds. */
+  readonly registry?: AssetRegistry
+}
+
+/** Adds the providers that a test asks for around the shell. */
+function withOptionalProviders(
+  shell: ReactElement,
+  { registry, settingsService }: RenderEditorShellOptions,
+): ReactElement {
+  const listed =
+    registry === undefined ? (
+      shell
+    ) : (
+      <AssetRegistryProvider registry={registry}>{shell}</AssetRegistryProvider>
+    )
+  return settingsService === undefined ? (
+    listed
+  ) : (
+    <SettingsProvider service={settingsService}>{listed}</SettingsProvider>
+  )
 }
 
 /** Renders the shell inside the providers the application stacks around it. */
-export function renderEditorShell({ props = {}, settingsService }: RenderEditorShellOptions = {}) {
+export function renderEditorShell({ props = {}, ...providers }: RenderEditorShellOptions = {}) {
   const project = createEmptyProject({
     name: 'Test',
     units: 'imperial',
@@ -58,13 +80,7 @@ export function renderEditorShell({ props = {}, settingsService }: RenderEditorS
       </ThemeProvider>
     </NotificationProvider>
   )
-  const { container } = render(
-    settingsService === undefined ? (
-      stack
-    ) : (
-      <SettingsProvider service={settingsService}>{stack}</SettingsProvider>
-    ),
-  )
+  const { container } = render(withOptionalProviders(stack, providers))
   return { session, selection, activeFloor, container }
 }
 
