@@ -29,6 +29,7 @@ import {
 import {
   HALF_THICKNESS,
   HEIGHT,
+  SPLIT_X,
   THICKNESS,
   VOID_WIDTH,
   WALL_FACE_AREA,
@@ -54,6 +55,11 @@ const UNDER_AN_EAVE = [
     at(WALL_LENGTH + REACH, 0, HEIGHT),
     at(-REACH, 0, HEIGHT),
   ],
+]
+
+/** A flat cut across the wall from before its start up to `edge`. */
+const flatCutUpTo = (edge: number, roof: number) => [
+  [at(-REACH, OUTER, roof), at(edge, OUTER, roof), at(edge, INNER, roof), at(-REACH, INNER, roof)],
 ]
 
 const revealsOf = (triangles: DrawnTriangle[]): DrawnTriangle[] =>
@@ -139,14 +145,7 @@ describe.each([
     const edge = 1000
     const roof = 2300
     const low = roof - UNDER_THE_ROOF
-    const topCut = [
-      [
-        at(-REACH, OUTER, roof),
-        at(edge, OUTER, roof),
-        at(edge, INNER, roof),
-        at(-REACH, INNER, roof),
-      ],
-    ]
+    const topCut = flatCutUpTo(edge, roof)
 
     const triangles = trianglesOf({ sill: SILL, head: LOW_HEAD, topCut })
 
@@ -157,6 +156,44 @@ describe.each([
     expectFace(upright(triangles, EXTERIOR, HALF_THICKNESS), long, 'right')
     expectFace(upright(triangles, INTERIOR, HALF_THICKNESS), long, 'left')
     expectWallSurface(upright(triangles, BACK, -edge), THICKNESS * (HEIGHT - low))
+    expect(openEdges(triangles)).toEqual([])
+  })
+
+  it('closes the wall where the end of a cut runs through a window', () => {
+    const roof = 2300
+    const topCut = flatCutUpTo(SPLIT_X, roof)
+
+    const triangles = trianglesOf({ sill: SILL, head: LOW_HEAD, topCut })
+
+    const hole = VOID_WIDTH * (LOW_HEAD - SILL)
+    const long = SPLIT_X * (roof - UNDER_THE_ROOF) + (WALL_LENGTH - SPLIT_X) * HEIGHT - hole
+    expectFace(upright(triangles, EXTERIOR, HALF_THICKNESS), long, 'right')
+    expectFace(upright(triangles, INTERIOR, HALF_THICKNESS), long, 'left')
+    expectArea(revealsOf(triangles), 2 * (VOID_WIDTH + LOW_HEAD - SILL) * THICKNESS)
+    expect(openEdges(triangles)).toEqual([])
+  })
+
+  it('lines the head and jambs of a door and not its threshold', () => {
+    const door = { type: 'single-swing-door', sill: 0, head: 2000 }
+
+    const triangles = trianglesOf({ ...door, topCut: UNDER_AN_EAVE })
+
+    const reveals = revealsOf(triangles)
+    expectArea(reveals, (2 * door.head + VOID_WIDTH) * THICKNESS)
+    const onTheFloor = reveals.filter(({ corners }) =>
+      corners.every((corner) => Math.abs(corner.y) < 0.01),
+    )
+    expect(onTheFloor).toEqual([])
+  })
+
+  it('closes the wall around a round head that passes under the cut', () => {
+    const opening = { type: 'round-top-window', sill: SILL, head: LOW_HEAD }
+
+    const triangles = trianglesOf({ ...opening, topCut: UNDER_AN_EAVE })
+
+    const spring = LOW_HEAD - VOID_WIDTH / 2
+    const heights = revealsOf(triangles).flatMap(({ corners }) => corners.map(({ y }) => y))
+    expect(heights.some((y) => y > spring + 1 && y < LOW_HEAD - 1)).toBe(true)
     expect(openEdges(triangles)).toEqual([])
   })
 })

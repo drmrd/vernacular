@@ -7,23 +7,28 @@ import { buildWalls } from './wall-builder'
 import { centeredOpening, meshesOf, SPLIT_X, WALL_LENGTH } from './wall-test-support'
 import { ALONG_X, alongX, placedWall, type Placement } from './wall-top-cut-test-support'
 
-/** A wall from 0 to `WALL_LENGTH` with a window in its middle, from `sill` up to `head`. */
+/** A wall from 0 to `WALL_LENGTH` with an opening in its middle, from `sill` up to `head`. */
 export interface CutWindowWallCase {
   sill: number
   head: number
   topCut?: RoofPoint[][]
   /** Where a second wall from the far end runs to, which miters that end. */
   turnsTo?: Point
+  /** The opening type, a double hung window unless named. */
+  type?: string
 }
 
-function placedWindow({ sill, head }: CutWindowWallCase, placement: Placement): OpeningSceneNode {
+function placedWindow(
+  { sill, head, type = 'double-hung-window' }: CutWindowWallCase,
+  placement: Placement,
+): OpeningSceneNode {
   const origin = placement.toPlan({ x: 0, y: 0 })
   const turned = (local: Point): Point => {
     const { x, y } = placement.toPlan(local)
     return { x: x - origin.x, y: y - origin.y }
   }
   return centeredOpening({
-    type: 'double-hung-window',
+    type,
     sillHeight: sill,
     height: head - sill,
     center: placement.toPlan({ x: SPLIT_X, y: 0 }),
