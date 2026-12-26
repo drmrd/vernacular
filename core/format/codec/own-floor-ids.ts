@@ -1,6 +1,7 @@
 import { surfaceKey, type SurfaceTreatment } from '../../model/paint'
-import type { Floor, Project, RoomRecord } from '../../model/types'
+import type { Floor, Project } from '../../model/types'
 import { freeIdFrom } from './free-id'
+import { roomRecordsOnEachFloor, type RepeatedFloor } from './room-records-on-each-floor'
 
 /** A project whose floors have different ids, and whether a floor needed a new id for that. */
 export interface OwnFloorIds {
@@ -8,18 +9,12 @@ export interface OwnFloorIds {
   readonly floorIdsReplaced: boolean
 }
 
-/** A floor that got a new id, with the first floor of the id that both had. */
-interface RepeatedFloor {
-  readonly first: Floor
-  readonly later: Floor
-}
-
 /**
  * Gives each floor that repeats the id of an earlier floor an id of its own, since every lookup and
  * command names a floor by its id alone. The first floor keeps the id, so what refers to the id
- * refers to that floor, with two exceptions. A room record whose walls are on a later floor goes with
- * them, and the finishes of the floor and the ceiling are copied to each later floor.
- * The new ids follow from the document, so each read of one file gives the same ids.
+ * refers to that floor, with two exceptions: each floor gets the room records that name a room of it,
+ * and the finishes of the floor and the ceiling. The new ids follow from the document, so each read
+ * of one file gives the same ids.
  */
 export function withOwnFloorIds(project: Project): OwnFloorIds {
   const { floors, repeated } = separateFloors(project.floors)
@@ -28,10 +23,8 @@ export function withOwnFloorIds(project: Project): OwnFloorIds {
   }
   const { paint, roomRecords } = project
   const painted = paint && { paint: withFinishesOnEachFloor(paint, repeated) }
-  const moved = roomRecords && {
-    roomRecords: roomRecords.map((record) => onFloorOfItsWalls(record, repeated)),
-  }
-  return { project: { ...project, floors, ...painted, ...moved }, floorIdsReplaced: true }
+  const named = roomRecords && { roomRecords: roomRecordsOnEachFloor(roomRecords, repeated) }
+  return { project: { ...project, floors, ...painted, ...named }, floorIdsReplaced: true }
 }
 
 function separateFloors(stored: readonly Floor[]): {
@@ -72,22 +65,4 @@ function withFinishesOnEachFloor(
     }),
   )
   return { ...paint, ...Object.fromEntries(copies) }
-}
-
-/**
- * The record under the new id of the floor that has its walls. A record whose walls are also on the
- * first floor, or all on no later one, stays with the first floor.
- */
-function onFloorOfItsWalls(record: RoomRecord, repeated: readonly RepeatedFloor[]): RoomRecord {
-  const owner = repeated.find(
-    ({ first, later }) =>
-      first.id === record.floorId && !holdsBoundary(first, record) && holdsBoundary(later, record),
-  )
-  return owner === undefined ? record : { ...record, floorId: owner.later.id }
-}
-
-/** Whether every wall that bounded the room of the record is on the floor. */
-function holdsBoundary(floor: Floor, { boundary }: RoomRecord): boolean {
-  const wallIds = new Set(floor.walls.map(({ id }) => id))
-  return boundary.every(({ wallId }) => wallIds.has(wallId))
 }
