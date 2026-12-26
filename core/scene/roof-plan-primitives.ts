@@ -1,4 +1,4 @@
-import type { PlanContext, PlanPrimitive, PlanStyle } from '../elements/plan-primitive'
+import type { PlanContext, PlanLayer, PlanPrimitive, PlanStyle } from '../elements/plan-primitive'
 import type { Point } from '../model/types'
 import type { RoofLineKind } from '../roof/roof-lines'
 import type { RoofSceneNode } from './roof-scene-node'
@@ -22,7 +22,7 @@ const LOWER_ROOF_LINE_STYLE: Readonly<PlanStyle> = { stroke: 'outline' }
 
 function linePrimitives(
   node: RoofSceneNode,
-  layer: PlanPrimitive['layer'],
+  layer: PlanLayer,
   styleOf: (kind: RoofLineKind) => Readonly<PlanStyle>,
 ): PlanPrimitive[] {
   return node.lines.map((line) => ({
