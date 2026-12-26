@@ -11,10 +11,13 @@ import { translateElements } from './handlers/element-commands'
 import { pasteEntities, rotateEntities } from './handlers/transform-commands'
 import { addWall } from './handlers/wall-commands'
 import {
+  closedWalls,
   dispatcherFor,
   GROUND_FLOOR_ID,
   loopFloor,
+  PARLOR_RECORD_ID,
   recordOfLoopRoom,
+  rectangleCorners,
   sideLessRecordOn,
   twoLoopsWithoutRecords,
 } from './testing/room-record-fixtures'
@@ -225,5 +228,32 @@ describe('rebinding beside a record whose anchor was carried', () => {
     const rebound = rebindRoomRecords(project, [GROUND_FLOOR_ID], new Set([carried.id]))
 
     expect(rebound).toBe(project)
+  })
+})
+
+describe('a room record without an anchor, on a room that is moved across another room', () => {
+  it('is anchored on its own room before the move, and keeps its own faces', () => {
+    const floor = loopFloor(GROUND_FLOOR_ID)
+    const corners = rectangleCorners({ x: 6000, y: 300 }, { x: 10000, y: 3300 })
+    const walls = [...floor.walls, ...closedWalls('other', corners)]
+    const { boundary } = sideLessRecordOn(GROUND_FLOOR_ID)
+    const record = { id: PARLOR_RECORD_ID, floorId: floor.id, boundary, name: 'Parlor' }
+    const project: Project = {
+      ...twoLoopsWithoutRecords(),
+      floors: [{ ...floor, walls }],
+      roomRecords: [record],
+    }
+    const dispatcher = dispatcherFor(project)
+    const named = floor.walls.map((wall) => elementRefOf(`wall:${wall.id}`))
+
+    dispatcher.dispatch(translateElements(named, { x: 5000, y: 0 }))
+
+    const [moved] = project.roomRecords ?? []
+    const ownFaces = recordOfLoopRoom(floor).boundary
+    expect(moved?.boundary).toHaveLength(ownFaces.length)
+    expect(moved?.boundary).toEqual(expect.arrayContaining([...ownFaces]))
+    expect(moved?.anchor).toEqual({ x: 7000, y: 1500 })
+    dispatcher.undo()
+    expect(project.roomRecords).toEqual([record])
   })
 })

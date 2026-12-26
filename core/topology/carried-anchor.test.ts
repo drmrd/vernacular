@@ -31,11 +31,13 @@ function shiftedBy(delta: Point): Motion {
 
 const shifted = shiftedBy(SHIFT)
 
-const turned: Motion = (wall) => ({
-  ...wall,
-  start: rotatePoint(wall.start, PIVOT, TURN),
-  end: rotatePoint(wall.end, PIVOT, TURN),
-})
+function turnedAbout(pivot: Point): Motion {
+  return (wall) => ({
+    ...wall,
+    start: rotatePoint(wall.start, pivot, TURN),
+    end: rotatePoint(wall.end, pivot, TURN),
+  })
+}
 
 /** Shifted as the others are, and then a quarter longer past its end. */
 const shiftedAndLonger: Motion = (wall) => {
@@ -64,10 +66,13 @@ describe('carriedAnchor', () => {
     expect(anchor?.y).toBeCloseTo(900)
   })
 
-  it('turns the anchor with its walls', () => {
-    const anchor = carriedAnchor(RECORD, BEFORE, moved(ALL, turned))
+  it.each([
+    ['a point away from them', PIVOT],
+    ['a corner of the room, where two walls keep one end', { x: 0, y: 0 }],
+  ])('turns the anchor with its walls about %s', (_case, pivot) => {
+    const anchor = carriedAnchor(RECORD, BEFORE, moved(ALL, turnedAbout(pivot)))
 
-    const expected = rotatePoint(ANCHOR, PIVOT, TURN)
+    const expected = rotatePoint(ANCHOR, pivot, TURN)
     expect(anchor?.x).toBeCloseTo(expected.x)
     expect(anchor?.y).toBeCloseTo(expected.y)
   })
