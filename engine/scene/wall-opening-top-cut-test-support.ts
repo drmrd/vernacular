@@ -13,7 +13,7 @@ export const LOW_HEAD = 2100
 export const VOID_LEFT = SPLIT_X - VOID_WIDTH / 2
 export const VOID_RIGHT = SPLIT_X + VOID_WIDTH / 2
 
-/** A wall from 0 to `WALL_LENGTH` with an opening from `sill` up to `head`, in its middle. */
+/** A wall from 0 to `WALL_LENGTH` with an opening from `sill` up to `head`. */
 export interface CutWindowWallCase {
   sill: number
   head: number

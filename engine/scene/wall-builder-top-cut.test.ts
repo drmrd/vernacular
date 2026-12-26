@@ -204,19 +204,23 @@ describe.each(PLACEMENTS)('a wall with a window $where under a cut', ({ placemen
   })
 })
 
-/** Here the end of the panel at the split lands a rounding error past the frame of its edge. */
+/** Here the far end of the panel in the first mesh, at the split, rounds past its frame. */
 const PAST_THE_FRAME = turnedBy(11.0565, { x: -1933.45, y: -1921.05 })
+/** Here the start of the panel in the second mesh, at the split, rounds off its frame. */
+const BEFORE_THE_FRAME = turnedBy(0.06, { x: -1933.45, y: -1921.05 })
 
 describe.each([
   ...PLACEMENTS,
   { where: 'turned until an end rounds past its frame', placement: PAST_THE_FRAME },
+  { where: 'turned until a start rounds off its frame', placement: BEFORE_THE_FRAME },
 ])('a wall split under a window $where', ({ placement }) => {
   it.each([
-    { shape: 'square', type: 'double-hung-window', center: SPLIT_X, endHeight: 1369.9 },
-    { shape: 'round', type: 'round-top-window', center: 1700, endHeight: 1486.77 },
+    { shape: 'square', type: 'double-hung-window', center: SPLIT_X, headAtSplit: LOW_HEAD },
+    // The chord of the flattened arc 300 mm from its middle.
+    { shape: 'round', type: 'round-top-window', center: 1700, headAtSplit: 1983.13 },
   ])(
     'leaves a $shape head open in the end faces where the wall changes stretch ownership',
-    ({ type, center, endHeight }) => {
+    ({ type, center, headAtSplit }) => {
       const roof = (across: number): number => 2570 + across / 2
       const corner = (x: number, y: number) => at(x, y, roof(y))
       const topCut = [
@@ -239,7 +243,7 @@ describe.each([
       expectWallSurface(upright(first, BACK, 0), fullEnd)
       expectWallSurface(upright(second, AHEAD, WALL_LENGTH), fullEnd)
       expect(meshes.map(openEdges)).toEqual([[], []])
-      const headAtSplit = SILL + roof(0) - UNDER_THE_ROOF - endHeight
+      const endHeight = roof(0) - UNDER_THE_ROOF - (headAtSplit - SILL)
       for (const end of [upright(first, AHEAD, SPLIT_X), upright(second, BACK, -SPLIT_X)]) {
         const acrossTheVoid = end.filter(
           ({ corners }) =>
