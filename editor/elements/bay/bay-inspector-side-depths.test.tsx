@@ -46,6 +46,13 @@ function expectBelow(upper: string, lower: string): void {
   expect(position).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 }
 
+/** The sample bay on the positive side of its wall, so its left side is the one nearer the start. */
+async function renderReleasedPositiveBay(): Promise<EditorSession> {
+  const { session } = renderBayInspector(southBay({ side: 'positive' }))
+  await pressLock()
+  return session
+}
+
 /** The sample bay, released, with 700 mm typed as the depth of its left side. */
 async function renderBayWithADeeperLeftSide(): Promise<EditorSession> {
   const { session } = renderBayInspector()
@@ -141,6 +148,27 @@ describe('a depth typed for one side of a released canted bay', () => {
   })
 })
 
+describe('a size typed for the left side of a released bay on the positive side', () => {
+  it('sets the depth of the side nearer the start of the wall', async () => {
+    const session = await renderReleasedPositiveBay()
+
+    await enter(LEFT, '0.7')
+
+    expectStoredDepths(session, 697.28, 602.62)
+    expectShownDepths('0.7', '0.6')
+  })
+
+  it('sets the angle of the side nearer the start of the wall', async () => {
+    const session = await renderReleasedPositiveBay()
+
+    await enter('Left side angle', '60')
+
+    expect(storedBay(session)).toMatchObject({ sideAngle: 60, endSideAngle: 45 })
+    expect(storedBay(session)?.depth).toBeCloseTo(600, 2)
+    expect(storedBay(session)).not.toHaveProperty('endDepth')
+  })
+})
+
 describe('a side angle typed on a canted bay', () => {
   it('keeps both depths of a bay with two depths, at either side', async () => {
     const session = await renderBayWithADeeperLeftSide()
@@ -156,6 +184,16 @@ describe('a side angle typed on a canted bay', () => {
     expect(storedBay(session)).toMatchObject({ sideAngle: 50, endSideAngle: 60 })
     expectStoredDepths(session, 602.19, 697.19)
     expectShownDepths('0.7', '0.6')
+  })
+
+  it('keeps both depth readings of the inner face when that face is chosen', async () => {
+    const { session } = renderBayInspector(southBay({ endDepth: 700 }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Inner face' }))
+
+    await enter('Left side angle', '60')
+
+    expect(storedBay(session)).toMatchObject({ sideAngle: 45, endSideAngle: 60 })
+    expectStoredDepths(session, 600.58, 700.28)
   })
 
   it('gives both sides the angle while they are kept equal', async () => {
