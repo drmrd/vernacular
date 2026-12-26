@@ -412,9 +412,10 @@ gives the plan the same fills, together with the pieces of the walls.
   leaves the outside wall whole.
 - The canvas fills all pieces and cores as one path. Filled one by one, two rings that share an edge
   leave a pale seam along it.
-- The triangle between a jamb and a miter, which the consequences above describe as dropped, is
-  drawn. `wallFaceGeometry` cuts the piece along the miter, and the plan strokes the one face that
-  stands there.
+- A piece between a jamb and a miter is drawn also where only one of its faces has a length. The
+  consequences above describe that triangle as dropped. `wallFaceGeometry` cuts the piece along the
+  miter, and the plan strokes the one face that stands there. Where both faces have a length, the
+  piece joins their ends with a straight line and still leaves out the small triangle beyond it.
 
 The 3D walls and the exports are unchanged. The SVG export strokes each wall over its whole length at
 its full width, and the PNG and PDF exports are made from it, so none of them had the wedge.
