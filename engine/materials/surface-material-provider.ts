@@ -8,6 +8,7 @@ import {
   shownSurfaceKey,
   solidTreatment,
   surfaceTintHex,
+  type PatternFinish,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
@@ -29,7 +30,7 @@ export interface SurfaceMaterialOptions {
 /** A surface with an image draws it over a white base with the ordinary matte paint finish. */
 const IMAGE_BASE_TREATMENT = solidTreatment(colorFromHex('#ffffff'), 'matte')
 
-function registeredPattern(treatment: Extract<SurfaceTreatment, { kind: 'pattern' }>) {
+function registeredPattern(treatment: PatternFinish) {
   return getEntry(builtinSurfacePatterns, treatment.patternId)
 }
 
