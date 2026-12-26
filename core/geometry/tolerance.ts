@@ -269,6 +269,13 @@ export const UNIT_NORMAL_DOT_LIMIT = 1e-9
  */
 export const GROUND_PICK_TIE_MM = 1
 
+/**
+ * The share of the distance from the camera to its pivot that rounding can change
+ * (engine/scene/orbit-controls.ts). A larger change is a zoom: the slowest scroll changes the
+ * distance by far more.
+ */
+export const CAMERA_DISTANCE_ROUNDING_SHARE = 1e-9
+
 /** The summed turning angle of a roof outline matches one full turn within this many radians. */
 export const FULL_TURN_TOLERANCE_RAD = 1e-6
 
