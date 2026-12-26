@@ -9,6 +9,7 @@ related:
     decisions/ADR-0130-finishes-system-architecture,
     decisions/ADR-0252-the-library-lists-textures-as-swatches-on-their-own-shelf,
     decisions/ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture,
+    decisions/ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size,
   ]
 sourceFiles:
   [
@@ -42,10 +43,11 @@ One repeat cell, scaled down into a small picture, makes a poor swatch. The cell
 square for parquet to 1200 by 300 mm for the plank, so each picture would have its own proportions
 and scale. The lines are 2 to 25 mm wide and most of them would fall between the pixels.
 
-The 3D view has the second problem already. A pattern texture is 256 pixels across one cell, so a
-pixel of the plank covers 4.7 mm of its 1200 mm board. The end joint is 2 mm wide, no pixel center
-lies on it, and it is not drawn. A plank floor therefore shows boards that never end, although the
-registry entry has a staggered joint.
+The 3D view had the second problem too: at 256 pixels across a 1200 mm board, the 2 mm end joint fell
+between the pixel centers.
+[[ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size]], rule 3, corrected it there. A
+pattern raster takes as many pixels as its finest line needs, up to 2048 on each axis. A swatch is a
+small picture and cannot do that.
 
 ## Decision
 
@@ -55,8 +57,9 @@ registry entry has a staggered joint.
 
 2. A line is never thinner than what the picture can show. The line test takes a least width and a
    least height, and draws a line at its own size or at the least size, whichever is larger. For the
-   3D texture the least size is one pixel. Every other entry already has lines at least one pixel
-   wide, so among today's entries only the plank changes: its end joints appear.
+   3D texture the least size is one pixel of the raster of ADR-0324. Every entry of the registry has
+   lines at least that wide, so no 3D floor or roof changes. Only a line that is still thinner than a
+   pixel at 2048 pixels is widened, where it would vanish otherwise.
 
 3. A swatch is a picture 3 wide to 2 high, and it covers at least one whole repeat in both
    directions. The base height is 320 mm. A larger cell raises the height until the cell fits. The
@@ -85,11 +88,10 @@ registry entry has a staggered joint.
 
 ## Consequences
 
-- A floor already finished in planks shows its end joints in the 3D view after this change. The
-  stored finish does not change, but the floor looks different. Issue #1652 asks that a saved plan be
-  unchanged, so this part of decision 2 is a default for the owner to confirm before the merge.
-- A line drawn at the least size looks wider than it is. On the plank the joint takes 4.7 mm of a
-  1200 mm board.
+- A floor already finished in planks looks the same before and after this change. Its end joints
+  appeared with ADR-0324.
+- A line drawn at the least size looks wider than it is. In a swatch the end joint of the plank takes
+  1/64 of the height of the picture.
 - Two entries of one family that differ only in the size of the whole pattern would look the same.
   Their names have to tell them apart.
 - The swatch ignores the stored `scale`. A larger course height scales the whole cell, so the
@@ -103,10 +105,9 @@ registry entry has a staggered joint.
 
 - **Repeat the 256 pixel cell as a CSS background.** Rejected. The browser scales the thin lines away,
   and the picker would need the cell size of each pattern anyway.
-- **Use the least line size in the swatch only.** A saved plank floor would then look as it did before.
-  But the plank swatch would show board ends that the 3D view leaves out, and issue #1618 asks that
-  the two match. The line test takes the least size as an argument, so changing to this later means
-  passing 0 for the 3D texture.
+- **Use the least line size in the swatch only.** With the raster of ADR-0324 no registry entry would
+  look different. A motif with a finer line would lose it in the 3D view and show it in the swatch,
+  and issue #1618 asks that the two match.
 - **Average several samples in each pixel.** This is closer to what a camera sees, but it would
   blur every line edge, change the pixels of every pattern, and move the roof pictures. A 2 mm
   joint would also come out so faint in a swatch that it could not be read.
