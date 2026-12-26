@@ -329,7 +329,7 @@ surface of the format.
   `colors`. `scale` is the motif unit size in millimeters: the plank width, the tile size, the
   shingle, slate, or clapboard exposure, the seam spacing, the parquet block size, the batten
   spacing, or the stone course height, whichever the pattern
-  names as its unit (ADR-0270). A reader scales any pattern by it. This wording is from schema version 19, revision 1, which changes only the description and adds no field. `tiled-image` has `texture` (an asset reference to a pack texture), `rotation` in
+  names as its unit (ADR-0270). A reader scales any pattern by it. This wording is from schema version 19, revision 1, and revision 9 adds the cladding units. Both change only descriptions and add no field. `tiled-image` has `texture` (an asset reference to a pack texture), `rotation` in
   degrees, and `tint` (the color a surface shows while no image is drawn), and no other keys. The
   tile size comes from the pack manifest, and the document stores none. The `tiled-image` kind is
   schema version 18, revision 2 (ADR-0250). A reader at revision 1 or below reads a revision 2
@@ -357,8 +357,8 @@ surface of the format.
   wall under it draws only its own entry or the story cladding.
 
   A reader keeps a cladding entry whose wall or story is missing and otherwise ignores it. The two
-  cladding keys are schema version 19, revision 9, which changes only the description of `paint`
-  and adds no field. A reader at revision 8 or below keeps the cladding entries and draws the
+  cladding keys are schema version 19, revision 9, which changes only the descriptions of `paint` and
+  of the surface treatment and adds no field. A reader at revision 8 or below keeps the cladding entries and draws the
   whole side.
 
 ### 4.2 Normative invariants
