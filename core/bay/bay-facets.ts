@@ -69,6 +69,15 @@ export function withOneDepth(bay: Bay): Bay {
   return withoutUnsetKeys<Bay>({ ...bay, endDepth: undefined })
 }
 
+/** The bay with these side angles. With no end angle, the end side takes the start angle. */
+export function withSideAngles(
+  bay: Bay,
+  sideAngle: number | undefined,
+  endSideAngle: number | undefined,
+): Bay {
+  return withoutUnsetKeys<Bay>({ ...bay, sideAngle, endSideAngle })
+}
+
 interface BaySide {
   readonly depth: number
   /** How much of the width the side facet takes. */

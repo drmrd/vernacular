@@ -1,5 +1,4 @@
 import { toDegrees } from '../environment/angle-units'
-import { withoutUnsetKeys } from '../elements/project-slices'
 import { DERIVED_COORDINATE_GRID_MM } from '../geometry/tolerance'
 import type { Bay } from '../model/bay'
 import { withSideDepthsAtFace } from './bay-depth-solve'
@@ -11,6 +10,7 @@ import {
   frontRun,
   sideAngles,
   withOneDepth,
+  withSideAngles,
 } from './bay-facets'
 
 /** A measure that a person types for a bay, read along one face of its walls. */
@@ -121,14 +121,6 @@ function withTypedWidthOrAngles(bay: Bay, atFace: Bay, { measure, value }: Typed
     default:
       return bay
   }
-}
-
-function withSideAngles(
-  bay: Bay,
-  sideAngle: number | undefined,
-  endSideAngle: number | undefined,
-): Bay {
-  return withoutUnsetKeys<Bay>({ ...bay, sideAngle, endSideAngle })
 }
 
 /** How far the typed measure moves the depth that each side reads. */
