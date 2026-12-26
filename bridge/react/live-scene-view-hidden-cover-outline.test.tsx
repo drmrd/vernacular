@@ -7,13 +7,13 @@ import { sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { LiveSceneView } from './live-scene-view'
+import { outlineLines, type DrawnScene } from './live-view-outline-test-support'
 import {
+  defer,
   installCanvasLayout,
-  outlineLines,
+  settle,
   standInRenderer,
-  type DrawnScene,
-} from './live-view-outline-test-support'
-import { defer, settle } from './scene-renderer-canvas-test-support'
+} from './scene-renderer-canvas-test-support'
 import { SelectionProvider } from './selection-provider'
 import { SurfaceSelectionProvider } from './surface-selection-provider'
 import { UPPER_ELEVATION_MM, framedSceneEnvironment } from './use-framed-scene-test-support'
