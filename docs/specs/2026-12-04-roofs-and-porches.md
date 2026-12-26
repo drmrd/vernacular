@@ -692,9 +692,13 @@ the floor's period (section 13).
 **Gable ends of a covered story.** The bodies of a covered story run through one another, so an end
 of a wing lies in the far slope of the roof it crosses. A gable there would stand on that slope. The
 Gable and Gambrel buttons therefore leave an end that joins another roof of the floor an eave
-(ADR-0303). An end joins another roof when it lies within the outline of that roof, the opposite end
-does not, the outlines overlap, the plate is not above that roof, and a gable there would show. The
-inner end of a cross gable that the main roof hides can take the gable. When each of two roofs ends
+(ADR-0303). An end joins another roof when it lies within the outline of that roof and the opposite
+end does not, it runs past the middle of that roof and at least half its own length deep, the plate
+is not above that roof, and a gable there would show along more than a quarter of the end. The other
+roofs are taken as hips for this, so the order of the presses does not matter. A roof that laps
+another by less than half the length of its end keeps both gables, and so does a cross gable that
+stops short of the main ridge. The inner end of a cross gable that the main roof hides can take the
+gable. When each of two roofs ends
 inside the other, as in an L, the one with the larger outline is the main roof and gables both ends;
 of two equal ones it is the first in the floor's list. The end that joins another roof and the side
 opposite it are the ends, also on a wing that is wider than it is deep. Otherwise the closer pair of
