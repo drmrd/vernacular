@@ -53,7 +53,8 @@ describe('PatternPicker', () => {
     render(<PatternPicker surface={surface} treatment={undefined} dispatch={vi.fn()} />)
 
     const group = screen.getByRole('group', { name: 'Floor pattern' })
-    const names = Object.values(builtinFloorPatterns.entries).map((pattern) => pattern.name)
+    const patterns = Object.values(builtinFloorPatterns.entries)
+    const names = ['Plain color', ...patterns.map((pattern) => pattern.name)]
     expect(within(group).getAllByRole('radio')).toHaveLength(names.length)
     for (const name of names) {
       expect(within(group).getByRole('radio', { name })).toBeInTheDocument()
@@ -68,7 +69,7 @@ describe('PatternPicker', () => {
       within(group)
         .getAllByRole('radio')
         .map((radio) => radio.getAttribute('value')),
-    ).toEqual(['wood-shingles', 'slate', 'standing-seam-metal'])
+    ).toEqual(['plain-color', 'wood-shingles', 'slate', 'standing-seam-metal'])
     expect(within(group).getByRole('radio', { name: 'Wood shingles' })).toBeInTheDocument()
     expect(within(group).getByRole('radio', { name: 'Slate' })).toBeInTheDocument()
     expect(within(group).getByRole('radio', { name: 'Standing-seam metal' })).toBeInTheDocument()
@@ -82,7 +83,7 @@ describe('PatternPicker', () => {
       within(group)
         .getAllByRole('radio')
         .map((radio) => radio.getAttribute('value')),
-    ).toEqual(['wood-shingles', 'slate', 'standing-seam-metal'])
+    ).toEqual(['plain-color', 'wood-shingles', 'slate', 'standing-seam-metal'])
   })
 
   it('marks the active pattern as selected', () => {
@@ -192,6 +193,7 @@ describe('PatternPicker claddings', () => {
 
     const radios = within(screen.getByRole('group', { name: 'Cladding' })).getAllByRole('radio')
     const names = [
+      'Plain color',
       'Stucco',
       'Clapboard siding',
       'Shingle siding',

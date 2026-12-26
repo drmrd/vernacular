@@ -37,13 +37,9 @@ const STORED_COLORS = [colorFromHex('#8a3b2e'), colorFromHex('#2f5d50')]
 const LATER_COLORS = [colorFromHex('#d9c27a'), colorFromHex('#3b2f5d')]
 const SLATE = getEntry(builtinRoofingPatterns, 'slate')!
 const SLATE_SCALE_MM = motifUnitSize(SLATE.motif)
-const NOTHING_CHOSEN: { finish: string; treatment: SurfaceTreatment | undefined }[] = [
+const PLAIN_CHOSEN: { finish: string; treatment: SurfaceTreatment | undefined }[] = [
   { finish: 'no finish', treatment: undefined },
   { finish: 'a solid finish', treatment: solidTreatment(STORED_COLORS[0]!, 'matte') },
-  {
-    finish: 'a pattern the family does not hold',
-    treatment: patternTreatment('no-such-pattern', SLATE_SCALE_MM, STORED_COLORS),
-  },
 ]
 
 function entriesFor(surface: SurfaceRef): SurfacePattern[] {
@@ -109,9 +105,10 @@ describe('PatternPicker swatches', () => {
 
       const entries = entriesFor(surface)
       const radios = screen.getAllByRole('radio')
-      expect(radios).toHaveLength(entries.length)
-      entries.forEach((entry, index) => {
-        expect(radios[index]).toHaveAccessibleName(entry.name)
+      const names = ['Plain color', ...entries.map((entry) => entry.name)]
+      expect(radios).toHaveLength(names.length)
+      names.forEach((name, index) => {
+        expect(radios[index]).toHaveAccessibleName(name)
       })
     },
   )
@@ -167,17 +164,26 @@ describe('PatternPicker swatches in the colors of the surface', () => {
     expectRegistryColors(paints, entriesFor(ROOF_REF))
   })
 
-  it.each(NOTHING_CHOSEN)(
-    'checks no choice and keeps the registry colors with $finish',
+  it.each(PLAIN_CHOSEN)(
+    'checks "Plain color" and keeps the registry colors with $finish',
     ({ treatment }) => {
       const paints = recordSwatchPaints()
 
       render(roofPicker(treatment))
 
-      expect(screen.queryByRole('radio', { checked: true })).not.toBeInTheDocument()
+      expect(screen.getByRole('radio', { checked: true })).toHaveAccessibleName('Plain color')
       expectRegistryColors(paints, entriesFor(ROOF_REF))
     },
   )
+
+  it('checks no choice and keeps the registry colors with a pattern the family does not hold', () => {
+    const paints = recordSwatchPaints()
+
+    render(roofPicker(patternTreatment('no-such-pattern', SLATE_SCALE_MM, STORED_COLORS)))
+
+    expect(screen.queryByRole('radio', { checked: true })).not.toBeInTheDocument()
+    expectRegistryColors(paints, entriesFor(ROOF_REF))
+  })
 
   it('paints the chosen swatch again when the stored colors change', () => {
     const paints = recordSwatchPaints()
@@ -199,6 +205,7 @@ describe('PatternPicker swatches in the colors of the surface', () => {
 
     rerender(roofPicker(treatment))
 
-    expect(paints).toHaveLength(entriesFor(ROOF_REF).length)
+    // One swatch for each pattern, and one for "Plain color".
+    expect(paints).toHaveLength(entriesFor(ROOF_REF).length + 1)
   })
 })

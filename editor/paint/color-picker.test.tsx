@@ -178,9 +178,10 @@ describe('ColorPicker chosen color among the recent colors', () => {
     expect(chip('Harbor')).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('presses no chip for a pattern, even when its first color is a palette color', () => {
+  it('presses the chip of the first color of a pattern, and none for its other colors', () => {
     render(renderWith(patternTreatment('herringbone', 1, [FIRST_COLOR.color, HARBOR])))
-    expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0)
+    expect(chip(FIRST_COLOR.name)).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('Harbor')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('presses no recent chip while no color is stored', () => {

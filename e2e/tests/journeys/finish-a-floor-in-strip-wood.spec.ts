@@ -47,7 +47,8 @@ test('chooses the strip wood floor by its picture and keeps it after a reload', 
   await gotoEditor(page)
   await drawClosedRoom(page)
   await openTheFloorPatterns(page)
-  await expect(floorPatterns(page).getByRole('radio')).toHaveCount(FLOOR_PATTERNS.length)
+  // "Plain color" stands before the patterns.
+  await expect(floorPatterns(page).getByRole('radio')).toHaveCount(FLOOR_PATTERNS.length + 1)
   for (const name of FLOOR_PATTERNS) {
     await expect.poll(() => colorCount(patternPicture(page, name)), { message: name }).toBe(2)
   }
