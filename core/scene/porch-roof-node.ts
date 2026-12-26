@@ -8,9 +8,10 @@ import { porchRoofBodies } from '../porch/porch-roof-bodies'
 import { acceptedPorch } from '../porch/porch-rules'
 import { woundStoredPorch } from '../porch/porch-winding'
 import { abuttingSides, liesAlongWall } from '../roof/abutting-sides'
-import { placedRoofBodyOf } from '../roof/placed-roof-bodies'
+import { placedRoofBodyOf, type PlacedRoofBody } from '../roof/placed-roof-bodies'
 import { roofFootprint } from '../roof/roof-body'
 import {
+  groundAboveRoof,
   groundPassedOver,
   wallCoverLimits,
   wallCoverOf,
@@ -78,21 +79,35 @@ export function porchCoverLimits(
 
 interface LimitedPorchBody extends PorchBodyNode {
   limits: WallCoverLimit[]
-  /** Where the body keeps the surface over walls: up to its limits, and where it passes over them. */
+  /**
+   * Where the body keeps the surface over walls: up to its limits, and beyond them where it passes
+   * over the walls or lies above another roof.
+   */
   grounds: Point[][]
+}
+
+/** The bodies near this one that other roofs and porches put on its floor. */
+function otherRoofsOfFloor({ placed, others }: JoinedRoofBodies): PlacedRoofBody[] {
+  return others.filter(
+    ({ source, floorId }) => source !== placed.source && floorId === placed.floorId,
+  )
 }
 
 function limitedPorchBody(body: JoinedRoofBodies, porch: Porch, floor: Floor): LimitedPorchBody {
   const roof = roofBeforeRunOn(body, porch)
   const node = roofSceneNode(roof, { ...floor, walls: [] }, body)
   const limits = porchCoverLimits(body, porch, floor.walls)
+  const otherRoofs = otherRoofsOfFloor(body)
   return {
     placed: body.placed,
     node,
     limits,
     grounds: [
       clipToHalfPlanes(roofFootprint(roof), limits),
-      ...limits.flatMap((limit) => groundPassedOver(node, limit)),
+      ...limits.flatMap((limit) => [
+        ...groundPassedOver(node, limit),
+        ...otherRoofs.flatMap((other) => groundAboveRoof(node, limit, other)),
+      ]),
     ],
   }
 }

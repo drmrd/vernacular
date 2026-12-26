@@ -1,6 +1,7 @@
 import {
   clipConvexPolygon,
   clipToHalfPlanes,
+  insideHalfPlanes,
   reversed,
   signedDistance,
   type HalfPlane,
@@ -13,8 +14,10 @@ import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Point, Wall } from '../model/types'
 import type { SurfaceFrame } from '../scene/surface-frame'
 import { wallUnderEdge } from '../scene/wall-under-edge'
-import { atHeight, type RoofPoint } from './roof-body'
+import type { PlacedRoofBody } from './placed-roof-bodies'
+import { atHeight, roofBodyPlanes, roofFootprint, type RoofPoint } from './roof-body'
 import type { RoofGutterParts } from './roof-gutters'
+import { clipBelow, eaveHeightPlane, type HeightPlane } from './roof-hidden-regions'
 
 /** Convex pieces of either winding, heights in millimeters above the host floor. */
 export type WallCover = readonly (readonly RoofPoint[])[]
@@ -84,6 +87,40 @@ function heightOnFrame({ origin, vAxis }: SurfaceFrame, point: Point): number {
   return snapToDerivedGrid(origin.height + run * vAxis.height)
 }
 
+/** The world plane of the frame, on a floor at the elevation. */
+function heightPlaneOf(frame: SurfaceFrame, elevation: number): HeightPlane {
+  const { vAxis } = frame
+  const slope = vAxis.height / dot(vAxis, vAxis)
+  return {
+    base: elevation + heightOnFrame(frame, { x: 0, y: 0 }),
+    gradient: { x: vAxis.x * slope, y: vAxis.y * slope },
+  }
+}
+
+/**
+ * The ground beyond the limit where the drawn roofing lies above another roof of its floor. That
+ * roof is hidden there, so it puts no surface over the walls. It is the lowest of its planes, so
+ * the parts that lie above one plane each are together the ground above it.
+ */
+export function groundAboveRoof(
+  { planes }: Pick<DrawnRoof, 'planes'>,
+  limit: HalfPlane,
+  other: PlacedRoofBody,
+): Point[][] {
+  const { roof } = other.body
+  const underOther = [reversed(limit), ...insideHalfPlanes(roofFootprint(roof))]
+  const otherPlanes = roofBodyPlanes(roof).map((plane) => eaveHeightPlane(other, plane))
+  return planes.flatMap(({ frame, pieces }) => {
+    const ceiling = heightPlaneOf(frame, other.elevation)
+    return pieces.flatMap((piece) => {
+      const overOther = clipToHalfPlanes(piece, underOther)
+      return otherPlanes.map((surface) =>
+        clipBelow(overOther, { surface, ceiling, sharedIsBelow: true }),
+      )
+    })
+  })
+}
+
 /**
  * The convex parts of the piece within the limits or on one of the grounds. They do not
  * overlap, and each corner of the piece that stays comes back as the same object.
@@ -113,8 +150,8 @@ function atDrawnHeights(
 /**
  * The surface a roof puts over walls (ADR-0297): what it draws facing up, which is its roofing and
  * the floors of its box gutters, within the limits. Beyond them it stays only on the grounds, where
- * a body of the same roof carries it on. Two pieces can lie over one point, and the lower one counts
- * there.
+ * a body of the same roof carries it on or it hides another roof. Two pieces can lie over one
+ * point, and the lower one counts there.
  */
 export function wallCoverOf(
   { planes, gutters }: DrawnRoof,
