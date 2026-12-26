@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -176,18 +177,39 @@ function usePromise(emit: (notification: Notification) => string, nextId: () => 
 
 type Dispatch = (action: StoreAction) => void
 
+// Holds the pending auto-dismiss timers and clears them at the unmount. A layout effect, because
+// StrictMode runs the cleanup once while the provider stays, and the flag must be set again before a
+// child's mount effect emits for the second time.
+function useDismissTimers() {
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const mounted = useRef(true)
+  useLayoutEffect(() => {
+    const pending = timers.current
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      pending.forEach(clearTimeout)
+      pending.clear()
+    }
+  }, [])
+  return { timers, mounted }
+}
+
 // Owns the auto-dismiss timers and translates emit/dismiss into reducer dispatches, so the reducer
 // stays a pure value store.
 function useEmitter(dispatch: Dispatch) {
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const { timers, mounted } = useDismissTimers()
 
-  const clearTimer = useCallback((id: string) => {
-    const timer = timers.current.get(id)
-    if (timer !== undefined) {
-      clearTimeout(timer)
-      timers.current.delete(id)
-    }
-  }, [])
+  const clearTimer = useCallback(
+    (id: string) => {
+      const timer = timers.current.get(id)
+      if (timer !== undefined) {
+        clearTimeout(timer)
+        timers.current.delete(id)
+      }
+    },
+    [timers],
+  )
 
   const dismiss = useCallback(
     (id: string) => {
@@ -201,7 +223,7 @@ function useEmitter(dispatch: Dispatch) {
     (notification: Notification) => {
       clearTimer(notification.id)
       dispatch({ type: 'upsert', notification })
-      if (notification.autoDismissMs !== undefined) {
+      if (mounted.current && notification.autoDismissMs !== undefined) {
         timers.current.set(
           notification.id,
           setTimeout(() => dismiss(notification.id), notification.autoDismissMs),
@@ -209,7 +231,7 @@ function useEmitter(dispatch: Dispatch) {
       }
       return notification.id
     },
-    [clearTimer, dispatch, dismiss],
+    [clearTimer, dispatch, dismiss, timers, mounted],
   )
 
   return { emit, dismiss }
