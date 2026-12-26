@@ -81,6 +81,7 @@ describe('Porch inspector "Deck material"', () => {
     ['with no deck material', {}, 'Wood'],
     ['that stores wood', { deckMaterial: 'wood' }, 'Wood'],
     ['that stores masonry', { deckMaterial: 'masonry' }, 'Masonry'],
+    ['that stores stone', { deckMaterial: 'stone' }, 'Stone'],
   ])(
     'lists Wood, Masonry, and Stone and shows the material of a porch %s',
     (_case, stored, shown) => {
@@ -123,6 +124,7 @@ describe('Porch inspector "Deck material"', () => {
   it.each([
     ['Wood', 'wood'],
     ['Masonry', 'masonry'],
+    ['Stone', 'stone'],
   ])(
     'replaces an unknown material with a chosen "%s", option and description',
     async (name, id) => {
