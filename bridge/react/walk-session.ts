@@ -170,21 +170,21 @@ function releaseMovement(input: WalkInput): void {
   for (const flag of MOVEMENT_KEYS.values()) input[flag] = false
 }
 
-// Whether a keydown is meant for something other than the walk: a field that takes letters, or a
-// shortcut.
+// Whether a keydown is meant for something other than the walk: a field that takes letters, a
+// shortcut, or a listener that has already used or claimed the key.
 function belongsElsewhere(event: KeyboardEvent): boolean {
-  const { metaKey, ctrlKey, altKey, target } = event
-  return metaKey || ctrlKey || altKey || takesLetters(target)
+  const { metaKey, ctrlKey, altKey, target, defaultPrevented } = event
+  return defaultPrevented || metaKey || ctrlKey || altKey || takesLetters(target)
 }
 
 // Builds the keydown and keyup handlers. Keydown ignores a key typed in a field
-// that takes letters or pressed with Command, Control or Alt; otherwise it routes
-// the interact key to the opening under the walker's gaze and every other code to
-// its movement flag. Keyup always clears the movement flag, wherever the focus is,
-// so a key let go in a field does not stay down. The interact key takes no
-// movement flag, so it never leaves a key stuck down. Both keys that change what
-// stands open report the resulting open parts, so a session that ends after them
-// can be resumed.
+// that takes letters, pressed with Command, Control or Alt, or claimed by
+// another listener; otherwise it routes the interact key to the opening under
+// the walker's gaze and every other code to its movement flag. Keyup always
+// clears the movement flag, wherever the focus is, so a key let go in a field
+// does not stay down. The interact key takes no movement flag, so it never
+// leaves a key stuck down. Both keys that change what stands open report the
+// resulting open parts, so a session that ends after them can be resumed.
 export function walkKeyHandlers(session: WalkSession): {
   onKeyDown: (event: KeyboardEvent) => void
   onKeyUp: (event: KeyboardEvent) => void
