@@ -15,6 +15,8 @@ export type SurfaceRef =
   | { kind: 'ceiling'; floorId: string }
   // The cladding of a story, which the outdoor faces of its walls take.
   | { kind: 'story-exterior'; floorId: string }
+  // `scope` says which finishes suit the region and is not part of the key (ADR-0326).
+  | { kind: 'finish-region'; regionId: string; scope: 'room' | 'story-exterior' }
   // `tier` names an upper plane above a break (1 is the first) and has meaning only with an `edgeId`.
   | { kind: 'roof-plane'; roofId: string; edgeId?: string; tier?: number }
   | { kind: 'roof-deck'; roofId: string }
@@ -200,16 +202,23 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
   if (isRoomSurface(ref)) {
     return roomSurfaceKeyParts(ref.kind, ref.roomRecordId ?? ref.roomId)
   }
+  if (isStorySurface(ref)) {
+    return [ref.kind, ref.floorId]
+  }
   switch (ref.kind) {
     case 'wall-face':
       return withOptionalPart([ref.kind, ref.wallId, ref.side], ref.region)
-    case 'floor':
-    case 'ceiling':
-    case 'story-exterior':
-      return [ref.kind, ref.floorId]
+    case 'finish-region':
+      return [ref.kind, ref.regionId]
     case 'chimney':
       return [ref.kind, ref.chimneyId]
   }
+}
+
+type StorySurfaceRef = Exclude<Extract<SurfaceRef, { floorId: string }>, RoomSurfaceRef>
+
+function isStorySurface(ref: Exclude<SurfaceRef, RoomSurfaceRef>): ref is StorySurfaceRef {
+  return 'floorId' in ref
 }
 
 export type RoofSurfaceRef = Extract<SurfaceRef, { roofId: string }>

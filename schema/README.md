@@ -62,7 +62,9 @@ keys of one room's own floor or ceiling finish. Revision 8 adds the optional `si
 an opening, each either none or a stone with an optional height, projection, and extension past the
 jambs. Revision 9 adds no field: it rewords the description of `paint` to cover the keys of the
 cladding of one wall and of a whole story, and the description of the surface treatment to cover
-cladding patterns and the meaning of their `scale`.
+cladding patterns and the meaning of their `scale`. Revision 10 adds the optional
+`finishRegions` list of the project, the parts of walls and ceilings with a finish of their own, and
+rewords the description of `paint` to cover the key of a finish region.
 
 ## `$id`
 

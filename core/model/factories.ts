@@ -65,8 +65,10 @@ export const CURRENT_SCHEMA_VERSION = 19
  * Revision 9 rewords the description of Project.paint for the keys of the cladding of a wall and
  * of a story, and the surface treatment description for cladding patterns and the meaning of
  * their `scale`. It adds no field and no migration.
+ * Revision 10 adds the optional Project.finishRegions field and rewords the description of
+ * Project.paint for the key of a finish region.
  */
-export const CURRENT_SCHEMA_REVISION = 9
+export const CURRENT_SCHEMA_REVISION = 10
 
 /** MVP default ceiling height: eight feet (2438.4 mm), rounded to the nearest whole millimeter. */
 export const DEFAULT_CEILING_HEIGHT_MM = 2438

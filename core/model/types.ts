@@ -2,6 +2,7 @@ import type { NamedColor } from '../color/color'
 import type { AssetReference } from './asset-reference'
 import type { Bay } from './bay'
 import type { EnvironmentScene, OpeningLight } from './environment-scene'
+import type { FinishRegion } from './finish-regions'
 import type { SillOrLintelSetting } from './opening-sill-and-lintel'
 import type { SurfaceTreatment } from './paint'
 import type { Porch } from './porch'
@@ -385,6 +386,12 @@ export interface Project {
   environmentScenes?: EnvironmentScene[]
   /** The user data of each room, bound to the room by its wall faces and a point. Absent means none. */
   roomRecords?: readonly RoomRecord[]
+  /**
+   * The parts of walls and ceilings with a finish of their own, a later one over an earlier one.
+   * A region whose room record, floor, or wall is missing is kept and shows nowhere. Absent means
+   * none.
+   */
+  finishRegions?: FinishRegion[]
   /** Project-local, user-editable palettes (design spec 3.1). Absent means none. */
   palettes?: ProjectPalette[] | undefined
   /**
@@ -395,7 +402,8 @@ export interface Project {
    * the wall's own cladding, for the outdoor faces of that side, and an entry under
    * `story-exterior:<floorId>` is the cladding of every outdoor face of that story. An outdoor
    * face draws the first of these that has an entry: the wall's own cladding, the cladding of its
-   * story, then the whole side under `wall-face:<wallId>:<side>`. Absent means none.
+   * story, then the whole side under `wall-face:<wallId>:<side>`. An entry under
+   * `finish-region:<id>` is the finish of one region of `finishRegions`. Absent means none.
    */
   paint?: Record<string, SurfaceTreatment> | undefined
   /** Optional site metadata (design spec 3.1). Absent means none. */

@@ -1488,6 +1488,24 @@ export type {
   PorchWallTie,
 } from './model/porch'
 export type { Bay, BayFacet, BayFacetWindow, BayGlazing } from './model/bay'
+export type {
+  AlongRef,
+  CeilingLine,
+  CeilingPoint,
+  FaceRun,
+  FaceSpan,
+  FinishRegion,
+  FinishRegionPart,
+  FinishRegionScope,
+  HeightRef,
+  OutlineCorner,
+  WallFaceId,
+} from './model/finish-regions'
+export {
+  finishRegionRef,
+  finishRegionsOfRoom,
+  finishRegionsOfStoryExterior,
+} from './model/finish-regions'
 export { defaultFacetWindow, defaultGlazing } from './bay/bay-default-glazing'
 export type { FacetWindowChange } from './bay/bay-facet-windows'
 export { withFacetWindows } from './bay/bay-facet-windows'

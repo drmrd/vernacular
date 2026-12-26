@@ -115,8 +115,8 @@ surface of the format.
 ### 4.1 Entities
 
 - **Project**: `meta`, `floors[]`, optional `roomRecords[]` (see RoomRecord below), optional
-  `chimneys[]` (see Chimney below), and optional `openingLight` (`observedAt`, optional `weather`,
-  optional `extensions`), the light the project opens in. `observedAt` is a civil datetime `YYYY-MM-DDThh:mm`. The record is written only when
+  `finishRegions[]` (see FinishRegion below), optional `chimneys[]` (see Chimney below), and
+  optional `openingLight` (`observedAt`, optional `weather`, optional `extensions`), the light the project opens in. `observedAt` is a civil datetime `YYYY-MM-DDThh:mm`. The record is written only when
   the user stores it, and a cleared light removes the key (schema version 17, revision 3;
   ADR-0205).
 - **ProjectMeta**: `name`, `units` (`imperial` or `metric`), `period` (a registry id),
@@ -324,6 +324,29 @@ surface of the format.
   `boundary` is the key's walls with no side, and it keeps every field. A migrated record has no anchor and no side on any face, so it takes the exact wall-set rule above, as the version 18 key did, until the first wall edit on its floor writes its sides and anchor.
   An empty `name`, or one of spaces only, is no name. A writer leaves it out, and a record that holds
   such a name and no other field binds after every other record (ADR-0319).
+- **FinishRegion**: a part of the walls or the ceiling of one room, or of the outside of one story,
+  with a finish of its own. It has an `id`, an optional `name`, a `scope`, a list of `parts`, and
+  optional `extensions`. The `scope` is `room` with a `roomRecordId`, or `story-exterior` with a
+  `floorId`. Its finish is the `paint` entry under the key `finish-region:<id>`, and a region with no
+  entry draws nothing. A region later in the list lies over an earlier one, and every region lies over
+  the finishes of its walls, its room, and its story.
+  - A part has one of five kinds. `band` is a range of heights, `bottom` to `top`, along a `run` of
+    wall faces. `outline` is a polygon of `corners` on one `side` of one wall. `ceiling-band` is the
+    strip of ceiling within `depthMm` of a `run`. `ceiling-side` is the part of the ceiling to the
+    left of each of its `lines`, seen from the first point toward the second. `ceiling-outline` is a
+    polygon of `corners` on the ceiling. Ceiling parts have a meaning in a room scope only.
+  - A `run` is `all`, every face of the scope with an optional list `except`, or `faces`, a list of
+    `spans`. A wall face is a `wallId` and a `side`, `left` or `right`. A span has an optional `from`
+    and `to`, and an absent one is the end of the face.
+  - Every distance is in millimeters from an anchor, and no part stores a point of the plan. A
+    distance along a face has `from` (`start`, `end`, or `center`) and `mm`. A height has `from`
+    (`bottom`, `top`, or `center`) and `mm`. From the center `mm` can be below 0. A point of a
+    ceiling is a distance along a face and an optional `inMm`, the distance from that wall into the
+    room.
+  - A reader keeps a region or a part whose room record, floor, or wall is missing, and draws nothing
+    for it. Schema version 19, revision 10. A reader at revision 9 or below keeps the list and the
+    paint entries and shows the finishes under the regions. A part of a kind that a reader does not
+    know fails the check at every revision, as with every tagged union of the format (ADR-0326).
 - **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
   three kinds. `solid` has `color` and `finishId`. `pattern` has `patternId`, `scale`, and
   `colors`. `scale` is the motif unit size in millimeters: the plank width, the tile size, the
