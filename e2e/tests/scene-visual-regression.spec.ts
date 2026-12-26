@@ -370,3 +370,17 @@ test.describe('The house with a shed roof over an upper porch', () => {
     )
   })
 })
+
+test.describe('Two adjacent rooms with different floor finishes', () => {
+  // The rooms of the adjacent-rooms fixture from over the wall tops (ADR-0308). The left floor has
+  // a finish of its own and the right one shows the finish of the story, up to the wall between them.
+  test('renders the floor of each room in the finish it shows to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(
+      page,
+      '&scene=adjacent-rooms-finishes&paint=room-finishes',
+      'scene-adjacent-rooms-finishes-webgl.png',
+    )
+  })
+})
