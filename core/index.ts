@@ -348,6 +348,25 @@ export {
   setChimney,
 } from './commands/handlers/chimney-commands'
 export type {
+  AddFinishRegionParams,
+  FinishRegionChanges,
+  NewFinishRegion,
+  RemoveFinishRegionParams,
+  ReorderFinishRegionParams,
+  UpdateFinishRegionParams,
+} from './commands/handlers/finish-region-commands'
+export {
+  ADD_FINISH_REGION,
+  REMOVE_FINISH_REGION,
+  REORDER_FINISH_REGION,
+  UPDATE_FINISH_REGION,
+  addFinishRegion,
+  registerFinishRegionCommands,
+  removeFinishRegion,
+  reorderFinishRegion,
+  updateFinishRegion,
+} from './commands/handlers/finish-region-commands'
+export type {
   AddRoofsParams,
   RemoveRoofParams,
   RoofParameters,

@@ -1,9 +1,11 @@
 import type { Color } from '../../color/color'
+import { finishRegionRef } from '../../model/finish-regions'
 import {
   isRoomSurface,
   roomSurfaceKey,
   type RoomSurfaceRef,
   solidTreatment,
+  SURFACE_KEY_SEPARATOR,
   surfaceKey,
   type SurfaceRef,
   type SurfaceTreatment,
@@ -69,9 +71,17 @@ function requirePatternSize(treatment: SurfaceTreatment, stored: Project['paint'
   if (!isStored) assertPositiveLength(scale, 'Size')
 }
 
+function namesMissingRegion(state: Project, key: string): boolean {
+  return (
+    key.startsWith(`finish-region${SURFACE_KEY_SEPARATOR}`) &&
+    !state.finishRegions?.some((region) => surfaceKey(finishRegionRef(region)) === key)
+  )
+}
+
 const assignSurfaceTreatmentHandler: CommandHandler<Project, AssignSurfaceTreatmentParams> = {
   apply(state, params) {
     requirePatternSize(params.treatment, state.paint)
+    if (namesMissingRegion(state, params.key)) return
     if (params.room !== undefined && !ensureRoomRecord(state, params.room)) return
     // Reassign the whole paint slice so the inverse-capture proxy records the
     // root-level change and undo restores the prior reference (including back to

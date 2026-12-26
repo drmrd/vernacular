@@ -9,6 +9,7 @@ import { registerDimensionCommands } from './dimension-commands'
 import { registerElementCommands } from './element-commands'
 import { registerEntranceCommands } from './entrance-commands'
 import { registerEnvironmentSceneCommands } from './environment-scene-commands'
+import { registerFinishRegionCommands } from './finish-region-commands'
 import { registerFurnitureCommands } from './furniture-commands'
 import { registerFurnitureElevationAndFitCommands } from './furniture-elevation-and-fit-commands'
 import { registerOpeningCommands } from './opening-commands'
@@ -45,6 +46,7 @@ export function registerAllProjectCommands(
   registerChimneyCommands(registry)
   registerTransformCommands(registry)
   registerPaintCommands(registry)
+  registerFinishRegionCommands(registry)
   registerSiteCommands(registry)
   registerEnvironmentSceneCommands(registry)
   registerEntranceCommands(registry)

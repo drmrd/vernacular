@@ -14,6 +14,7 @@ import { storyExteriorKey, withCladdingOfNeighbor } from '../../paint/story-pain
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
+import { removeFinishRegions } from './finish-region-commands'
 import {
   RENAME_PROJECT,
   SET_UNITS,
@@ -77,6 +78,16 @@ const addFloorHandler: CommandHandler<Project, AddFloorParams> = {
   },
 }
 
+/** The regions of a story: those of its outside, and those of the rooms whose records name it. */
+function removeFinishRegionsOfFloor(state: Project, floorId: string): void {
+  const roomRecordIds = new Set(
+    state.roomRecords?.filter((record) => record.floorId === floorId).map(({ id }) => id),
+  )
+  removeFinishRegions(state, ({ scope }) =>
+    scope.kind === 'room' ? roomRecordIds.has(scope.roomRecordId) : scope.floorId === floorId,
+  )
+}
+
 const removeFloorHandler: CommandHandler<Project, RemoveFloorParams> = {
   apply(state, params) {
     if (state.chimneys?.some((chimney) => chimney.baseFloorId === params.floorId)) {
@@ -86,6 +97,7 @@ const removeFloorHandler: CommandHandler<Project, RemoveFloorParams> = {
     }
     state.floors = state.floors.filter((floor) => floor.id !== params.floorId)
     replacePaint(state, withoutPaintEntry(state.paint, storyExteriorKey(params.floorId)))
+    removeFinishRegionsOfFloor(state, params.floorId)
   },
 }
 

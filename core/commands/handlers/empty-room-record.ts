@@ -1,3 +1,4 @@
+import { finishRegionsOfRoom } from '../../model/finish-regions'
 import type { Project, RoomRecord } from '../../model/types'
 import { roomRecordHasFinish } from '../../paint/room-finish'
 import { deriveFloorPlanGeometry } from '../../topology/floor-plan-geometry'
@@ -20,10 +21,14 @@ function anotherRecordWouldTakeRoom(state: Project, record: RoomRecord): boolean
 }
 
 /**
- * Whether a stored record may go once it holds no field. It stays while a finish names it, and when
- * its room would take another record: two rooms that merged leave a second record set aside, and the
- * room would then show the finish and fields of a room that is gone.
+ * Whether a stored record may go once it holds no field. It stays while a finish or a finish region
+ * names it, and when its room would take another record: two rooms that merged leave a second record
+ * set aside, and the room would then show the finish and fields of a room that is gone.
  */
 export function mayRemoveEmptyRoomRecord(state: Project, record: RoomRecord): boolean {
-  return !roomRecordHasFinish(state.paint, record.id) && !anotherRecordWouldTakeRoom(state, record)
+  return (
+    !roomRecordHasFinish(state.paint, record.id) &&
+    finishRegionsOfRoom(state, record.id).length === 0 &&
+    !anotherRecordWouldTakeRoom(state, record)
+  )
 }
