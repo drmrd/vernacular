@@ -70,7 +70,11 @@ export {
   createWall,
 } from './model/factories'
 export type { AssetReference, AssetScope } from './model/asset-reference'
-export { formatAssetReference, parseAssetReference } from './model/asset-reference'
+export {
+  formatAssetReference,
+  isSameAssetReference,
+  parseAssetReference,
+} from './model/asset-reference'
 export type { Rejection } from './model/rejection'
 export { openingHeadIsAboveWall } from './model/opening-length-rules'
 export { ruleBreaksOf, type RuleBreak } from './model/rule-breaks-of'

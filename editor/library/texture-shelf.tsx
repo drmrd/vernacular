@@ -1,6 +1,11 @@
 import { useId, useRef, type ReactElement } from 'react'
 
-import { formatAssetReference, type AssetReference, type UnitPreferences } from '../../core'
+import {
+  formatAssetReference,
+  isSameAssetReference,
+  type AssetReference,
+  type UnitPreferences,
+} from '../../core'
 import type { TextureItem } from '../../session'
 import type { TextureListing } from '../../bridge'
 import { EmptyState, LoadingState } from '../design-system'
@@ -147,8 +152,5 @@ function byNameThenScope(a: TextureItem, b: TextureItem): number {
 }
 
 function isActive(item: TextureItem, activeTexture: AssetReference | null): boolean {
-  return (
-    activeTexture !== null &&
-    formatAssetReference(item.reference) === formatAssetReference(activeTexture)
-  )
+  return activeTexture !== null && isSameAssetReference(item.reference, activeTexture)
 }
