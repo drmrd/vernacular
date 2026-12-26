@@ -140,6 +140,11 @@ Three facts shape the decisions:
    load (after a reload, say), or when the store cannot say whether it holds the bytes and the new
    write works.
 
+   The decoded images belong to the session of the open project and not to the mounted editor. A
+   visit to the Projects page, where the user frees storage, therefore keeps the image, and loading
+   it again stores it with no second copy. The image goes when the session ends: on a reload, when
+   another project is opened in its place, or when a recovery copy of this one is restored.
+
 7. **The Sub-purpose field stores its text when the focus leaves it,** like the Name field beside it.
 
 8. **A flight of steps keeps its place in plan when a drag folds a porch bay flat.** It moves to the
