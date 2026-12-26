@@ -1,6 +1,7 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addWall, ROOF_KIND_ID, WALL_KIND_ID, type Point } from '../../core'
+import { addRoofs, addWall, ROOF_KIND_ID, WALL_KIND_ID, type Point, type Roof } from '../../core'
+import { sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { GROUND_FLOOR_ID, UPPER_FLOOR_ID } from '../elements/roof/roof-tool-test-support'
 import { useViewOverlay } from '../viewport/view-overlay-context'
 import {
@@ -20,6 +21,18 @@ const DRAGGED_TO: Point = { x: SOUTH_CORNER.x - 1000, y: SOUTH_CORNER.y }
 const WALL_UNDER_THE_HANDLE = {
   start: { x: SOUTH_CORNER.x - 2000, y: SOUTH_CORNER.y },
   end: { x: SOUTH_CORNER.x + 2000, y: SOUTH_CORNER.y },
+}
+
+const UPPER_ROOF_SHIFT_MM = 20000
+
+/** A roof for the upper floor, well clear of the south corner of the first roof. */
+function roofOfTheUpperFloor(): Roof {
+  const roof = sampleRoof({}, { id: 'roof-upper' })
+  const outline = roof.outline.map((edge) => ({
+    ...edge,
+    start: { x: edge.start.x, y: edge.start.y + UPPER_ROOF_SHIFT_MM },
+  }))
+  return { ...roof, outline }
 }
 
 type Mounted = ReturnType<typeof mountRoofsWithTestHandles>
@@ -47,6 +60,19 @@ describe('the handles of a selected roof on another floor than the plan shows', 
     const { paintedDots } = mountWithTheRoofOfTheFloorBelow()
 
     await waitFor(() => expect(paintedDots()).toEqual([]))
+  })
+
+  it('are neither painted nor grabbed when the plan draws a roof of its own floor', async () => {
+    const mounted = mountRoofsWithTestHandles({ upperFloor: true })
+    act(() => void mounted.session.dispatch(addRoofs(UPPER_FLOOR_ID, [roofOfTheUpperFloor()])))
+    mounted.changeActiveFloor(UPPER_FLOOR_ID)
+    mounted.select(FIRST_ROOF_ID)
+    const sentBeforeTheDrag = mounted.dispatched().length
+
+    await waitFor(() => expect(mounted.paintedDots()).toEqual([]))
+    dragFromTheSouthCorner(mounted)
+
+    expect(mounted.dispatched()).toHaveLength(sentBeforeTheDrag)
   })
 
   it('are not offered to the keyboard', () => {
