@@ -29,8 +29,7 @@ function crossOfPairs(first: BaySidePair, second: BaySidePair): number {
 
 /**
  * The move of the two stored depths that makes up for what the readings miss, by the slopes of the
- * readings at these depths. Where the readings do not tell the two depths apart, no such move
- * exists, and each depth moves by what its own side misses.
+ * readings at these depths.
  */
 function depthMove(
   readingsOf: (depths: BaySidePair) => BaySidePair,
@@ -41,7 +40,6 @@ function depthMove(
   const byStart = difference(readingsOf({ ...depths, start: depths.start + SLOPE_PROBE_MM }), reads)
   const byEnd = difference(readingsOf({ ...depths, end: depths.end + SLOPE_PROBE_MM }), reads)
   const probes = crossOfPairs(byStart, byEnd) / SLOPE_PROBE_MM
-  if (probes === 0) return miss
   return { start: crossOfPairs(miss, byEnd) / probes, end: crossOfPairs(byStart, miss) / probes }
 }
 
