@@ -191,7 +191,7 @@ function withoutAddedStraightCorners(
 }
 
 /**
- * The pieces of `region` left after each convex footprint is taken out of it. Region and
+ * The pieces of `region` left after each footprint is taken out of it. Region and
  * footprints may wind either way; each piece has a counterclockwise outline and clockwise holes.
  * A footprint inside the region becomes a hole, one across the outline notches it, and one that
  * misses the region leaves it whole. A footprint that divides the region leaves several pieces.
