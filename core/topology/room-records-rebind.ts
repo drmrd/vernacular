@@ -10,6 +10,8 @@ import type { PlanRoom } from './wall-face-records'
 import { derivePlanRooms } from './wall-network'
 import { floorNetworkFor } from './wall-network-memo'
 
+const NO_CARRIED_RECORDS: ReadonlySet<string> = new Set()
+
 /** A room, with the facets that the bays of its floor add to the drawn walls. */
 export interface RoomBesideFacets {
   readonly room: PlanRoom
@@ -92,8 +94,15 @@ function rebindRecord(record: RoomRecord, bound: RoomBesideFacets): RoomRecord {
  * Rewrites the faces and, when it left the room, the anchor of each bound record of these floors.
  * Reads networks through floorNetworkFor, so the drawing after an edit reuses them.
  */
-export function rebindRoomRecords(project: Project, floorIds: readonly string[]): Project {
-  return updateBoundRecords(project, floorIds, rebindRecord)
+export function rebindRoomRecords(
+  project: Project,
+  floorIds: readonly string[],
+  /** The records whose anchor the command carried: they bind as before and keep their faces. Left out means none. */
+  carriedRecordIds: ReadonlySet<string> = NO_CARRIED_RECORDS,
+): Project {
+  return updateBoundRecords(project, floorIds, (record, bound) =>
+    carriedRecordIds.has(record.id) ? record : rebindRecord(record, bound),
+  )
 }
 
 /**
