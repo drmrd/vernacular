@@ -155,7 +155,9 @@ one opening, or one chair. Arrow keys and Backspace still repeat.
 ### 7. Space pans while it is held
 
 Space pans when the focus is on the plan or on the control that armed the tool. It still presses any
-other button. The pan ends when the key is released or the window loses the focus.
+other button. The pan ends when the key is released or the window loses the focus. The pan also
+starts when a tool or an entry in the list of plan entities has already answered the press of
+Space: the press does its work there, and a drag while Space stays down pans.
 
 ### 8. A rename belongs to the floor it was started for
 
