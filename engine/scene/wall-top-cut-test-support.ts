@@ -78,13 +78,7 @@ export interface CutWallCase {
 
 export function buildCutWall(wall: CutWallCase, placement: Placement = ALONG_X): THREE.Mesh {
   const place = (point: Point): Point => placement.toPlan(point)
-  const topCut = wall.topCut?.map((piece) =>
-    piece.map((corner) => ({ ...place(corner), height: corner.height })),
-  )
-  const node: WallSceneNode = horizontalWall({
-    path: linePath(place(wall.start), place(wall.end)),
-    ...(topCut !== undefined && { topCut }),
-  })
+  const node = placedWall(wall, placement)
   const { aPlus, aMinus, bPlus, bMinus } = wall.footprint
   const footprint = {
     aPlus: place(aPlus),
@@ -93,6 +87,20 @@ export function buildCutWall(wall: CutWallCase, placement: Placement = ALONG_X):
     bMinus: place(bMinus),
   }
   return buildWallPrism(node, footprint, new NeutralMaterialProvider())
+}
+
+export function placedWall(
+  { start, end, topCut }: Pick<CutWallCase, 'start' | 'end' | 'topCut'>,
+  placement: Placement,
+): WallSceneNode {
+  const place = (point: Point): Point => placement.toPlan(point)
+  const placed = topCut?.map((piece) =>
+    piece.map((corner) => ({ ...place(corner), height: corner.height })),
+  )
+  return horizontalWall({
+    path: linePath(place(start), place(end)),
+    ...(placed !== undefined && { topCut: placed }),
+  })
 }
 
 /** One drawn triangle, placed in the world as if the wall ran along plan x. */
@@ -225,6 +233,14 @@ export function upright(
 
 export function expectArea(triangles: readonly DrawnTriangle[], area: number): void {
   expect(totalArea(triangles)).toBeCloseTo(area, AREA_DIGITS)
+}
+
+/** A long face of the wall, which carries the role and the paint side of its side of the wall. */
+export function expectFace(face: DrawnTriangle[], area: number, side: 'left' | 'right'): void {
+  expectArea(face, area)
+  const role = side === 'left' ? 'interiorFace' : 'exteriorFace'
+  expect(new Set(face.map((triangle) => triangle.role))).toEqual(new Set([role]))
+  expect(new Set(face.map((triangle) => triangle.side))).toEqual(new Set([side]))
 }
 
 /** For a face across the wall or at a step, which draws either of the two roles of the long faces. */

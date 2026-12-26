@@ -13,8 +13,8 @@ import {
   buildCutWall,
   drawnTriangles,
   EXTERIOR,
-  expectArea,
   expectCap,
+  expectFace,
   expectWallSurface,
   INNER,
   INTERIOR,
@@ -30,13 +30,6 @@ import { HALF_THICKNESS, HEIGHT, THICKNESS, WALL_LENGTH } from './wall-test-supp
 
 /** The height of a plane that passes through the flat top at 0 and rises 1 in 2. */
 const eave = (across: number): number => HEIGHT + across / 2
-
-function expectFace(face: DrawnTriangle[], area: number, side: 'left' | 'right'): void {
-  expectArea(face, area)
-  const role = side === 'left' ? 'interiorFace' : 'exteriorFace'
-  expect(new Set(face.map((triangle) => triangle.role))).toEqual(new Set([role]))
-  expect(new Set(face.map((triangle) => triangle.side))).toEqual(new Set([side]))
-}
 
 describe.each([
   { where: 'along x', placement: ALONG_X },
