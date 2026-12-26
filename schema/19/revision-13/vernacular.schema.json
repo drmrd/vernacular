@@ -1071,11 +1071,11 @@
         },
         "height": {
           "type": "number",
-          "description": "Millimeters from the front edges of the treads to the top of a wall. No wall stands above the deck."
+          "description": "Millimeters from the front edges of the treads to the top of a sloped wall, or from the top tread to the top of a level one. No wall stands above the deck."
         },
         "thickness": {
           "type": "number",
-          "description": "Millimeters across a wall, inside the width of the flight."
+          "description": "Millimeters across a wall, inside the width of the flight. A wall takes up at most a quarter of that width."
         }
       },
       "required": [
