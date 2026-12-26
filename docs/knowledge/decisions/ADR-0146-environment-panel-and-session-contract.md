@@ -11,6 +11,7 @@ related:
     decisions/ADR-0065-three-dimensional-lighting-and-color-temperature,
     decisions/ADR-0193-sample-daylight-for-a-project-with-no-site-location,
     decisions/ADR-0205-opening-time-chosen-for-the-house,
+    decisions/ADR-0328-a-key-does-one-thing-the-focus-has-a-place-to-go-and-a-field-says-what-is-in-use,
   ]
 sourceFiles:
   [
@@ -28,7 +29,7 @@ sourceFiles:
     editor/shell/shell-providers-opening-light.test.tsx,
   ]
 status: current
-updated: 2026-12-05
+updated: 2026-12-26
 ---
 
 # ADR-0146: Environment panel and the session-state contract behind it
@@ -222,3 +223,9 @@ the 3D view. [[ADR-0247-drafting-is-a-style-of-the-daylight-provider]] records w
 [[ADR-0065-three-dimensional-lighting-and-color-temperature]] carries the matching note. The
 Kelvin readout and the schematic rig that this record describes no longer exist. Daylight and
 drafting are the two view styles.
+
+## Note 2026-12-26: the timezone notice covers every estimate
+
+[[ADR-0328-a-key-does-one-thing-the-focus-has-a-place-to-go-and-a-field-says-what-is-in-use]],
+decisions 5 and 6, extends the notice about a missing timezone. It also shows for a stored timezone
+that the computer does not know, and it then names the text. An empty timezone counts as none.

@@ -22,6 +22,7 @@ related:
     decisions/ADR-0038-openings-doors-and-windows,
     decisions/ADR-0001-six-layer-architecture,
     decisions/ADR-0200-half-edge-trial-result-and-the-inner-form-of-the-plan-geometry,
+    decisions/ADR-0328-a-key-does-one-thing-the-focus-has-a-place-to-go-and-a-field-says-what-is-in-use,
   ]
 sourceFiles:
   [
@@ -39,7 +40,7 @@ sourceFiles:
     core/topology/rooms-construction-profile.test.ts,
   ]
 status: current
-updated: 2026-11-24
+updated: 2026-12-26
 ---
 
 # ADR-0137: A wall references a construction profile that drives its footprint thickness
@@ -186,3 +187,10 @@ above says.
 The room inset of #674 follows the registries given. A room derived through the network is
 bounded by the thickness those registries resolve, not the thickness of the built-in
 profiles alone.
+
+## Update (2026-12-26): the thickness field shows the thickness that the profile gives
+
+[[ADR-0328-a-key-does-one-thing-the-focus-has-a-place-to-go-and-a-field-says-what-is-in-use]],
+decision 13, settles what this record left open. While a known profile sets the footprint, the
+inspector shows that thickness, read only, and the command that sets a thickness refuses it. The
+stored `thickness` stays in the file and comes back into use when the profile is removed.
