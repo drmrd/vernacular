@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   BUILTIN_ELEMENT_KINDS,
-  createEmptyProject,
   deriveSceneGraph,
   elementPlanPrimitives,
   linePath,
-  type Project,
   type RoomSceneNode,
   type WallSceneNode,
 } from '../../core'
 import { twoStory } from '../../core/roof/joined-roof-samples-test-support'
+import { projectOf } from '../../core/scene/overlapping-roof-bodies-test-support'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 import { drawPlan } from './draw-plan'
 import { PALETTE } from './draw-plan-element-primitives-test-support'
@@ -20,15 +19,7 @@ import { emptyScene } from './plan-scene-test-support'
 const SHOWN = { showGrid: false, showDimensions: true, showRoofLines: true }
 const ROOF_LINES_OFF = { ...SHOWN, showRoofLines: false }
 
-const house: Project = {
-  ...createEmptyProject({
-    name: 'House',
-    units: 'metric',
-    period: 'victorian',
-    appVersion: '0.1.0',
-  }),
-  ...twoStory(),
-}
+const house = projectOf(twoStory())
 const lowerRoof = elementPlanPrimitives(deriveSceneGraph(house), BUILTIN_ELEMENT_KINDS, {
   floorId: 'upper',
 }).filter(({ nodeId }) => nodeId === 'roof:roof-wing')
@@ -71,28 +62,21 @@ function drawn(scene: PlanScene, overlay = SHOWN) {
 }
 
 /** Each fill and stroke of the picture as one comparable string, in paint order. */
-function paintsOf(scene: PlanScene): string[] {
-  return drawn(scene).paintedPaths.map((path) => JSON.stringify(path))
+function paintsOf(scene: PlanScene, overlay = SHOWN): string[] {
+  return drawn(scene, overlay).paintedPaths.map((path) => JSON.stringify(path))
 }
 
 describe('a lower roof in the plan canvas of the floor above', () => {
-  it('paints all of the lower roof before the first paint of the room and the wall above it', () => {
-    const picture = paintsOf(upperPlan)
-    const roofAt = paintsOf({ ...upperPlan, walls: [], rooms: [] }).map((paint) =>
-      picture.indexOf(paint),
-    )
-    const floorAt = paintsOf({ ...upperPlan, elementPrimitives: [] }).map((paint) =>
-      picture.indexOf(paint),
-    )
+  const roofPaints = paintsOf({ ...upperPlan, walls: [], rooms: [] })
+  const floorPaints = paintsOf({ ...upperPlan, elementPrimitives: [] })
 
-    expect(roofAt.length).toBeGreaterThan(0)
-    expect(floorAt.length).toBeGreaterThan(0)
-    expect([...roofAt, ...floorAt]).not.toContain(-1)
-    expect(Math.max(...roofAt)).toBeLessThan(Math.min(...floorAt))
+  it('paints the lower roof once, all of it before the room and the wall above it', () => {
+    expect(roofPaints).toHaveLength(lowerRoof.length)
+    expect(floorPaints).not.toHaveLength(0)
+    expect(paintsOf(upperPlan)).toEqual([...roofPaints, ...floorPaints])
   })
 
-  it('fills none of the lower roof while the roof lines are off', () => {
-    expect(drawn(upperPlan).fills).toContain(PALETTE.surfaceFill)
-    expect(drawn(upperPlan, ROOF_LINES_OFF).fills).not.toContain(PALETTE.surfaceFill)
+  it('paints none of the lower roof while the roof lines are off', () => {
+    expect(paintsOf(upperPlan, ROOF_LINES_OFF)).toEqual(floorPaints)
   })
 })
