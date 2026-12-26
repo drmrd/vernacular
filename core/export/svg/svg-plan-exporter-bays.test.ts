@@ -2,67 +2,17 @@ import { describe, expect, it } from 'vitest'
 import {
   houseFloor,
   houseProject,
-  houseWall,
-  houseWalls,
   houseWithUpperFloor,
   southBay,
 } from '../../bay/bay-house-test-support'
-import type { Bay } from '../../model/bay'
 import { createOpening } from '../../model/factories'
 import type { Point } from '../../model/types'
+import { exportedPlan, number, planToHouse, wallStrokes } from './svg-bay-plan-test-support'
 import { SvgPlanExporter } from './svg-plan-exporter'
 
 const HEAD_HEIGHT = 2200
 const HALF_WALL = 75
-const NORTH_MM = 6000
 const WALL_INK = '#222222'
-
-interface Stroke {
-  wallId: string
-  from: Point
-  to: Point
-  cap: string
-}
-
-function exportedPlan(bays: readonly Bay[], reversedSouth = false): string {
-  const walls = reversedSouth
-    ? houseWalls().map((wall) =>
-        wall.id === 'south' ? houseWall('south', wall.end, wall.start) : wall,
-      )
-    : houseWalls()
-  const project = houseProject(houseFloor(bays, { walls }))
-  return new SvgPlanExporter().export(project).content
-}
-
-function number(text: string | undefined): number {
-  return Number.parseFloat(text ?? 'NaN')
-}
-
-/** Every wall stroke of the plan, in the plan millimeters of the SVG. */
-function wallStrokes(svg: string): Stroke[] {
-  const pattern =
-    /<line x1="([^"]*)" y1="([^"]*)" x2="([^"]*)" y2="([^"]*)" stroke="#222222" stroke-width="[^"]*" stroke-linecap="([^"]*)" data-node-id="wall:([^"]*)"\/>/g
-  return [...svg.matchAll(pattern)].map((match) => ({
-    wallId: match[6] ?? '',
-    from: { x: number(match[1]), y: number(match[2]) },
-    to: { x: number(match[3]), y: number(match[4]) },
-    cap: match[5] ?? '',
-  }))
-}
-
-/**
- * Where the plan millimeters of the house are in the SVG. The west wall runs along x = 0 and the
- * north wall along y = 6000, and neither is touched by a bay on the south wall, so their strokes
- * give the x of the west edge and the y of the north edge, and y runs the other way in an SVG.
- */
-function planToHouse(svg: string): (point: Point) => Point {
-  const strokes = wallStrokes(svg)
-  const west = strokes.find((stroke) => stroke.wallId.endsWith('west'))
-  const north = strokes.find((stroke) => stroke.wallId.endsWith('north'))
-  const originX = west?.from.x ?? Number.NaN
-  const northY = north?.from.y ?? Number.NaN
-  return (point) => ({ x: point.x - originX, y: NORTH_MM - (point.y - northY) })
-}
 
 /** The strokes of one wall as the stretches of x that they cover in the house, lowest first. */
 function stretchesOf(svg: string, wallId: string): { from: number; to: number; cap: string }[] {
