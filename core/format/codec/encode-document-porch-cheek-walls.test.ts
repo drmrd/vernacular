@@ -1,20 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { Json } from '../../../tests/fixtures/projects/versions/fixture-documents'
-import {
-  failureKindOf,
-  valueOf,
-  writtenDocument,
-} from '../../../tests/format/schema-revision-test-support'
-import {
-  CURRENT_SCHEMA_REVISION,
-  createEmptyProject,
-  createFloor,
-  decodeDocument,
-  encodeDocument,
-} from '../../index'
-import type { Porch, PorchCheekWalls, Project } from '../../index'
+import { failureKindOf, writtenDocument } from '../../../tests/format/schema-revision-test-support'
+import { CURRENT_SCHEMA_REVISION } from '../../index'
+import type { Porch, PorchCheekWalls } from '../../index'
 import { sampleFlight, samplePorch } from '../../porch/porch-samples-test-support'
+import {
+  firstFlightIn,
+  projectWithPorch as projectWith,
+  roundTrippedPorch as roundTripped,
+} from './porch-document-test-support'
 
 const REVISION_WITH_CHEEK_WALLS = 13
 const FRONT_STEPS_POSITION_MM = 3000
@@ -32,31 +27,6 @@ function walledPorch(): Porch {
       { ...side, material: 'wood', cheekWalls: LEVEL_WALLS },
     ],
   })
-}
-
-function projectWith(porch: Porch): Project {
-  const project = createEmptyProject({
-    name: 'House',
-    units: 'metric',
-    period: 'victorian',
-    appVersion: '0.0.0',
-  })
-  const floor = createFloor('Ground', { id: 'floor-1' })
-  floor.porches = [porch]
-  project.floors = [floor]
-  return project
-}
-
-function roundTripped(porch: Porch): Porch | undefined {
-  const { bytes } = encodeDocument(projectWith(porch), undefined)
-  return valueOf(decodeDocument(bytes)).project.floors[0]?.porches?.[0]
-}
-
-function firstFlightIn(document: Json): Json {
-  const porch = (document.floors as { porches?: Json[] }[])[0]?.porches?.[0]
-  const flight = (porch?.steps as Json[] | undefined)?.[0]
-  if (flight === undefined) throw new Error('The document has no flight of porch steps')
-  return flight
 }
 
 function cheekWallsIn(flight: Json): Json {
