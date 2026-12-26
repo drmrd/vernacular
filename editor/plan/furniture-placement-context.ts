@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import type { LibraryItem } from '../../core'
+import { formatAssetReference, type LibraryItem } from '../../core'
 import { ActiveToolContext, type ToolId } from '../tools/active-tool-context'
 import { FURNITURE_ROTATION_STEP_DEGREES, rotatedBy } from './place-furniture'
 
@@ -19,7 +19,7 @@ export interface FurniturePlacementValue {
   armed: LibraryItem | null
   /** The placement ghost's rotation in degrees, applied to the next placed item. */
   rotation: number
-  /** Arm a library item for placement, resetting the rotation to zero. */
+  /** Arm a library item for placement. An item other than the armed one starts unrotated. */
   armItem: (item: LibraryItem) => void
   /** Disarm the current item and clear the ghost rotation. */
   disarm: () => void
@@ -93,8 +93,13 @@ export function FurniturePlacementProvider({ children }: FurniturePlacementProvi
       armed,
       rotation,
       armItem: (item: LibraryItem) => {
+        const isArmedAlready =
+          armed !== null &&
+          formatAssetReference(armed.reference) === formatAssetReference(item.reference)
         setArmed(item)
-        setRotation(0)
+        if (!isArmedAlready) {
+          setRotation(0)
+        }
       },
       disarm: () => {
         setArmed(null)

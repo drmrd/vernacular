@@ -127,6 +127,7 @@ function createKeyDownHandler({ first, run, close }: KeyDownHandlerOptions) {
     if (event.key === 'Enter' && first !== undefined) {
       event.stopPropagation()
       if (event.target instanceof HTMLInputElement) {
+        event.preventDefault()
         run(first)
       }
     }
