@@ -136,6 +136,10 @@ function partCountOf(params: OpeningTypeParameters): number {
   return params.double === true ? PAIRED_PARTS : SINGLE_PART
 }
 
+function facingSign(opening: OpeningSceneNode): number {
+  return opening.orientation.facing === 'negative' ? -1 : 1
+}
+
 /**
  * A vertical-axis hinge about the opening's hinge jamb, the jamb taken from the
  * opening's orientation. The leaf swings to the side of the wall that its facing names.
@@ -144,7 +148,6 @@ function jambHinge(opening: OpeningSceneNode, partCount: number): HingeMotion {
   const ends = openingPlanEnds(opening)
   const hingesAtEnd = opening.orientation.hinge === 'end'
   const pivot = planToWorld(hingesAtEnd ? ends.end : ends.start, 0)
-  const facingSign = opening.orientation.facing === 'negative' ? -1 : 1
   const hingeSign = hingesAtEnd ? -1 : 1
   return {
     kind: 'hinge',
@@ -154,7 +157,7 @@ function jambHinge(opening: OpeningSceneNode, partCount: number): HingeMotion {
     // Hinged at the start jamb, the shut leaf points along the wall, and a positive turn
     // about world +Y brings it to the positive normal. Hinged at the end jamb, the shut
     // leaf points the other way, so the same side needs the opposite turn.
-    openAngle: QUARTER_TURN_RAD * facingSign * hingeSign,
+    openAngle: QUARTER_TURN_RAD * facingSign(opening) * hingeSign,
     partId: REPRESENTATIVE_PART,
     partCount,
   }
@@ -179,8 +182,7 @@ function crankHinge(opening: OpeningSceneNode, edge: HingeEdge | undefined): Hin
 function horizontalHinge(opening: OpeningSceneNode, edge: Exclude<HingeEdge, 'jamb'>): HingeMotion {
   const height = opening.sillHeight + (edge === 'head' ? heightBelowWallTop(opening) : 0)
   const pivot = planToWorld({ x: opening.center.x, y: opening.center.y }, height)
-  const facingSign = opening.orientation.facing === 'negative' ? -1 : 1
-  const edgeSense = edge === 'head' ? -1 : 1
+  const hingeSign = edge === 'head' ? 1 : -1
   return {
     kind: 'hinge',
     edge,
@@ -191,7 +193,7 @@ function horizontalHinge(opening: OpeningSceneNode, edge: Exclude<HingeEdge, 'ja
     // A sash hung from the head points down when shut, and a positive turn about the
     // along-wall axis brings it to the positive normal. A sash on the sill points up, so
     // the same side needs the opposite turn.
-    openAngle: -QUARTER_TURN_RAD * facingSign * edgeSense,
+    openAngle: QUARTER_TURN_RAD * facingSign(opening) * hingeSign,
     partId: REPRESENTATIVE_PART,
     partCount: SINGLE_PART,
   }
