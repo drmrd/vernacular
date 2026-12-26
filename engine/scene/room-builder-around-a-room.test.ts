@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { deriveSceneGraph } from '../../core'
-import type { RoomSceneNode, Wall } from '../../core'
+import type { Point, RoomSceneNode, Wall } from '../../core'
 import { GROUND, floorWithWalls, projectOf } from '../../core/scene/room-cut-test-support'
 import {
   INNER_PAST_ALL_SIDES,
@@ -20,6 +20,8 @@ import {
   slabVertexCount,
   trianglesArea,
 } from './room-cut-test-support'
+import { slabSideFaces } from './room-side-face-test-support'
+import { deep } from './room-slab-band-test-support'
 
 const AREA_TOLERANCE_MM2 = 1
 
@@ -75,5 +77,36 @@ describe('buildRoomShell for a room that an inner room leaves no floor', () => {
 
   it('builds no ceiling', () => {
     expect(ceilingTriangles(outer)).toEqual([])
+  })
+})
+
+/** Side faces stand a tenth of a millimeter inside the outline, so whole millimeters match them. */
+const rounded = ({ x, y }: Point): Point => ({ x: Math.round(x), y: Math.round(y) })
+
+describe('the sides of an uncut slab of a room around an inner room that passes one side', () => {
+  const outer = outerRoomOf(roomNodesOf(INNER_PAST_ONE_SIDE.walls))
+  const sides = slabSideFaces(deep(outer)).map(({ start, end }) => [rounded(start), rounded(end)])
+
+  it.each([
+    { axis: 'y', at: 895 },
+    { axis: 'y', at: 3105 },
+    { axis: 'x', at: 3305 },
+  ] as const)('are not drawn along the inner face at $axis = $at', ({ axis, at }) => {
+    const along = sides.filter((ends) => ends.every((end) => end[axis] === at))
+
+    expect(sides.length).toBeGreaterThan(0)
+    expect(along).toEqual([])
+  })
+
+  it('leave the outline open where the inner room passes it', () => {
+    const west = sides
+      .filter((ends) => ends.every(({ x }) => x === -57))
+      .map((ends) => ends.map(({ y }) => y).sort((a, b) => a - b))
+      .sort((a, b) => a[0]! - b[0]!)
+
+    expect(west).toEqual([
+      [-57, 895],
+      [3105, 4057],
+    ])
   })
 })
