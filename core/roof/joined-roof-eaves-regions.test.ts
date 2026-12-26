@@ -50,4 +50,12 @@ describe('joinedRoofEaves of a house in a row', () => {
     expect(ASKED.questions).not.toHaveLength(0)
     expect(ASKED.questions).toEqual([...new Set(ASKED.questions)])
   })
+
+  it('cuts only the soffits by a house that is clear of its fascias and its eave ends', () => {
+    const farHouse = gableHouse('far', { x: 3 * HOUSE_WIDTH_MM, y: 0 })
+
+    joinedEavesOf(oneStory([HOUSE, farHouse]), HOUSE.id)
+
+    expect(ASKED.questions).toHaveLength(1)
+  })
 })
