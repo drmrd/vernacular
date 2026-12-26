@@ -20,18 +20,21 @@ interface Candidate {
   overlap: number
 }
 
+function wallEnds(wall: Wall): readonly [Point, Point] {
+  const path = wallPath(wall)
+  return [pathStart(path), pathEnd(path)]
+}
+
 function alongOverlap(wall: Wall, from: Point, to: Point): number {
   const along = unit(subtract(to, from))
-  const path = wallPath(wall)
-  const ends = [pathStart(path), pathEnd(path)].map((end) => dot(subtract(end, from), along))
+  const ends = wallEnds(wall).map((end) => dot(subtract(end, from), along))
   const length = Math.hypot(to.x - from.x, to.y - from.y)
   return Math.min(length, Math.max(...ends)) - Math.max(0, Math.min(...ends))
 }
 
 function candidateUnder(wall: Wall, from: Point, to: Point): Candidate | undefined {
-  const path = wallPath(wall)
-  const start = pathStart(path)
-  if (!areParallel(from, to, start, pathEnd(path))) return undefined
+  const [start, end] = wallEnds(wall)
+  if (!areParallel(from, to, start, end)) return undefined
   const inward = leftPerp(unit(subtract(to, from)))
   const thickness = effectiveWallThickness(wall)
   const centerOffset = snapToDerivedGrid(dot(subtract(start, from), inward))
@@ -45,8 +48,7 @@ function candidateUnder(wall: Wall, from: Point, to: Point): Candidate | undefin
 function asWallUnderEdge(candidate: Candidate, from: Point, to: Point): WallUnderEdge {
   const { wall, thickness, centerOffset } = candidate
   const outward = leftNormal(to, from)
-  const path = wallPath(wall)
-  const leftSide = dot(leftNormal(pathStart(path), pathEnd(path)), outward) > 0
+  const leftSide = dot(leftNormal(...wallEnds(wall)), outward) > 0
   return { wallId: wall.id, thickness, centerOffset, exteriorSide: leftSide ? 'left' : 'right' }
 }
 
@@ -82,7 +84,7 @@ export function wallsUnderEdge(
   )
   return {
     wall: asWallUnderEdge(best, from, to),
-    ends: inLine.flatMap(({ wall }) => [wall.start, wall.end]),
+    ends: inLine.flatMap(({ wall }) => wallEnds(wall)),
   }
 }
 
