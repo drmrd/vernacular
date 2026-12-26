@@ -1,8 +1,7 @@
-import { withoutUnsetKeys } from '../elements/project-slices'
 import { DERIVED_COORDINATE_GRID_MM } from '../geometry/tolerance'
 import type { Bay } from '../model/bay'
 import { bayAtFace, bayFaceMeasures, type BayFace } from './bay-face-measures'
-import { type BaySidePair, centerlineDepths } from './bay-facets'
+import { type BaySidePair, centerlineDepths, withOneDepth } from './bay-facets'
 
 /** The depth that each side of a bay should read along one face of its walls. */
 export interface SideDepthsAtFace {
@@ -49,8 +48,7 @@ function depthMove(
  * wall.
  */
 function oneDepthOffset(bay: Bay, hostThickness: number, face: BayFace): number {
-  const oneDepth = withoutUnsetKeys<Bay>({ ...bay, endDepth: undefined })
-  return bayAtFace(oneDepth, hostThickness, face).depth - bay.depth
+  return bayAtFace(withOneDepth(bay), hostThickness, face).depth - bay.depth
 }
 
 /**
