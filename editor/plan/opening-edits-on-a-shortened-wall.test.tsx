@@ -7,6 +7,7 @@ import {
   createFloor,
   createOpening,
   createWall,
+  moveWallEndpoint,
   type Opening,
   type Project,
 } from '../../core'
@@ -146,5 +147,55 @@ describe.each(['west-window', 'east-window'])('the %s of two piled up on a short
     await typeInto('Height', '1')
 
     expect(plan.stored().height).toBe(1000)
+  })
+})
+
+/** Drags an end of the wall, which lies on the x axis, to `toMm`. */
+function moveWallEnd(plan: ReturnType<typeof mountSelected>, end: 'start' | 'end', toMm: number) {
+  const command = moveWallEndpoint(GROUND_FLOOR_ID, WALL_ID, end, { x: toMm, y: 0 })
+  act(() => void plan.session.dispatch(command))
+}
+
+describe('a width typed while a wall of 6000 is short', () => {
+  it.each([
+    { end: 'end', stored: 5000, shortMm: 3000, longMm: 6000 },
+    { end: 'start', stored: 1000, shortMm: 3000, longMm: 0 },
+  ] as const)(
+    'keeps the place of a window that fits where drawn, after the $end of the wall moves back',
+    async ({ end, stored, shortMm, longMm }) => {
+      const plan = mountSelected('window', [windowAt('window', stored)], 6000)
+      moveWallEnd(plan, end, shortMm)
+
+      await typeInto('Width', '0.8')
+      moveWallEnd(plan, end, longMm)
+
+      expect(plan.stored().width).toBe(800)
+      expect(plan.stored().position).toBeCloseTo(stored)
+    },
+  )
+
+  it.each([
+    { id: 'west-window', stored: 3000 },
+    { id: 'east-window', stored: 4300 },
+  ])('keeps the place of the $id of two that the short wall pushes together', async (window) => {
+    const openings = [windowAt('west-window', 3000), windowAt('east-window', 4300)]
+    const plan = mountSelected(window.id, openings, 6000)
+    moveWallEnd(plan, 'end', 2500)
+
+    await typeInto('Width', '0.8')
+    moveWallEnd(plan, 'end', 6000)
+
+    expect(plan.stored().width).toBe(800)
+    expect(plan.stored().position).toBeCloseTo(window.stored)
+  })
+
+  it('moves a window that the wider width does not fit where it is drawn', async () => {
+    const plan = mountSelected('window', [WINDOW], 6000)
+    moveWallEnd(plan, 'end', 3000)
+
+    await typeInto('Width', '1.2')
+
+    expect(plan.stored().width).toBe(1200)
+    expect(plan.stored().position).toBeCloseTo(3000 - 1200 / 2)
   })
 })
