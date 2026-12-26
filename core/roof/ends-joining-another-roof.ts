@@ -148,7 +148,8 @@ function gableWouldShow(roof: Roof, side: Side, floor: RoofedFloor): boolean {
 
 /** The edge ids of the sides where a gable would stand on another roof of the floor. */
 export function endsJoiningAnotherRoof(roof: Roof, floor: Floor): ReadonlySet<string> {
-  const roofs = (floor.roofs ?? []).flatMap((stored) => acceptedRoof(stored) ?? []).map(hipped)
+  const listed = (floor.roofs ?? []).map((stored) => (stored.id === roof.id ? roof : stored))
+  const roofs = listed.flatMap((each) => acceptedRoof(each) ?? []).map(hipped)
   const own = roofs.find(({ id }) => id === roof.id)
   if (own === undefined) return new Set()
   const joined = roofs

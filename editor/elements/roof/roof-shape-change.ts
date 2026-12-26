@@ -30,24 +30,33 @@ function formOf(shape: RoofShapeChoice): RoofForm {
 }
 
 /**
- * The command a click on a shape button sends. Mansard and Gambrel take the pitch and profile of
- * the period; a plain form on a roof with a profile takes the plain pitch of the period and drops
- * the profile. Everything else the roof has stays, and the change is one command.
+ * The roof with the pitch and the profile that a click on the shape button gives it. Mansard and
+ * Gambrel take both from the period; a plain form on a roof with a profile takes the plain pitch of
+ * the period and drops the profile.
+ */
+export function roofInShape(roof: Roof, period: PeriodId, shape: RoofShapeChoice): Roof {
+  if (shape === 'mansard' || shape === 'gambrel') {
+    return { ...roof, ...twoPlaneRoofPresetFor(period, shape) }
+  }
+  if (roof.profile === undefined) return roof
+  const plain = { ...roof, pitch: roofPresetFor(period).pitch }
+  delete plain.profile
+  return plain
+}
+
+/**
+ * The command a click on a shape button sends. The kinds are those of the form, with `joinedEnds`
+ * read for the roof as `roofInShape` gives it. Everything else the roof has stays, and the change
+ * is one command.
  */
 export function roofShapeChangeCommand(
   { floorId, roof, period, joinedEnds }: RoofShapeHost,
   shape: RoofShapeChoice,
 ): ProjectCommand {
   const kinds = edgeKindsForForm(roof.outline, formOf(shape), joinedEnds)
-  if (shape === 'mansard' || shape === 'gambrel') {
-    const { pitch, profile } = twoPlaneRoofPresetFor(period, shape)
-    const parameters = { ...roofParametersOf(roof), pitch, profile }
-    return setRoofForm(floorId, roof.id, { kinds, parameters })
-  }
-  if (roof.profile === undefined) return setRoofEdgeKinds(floorId, roof.id, kinds)
-  const parameters = { ...roofParametersOf(roof), pitch: roofPresetFor(period).pitch }
-  delete parameters.profile
-  return setRoofForm(floorId, roof.id, { kinds, parameters })
+  const shaped = roofInShape(roof, period, shape)
+  if (shaped === roof) return setRoofEdgeKinds(floorId, roof.id, kinds)
+  return setRoofForm(floorId, roof.id, { kinds, parameters: roofParametersOf(shaped) })
 }
 
 /**

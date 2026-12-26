@@ -32,6 +32,7 @@ import { RoofGutterGroup } from './roof-gutter-group'
 import { RoofParameterFields } from './roof-parameter-fields'
 import {
   currentShapePressCommand,
+  roofInShape,
   roofShapeChangeCommand,
   type RoofShapeChoice,
 } from './roof-shape-change'
@@ -75,10 +76,11 @@ function RoofShapeControls({ roof, floor, project, dispatch }: RoofShapeControls
   const choose = (shape: RoofShapeChoice) => {
     const period = resolvePeriod(project, floor.id)
     const host = { floorId: floor.id, roof, period, joinedEnds }
+    const joinedInShape = () => endsJoiningAnotherRoof(roofInShape(roof, period, shape), floor)
     const command =
       shape === currentShape
         ? currentShapePressCommand(host, shape)
-        : roofShapeChangeCommand(host, shape)
+        : roofShapeChangeCommand({ ...host, joinedEnds: joinedInShape() }, shape)
     if (command !== undefined) dispatch(command)
   }
   const turned = edgeKindsWithRidgeTurned(roof.outline, joinedEnds)
