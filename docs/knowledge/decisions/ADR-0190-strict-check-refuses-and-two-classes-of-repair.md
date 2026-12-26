@@ -14,6 +14,8 @@ related:
     decisions/ADR-0187-projects-page-with-document-identity,
     decisions/ADR-0191-export-on-every-card-and-unchecked-copy,
     decisions/ADR-0214-a-save-keeps-a-newer-stored-file-and-writes-beside-it,
+    decisions/ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story,
+    decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
   ]
 sourceFiles:
   [
@@ -21,6 +23,7 @@ sourceFiles:
     core/format/codec/own-floor-ids.ts,
     core/format/codec/room-records-on-each-floor.ts,
     core/format/codec/floor-ids-in-use.ts,
+    core/format/codec/painted-ids.ts,
     storage/documents/open-decoded.ts,
     app/app.tsx,
     core/migrations/migrate.ts,
@@ -176,3 +179,20 @@ This repair loses no data, but it is not a step in the migration chain as the de
 such repairs: a file at the current version can have the fault, and a migration step would not run
 on it. Refusing the file and offering a repair was not taken, because nothing has to be removed and
 there is no choice for the user to make. Section 4.2 of the format specification states the rule.
+
+## Update, 2026-12-26: story cladding and the finishes of one room also follow a repeated floor id
+
+ADR-0296 stores the cladding of a story under the floor id (`story-exterior:<floorId>`), and
+ADR-0298 stores the finishes of one room under the id of its record (`room-floor:<roomRecordId>` and
+`room-ceiling:<roomRecordId>`). The repair of a repeated floor id covers both:
+
+- The cladding is copied to each later floor, as the finishes of the floor and the ceiling are.
+- The finishes of a room go where its record goes. A record that goes to one floor keeps its id, so
+  its paint entries do not change. When a record goes to several floors, each copy gets the finishes
+  under its new record id. Without them, the room on the later floor would show the finish of its
+  story. A room that only the point of the record named, on a floor without its walls, no longer
+  shows the finish of the record, as it no longer shows its name.
+
+A finish can stay in the file after its floor or room record is gone. The new ids pass over the ids
+in such entries, or a copied room could show the finish of a room that was removed. A finish whose
+record is missing is not copied, because no floor shows it.

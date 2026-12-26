@@ -369,9 +369,11 @@ surface of the format.
     other floor that has at least one of them and a room that the record names. If no floor has any
     of these walls, the record goes to each floor where it names a room, or else to the first floor.
     The first floor that the record goes to keeps the record `id`. Each other one gets a copy with a
-    new record `id`.
-  - The finishes under the `paint` keys `floor:<floorId>` and `ceiling:<floorId>` are copied to each
-    later floor.
+    new record `id` that no other record and no room key in `paint` uses. The finishes under
+    `room-floor:<roomRecordId>` and `room-ceiling:<roomRecordId>` stay with the record that keeps its
+    `id`, and each copy gets them under its new `id` (ADR-0298).
+  - The finishes under the `paint` keys `floor:<floorId>`, `ceiling:<floorId>`, and
+    `story-exterior:<floorId>` (the cladding of a story, ADR-0296) are copied to each later floor.
   - A stair and a chimney stack stay with the first floor, at both ends of the stair if both name
     the repeated id. The Document holds one of each, so no copy is made.
 
