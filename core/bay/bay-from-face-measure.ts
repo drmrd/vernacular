@@ -11,6 +11,7 @@ import {
   frontLength,
   frontRun,
   sideAngles,
+  withOneDepth,
 } from './bay-facets'
 
 /** A measure that a person types for a bay, read along one face of its walls. */
@@ -160,8 +161,11 @@ function sidedBayFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBa
 /** The bay with one depth, which reads as the greater depth of the given bay does at that face. */
 function withGreaterDepth(bay: Bay, hostThickness: number, face: BayFace): Bay {
   const { depth } = bayFaceMeasures(bay, hostThickness, face)
-  const oneDepth = withoutUnsetKeys<Bay>({ ...bay, endDepth: undefined })
-  return sidedBayFromFaceMeasure(oneDepth, hostThickness, { face, measure: 'depth', value: depth })
+  return sidedBayFromFaceMeasure(withOneDepth(bay), hostThickness, {
+    face,
+    measure: 'depth',
+    value: depth,
+  })
 }
 
 /** The sides of a box stand square to the wall: the length of a side is its depth. */

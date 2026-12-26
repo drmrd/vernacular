@@ -1,3 +1,4 @@
+import { withoutUnsetKeys } from '../elements/project-slices'
 import { toDegrees, toRadians } from '../environment/angle-units'
 import { shift } from '../geometry/vector'
 import { normalAlong, pointAlong, wallPath } from '../geometry/wall-path'
@@ -61,6 +62,11 @@ export interface BaySidePair {
 export function centerlineDepths(bay: Bay): BaySidePair {
   const endDepth = bayForm(bay) === 'bow' ? bay.depth : (bay.endDepth ?? bay.depth)
   return { start: bay.depth, end: endDepth }
+}
+
+/** The bay with its front along the host wall: both sides take the stored depth. */
+export function withOneDepth(bay: Bay): Bay {
+  return withoutUnsetKeys<Bay>({ ...bay, endDepth: undefined })
 }
 
 interface BaySide {
