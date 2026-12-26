@@ -124,8 +124,10 @@ returns a plain facade that hides the Three.js type from its caller:
 interface OrbitController {
   setTarget(target: Vector3): void
   getTarget(): Vector3
+  aimAhead(): void
   setEnabled(enabled: boolean): void
   update(): void
+  onChange(listener: () => void): () => void
   dispose(): void
 }
 ```
