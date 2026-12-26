@@ -36,7 +36,11 @@ sourceFiles:
     engine/scene/room-builder.ts,
     editor/paint/entity-surface.ts,
     editor/paint/use-entity-surface-bridge.ts,
+    editor/plan/room-fill-colors.ts,
     editor/plan/room-finish-section.tsx,
+    editor/plan/use-room-finish-target.ts,
+    editor/elements/same-element-after-change.ts,
+    editor/elements/use-inspector-key.ts,
     editor/shell/inspector.tsx,
   ]
 status: current
