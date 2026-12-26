@@ -82,8 +82,8 @@ function buriedAtJunction(search: BuriedEndSearch, junction: number): Set<number
   }
   const firstStanding = fan.filter((edgeIndex) => !judgedFirst.includes(edgeIndex))
   for (const candidate of judgedFirst) bury(candidate, firstStanding)
-  const left = longestFirst.filter((edgeIndex) => !buried.has(edgeIndex))
-  for (const candidate of left.reverse()) {
+  const drawnShortestFirst = longestFirst.filter((edgeIndex) => !buried.has(edgeIndex)).reverse()
+  for (const candidate of drawnShortestFirst) {
     const standing = fan.filter((other) => other !== candidate && !buried.has(other))
     if (standing.length >= MIN_STANDING_PIECES) bury(candidate, standing)
   }
