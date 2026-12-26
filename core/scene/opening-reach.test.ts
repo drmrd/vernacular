@@ -108,9 +108,9 @@ describe('openingUnderReach', () => {
     // world {x:1000, y:1016, z:-2000}, face normal {0,0,1}.
     // A full quarter-turn swing pivots the leaf about the vertical axis through
     // the hinge jamb at world {x:550, y:0, z:-2000}. At openness 1 the leaf stands
-    // in the world plane x = 550, centered at world {x:550, y:1016, z:-1550}, face
-    // normal {-1,0,0}, spanning z in [-2000, -1100] and y in [0, 2032].
-    const eye: Vector3 = { x: -500, y: 1700, z: -1550 }
+    // in the world plane x = 550, centered at world {x:550, y:1016, z:-2450}, on the
+    // positive side of the wall, spanning z in [-2900, -2000] and y in [0, 2032].
+    const eye: Vector3 = { x: -500, y: 1700, z: -2450 }
     const dir: Vector3 = { x: 1, y: 0, z: 0 }
     // This ray crosses the OPEN leaf plane (x=550) at distance 1050mm (within the
     // 1500mm reach) inside the leaf rectangle, but runs exactly parallel to the
@@ -216,13 +216,13 @@ describe('openingUnderReach with several openings on the ray', () => {
     // A shut door on a wall that runs along world Z at x = 1000, across the same ray.
     const shutBeyond: OpeningSceneNode = {
       ...doorAtZ2000('opening:shut-door'),
-      center: { x: 1000, y: 1550 },
+      center: { x: 1000, y: 2450 },
       along: { x: 0, y: 1 },
       normal: { x: 1, y: 0 },
     }
     // The swung leaf stands in the plane x = 550 (see the swung-open case below), 750mm
     // ahead of this eye; the shut leaf lies in the plane x = 1000, 1200mm ahead.
-    const eye: Vector3 = { x: -200, y: 1700, z: -1550 }
+    const eye: Vector3 = { x: -200, y: 1700, z: -2450 }
     const dir: Vector3 = { x: 1, y: 0, z: 0 }
 
     const hit = openingUnderReach(eye, dir, [shutBeyond, swung], {

@@ -170,17 +170,17 @@ describe('walk interaction', () => {
     // Z = -2000, width 900, height 2032, sill 0 (plan y maps to world -z).
     // - SHUT, the leaf lies in the world plane z = -2000.
     // - At openness 1 the leaf has swung a quarter turn about its hinge jamb to
-    //   stand in the world plane x = 550, centered at {x:550, y:1016, z:-1550},
-    //   spanning z in [-2000, -1100] and y in [0, 2032].
+    //   stand in the world plane x = 550, centered at {x:550, y:1016, z:-2450},
+    //   spanning z in [-2900, -2000] and y in [0, 2032].
     //
-    // A walker standing at {x:200, y:1700, z:-1550} looking due +x. With this
+    // A walker standing at {x:200, y:1700, z:-2450} looking due +x. With this
     // codebase's yaw convention (walkLookDirection: x = sin(yaw)cos(pitch),
     // z = -cos(yaw)cos(pitch)), looking +x is yaw: PI/2, pitch: 0. That ray
     // crosses the OPEN leaf plane (x=550) at 350mm (within reach) inside the
     // leaf, but runs exactly PARALLEL to the shut aperture plane (z=-2000), so
     // the shut leaf is missed.
     const aimedAtSwungLeaf: WalkState = {
-      position: { x: 200, y: 1700, z: -1550 },
+      position: { x: 200, y: 1700, z: -2450 },
       yaw: Math.PI / 2,
       pitch: 0,
     }
