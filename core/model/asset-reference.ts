@@ -12,6 +12,10 @@ export function formatAssetReference(reference: AssetReference): string {
   return `${reference.scope}${SCOPE_SEPARATOR}${reference.contentHash}`
 }
 
+export function isSameAssetReference(first: AssetReference, second: AssetReference): boolean {
+  return formatAssetReference(first) === formatAssetReference(second)
+}
+
 export function parseAssetReference(serialized: string): AssetReference {
   // Split on the last separator: the content hash is the trailing segment and never
   // contains the separator, so this tolerates a separator appearing within the scope.

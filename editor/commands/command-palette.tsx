@@ -110,8 +110,10 @@ interface KeyDownHandlerOptions {
 
 // Escape closes. Enter in the search field runs the first filtered command. Enter
 // on a focused row is left to the row, a button whose own click runs its command
-// once, so the dialog does not run the first command a second time. A key of a
-// text composition belongs to the input method: it confirms or cancels the text
+// once, so the dialog does not run the first command a second time. Running a
+// command gives the focus back to the opener within this keydown, and the default
+// of the press would then click that button, so the default is prevented. A key of
+// a text composition belongs to the input method: it confirms or cancels the text
 // and neither runs a command nor closes. The focus trap already holds it back from
 // the editor's listeners, so it needs no stop of propagation here.
 function createKeyDownHandler({ first, run, close }: KeyDownHandlerOptions) {

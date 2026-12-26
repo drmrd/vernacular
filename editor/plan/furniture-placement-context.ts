@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import { formatAssetReference, type LibraryItem } from '../../core'
+import { isSameAssetReference, type LibraryItem } from '../../core'
 import { ActiveToolContext, type ToolId } from '../tools/active-tool-context'
 import { FURNITURE_ROTATION_STEP_DEGREES, rotatedBy } from './place-furniture'
 
@@ -94,8 +94,7 @@ export function FurniturePlacementProvider({ children }: FurniturePlacementProvi
       rotation,
       armItem: (item: LibraryItem) => {
         const isArmedAlready =
-          armed !== null &&
-          formatAssetReference(armed.reference) === formatAssetReference(item.reference)
+          armed !== null && isSameAssetReference(armed.reference, item.reference)
         setArmed(item)
         if (!isArmedAlready) {
           setRotation(0)
