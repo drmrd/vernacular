@@ -105,14 +105,20 @@ describe('a room name beside a second named room that stands still', () => {
       const study = namedRecord(floor, 'study-0', STUDY_LABEL)
       const project = projectOf(floor, [parlor, study])
       const dispatcher = dispatcherFor(project)
+      let recordsBeforeTheLastStep: Project['roomRecords']
 
       for (let moved = 0; moved < PAST_THE_STUDY; moved += step) {
+        recordsBeforeTheLastStep = structuredClone(project.roomRecords)
         dispatcher.dispatch(move(PARLOR, { x: step, y: 0 }))
       }
 
       expect(project.roomRecords?.[1]).toEqual(study)
       expect(roomNamedOn(project, 'study-0').name).toBe('Study')
       expect(roomNamedOn(project, 'parlor-0').name).toBe('Parlor')
+
+      dispatcher.undo()
+
+      expect(project.roomRecords).toEqual(recordsBeforeTheLastStep)
     },
   )
 
