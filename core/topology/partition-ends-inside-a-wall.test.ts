@@ -129,24 +129,33 @@ const eastward = wallOf('east', [at(0, 0), at(3000, 0)])
 const northward = wallOf('north', [at(0, 0), at(0, 3000)])
 
 describe('wall ends that run past a junction', () => {
-  it('leave a plain corner where both walls run 40 mm past each other', () => {
-    const walls = [
-      wallOf('east', [at(-40, 0), at(3000, 0)]),
-      wallOf('north', [at(0, -40), at(0, 3000)]),
-    ]
-    const corner = [at(57, 57), at(-57, -57)]
+  it.each([
+    { thickness: 114, length: 3000, west: 40, south: 40 },
+    { thickness: 114, length: 3000, west: 40, south: 30 },
+    { thickness: 114, length: 3000, west: 30, south: 40 },
+    { thickness: 300, length: 500, west: 100, south: 140 },
+  ])(
+    'leave a plain corner where $thickness mm walls run $west mm and $south mm past each other',
+    ({ thickness, length, west, south }) => {
+      const walls = [
+        wallOf('east', [at(-west, 0), at(length, 0)], thickness),
+        wallOf('north', [at(0, -south), at(0, length)], thickness),
+      ]
+      const half = thickness / 2
+      const corner = [at(half, half), at(-half, -half)]
 
-    expect(drawingOf(walls)).toEqual(
-      drawingKeys({
-        pieces: [
-          [...corner, at(3000, 57), at(3000, -57)],
-          [...corner, at(57, 3000), at(-57, 3000)],
-        ],
-        fills: [],
-        points: 2,
-      }),
-    )
-  })
+      expect(drawingOf(walls)).toEqual(
+        drawingKeys({
+          pieces: [
+            [...corner, at(length, half), at(length, -half)],
+            [...corner, at(half, length), at(-half, length)],
+          ],
+          fills: [],
+          points: 2,
+        }),
+      )
+    },
+  )
 
   it('are all drawn where a wall of two pieces bends inside another wall', () => {
     const walls = [

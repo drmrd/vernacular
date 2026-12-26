@@ -85,6 +85,20 @@ describe('two stubs that both end inside the end of a thick wall', () => {
   })
 })
 
+describe('two stubs where one is longer and the other thicker', () => {
+  it('keep the longer one drawn, so that two pieces remain at the junction', () => {
+    const walls = [
+      wallOf('long', [at(0, 0), at(3000, 0)], 610),
+      wallOf('thick', [at(0, 0), toward(45, 250)], 300),
+      wallOf('thin', [at(0, 0), toward(-60, 260)]),
+    ]
+
+    const { footprints } = deriveDrawing(walls)
+
+    expect(footprints.map(isPointFootprint)).toEqual([false, true, false])
+  })
+})
+
 const mirrored = ({ x, y }: Point): Point => at(-x, y)
 
 /** The partition of 114 mm at 45 degrees, from the southeast to just past the far face. */
