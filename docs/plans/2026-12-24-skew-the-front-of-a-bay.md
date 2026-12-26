@@ -80,7 +80,7 @@ Compare numbers in tests with `toBeCloseTo(value, 2)` unless a cycle says otherw
 6. The lock is editor state. No cycle stores it (decision 7).
 7. Cycle 8 adds tests only. If one of its cases fails, some reader other than the corner function assumes a parallel front: stop and report, do not patch the reader inside the pin.
 8. No code reads `endDepth` of a bow. The type change reads the second depth only of a canted or box bay and drops the key whenever a bow is on either side of the change (Cycle 7).
-9. The lock compares depth readings with `LENGTH_TOLERANCE_MM`, never with `===`, because solved depths carry noise far below what a field shows (Cycle 9).
+9. The lock compares depth readings with `LENGTH_TOLERANCE_MM` and side angles, in radians, with `ANGLE_TOLERANCE_RAD`, never with `===`, because solved depths and angles solved from a typed side length carry noise far below what a field shows (Cycle 9).
 
 ---
 
@@ -428,4 +428,4 @@ Left out on purpose, each a follow-up to file if wanted: a scene harness fixture
 8. **Schema:** revision 7 of version 19, no migration; the next free number if another branch takes 7.
 9. **The roof over a bay:** not changed. It is drawn by its corners and does not move when the bay is edited later, as today.
 10. **No engine change and no scene harness picture.** One engine test pins the 3D walls and the head band.
-11. **The status line of the lock:** it speaks only when the two sides differ by an angle, or by more than the length tolerance (0.001 mm) in their depth readings.
+11. **The status line of the lock:** it speaks only when the two side angles differ by more than the angle tolerance (1e-8 radians), or the two depth readings differ by more than the length tolerance (0.001 mm).
