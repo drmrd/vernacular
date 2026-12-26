@@ -123,8 +123,6 @@ function useFocusFirstItemOnOpen<C extends HTMLElement>(
 
 export interface MenuButton<C extends HTMLElement> {
   open: boolean
-  toggle: () => void
-  close: () => void
   /** Runs the action of an entry: the focus goes to the button and the menu closes first. */
   choose: (action: () => void) => void
   containerRef: RefObject<C | null>
@@ -203,5 +201,5 @@ export function useMenuButton<C extends HTMLElement = HTMLDivElement>(): MenuBut
     [onMenuKeyDown],
   )
 
-  return { open, toggle, close, choose, containerRef, triggerProps, menuProps }
+  return { open, choose, containerRef, triggerProps, menuProps }
 }

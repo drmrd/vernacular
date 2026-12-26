@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactElement, type RefObject } from 'react'
+import { useState, type ReactElement, type RefObject } from 'react'
 import type { ProjectCardAction, ProjectCardModel } from '../../session'
 import { NO_PROJECTS } from './card-text'
 import { DeleteProjectDialog } from './delete-project-dialog'
@@ -80,42 +80,26 @@ function actionRunner(
   }
 }
 
-/** The card's "..." control, found by the card's place in the list. */
-function focusMenuOfCard(list: RefObject<HTMLUListElement | null>, index: number): void {
-  list.current?.children[index]?.querySelector<HTMLElement>('[aria-haspopup]')?.focus()
-}
-
-/** The elements that take the focus when the dialog of a delete closes. */
-interface DialogFocusTargets {
-  readonly list: RefObject<HTMLUListElement | null>
-  readonly page: RefObject<HTMLElement | null>
-}
-
 /**
- * The dialog of a delete. A card that leaves the list takes its dialog with it. Cancel returns the
- * focus to the card's "..." control; a confirmed delete moves it to the page's main region, since
- * the card is about to go.
+ * The dialog of a delete. A card that leaves the list takes its dialog with it. Cancel leaves the
+ * focus to the dialog, which gives it back to the card's "..." control; a confirmed delete moves it
+ * to the page's main region, since the card is about to go.
  */
 function useDeleteDialog(
   cards: readonly ProjectCardModel[],
   onDelete: ProjectCardActions['onDelete'],
-  elements: DialogFocusTargets,
+  page: CardListProps['page'],
 ) {
-  const { list, page } = elements
   const [deletingId, setDeletingId] = useState<string | null>(null)
   if (deletingId !== null && !cards.some(({ id }) => id === deletingId)) {
     setDeletingId(null)
   }
-  const index = cards.findIndex(({ id }) => id === deletingId)
-  const card = cards[index]
+  const card = cards.find(({ id }) => id === deletingId)
   const dialog =
     card && onDelete ? (
       <DeleteProjectDialog
         name={card.name}
-        onCancel={() => {
-          focusMenuOfCard(list, index)
-          setDeletingId(null)
-        }}
+        onCancel={() => setDeletingId(null)}
         onConfirm={() => {
           page.current?.focus()
           setDeletingId(null)
@@ -129,8 +113,7 @@ function useDeleteDialog(
 export function CardList(props: CardListProps): ReactElement {
   const { cards, hrefFor, onOpen, cardActions = {}, page } = props
   const [renamingId, setRenamingId] = useState<string | null>(null)
-  const list = useRef<HTMLUListElement>(null)
-  const { dialog, startDelete } = useDeleteDialog(cards, cardActions.onDelete, { list, page })
+  const { dialog, startDelete } = useDeleteDialog(cards, cardActions.onDelete, page)
   // A card that left the list takes its form with it, also when it comes back.
   if (renamingId !== null && !cards.some(({ id }) => id === renamingId)) {
     setRenamingId(null)
@@ -148,7 +131,7 @@ export function CardList(props: CardListProps): ReactElement {
       : undefined
   return (
     <>
-      <ul className="projects-page__cards" ref={list}>
+      <ul className="projects-page__cards">
         {cards.map((card) => {
           const actions = offeredActions(card, cardActions)
           return (
