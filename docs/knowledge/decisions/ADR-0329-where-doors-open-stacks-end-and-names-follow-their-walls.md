@@ -136,11 +136,20 @@ No correction changes the plan file.
    command moves a room when it moves the anchor of a record on that floor, or when the walls it
    changed enclose a room by themselves. A room that passes across a named room then does not take
    the name off it, also when the moving room has no name. A partition is not a room. When one that
-   is already drawn moves into a named room, the record takes the faces of the half that holds its
-   anchor, and the name goes with that half when it moves later. All records left as stored still
-   take part in the matching, so no other record gets their rooms. The next command on the floor
-   that adds or removes a wall, or that moves walls but no room, matches the faces of every record
-   there again, except those of a record whose anchor it moves.
+   is already drawn moves alone into a named room, the record takes the faces of the half that holds
+   its anchor, and the name goes with that half when it moves later. All records left as stored
+   still take part in the matching, so no other record gets their rooms. The next command on the
+   floor that adds or removes a wall, or that moves walls but no room, matches the faces of every
+   record there again, except those of a record whose anchor it moves.
+
+   A partition can also arrive with walls that enclose something, such as a closet. That command
+   moves a room by the test above, so the record keeps the faces of the whole room, and they no
+   longer describe the half. The anchor therefore gets a second try. When the stored faces give no
+   motion, and the command changed at least two of the walls that they name, the anchor tries the
+   faces of the room that the record was bound to on the floor from before the command. After such a
+   move, those are the faces of the half. The stored faces stay as they are. A room that only passes
+   by changes none of the named walls, so it cannot take the name this way.
+
 7. **The name stays with the original and not with the copy.** After a paste, the room that keeps the
    name is the one whose walls the record named before the paste.
 
