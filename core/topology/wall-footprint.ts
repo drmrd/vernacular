@@ -43,7 +43,7 @@ export interface WallFootprint {
  * edge's global `+normal`, and the edge's index into the footprint result. `endsFree` marks a
  * piece whose far end meets no other wall.
  */
-interface Spoke {
+export interface Spoke {
   edgeIndex: number
   atA: boolean
   out: Point
@@ -58,7 +58,7 @@ interface Spoke {
  * `fan` of all spokes there. `incidence` counts every piece that meets at the vertex, also one that
  * is buried there and so is not in the fan.
  */
-interface Wedge {
+export interface Wedge {
   vertex: Point
   fan: readonly Spoke[]
   incidence: number
@@ -67,7 +67,7 @@ interface Wedge {
 }
 
 /** Per-call lookups shared while resolving every junction fan into footprints. */
-interface FanContext extends FanGraph {
+export interface FanContext extends FanGraph {
   halves: readonly number[]
   result: WallFootprint[]
 }
@@ -142,7 +142,11 @@ function pointFootprint(point: Point): WallFootprint {
  * The square footprint: each endpoint offset by half the thickness to both sides. An edge
  * from a junction to itself has no direction, so its four corners sit at the junction.
  */
-function squareFootprint(graph: PlanarGraph, edge: GraphEdge, thickness: number): WallFootprint {
+export function squareFootprint(
+  graph: PlanarGraph,
+  edge: GraphEdge,
+  thickness: number,
+): WallFootprint {
   const a = graph.vertices[edge.a] as Point
   const b = graph.vertices[edge.b] as Point
   if (isSelfLoop(edge)) return pointFootprint(a)
@@ -204,7 +208,7 @@ function bodiesAt(
 }
 
 /** The fan arrives counterclockwise, so each spoke pairs with its neighbor. */
-function wedgesAt(
+export function wedgesAt(
   context: FanContext,
   vertexIndex: number,
   members: readonly FanMember[],
@@ -453,13 +457,13 @@ function isInLine(vertex: Point, spoke: Spoke, other: Spoke): boolean {
 }
 
 /** A corner to write: the side direction that selects `+normal`/`-normal`, and its point. */
-interface CornerTarget {
+export interface CornerTarget {
   sideDir: Point
   point: Point
 }
 
 /** Write `target.point` to the spoke's corner on the side `target.sideDir` selects. */
-function assignCorner(result: WallFootprint[], spoke: Spoke, target: CornerTarget): void {
+export function assignCorner(result: WallFootprint[], spoke: Spoke, target: CornerTarget): void {
   const footprint = result[spoke.edgeIndex] as WallFootprint
   const isPlus = dot(target.sideDir, spoke.normal) > 0
   if (spoke.atA) {
