@@ -7,6 +7,7 @@ import {
   chimneySegmentsForWalk,
   furnitureSegmentsForWalk,
   sweepWalkCollision,
+  type WallSegment,
 } from './walk-collision'
 
 // A piece or a stack segment, from its underside to its top, in millimeters above the floor.
@@ -110,6 +111,21 @@ describe('a walk step into a gap a little too narrow for the walker', () => {
   })
 })
 
+/** A piece from x = 400 to 1300 beside a wall 200 mm thick on x = 0: a gap of 300 mm. */
+function pieceBesideWall(): WallSegment[] {
+  const besideWall: FurnitureSceneNode = {
+    ...piece({ bottom: 0, top: 750 }),
+    footprintCorners: [
+      { x: 400, y: -1000 },
+      { x: 1300, y: -1000 },
+      { x: 1300, y: 1000 },
+      { x: 400, y: 1000 },
+    ],
+  }
+  const wall = { start: { x: 0, z: -5000 }, end: { x: 0, z: 5000 }, thickness: 200 }
+  return [...furnitureSegmentsForWalk([besideWall]), wall]
+}
+
 describe('a walker who is already too close on both sides', () => {
   it('can still walk along the gap', () => {
     const along = (x: number) => ({ start: { x, z: -5000 }, end: { x, z: 5000 } })
@@ -126,17 +142,7 @@ describe('a walker who is already too close on both sides', () => {
     expect(end.z).toBeCloseTo(1000)
   })
   it('can walk from the middle of the gap past the end of a piece', () => {
-    const besideWall: FurnitureSceneNode = {
-      ...piece({ bottom: 0, top: 750 }),
-      footprintCorners: [
-        { x: 400, y: -1000 },
-        { x: 1300, y: -1000 },
-        { x: 1300, y: 1000 },
-        { x: 400, y: 1000 },
-      ],
-    }
-    const wall = { start: { x: 0, z: -5000 }, end: { x: 0, z: 5000 }, thickness: 200 }
-    const segments = [...furnitureSegmentsForWalk([besideWall]), wall]
+    const segments = pieceBesideWall()
 
     let walker = { x: 250, z: 0 }
     for (let sweep = 0; sweep < 60; sweep += 1) {
@@ -146,6 +152,27 @@ describe('a walker who is already too close on both sides', () => {
 
     expect(walker.z).toBeGreaterThan(1250)
     expect(walker.x).toBeCloseTo(350)
+  })
+
+  it.each([
+    { toward: 'the wall', degrees: -10 },
+    { toward: 'the piece', degrees: 10 },
+  ])('can leave a gap of 300 mm at 10 degrees toward $toward', ({ degrees }) => {
+    const turn = (degrees * Math.PI) / 180
+    const stride = { x: 50 * Math.sin(turn), z: 50 * Math.cos(turn) }
+
+    let walker = { x: 250, z: 0 }
+    const path = Array.from({ length: 60 }, () => {
+      const ahead = { x: walker.x + stride.x, z: walker.z + stride.z }
+      walker = sweepWalkCollision(walker, ahead, { segments: pieceBesideWall(), radius: 250 })
+      return walker
+    })
+
+    expect(walker.z).toBeGreaterThan(1250)
+    for (const { x } of path.filter(({ z }) => z <= 1000)) {
+      expect(x).toBeGreaterThan(100)
+      expect(x).toBeLessThan(400)
+    }
   })
 })
 
