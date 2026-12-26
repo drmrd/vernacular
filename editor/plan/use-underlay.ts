@@ -11,6 +11,7 @@ import { useAssetCache, useEditorSession, useSceneGraph, type EditorSession } fr
 import { useNotifications } from '../design-system'
 import { useActiveTool, type ToolId } from '../tools/active-tool-context'
 import type { DrawableUnderlay } from './draw-underlay'
+import { NO_KNOWN_DISTANCE } from './known-distance'
 import type { NotifyUser } from './notify-user'
 import { useLoadImage } from './use-load-underlay-image'
 import { useResolveUnderlaysOnOpen } from './use-resolve-underlays'
@@ -68,8 +69,8 @@ const FALLBACK_VALUE: UnderlayContextValue = {
   armedUnderlayId: null,
   calibrationToolState: IDLE_CALIBRATION_TOOL,
   setCalibrationToolState: () => {},
-  knownDistanceText: '',
-  setKnownDistanceText: () => {},
+  knownDistance: NO_KNOWN_DISTANCE,
+  setKnownDistance: () => {},
   resolveDrawables: () => NO_DRAWABLES,
 }
 

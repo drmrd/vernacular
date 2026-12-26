@@ -8,6 +8,7 @@ import {
   type Underlay,
 } from '../../core'
 import { Button, Field } from '../design-system'
+import { KnownDistanceField, type KnownDistanceEntry } from './known-distance-field'
 import { useLiveEdit } from './use-live-edit'
 
 const OPACITY_STEP = 0.05
@@ -20,8 +21,7 @@ export interface UnderlayPanelProps {
   onLoadImage: () => void
   onCalibrate: (underlayId: string) => void
   armedUnderlayId?: string | null
-  knownDistance?: string
-  onKnownDistanceChange?: (value: string) => void
+  knownDistance?: KnownDistanceEntry | undefined
 }
 
 export interface UnderlayRowProps {
@@ -31,12 +31,11 @@ export interface UnderlayRowProps {
   dispatch: (command: ProjectCommand) => void
   onCalibrate: (underlayId: string) => void
   calibrating?: boolean
-  knownDistance?: string
-  onKnownDistanceChange?: (value: string) => void
+  knownDistance?: KnownDistanceEntry | undefined
 }
 
 export function UnderlayRow(props: UnderlayRowProps) {
-  const { floorId, underlay, label, dispatch, onCalibrate, calibrating, ...calibration } = props
+  const { floorId, underlay, label, dispatch, onCalibrate, calibrating, knownDistance } = props
   const opacityInputId = `underlay-opacity-${underlay.id}`
   const visibleInputId = `underlay-visible-${underlay.id}`
   return (
@@ -55,7 +54,9 @@ export function UnderlayRow(props: UnderlayRowProps) {
         />
       </Field>
       <Button onClick={() => onCalibrate(underlay.id)}>Calibrate</Button>
-      {calibrating ? <CalibrationDistanceEntry underlay={underlay} {...calibration} /> : null}
+      {calibrating && knownDistance ? (
+        <KnownDistanceField inputId={`underlay-distance-${underlay.id}`} {...knownDistance} />
+      ) : null}
       <Button onClick={() => dispatch(removeUnderlay(floorId, underlay.id))}>Remove</Button>
     </fieldset>
   )
@@ -87,33 +88,5 @@ function OpacitySlider({ id, floorId, underlay }: OpacitySliderProps) {
       }
       onBlur={() => liveEdit.commit()}
     />
-  )
-}
-
-type CalibrationDistanceEntryProps = Pick<
-  UnderlayRowProps,
-  'underlay' | 'knownDistance' | 'onKnownDistanceChange'
->
-
-function CalibrationDistanceEntry({
-  underlay,
-  knownDistance,
-  onKnownDistanceChange,
-}: CalibrationDistanceEntryProps) {
-  const distanceInputId = `underlay-distance-${underlay.id}`
-
-  return (
-    <Field
-      htmlFor={distanceInputId}
-      label="Known distance"
-      hint="Set a known distance to scale the image"
-    >
-      <input
-        id={distanceInputId}
-        type="text"
-        value={knownDistance ?? ''}
-        onChange={(event) => onKnownDistanceChange?.(event.target.value)}
-      />
-    </Field>
   )
 }

@@ -46,17 +46,6 @@ function useLoadImageFocus() {
   return { loadImageRef, keptFocus }
 }
 
-// Forward the two co-dependent calibration props together or not at all,
-// satisfying exactOptionalPropertyTypes without splitting them apart.
-function calibrationPropsOf({
-  knownDistance,
-  onKnownDistanceChange,
-}: Pick<UnderlayPanelProps, 'knownDistance' | 'onKnownDistanceChange'>) {
-  return knownDistance !== undefined && onKnownDistanceChange !== undefined
-    ? { knownDistance, onKnownDistanceChange }
-    : {}
-}
-
 // Escape goes no further than the open flyout, so that it does not also cancel the
 // work on the plan, and neither does a repeat of the Escape that closed it. An Escape
 // inside a text composition belongs to the input method. A repeat of a held Enter
@@ -88,7 +77,7 @@ const UnderlayMenuList: FC<UnderlayMenuListProps> = ({
   onCalibrate,
   onLoadImageClick,
   armedUnderlayId,
-  ...calibration
+  knownDistance,
 }) => {
   const { loadImageRef, keptFocus } = useLoadImageFocus()
   return (
@@ -113,7 +102,7 @@ const UnderlayMenuList: FC<UnderlayMenuListProps> = ({
             dispatch={dispatch}
             onCalibrate={onCalibrate}
             calibrating={underlay.id === armedUnderlayId}
-            {...calibrationPropsOf(calibration)}
+            knownDistance={knownDistance}
           />
         </li>
       ))}
