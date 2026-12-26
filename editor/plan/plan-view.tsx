@@ -266,9 +266,9 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     () => hiddenPlanNodeIds({ graph, primitives: elementPrimitives, overlay: viewOverlay }),
     [graph, elementPrimitives, viewOverlay],
   )
+  const selectables = { graph: selectableGraph, kinds, hiddenNodeIds }
   const catchMm = catchDistanceMm(viewport)
-  const clickTargetAt = (world: Point) =>
-    planClickTarget({ graph: selectableGraph, kinds, hiddenNodeIds }, world, catchMm)
+  const clickTargetAt = (world: Point) => planClickTarget(selectables, world, catchMm)
   const planSelection = usePlanSelection({
     graph: selectableGraph,
     selection,
@@ -361,7 +361,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     tool,
     viewport,
     activeFloorId,
-    drawn: { graph, kinds, hiddenNodeIds },
+    drawn: selectables,
   })
   const controls = useViewportControls(canvasRef, setViewport)
   useFitToContent({ graph, kinds, size: stageSize }, setViewport)

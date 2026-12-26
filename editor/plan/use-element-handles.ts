@@ -39,7 +39,10 @@ export interface ElementHandleDeps {
   tool: ToolId
   viewport: Viewport
   activeFloorId: string | null
-  /** What the plan draws of the active floor. Only an element among it has handles. */
+  /**
+   * What the plan draws of the active floor and the edit layer leaves selectable. Only an element
+   * among it has handles.
+   */
   drawn: PlanSelectables
 }
 
@@ -60,23 +63,33 @@ interface HandleDrag extends HandleMove {
 }
 
 function isDrawn(drawn: PlanSelectables, ref: ElementRef): boolean {
-  return drawn.kinds.kinds.some((kind) =>
-    drawnNodes(drawn, kind).some((node) => sameElement(node.element, ref)),
+  const kind = drawn.kinds.kind(ref.kind)
+  return (
+    kind !== undefined && drawnNodes(drawn, kind).some((node) => sameElement(node.element, ref))
   )
 }
 
-/** The one selected element and its handles, under Select, when its editor gives it handles. */
+/**
+ * The one selected element and its handles, under Select, when the plan draws it and its editor
+ * gives it handles.
+ */
 function useHandleTarget({ session, tool, drawn }: ElementHandleDeps): HandleTarget | undefined {
   const [ref, ...others] = useSelectedElements()
   const editors = useElementEditors()
   const graph = useSceneGraph()
-  const hasHandles =
-    tool === DEFAULT_TOOL && others.length === 0 && ref !== undefined && isDrawn(drawn, ref)
+  const drawnRef =
+    tool === DEFAULT_TOOL && others.length === 0 && ref && isDrawn(drawn, ref) ? ref : undefined
   return useMemo(() => {
-    const editing = hasHandles && ref ? editors.editor(ref.kind)?.handles : undefined
-    return ref && editing && { ref, editing, handles: editing.handlesOf(session.getProject(), ref) }
+    const editing = drawnRef && editors.editor(drawnRef.kind)?.handles
+    return (
+      editing && {
+        ref: drawnRef,
+        editing,
+        handles: editing.handlesOf(session.getProject(), drawnRef),
+      }
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the project is one live object, so its scene graph tells when it changed
-  }, [session, graph, editors, ref, hasHandles])
+  }, [session, graph, editors, drawnRef])
 }
 
 function handleNear(
