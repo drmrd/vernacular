@@ -31,7 +31,7 @@ import { RoofGableNotices } from './roof-gable-notices'
 import { RoofGutterGroup } from './roof-gutter-group'
 import { RoofParameterFields } from './roof-parameter-fields'
 import {
-  joinedGablesToEavesCommand,
+  currentShapePressCommand,
   roofShapeChangeCommand,
   type RoofShapeChoice,
 } from './roof-shape-change'
@@ -77,7 +77,7 @@ function RoofShapeControls({ roof, floor, project, dispatch }: RoofShapeControls
     const host = { floorId: floor.id, roof, period, joinedEnds }
     const command =
       shape === currentShape
-        ? joinedGablesToEavesCommand(host, shape)
+        ? currentShapePressCommand(host, shape)
         : roofShapeChangeCommand(host, shape)
     if (command !== undefined) dispatch(command)
   }

@@ -55,7 +55,7 @@ export function roofShapeChangeCommand(
  * it makes each gable on a joined end an eave; there is no command when nothing would change. When
  * every gable is on a joined end, it sets the kinds of the gable form, so that a gable is left.
  */
-export function joinedGablesToEavesCommand(
+export function currentShapePressCommand(
   { floorId, roof, joinedEnds }: RoofShapeHost,
   shape: RoofShapeChoice,
 ): ProjectCommand | undefined {
