@@ -20,12 +20,21 @@ function channelFromHexPair(pair: string): number {
   return parseInt(pair, HEX_RADIX) / MAX_CHANNEL
 }
 
+/** The digits of a hex color of 3 or 6 digits, or `undefined` for a text that is no such color. */
+function hexDigits(hex: string): string | undefined {
+  return /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1]
+}
+
+/** Whether `parseHex` can read the text. */
+export function isReadableHex(hex: string): boolean {
+  return hexDigits(hex) !== undefined
+}
+
 export function parseHex(hex: string): Srgb {
-  const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())
-  if (match === null) {
+  const digits = hexDigits(hex)
+  if (digits === undefined) {
     throw new Error(`Not a valid hex color: "${hex}"`)
   }
-  const digits = match[1]!
   const full = digits.length === SHORTHAND_LENGTH ? digits.replace(/(.)/g, '$1$1') : digits
   const pairs = full.match(/.{2}/g)!
   return {

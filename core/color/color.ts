@@ -1,4 +1,5 @@
 import { formatHex, parseHex } from './hex'
+import { clampToUnitInterval } from './linear-rgb'
 import { okLabToSrgb, srgbToOkLab, type OkLab } from './oklab'
 
 /**
@@ -20,8 +21,14 @@ export function colorFromHex(srgbHex: string, originalSpec?: string): Color {
   return { oklab, srgbHex: normalizedHex, ...(originalSpec !== undefined ? { originalSpec } : {}) }
 }
 
+/** The hex holds each channel inside sRGB; `oklab` keeps the value as given. */
 export function colorFromOkLab(oklab: OkLab, originalSpec?: string): Color {
-  const srgbHex = formatHex(okLabToSrgb(oklab))
+  const { r, g, b } = okLabToSrgb(oklab)
+  const srgbHex = formatHex({
+    r: clampToUnitInterval(r),
+    g: clampToUnitInterval(g),
+    b: clampToUnitInterval(b),
+  })
   return { oklab, srgbHex, ...(originalSpec !== undefined ? { originalSpec } : {}) }
 }
 
