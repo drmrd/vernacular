@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { elementRefOf } from '../elements/element-ref-test-support'
 import { pointInPolygon } from '../geometry/polygon'
-import { createFloor } from '../model/factories'
+import { createFloor, createWall } from '../model/factories'
 import type { Floor, Point, Project, RoomRecord, Wall } from '../model/types'
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { PlanRoom } from '../topology/wall-face-records'
@@ -126,6 +126,18 @@ describe('a room name beside a second named room that stands still', () => {
     },
   )
 
+  it('keeps the record of the second when three walls of the first are carried across it', () => {
+    const floor = floorOf([...PARLOR, ...STUDY])
+    const parlor = namedRecord(floor, 'parlor-0', PARLOR_LABEL)
+    const study = namedRecord(floor, 'study-0', STUDY_LABEL)
+    const project = projectOf(floor, [parlor, structuredClone(study)])
+
+    dispatcherFor(project).dispatch(move(PARLOR.slice(0, 3), { x: 5000, y: 300 }))
+
+    expect(project.roomRecords?.[0]?.anchor).toEqual({ x: 7000, y: 1800 })
+    expect(project.roomRecords?.[1]).toEqual(study)
+  })
+
   it('lets the second room follow a wall of its own that the same command moves', () => {
     const [south, east, north, west] = STUDY
     const longSides = [
@@ -173,5 +185,77 @@ describe('a named room that stands still while a room with no name moves across 
     expect(project.roomRecords).toEqual([study])
     expect(roomNamedOn(project, 'study-0').name).toBe('Study')
     expect(roomNamedOn(project, 'parlor-0').name).toBeUndefined()
+  })
+})
+
+/** An L-shaped room with arms of 3000 mm. */
+const WIDE_L = closedWalls('l', [
+  { x: 0, y: 0 },
+  { x: 6000, y: 0 },
+  { x: 6000, y: 3000 },
+  { x: 3000, y: 3000 },
+  { x: 3000, y: 6000 },
+  { x: 0, y: 6000 },
+])
+/** Drawn apart from the L, to the south of it. */
+const LOOSE_PARTITION = createWall({ x: 3000, y: -9000 }, { x: 3000, y: -6000 }, { id: 'd' })
+
+/** Two rooms side by side with a divider between them, each with three walls of its own. */
+const WEST_OF_DIVIDER = [
+  createWall({ x: 0, y: 3000 }, { x: 0, y: 0 }, { id: 'aw' }),
+  createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { id: 'as' }),
+  createWall({ x: 4000, y: 3000 }, { x: 0, y: 3000 }, { id: 'an' }),
+]
+const EAST_OF_DIVIDER = [
+  createWall({ x: 8000, y: 0 }, { x: 8000, y: 3000 }, { id: 'be' }),
+  createWall({ x: 4000, y: 0 }, { x: 8000, y: 0 }, { id: 'bs' }),
+  createWall({ x: 8000, y: 3000 }, { x: 4000, y: 3000 }, { id: 'bn' }),
+]
+const DIVIDER = createWall({ x: 4000, y: 0 }, { x: 4000, y: 3000 }, { id: 'd' })
+
+const PARTITIONS_MOVED_IN = [
+  {
+    room: 'the east arm of an L-shaped room',
+    walls: [...WIDE_L, LOOSE_PARTITION],
+    label: { name: 'Study', anchor: { x: 4500, y: 1500 } },
+    partition: LOOSE_PARTITION,
+    partitionMoves: [{ x: 0, y: 9000 }],
+    half: [...WIDE_L.slice(0, 3), LOOSE_PARTITION],
+    delta: { x: 14000, y: 0 },
+    anchorAfter: { x: 18500, y: 1500 },
+  },
+  {
+    room: 'the west room, its divider moved away and back',
+    walls: [...WEST_OF_DIVIDER, ...EAST_OF_DIVIDER, DIVIDER],
+    label: PARLOR_LABEL,
+    partition: DIVIDER,
+    partitionMoves: [
+      { x: 0, y: 20000 },
+      { x: 0, y: -20000 },
+    ],
+    half: [...WEST_OF_DIVIDER, DIVIDER],
+    delta: { x: -14000, y: 0 },
+    anchorAfter: { x: -12000, y: 1500 },
+  },
+]
+
+describe('a named room that a wall already drawn is moved into', () => {
+  it.each(PARTITIONS_MOVED_IN)('takes the walls of its half and goes with them: $room', (row) => {
+    const floor = floorOf(row.walls)
+    const namedOn = row.half[0]!.id
+    const project = projectOf(floor, [namedRecord(floor, namedOn, row.label)])
+    const dispatcher = dispatcherFor(project)
+
+    for (const delta of row.partitionMoves) dispatcher.dispatch(move([row.partition], delta))
+
+    const boundary = project.roomRecords?.[0]?.boundary ?? []
+    expect(new Set(boundary.map((face) => face.wallId))).toEqual(
+      new Set(row.half.map((wall) => wall.id)),
+    )
+
+    dispatcher.dispatch(move(row.half, row.delta))
+
+    expect(project.roomRecords?.[0]?.anchor).toEqual(row.anchorAfter)
+    expect(roomNamedOn(project, namedOn).name).toBe(row.label.name)
   })
 })
