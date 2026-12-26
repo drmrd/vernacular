@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
 import {
+  flightBlocks,
   porchFlightSurface,
   surfaceDrawnAs,
   type PorchFlight,
@@ -45,13 +46,15 @@ function topRiserSheets(flight: PorchFlight, node: PorchSceneNode): Sheet[] {
 }
 
 function flightFaces(flight: PorchFlight, node: PorchSceneNode): PrismFaces {
-  const treads = flight.treads.map((tread) => prismFaces(tread.corners, flight.bottom, tread.top))
+  const blocks = flightBlocks(flight).map(({ footprint, bottom, top }) =>
+    prismFaces(footprint, bottom, top),
+  )
   const sheets = topRiserSheets(flight, node)
   // The steps keep floor-group coordinates so their UVs anchor to the plan.
   return {
-    positions: [...treads, ...sheets].flatMap((faces) => faces.positions),
+    positions: [...blocks, ...sheets].flatMap((faces) => faces.positions),
     uvsFor: (placement) => [
-      ...treads.flatMap((tread) => tread.uvsFor(placement)),
+      ...blocks.flatMap((block) => block.uvsFor(placement)),
       ...sheetUvs(sheets, placement),
     ],
   }
