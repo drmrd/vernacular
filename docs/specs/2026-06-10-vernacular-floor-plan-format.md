@@ -189,17 +189,20 @@ surface of the format.
   millimeters (the edge runs to the next edge's start), and a `kind` of `attached` (along the
   house) or `open` (facing the yard), with an optional `roofEdge` of `eave`, `gable`, or
   `abutting` that overrides the roof edge kind (absent: `abutting` for an attached edge and `eave`
-  for an open one). `deckDrop` is how far the deck surface sits below the finished floor of the
-  floor that holds the porch. `deckMaterial` is the registry id of what the deck is made of, `wood`,
-  `masonry`, or `stone` in the built-in registry of porch materials (schema version 19, revision 13;
-  ADR-0302). The schema does not list the ids. A missing `deckMaterial` means `wood`, and a reader
-  draws an id that it does not know as wood and keeps the id when it saves. An application at
-  revision 12 or lower keeps the material of the deck and of each flight and draws them all as
-  wood. `plateHeight` is the height of the beam top and the roof plate above that finished floor,
-  and a missing `plateHeight` means that floor's `defaultCeilingHeight`. It applies with a roof or
-  without one. `wallTie` is `column` or `ledger` and says how an open edge meets an attached edge:
-  on a column set in from the wall, or on a ledger at it. A missing `wallTie` means `column`.
-  `supports` has a `shape` of `round` or `square`, a `columnWidth`, a
+  for an open one). An `open` edge whose roof edge kind is `eave` may also have a `gutter`, with
+  the shape and the rules of the `gutter` of a roof edge (schema version 19, revision 13;
+  ADR-0307). A writer leaves `gutter` out of an edge that has none. `deckDrop` is how far the deck
+  surface sits below the finished floor of the floor that holds the porch. `deckMaterial` is the
+  registry id of what the deck is made of, `wood`, `masonry`, or `stone` in the built-in registry of
+  porch materials (schema version 19, revision 13; ADR-0302). The schema does not list the ids. A
+  missing `deckMaterial` means `wood`, and a reader draws an id that it does not know as wood and
+  keeps the id when it saves. An application at revision 12 or lower keeps the material of the deck
+  and of each flight and draws them all as wood. `plateHeight` is the height of the beam top and the
+  roof plate above that finished floor, and a missing `plateHeight` means that floor's
+  `defaultCeilingHeight`. It applies with a roof or without one. `wallTie` is `column` or `ledger`
+  and says how an open edge meets an attached edge: on a column set in from the wall, or on a ledger
+  at it. A missing `wallTie` means `column`. `supports` has a `shape` of `round` or `square`, a
+  `columnWidth`, a
   `maximumSpacing`, a `pierHeight`, and a `pierWidth`. A porch with no `supports` has no columns,
   piers, or beam. `railing` has a `height`, and a porch with no `railing` has none. Each entry of
   `steps` has an `id`, an `edgeId`, a `position` along that edge to the center of the flight, a
@@ -221,7 +224,8 @@ surface of the format.
   that lies along an `attached` edge and an `open` edge is divided where the wall ends, into a part
   along the wall and a part along the open edge, so that no side of a roof body lies along both. A
   body side along `open` edges takes their roof edge kind and the `id` of the first of them, counted
-  counterclockwise. Each body has the porch
+  counterclockwise. The `gutter` of that first edge is the gutter of the whole side, and a `gutter`
+  on a later edge of the side is kept but not read. Each body has the porch
   `id` as its roof id, so its rules are the roof rules. A writer leaves `porches` out of a floor
   with no porch, and the schema refuses unknown keys on a porch (schema version 18, revision 5;
   ADR-0245, ADR-0259). The schema checks the types and keys of a porch and no more. The commands
@@ -248,7 +252,13 @@ surface of the format.
   the rules is refused. The porch id rule is the exception, because only the command that adds a
   porch or a roof checks it. The application reads a clockwise outline as the same loop wound
   counterclockwise, each edge keeping its `id` and `kind` and each flight keeping its place in
-  plan, and a command that changes the porch stores that counterclockwise form.
+  plan, and a command that changes the porch stores that counterclockwise form. A gutter on an
+  `attached` edge, or on an edge whose roof edge kind is not `eave`, is read as absent and does not
+  cost the porch its geometry. The field stays in the Document until a command changes the outline,
+  the roof form, or the gutters of the porch, which removes it. A porch with no `roof` keeps the
+  gutters of its open eaves and shows none. An application at revision 12 or lower reads a Document
+  with a gutter on a porch edge tolerantly (section 7). It draws the porch without the gutter and
+  keeps the field when it saves.
 - **Bay**: a bay window on one wall of its floor. It has `id`, `type` (a bay type registry id),
   `hostWallId`, `position` (millimeters from the start of the host wall to the middle of the bay),
   `side` (`positive` is the left of the wall from its start to its end), `width`, and `depth`.
