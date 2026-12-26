@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
 import {
   elementPlanPrimitives,
+  withFinishTints,
   type ElementKindRegistry,
   type PlacedPlanPrimitive,
 } from '../../core'
-import { useActiveFloorId, useSceneGraph } from '../../bridge'
+import { useActiveFloorId, useProjectPaint, useSceneGraph } from '../../bridge'
 
 const NO_PRIMITIVES: readonly PlacedPlanPrimitive[] = []
 
@@ -15,8 +16,10 @@ const NO_PRIMITIVES: readonly PlacedPlanPrimitive[] = []
 export function useElementPrimitives(kinds: ElementKindRegistry): readonly PlacedPlanPrimitive[] {
   const graph = useSceneGraph()
   const floorId = useActiveFloorId()
-  return useMemo(
+  const paint = useProjectPaint()
+  const primitives = useMemo(
     () => (floorId === null ? NO_PRIMITIVES : elementPlanPrimitives(graph, kinds, { floorId })),
     [graph, kinds, floorId],
   )
+  return useMemo(() => withFinishTints(primitives, paint), [primitives, paint])
 }

@@ -73,7 +73,7 @@ function drawPolygon(
   tracePath(ctx, polygon.points, drawing.viewport)
   ctx.closePath()
   if (polygon.style.fill) {
-    ctx.fillStyle = planInkColor(polygon.style.fill, drawing.palette)
+    ctx.fillStyle = polygon.tint ?? planInkColor(polygon.style.fill, drawing.palette)
     ctx.fill()
   }
   strokePath(ctx, polygon.style, drawing)

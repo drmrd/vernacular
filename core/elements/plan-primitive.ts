@@ -1,3 +1,4 @@
+import type { SurfaceRef } from '../model/paint'
 import type { Point } from '../model/types'
 
 /** Drawing order, lowest first. */
@@ -31,6 +32,10 @@ export type PlanPrimitive = (
 ) & {
   /** On a roof line, and on all of a lower roof: gone while the roof lines are off. */
   hidesWithRoofLines?: true
+  /** The surface whose finish tints the fill. */
+  finish?: SurfaceRef
+  /** The color to fill with, in place of the ink, as '#rrggbb'. */
+  tint?: string
 }
 
 /** What a kind is told about the drawing it contributes to. */
