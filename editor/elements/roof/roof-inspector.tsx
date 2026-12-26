@@ -1,5 +1,7 @@
+import { useMemo } from 'react'
 import {
   edgeKindsWithRidgeTurned,
+  endsJoiningAnotherRoof,
   isRoofSceneNode,
   preferencesForUnits,
   resolveSurfacePaint,
@@ -12,6 +14,7 @@ import {
   roofShapeOf,
   setRoofEdgeKinds,
   setRoofParameters,
+  type Floor,
   type Roof,
   type RoofForm,
   type RoofParameters,
@@ -27,7 +30,11 @@ import { RoofFormButtons } from './roof-form-buttons'
 import { RoofGableNotices } from './roof-gable-notices'
 import { RoofGutterGroup } from './roof-gutter-group'
 import { RoofParameterFields } from './roof-parameter-fields'
-import { roofShapeChangeCommand, type RoofShapeChoice } from './roof-shape-change'
+import {
+  joinedGablesToEavesCommand,
+  roofShapeChangeCommand,
+  type RoofShapeChoice,
+} from './roof-shape-change'
 import { RoofWallSides } from './roof-wall-sides'
 
 // Mansard follows Hip and Gambrel follows Gable, wherever the outline can take the plain form.
@@ -55,28 +62,30 @@ type InspectorDispatch = ElementInspectorProps['dispatch']
 
 interface RoofShapeControlsProps {
   roof: Roof
-  floorId: string
+  floor: Floor
   project: ElementInspectorProps['project']
   dispatch: InspectorDispatch
 }
 
-function RoofShapeControls({ roof, floorId, project, dispatch }: RoofShapeControlsProps) {
-  const currentShape = roofShapeOf(roof)
+function RoofShapeControls({ roof, floor, project, dispatch }: RoofShapeControlsProps) {
+  const joinedEnds = useMemo(() => endsJoiningAnotherRoof(roof, floor), [roof, floor])
+  const shapes = shapesFor(roofFormsFor(roof.outline, joinedEnds))
+  const shapeRead = roofShapeOf(roof, joinedEnds)
+  const currentShape = shapes.find((shape) => shape === shapeRead) ?? 'mixed'
   const choose = (shape: RoofShapeChoice) => {
-    if (shape === currentShape) return
-    const period = resolvePeriod(project, floorId)
-    dispatch(roofShapeChangeCommand({ floorId, roof, period }, shape))
+    const period = resolvePeriod(project, floor.id)
+    const host = { floorId: floor.id, roof, period, joinedEnds }
+    const command =
+      shape === currentShape
+        ? joinedGablesToEavesCommand(host, shape)
+        : roofShapeChangeCommand(host, shape)
+    if (command !== undefined) dispatch(command)
   }
-  const turned = edgeKindsWithRidgeTurned(roof.outline)
-  const turnRidge = () => dispatch(setRoofEdgeKinds(floorId, roof.id, turned))
+  const turned = edgeKindsWithRidgeTurned(roof.outline, joinedEnds)
+  const turnRidge = () => dispatch(setRoofEdgeKinds(floor.id, roof.id, turned))
   return (
     <>
-      <RoofFormButtons
-        label="Form"
-        shapes={shapesFor(roofFormsFor(roof.outline))}
-        currentShape={currentShape}
-        onChoose={choose}
-      />
+      <RoofFormButtons label="Form" shapes={shapes} currentShape={currentShape} onChoose={choose} />
       <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
         Turn ridge
       </Button>
@@ -108,7 +117,7 @@ export function RoofInspector(props: ElementInspectorProps) {
     dispatch(setRoofParameters(floor.id, roof.id, roofParametersWithoutPlateHeight(roof)))
   return (
     <Stack gap="space-2">
-      <RoofShapeControls roof={roof} floorId={floor.id} project={project} dispatch={dispatch} />
+      <RoofShapeControls roof={roof} floor={floor} project={project} dispatch={dispatch} />
       <RoofWallSides roof={roof} floorId={floor.id} project={project} dispatch={dispatch} />
       <RoofParameterFields
         key={roof.id}
