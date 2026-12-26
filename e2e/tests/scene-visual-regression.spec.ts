@@ -28,7 +28,11 @@ const PIECE_TOLERANCE = { threshold: 0.1, maxDiffPixels: 20 }
 // longer than the default 5 s expect limit.
 const TEXTURES_SETTLED_TIMEOUT_MS = 20_000
 
-type Tolerance = typeof SHELL_TOLERANCE | typeof PIECE_TOLERANCE
+// The joints of a floor pattern take few pixels, and the standing tolerance passes another pattern
+// or a flat color in their place. This is the tolerance of the image textures.
+const FLOOR_PATTERN_TOLERANCE = { threshold: 0.1, maxDiffPixelRatio: 0.01 }
+
+type Tolerance = typeof SHELL_TOLERANCE | typeof PIECE_TOLERANCE | typeof FLOOR_PATTERN_TOLERANCE
 type ShellSnapshot = string | { readonly name: string; readonly tolerance: Tolerance }
 
 function snapshotOfPieces(name: string): ShellSnapshot {
@@ -285,6 +289,17 @@ test.describe('The building with every roof shape', () => {
       '&scene=every-roof-building-rear',
       snapshotOfPieces('scene-every-roof-building-rear-webgl.png'),
     )
+  })
+})
+
+test.describe('A floor pattern', () => {
+  // The strip wood floor seen from 150 mm above it, so its boards of 57 mm fill the frame. The end
+  // joints are too faint for the tolerance; the unit tests of the pattern texture pin them.
+  test('renders a strip wood floor from close by to a stable canvas', async ({ page }) => {
+    await captureShell(page, '&scene=floor-pattern-close&paint=floor-pattern:wood-strip', {
+      name: 'scene-wood-strip-floor-webgl.png',
+      tolerance: FLOOR_PATTERN_TOLERANCE,
+    })
   })
 })
 
