@@ -1,22 +1,26 @@
 import type { Project } from '../../model/types'
-import { deriveFloorPlanGeometry } from '../../topology/floor-plan-geometry'
+import { deriveFloorPlanGeometry, type PlanRoom } from '../../topology/floor-plan-geometry'
 import { holdsAnyField } from '../../topology/room-records'
 import { mayRemoveEmptyRoomRecord, recordsWithout } from './empty-room-record'
 import { newRoomRecord, type RoomTarget } from './room-commands'
 
-/** Whether the record of the target is stored, after creating it for a room that has none. */
+/**
+ * Whether the target names a room as it is now, after creating the record of a room that has none.
+ * A room bound to a record has the id of the record here. So a target built before the room got its
+ * record finds no room, and neither does one whose record was set aside by a merge of two rooms.
+ */
 export function ensureRoomRecord(state: Project, target: RoomTarget): boolean {
   const records = state.roomRecords ?? []
-  if (records.some((record) => record.id === target.recordId)) return true
-  // A room bound to a record has the id of the record here, so a target built before the room got
-  // its record finds no room, and the room does not get a second record.
-  const roomHasNoRecord = state.floors.some((floor) =>
-    deriveFloorPlanGeometry(floor, { records }).rooms.some(
-      (room) => room.recordId === undefined && room.id === target.roomId,
-    ),
+  const isStored = records.some((record) => record.id === target.recordId)
+  const isTarget = (room: PlanRoom): boolean =>
+    isStored
+      ? room.recordId === target.recordId
+      : room.recordId === undefined && room.id === target.roomId
+  const roomExists = state.floors.some((floor) =>
+    deriveFloorPlanGeometry(floor, { records }).rooms.some(isTarget),
   )
-  if (!roomHasNoRecord) return false
-  state.roomRecords = [...records, newRoomRecord(state, target)]
+  if (!roomExists) return false
+  if (!isStored) state.roomRecords = [...records, newRoomRecord(state, target)]
   return true
 }
 
