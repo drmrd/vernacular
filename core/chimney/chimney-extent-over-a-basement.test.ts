@@ -11,6 +11,8 @@ const CEILING = 2700
 const BASEMENT_ELEVATION = -2600
 const UPPER_ELEVATION = 3000
 const GRADE = -600
+/** Under the basement floor at this grade, 1900 of its 2700 mm ceiling height are above ground. */
+const LOW_GRADE = -1800
 
 const FLOORS: Floor[] = [
   [BASEMENT, BASEMENT_ELEVATION] as const,
@@ -49,10 +51,10 @@ const BOTH_SIDES_OF_THE_CENTER = [
 
 type RoomsByFloor = [string, PlanRegion[]][]
 
-function bottomWithRooms(rooms: RoomsByFloor): number {
+function bottomWithRooms(rooms: RoomsByFloor, gradeElevation = GRADE): number {
   return chimneyExtent(STACK, {
     floors: FLOORS,
-    gradeElevation: GRADE,
+    gradeElevation,
     roofHeightAt: NO_ROOF_OVER,
     houseOutlines: new Map(rooms),
   }).bottomWorld
@@ -91,6 +93,15 @@ describe('chimneyExtent bottom over a basement', () => {
     ],
   ])('starts at the base floor when %s', (_case, rooms) => {
     expect(bottomWithRooms(rooms)).toBe(0)
+  })
+
+  it('goes down to grade over a basement that stands mostly above ground', () => {
+    const rooms: RoomsByFloor = [
+      [GROUND, [AWAY_FROM_THE_STACK]],
+      [BASEMENT, []],
+    ]
+
+    expect(bottomWithRooms(rooms, LOW_GRADE)).toBe(LOW_GRADE)
   })
 
   it('starts at the base floor when the outlines of the house are not known', () => {
