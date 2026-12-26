@@ -1,8 +1,16 @@
+import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { useFocusTrap } from './use-focus-trap'
+import { pressesAtTheWindow } from './window-keys-test-support'
 
-afterEach(cleanup)
+// The window outlives each test, so no test leaves a key held for the next one.
+afterEach(() => {
+  fireEvent.keyUp(document.body, { key: 'Enter' })
+  fireEvent.keyUp(document.body, { key: 'Escape' })
+  cleanup()
+})
 
 function Question() {
   const ref = useFocusTrap<HTMLDivElement>()
@@ -60,5 +68,91 @@ describe('Enter on the first button of a focus trap', () => {
     const isDefaultAllowed = fireEvent.keyDown(first, { key: 'Enter' })
 
     expect(isDefaultAllowed).toBe(true)
+  })
+})
+
+function ClosableQuestion({ onClose }: { onClose: () => void }) {
+  const ref = useFocusTrap<HTMLDivElement>()
+  return (
+    <div
+      ref={ref}
+      role="dialog"
+      aria-label="Question"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose()
+      }}
+    >
+      <button type="button" onClick={onClose}>
+        Cancel
+      </button>
+    </div>
+  )
+}
+
+function Opener() {
+  const [isAsking, setIsAsking] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setIsAsking(true)}>
+        Ask
+      </button>
+      {isAsking && <ClosableQuestion onClose={() => setIsAsking(false)} />}
+    </>
+  )
+}
+
+/** Closes the dialog with a key that is still down afterwards. */
+async function closedWithAHeld(key: 'Enter' | 'Escape') {
+  const user = userEvent.setup()
+  render(<Opener />)
+  const opener = screen.getByRole('button', { name: 'Ask' })
+  await user.click(opener)
+  expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+  await user.keyboard(`{${key}>}`)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(opener).toHaveFocus()
+  return { user, opener }
+}
+
+// user-event never marks a keydown as a repeat, so the repeats are fired by hand.
+const repeatOn = (target: HTMLElement, key: string) =>
+  fireEvent.keyDown(target, { key, repeat: true })
+
+const closingKeys = ['Enter', 'Escape'] as const
+
+describe('the key that closed a focus trap, while it is held', () => {
+  it('does not press the opener again after Enter on Cancel', async () => {
+    const { opener } = await closedWithAHeld('Enter')
+
+    expect([repeatOn(opener, 'Enter'), repeatOn(opener, 'Enter')]).toEqual([false, false])
+  })
+
+  it('is not heard at the window after Escape', async () => {
+    const { opener } = await closedWithAHeld('Escape')
+    const heard = pressesAtTheWindow('Escape')
+
+    repeatOn(opener, 'Escape')
+    repeatOn(opener, 'Escape')
+
+    expect(heard).not.toHaveBeenCalled()
+  })
+
+  it.each(closingKeys)('lets %s act again once it is released', async (key) => {
+    const { user, opener } = await closedWithAHeld(key)
+    const heard = pressesAtTheWindow(key)
+
+    await user.keyboard(`{/${key}}`)
+
+    expect(repeatOn(opener, key)).toBe(true)
+    expect(heard).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(closingKeys)('lets %s act again at a fresh press without a release', async (key) => {
+    const { opener } = await closedWithAHeld(key)
+    const heard = pressesAtTheWindow(key)
+
+    expect(fireEvent.keyDown(opener, { key })).toBe(true)
+    expect(repeatOn(opener, key)).toBe(true)
+    expect(heard).toHaveBeenCalledTimes(2)
   })
 })
