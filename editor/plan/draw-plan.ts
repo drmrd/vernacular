@@ -1,13 +1,12 @@
 /* eslint-disable max-lines -- the cohesive plan-drawing seam: one small routine per drawable layer (rooms, walls, openings, dimensions, stairs, underlays, handles). Splitting it would scatter the PlanDrawingContext seam this module defines. */
 import {
+  cutWalls,
   DEFAULT_METRIC_PREFERENCES,
   effectiveWallThickness,
   linePath,
   pathEnd,
   pathStart,
   uncoveredPartsOf,
-  wallFaceGeometry,
-  wallFootprints,
   type OpeningSceneNode,
   type PlacedPlanPrimitive,
   type PlanBounds,
@@ -224,7 +223,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   // The wall network is resolved once and shared by the two wall passes below.
   // Both passes read the same mitred, opening-broken geometry, so building the
   // graph twice would cost the same work and risk the passes disagreeing.
-  const { wallEdges, jambThickness, coverage } = drawableWallEdges(options)
+  const { wallEdges, solid, jambThickness, coverage } = drawableWalls(options)
   // Underlays paint first so they sit beneath the grid and the plan.
   drawUnderlays(ctx, options.underlays, options.viewport)
   if (options.grid) drawGrid(ctx, options)
@@ -235,7 +234,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   // The wall pass straddles the surface-paint layer: the poche is the solid the
   // paint is applied to, so a band reads as a finish laid over the wall's cut
   // cavity, while the face lines are the cut plane itself and stay on top.
-  drawWallPoche(ctx, wallEdges, options)
+  drawWallPoche(ctx, solid, options)
   drawSurfacePaintLayer(ctx, wallEdges, options)
   drawWallFaces(ctx, wallEdges, options)
   drawSelectedOpenStretches(ctx, options)
@@ -417,36 +416,19 @@ function drawStairs(ctx: PlanDrawingContext, options: DrawPlanOptions): void {
   }
 }
 
-/** The viewport and poche fill color bundled so `fillPocheRing` stays within the parameter limit. */
-interface PochePainter {
-  viewport: Viewport
-  /** The palette's poche fill color for this draw. */
-  poche: string
-}
-
-/** Fill the cut cavity of every wall stretch beneath the surface-paint bands. */
+/**
+ * Fill the cut material of every wall and junction beneath the surface-paint bands. All rings are
+ * one path: filled one by one, two rings that share an edge leave a pale seam along it.
+ */
 function drawWallPoche(
   ctx: PlanDrawingContext,
-  edges: readonly DrawableWallEdge[],
+  solid: readonly (readonly Point[])[],
   options: DrawPlanOptions,
 ): void {
-  const pochePainter: PochePainter = { viewport: options.viewport, poche: paletteOf(options).poche }
-  for (const edge of edges) {
-    for (const stretch of edge.stretches) {
-      fillPocheRing(ctx, stretch.poche, pochePainter)
-    }
-  }
-}
-
-/** Fill one stretch's cut cavity as its own closed path. */
-function fillPocheRing(
-  ctx: PlanDrawingContext,
-  ring: readonly Point[],
-  painter: PochePainter,
-): void {
-  ctx.fillStyle = painter.poche
+  if (solid.length === 0) return
+  ctx.fillStyle = paletteOf(options).poche
   ctx.beginPath()
-  traceRingPath(ctx, ring, painter.viewport)
+  for (const ring of solid) traceRingPath(ctx, ring, options.viewport)
   ctx.fill()
 }
 
@@ -509,9 +491,9 @@ function strokeFaceLine(
  * joint tile. The owning wall node is resolved per edge for its selection state.
  */
 interface DrawableWallEdge {
-  centerline?: PaintCenterline
+  centerline: PaintCenterline
   /** The standing stretches the edge's openings leave, in order from its start. */
-  stretches: WallFaceStretch[]
+  stretches: readonly WallFaceStretch[]
   /** Whether the wall node this edge came from is selected. */
   selected: boolean
 }
@@ -520,8 +502,8 @@ interface PaintCenterline extends HostWallRun {
   covers: readonly string[]
 }
 
-/** The mitred, opening-broken symbology of every wall edge on the plan. */
-function drawableWallEdges(options: DrawPlanOptions) {
+/** The mitred, opening-broken symbology of every wall edge on the plan, and the solid it cuts. */
+function drawableWalls(options: DrawPlanOptions) {
   const resolver = options.wallGraphFor ?? planWallGraph
   const geometry = resolver.withCoverage?.(options.walls)
   const graph = geometry?.graph ?? resolver(options.walls)
@@ -530,33 +512,26 @@ function drawableWallEdges(options: DrawPlanOptions) {
     const wall = wallByEdgeId.get(edge.wallId)
     return wall === undefined ? 0 : effectiveWallThickness(wall)
   })
-  const footprints = wallFootprints(graph, thicknessByEdge)
   const openings = openingNodesOf(options)
-  const wallEdges: DrawableWallEdge[] = graph.edges.map((edge, index) => {
-    const wall = wallByEdgeId.get(edge.wallId)
+  const centerlines = graph.edges.map(
+    (edge): PaintCenterline => ({
+      start: graph.vertices[edge.a]!,
+      end: graph.vertices[edge.b]!,
+      wallId: edge.wallId,
+      covers: edge.covers ?? [],
+    }),
+  )
+  const gapsByEdge = centerlines.map((centerline) => openingSpansAlong(centerline, openings))
+  const { stretches, solid } = cutWalls({ graph, thicknessByEdge, gapsByEdge })
+  const wallEdges = centerlines.map((centerline, index): DrawableWallEdge => {
+    const wall = wallByEdgeId.get(centerline.wallId)
     const selected =
       wall !== undefined &&
       (options.selectedIds.has(wall.id) || inSelectedElement(wall, options.selectedNodeIds))
-    const corners = footprints[index]
-    const start = graph.vertices[edge.a]
-    const end = graph.vertices[edge.b]
-    // `wallFootprints` returns one footprint per graph edge and every edge references
-    // vertices that exist in `graph.vertices`, so this branch is unreachable; it exists
-    // only to satisfy noUncheckedIndexedAccess.
-    if (corners === undefined || start === undefined || end === undefined) {
-      return { stretches: [], selected }
-    }
-    const centerline: PaintCenterline = {
-      start,
-      end,
-      wallId: edge.wallId,
-      covers: edge.covers ?? [],
-    }
-    const gaps = openingSpansAlong(centerline, openings)
-    return { centerline, stretches: wallFaceGeometry({ ...centerline, corners, gaps }), selected }
+    return { centerline, stretches: stretches[index]!, selected }
   })
   const jambThickness = jambThicknessFor(graph, thicknessByEdge)
-  return { wallEdges, jambThickness, coverage: geometry?.coverage }
+  return { wallEdges, solid, jambThickness, coverage: geometry?.coverage }
 }
 
 /** The scene nodes behind the plan's drawable openings, the form both wall layers project onto their walls. */
@@ -571,7 +546,7 @@ function openingNodesOf(options: DrawPlanOptions): OpeningSceneNode[] {
 function paintWallRuns(walls: readonly WallSceneNode[], edges: readonly DrawableWallEdge[]) {
   const overlappingIds = new Set<string>()
   for (const { centerline } of edges) {
-    if (centerline?.covers.length) {
+    if (centerline.covers.length > 0) {
       overlappingIds.add(centerline.wallId)
       for (const coveredId of centerline.covers) overlappingIds.add(coveredId)
     }
@@ -579,7 +554,7 @@ function paintWallRuns(walls: readonly WallSceneNode[], edges: readonly Drawable
   if (overlappingIds.size === 0) return walls
   const runsByWallId = new Map<string, PaintCenterline[]>()
   for (const { centerline } of edges) {
-    if (centerline === undefined || !overlappingIds.has(centerline.wallId)) continue
+    if (!overlappingIds.has(centerline.wallId)) continue
     const runs = runsByWallId.get(centerline.wallId) ?? []
     runs.push(centerline)
     runsByWallId.set(centerline.wallId, runs)

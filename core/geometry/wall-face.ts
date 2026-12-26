@@ -227,7 +227,7 @@ function recordSpan(spans: SolidSpan[], span: SolidSpan): void {
  * merged where they overlap or touch, so walking them start to end yields the solid
  * spans in one pass.
  */
-function normalizedGaps(runLength: number, gaps: readonly WallFaceGap[]): WallFaceGap[] {
+export function normalizedGaps(runLength: number, gaps: readonly WallFaceGap[]): WallFaceGap[] {
   const ordered = gaps
     .map((gap) => ({
       from: clampToRun(Math.min(gap.from, gap.to), runLength),

@@ -122,7 +122,7 @@ function coreRing(
  * The loops of a ring, split where two of its edges cross. A triangulation drops a loop of a
  * ring that crosses itself, and the signed areas of its loops can cancel.
  */
-function simpleLoops(points: Point[]): Point[][] {
+export function simpleLoops(points: Point[]): Point[][] {
   const ring = dedupeAdjacent(points)
   const edges = ringEdges(ring)
   for (const [index, edge] of edges.entries()) {
