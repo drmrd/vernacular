@@ -126,10 +126,10 @@ function useStepBack(run: LiveRun, session: EditorSession): WallRun['stepBack'] 
   return useCallback(() => {
     const live = run.live()
     const wall = live?.at(-1)?.wall
-    if (wall?.step !== undefined) {
-      return session.revert(wall.step).status === 'applied'
+    if (wall !== undefined) {
+      return wall.step !== undefined && session.revert(wall.step).status === 'applied'
     }
-    if (live !== undefined && wall === undefined) {
+    if (live !== undefined) {
       run.keep(withoutLastCorner(run.record(), live))
     }
     return true
