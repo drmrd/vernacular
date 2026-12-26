@@ -372,7 +372,7 @@ No draft is left out. Three are wrong in a detail, and the plan differs from the
 
 ## After the cycles (coordinator)
 
-Note of 2026-12-25: one cycle was added after this plan was written. The first save into the browser store asks the browser once to keep the storage (`storage/lasting-storage.ts`, `session/handle/handle-record.ts`), as section 5.8 of the design specification asks.
+Note of 2026-12-25: one cycle was added after this plan was written. The first save into the browser store asks the browser once to keep the storage (`storage/lasting-storage.ts`, `session/handle/handle-record.ts`), as section 5.8 of the design specification asks. A second one followed: when the storage did not answer, the failed-open dialog says "Reload the page to try again." and offers "Close" and "Reload page", with no "Try again" and no "Export" (`editor/projects/failed-open-dialog.tsx`).
 
 - **Story and baselines:** a story for the card with the line "The storage of this project did not answer. Reload the page to try again." in `editor/projects/project-card.stories.tsx`, and that card in the full list of `editor/projects/projects-page.stories.tsx` if the list shows every line. Story baselines on CI. No other picture changes.
 - **New browser journeys:**
@@ -398,7 +398,7 @@ Note of 2026-12-25: one cycle was added after this plan was written. The first s
 | How is a project shown whose id both stores hold?                    | Two cards. The one of the other store has the address `<id>-other-store`.                              |
 | When does a start on IndexedDB say that projects may be missing?     | When this browser has used the file system before, or the index names a project that IndexedDB lacks.  |
 | What does an address with no record say while a store is silent?     | "This project is not stored in this browser."                                                          |
-| What does the start do when the latest project cannot be reached?    | It shows the failed-open dialog with "Try again" and never starts an empty project under that id.      |
+| What does the start do when the latest project cannot be reached?    | It shows the failed-open dialog with "Reload page" and never starts an empty project under that id.    |
 | May the user delete the open project when its changes are not saved? | Yes. The dialog already says that the delete cannot be undone, and the changes belong to that project. |
 | May a full storage refuse "Remove from list" for a folder project?   | Yes, as today. It frees no space, and the folder would miss the changes.                               |
 | Place a tracing image that could not be stored?                      | Yes, with a notice, so the tracing can go on.                                                          |

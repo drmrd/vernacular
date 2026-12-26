@@ -44,8 +44,8 @@ updated: 2026-12-25
 ## Status
 
 Accepted on 24 December 2026 with the plan `docs/plans/2026-12-24-keep-user-data-safe.md`. The
-code follows in the cycles of that plan. This record explains the changes to sections 5.6, 5.8,
-5.9 and 5.10 of `docs/specs/2026-11-15-session-layer-and-document-identity.md`.
+code follows in the cycles of that plan. This record explains the changes to sections 5.6, 5.7,
+5.8, 5.9 and 5.10 of `docs/specs/2026-11-15-session-layer-and-document-identity.md`.
 
 ## Context
 
@@ -111,8 +111,9 @@ Three facts shape the decisions:
    says so as before. When the index fell back to memory, its records are lost, so an open of any
    id that is not found gives the reason of the storage instead. An export of a project that is not
    open gives the same reasons as its open. The start does not make an empty project under the id
-   of a project that did not answer. A delete removes no asset during that time, since a project
-   that is not listed may use it.
+   of a project that did not answer. In that dialog, the advice to reload and a "Reload page"
+   control take the place of "Try again" and Export, because the app looks for a store only at a
+   start. A delete removes no asset during that time, since a project that is not listed may use it.
 
    Some browsers offer the origin private file system and refuse it at every start (ADR-0003), so a
    failed start alone is no reason to expect projects there. A start on the file system therefore
