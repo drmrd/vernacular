@@ -11,7 +11,6 @@ import {
   linePath,
   pathEnd,
   pathStart,
-  planToWorld,
   subtract,
   wallFootprints,
   wallHeight,
@@ -25,11 +24,7 @@ import {
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
-import {
-  reverseTriangleWinding,
-  thicknessSpanningQuad,
-  type GeometrySection,
-} from './geometry-utils'
+import { reverseTriangleWinding, type GeometrySection } from './geometry-utils'
 import { buildJunctionFill } from './junction-fill-builder'
 import { withOutdoorFaces, type OutdoorWalls } from './outdoor-wall-sections'
 import { buildWallSectionMesh, wallFaceSection, wallPrismSections } from './wall-prism'
@@ -44,6 +39,8 @@ import {
   SIDE_EXTERIOR,
   SIDE_INTERIOR,
   cutOpeningWallSections,
+  thicknessQuadAlong,
+  toWorld,
   type EdgeFrame,
 } from './wall-opening-cut-top'
 import { openingsByEdge, type EdgeOpening } from './wall-opening-runs'
@@ -230,14 +227,7 @@ function mappedAlong(frame: EdgeFrame, u: number, side: number): number {
  * {@link mappedAlong}. Every vertex routes through `planToWorld`, sharing the axis map.
  */
 function edgeLocalToWorld(frame: EdgeFrame, uv: THREE.Vector2, side: number): THREE.Vector3 {
-  const halfThickness = (side * frame.thickness) / 2
-  const u = mappedAlong(frame, uv.x, side)
-  const plan: Point = {
-    x: frame.a.x + frame.along.x * u + frame.normal.x * halfThickness,
-    y: frame.a.y + frame.along.y * u + frame.normal.y * halfThickness,
-  }
-  const world = planToWorld(plan, uv.y)
-  return new THREE.Vector3(world.x, world.y, world.z)
+  return toWorld(frame, new THREE.Vector2(mappedAlong(frame, uv.x, side), uv.y), side)
 }
 
 /**
@@ -260,12 +250,7 @@ function longFacePositions(frame: EdgeFrame, outline: TriangulatedOutline, side:
  * along the outline edge `from -> to`, wound to face outward.
  */
 function outerCapPositions(frame: EdgeFrame, from: THREE.Vector2, to: THREE.Vector2): number[] {
-  return thicknessSpanningQuad([
-    edgeLocalToWorld(frame, from, SIDE_INTERIOR),
-    edgeLocalToWorld(frame, to, SIDE_INTERIOR),
-    edgeLocalToWorld(frame, to, SIDE_EXTERIOR),
-    edgeLocalToWorld(frame, from, SIDE_EXTERIOR),
-  ])
+  return thicknessQuadAlong([from, to], (uv, side) => edgeLocalToWorld(frame, uv, side))
 }
 
 /** Whether both `(u, v)` values sit within `WALL_BOUNDARY_MATCH_MM` of `target`. */

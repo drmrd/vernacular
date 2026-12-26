@@ -134,7 +134,7 @@ function prismSections(
 }
 
 /** Whether the side of a cut solid stands on the line of the footprint between the two corners. */
-function standsOn({ from, to }: CutSolidSide, [start, end]: [Point, Point]): boolean {
+export function standsOn({ from, to }: CutSolidSide, [start, end]: [Point, Point]): boolean {
   return [from, to].every((point) => distanceToSegment(point, start, end) <= LENGTH_TOLERANCE_MM)
 }
 

@@ -82,10 +82,11 @@ export function distinct<Value>(
   values: readonly Value[],
   areSame: (first: Value, second: Value) => boolean,
 ): Value[] {
-  return values.reduce<Value[]>(
-    (kept, value) => (kept.some((earlier) => areSame(earlier, value)) ? kept : [...kept, value]),
-    [],
-  )
+  const kept: Value[] = []
+  for (const value of values) {
+    if (!kept.some((earlier) => areSame(earlier, value))) kept.push(value)
+  }
+  return kept
 }
 
 /** The parts with a corner at each shared point on their edges, so that all edges pair up. */

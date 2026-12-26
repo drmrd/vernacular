@@ -23,7 +23,7 @@ import { contourSegments, wallOutsideApertures, type ElevationSegment } from './
 import { cutSolidOver, distinct, type CutSolidSide } from './wall-cut-top'
 import { matchedHoleLoops } from './wall-opening-outline'
 import type { EdgeOpening } from './wall-opening-runs'
-import { wallFaceSection } from './wall-prism'
+import { standsOn, wallFaceSection } from './wall-prism'
 
 const CORNERS_PER_TRIANGLE = 3
 
@@ -48,15 +48,6 @@ export interface EdgeFrame {
   footprint: WallFootprint
 }
 
-/** Whether the upright face of the cut solid stands on the long face of the wall on `side`. */
-function standsOnFace(frame: EdgeFrame, { from, to }: CutSolidSide, side: number): boolean {
-  const offset = (side * frame.thickness) / 2
-  return [from, to].every(
-    (point) =>
-      Math.abs(dot(subtract(point, frame.a), frame.normal) - offset) <= LENGTH_TOLERANCE_MM,
-  )
-}
-
 /** The upright face of the cut solid as a counterclockwise loop from the base to its top line. */
 function panelLoop(frame: EdgeFrame, panel: CutSolidSide): THREE.Vector2[] {
   const topCorner = (point: Point, height: number): THREE.Vector2 =>
@@ -68,10 +59,24 @@ function panelLoop(frame: EdgeFrame, panel: CutSolidSide): THREE.Vector2[] {
   return [new THREE.Vector2(start.x, 0), new THREE.Vector2(end.x, 0), end, start]
 }
 
-function toWorld(frame: EdgeFrame, { x, y }: THREE.Vector2, side: number): THREE.Vector3 {
+/** An edge-local point on the face of the wall on `side`, in world space. */
+export function toWorld(frame: EdgeFrame, { x, y }: THREE.Vector2, side: number): THREE.Vector3 {
   const onCenterline = shift(frame.a, frame.along, x)
   const world = planToWorld(shift(onCenterline, frame.normal, (side * frame.thickness) / 2), y)
   return new THREE.Vector3(world.x, world.y, world.z)
+}
+
+/** The quad across the thickness of the wall under the elevation edge `from -> to`. */
+export function thicknessQuadAlong(
+  [from, to]: ElevationSegment,
+  worldAt: (uv: THREE.Vector2, side: number) => THREE.Vector3,
+): number[] {
+  return thicknessSpanningQuad([
+    worldAt(from, SIDE_INTERIOR),
+    worldAt(to, SIDE_INTERIOR),
+    worldAt(to, SIDE_EXTERIOR),
+    worldAt(from, SIDE_EXTERIOR),
+  ])
 }
 
 /** The part of one long face that is under its top line and outside the voids. */
@@ -107,14 +112,7 @@ function revealPositions(
   const { reveals } = wallOutsideApertures([], [...panels, surroundingLoop(panels), ...voids])
   return reveals
     .filter((segment) => voids.some((loop) => liesOnLoop(segment, loop)))
-    .flatMap(([from, to]) =>
-      thicknessSpanningQuad([
-        toWorld(frame, from, SIDE_INTERIOR),
-        toWorld(frame, to, SIDE_INTERIOR),
-        toWorld(frame, to, SIDE_EXTERIOR),
-        toWorld(frame, from, SIDE_EXTERIOR),
-      ]),
-    )
+    .flatMap((segment) => thicknessQuadAlong(segment, (uv, side) => toWorld(frame, uv, side)))
 }
 
 function verticesOf(positions: number[]): THREE.Vector3[] {
@@ -147,8 +145,11 @@ function cornersAlongEdge(
 /** The triangle split around its middle at each shared corner on its edges; nothing without area. */
 function splitAtCorners(triangle: THREE.Vector3[], corners: THREE.Vector3[]): THREE.Vector3[] {
   if (new Set(triangle).size < CORNERS_PER_TRIANGLE) return []
+  // Only a corner near the triangle can be on an edge, and the distance to an edge is costly.
+  const reach = new THREE.Box3().setFromPoints(triangle).expandByScalar(LENGTH_TOLERANCE_MM)
+  const near = corners.filter((corner) => reach.containsPoint(corner))
   const ring = triangle.flatMap((from, index) =>
-    cornersAlongEdge(from, triangle[(index + 1) % CORNERS_PER_TRIANGLE]!, corners),
+    cornersAlongEdge(from, triangle[(index + 1) % CORNERS_PER_TRIANGLE]!, near),
   )
   if (ring.length === CORNERS_PER_TRIANGLE) return triangle
   const middle = new THREE.Triangle(
@@ -190,9 +191,8 @@ export function cutOpeningWallSections(
   if (cut === undefined) return undefined
   const wallId = wall.id.slice(WALL_NODE_PREFIX.length)
   const voids = matchedHoleLoops(frame, openings)
-  const [left, right] = [SIDE_INTERIOR, SIDE_EXTERIOR].map((side) =>
-    cut.sides.filter((panel) => standsOnFace(frame, panel, side)),
-  ) as [CutSolidSide[], CutSolidSide[]]
+  const left = cut.sides.filter((panel) => standsOn(panel, [aPlus, bPlus]))
+  const right = cut.sides.filter((panel) => standsOn(panel, [bMinus, aMinus]))
   const endsAndSteps = cut.sides.filter((panel) => !left.includes(panel) && !right.includes(panel))
   const leftPanels = left.map((panel) => panelLoop(frame, panel))
   const rightPanels = right.map((panel) => panelLoop(frame, panel))
