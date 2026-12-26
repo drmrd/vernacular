@@ -216,14 +216,14 @@ Read from the code on 2026-12-24.
 - **Test files:** `core/format/codec/encode-document-claddings.test.ts` (new), `tests/format/schema-drift.test.ts`, `core/format/best-effort-read.test.ts` and `storage/project-files/referenced-assets.test.ts` (one case each).
 - **Public signatures:** none new. `encodeDocument`, `decodeDocument`, `CURRENT_SCHEMA_REVISION`, `publishedSchema(version, revision)`, and the helpers of `tests/format/schema-revision-test-support.ts`. Model: `core/format/codec/encode-document-room-finishes.test.ts`.
 - **RED cases:**
-  1. `CURRENT_SCHEMA_REVISION` is at least the new number. The description of `paint` in that schema contains `wall-face:<wallId>:<side>:exterior` and `story-exterior:<floorId>`, and still the two room keys. Nothing else differs from the revision before.
-  2. A project with a cladding on one wall and one on its story comes back equal from an encode and a decode, and both faces of `surfaceDrawnAs` give what they gave before.
+  1. `CURRENT_SCHEMA_REVISION` is at least the new number. The description of `paint` in that schema contains `wall-face:<wallId>:<side>:exterior` and `story-exterior:<floorId>`, and still the two room keys. The description of `SurfaceTreatment` names claddings and their units. Nothing else differs from the revision before.
+  2. A project with a cladding on one wall and one on its story comes back equal from an encode and a decode, and the outdoor side of a wall with its own cladding and of one without give what they gave before.
   3. A document that states the revision before, with both keys in it, opens and keeps them.
   4. A document with a cladding id that no registry holds opens, and a second write holds the same entry with its colors and its scale.
   5. An image under each of the two keys counts as a referenced asset, and a best-effort read keeps both entries.
 - **Sweeps and fixtures in the same step:** the drift test names the number.
-- **Implementer may touch:** `core/model/factories.ts` (the constant and its comment), `core/model/types.ts` (the comment on `Project.paint`), `schema/19/revision-<n>/` (new, from `pnpm schema:generate`), `core/format/generated/*.js`, `schema/README.md`.
-- **GREEN approach:** reword the comment on `Project.paint`, raise the constant, generate. The comment names the draw order: a wall's own cladding, then the story's, then the whole side.
+- **Implementer may touch:** `core/model/factories.ts` (the constant and its comment), `core/model/types.ts` (the comment on `Project.paint`), `core/model/paint.ts` (the comment on `SurfaceTreatment`), `schema/19/revision-<n>/` (new, from `pnpm schema:generate`), `core/format/generated/*.js`, `schema/README.md`.
+- **GREEN approach:** reword the comment on `Project.paint` and the one on `SurfaceTreatment`, raise the constant, generate. The comment names the draw order: a wall's own cladding, then the story's, then the whole side.
 - **Then one `docs:` commit** (after a pass with the `humanizer` skill): the `SurfaceTreatment` entry of `docs/specs/2026-06-10-vernacular-floor-plan-format.md` names the two keys, the draw order, what a reader does with an entry whose wall or story is gone, and the revision, and cites ADR-0296. Subject: `docs: describe the two cladding keys in the file format`.
 - **Commits:** `test: store and reload the cladding of a wall and of a story` / `feat: publish a schema revision with the cladding of a wall and of a story`
 - [ ] RED, GREEN, BLUE, format commit
