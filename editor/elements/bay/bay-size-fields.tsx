@@ -21,7 +21,7 @@ import type { PressOptions } from '../use-press-refusal'
 import { leftSideEnd, rightSideEnd, type BaySideEnd } from './bay-facet-names'
 import { BaySidePair } from './bay-side-lock'
 import { sizeChanges } from './bay-size-changes'
-import { ANGLE_KEY, angleOf, useBaySideLock, type BaySideLock } from './use-bay-side-lock'
+import { angleOf, useBaySideLock, type BaySideLock } from './use-bay-side-lock'
 
 export interface BaySizeFieldsProps {
   bay: Bay
@@ -74,7 +74,7 @@ function BaySideAngleFields(props: AngleFieldsProps): ReactElement {
     return commit(measure, storedDegrees(radians))
   }
   const angleField = (label: string, end: BaySideEnd): AngleFieldProps => ({
-    inputId: `bay-${ANGLE_KEY[end]}-${bay.id}`,
+    inputId: `bay-${ANGLE_MEASURE[end]}-${bay.id}`,
     label,
     rotation: angleOf(bay, end) * DEG_TO_RAD,
     onCommit: typeAngle(end),

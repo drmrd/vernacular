@@ -21,9 +21,6 @@ import { useMessageOfOneChange } from './use-message-of-one-change'
 
 const FOLLOWS_LEFT_SIDE = 'Follows the left side while both sides are kept equal'
 
-/** The key that a bay stores the angle of a side under. */
-export const ANGLE_KEY = { start: 'sideAngle', end: 'endSideAngle' } as const
-
 const SQUARE_SIDE_DEGREES = 90
 
 /** The angle of a side in degrees. A side with no stored angle stands square to the wall. */
