@@ -155,7 +155,7 @@ describe('useHandleNotices', () => {
     expect(shown(result.current)).toEqual([NEWER_BUILD_NOTIFICATION])
   })
 
-  it('warns that stories shared an id and that none is lost', async () => {
+  it('warns that floors shared an id and that none is lost', async () => {
     const ports = createTestPorts()
     const project = projectWithFloors(groundStory(), upperStory())
     await placeDocument(ports, 'shared', planFileBytes(project))
@@ -165,7 +165,7 @@ describe('useHandleNotices', () => {
       {
         severity: 'warning',
         message:
-          'Stories of this project had the same ID. Each one has its own ID now, and all of them are kept.',
+          'Floors of this project had the same ID. Each one has its own ID now, and all of them are kept.',
       },
     ])
   })
