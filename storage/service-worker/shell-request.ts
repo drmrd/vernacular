@@ -17,7 +17,7 @@ export interface ShellRequestContext {
 export const SHELL_DOCUMENT_PATH = '/'
 const DOCUMENT_PATHS: readonly string[] = [SHELL_DOCUMENT_PATH, '/index.html']
 
-/** The folders whose file names change with their content or version, so a name fits one build's bytes. */
+/** The folders whose file names change with their content or version, so a copy from any build's cache is never stale. */
 const VERSIONED_FOLDERS: readonly string[] = ['/assets/', '/packs/']
 
 /** The path of an absolute address (`new URL` throws on a relative one), without query or fragment. */
