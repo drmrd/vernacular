@@ -41,6 +41,26 @@ function listenForCameraActivity(
 }
 
 /**
+ * Moves the pivot only when the pane asks for a new one. Null keeps the controller's own
+ * pivot, so a scene rebuild leaves a panned pivot alone; the null is still recorded, so
+ * the same target object returning later is applied again.
+ */
+function useAppliedTarget(
+  controllerRef: RefObject<OrbitController | null>,
+  target: Vector3 | null,
+): void {
+  // The last pivot handed to the controller. It starts as the first target because the
+  // construction already placed the pivot, and strict mode runs each effect twice on
+  // mount, so comparing identity is what keeps the second run from moving the pivot.
+  const appliedTargetRef = useRef(target)
+  useEffect(() => {
+    if (appliedTargetRef.current === target) return
+    appliedTargetRef.current = target
+    if (target !== null) controllerRef.current?.setTarget(target)
+  }, [controllerRef, target])
+}
+
+/**
  * Wires the engine orbit facade to the live camera and canvas so a drag orbits, a
  * secondary drag pans, and the wheel zooms. It holds the facade, not a three
  * OrbitControls instance, so this bridge file does not import three (rules.md rule
@@ -50,7 +70,9 @@ function listenForCameraActivity(
  * press or a wheel turn through listeners it owns on the canvas, which is what tells the
  * pane to stop reframing on edits. On the way out it reports the camera position and the
  * orbit pivot through onLeave, so a session that outlives this canvas can reopen the
- * next one looking where this one looked.
+ * next one looking where this one looked. While it is not enabled a walk moves the camera,
+ * so it aims the pivot ahead of the camera when the walk ends and before it reports the
+ * pivot during one (ADR-0330).
  */
 export function OrbitCameraControls({
   enabled,
@@ -69,10 +91,9 @@ export function OrbitCameraControls({
   // The next controller starts here; each cleanup stores the pivot it held, so a camera or
   // canvas change inside one mount does not reset a panned pivot.
   const startTargetRef = useRef(initialTarget)
-  // The last pivot handed to the controller. It starts as the first target because the
-  // construction already placed the pivot, and strict mode runs each effect twice on
-  // mount, so comparing identity is what keeps the second run from moving the pivot.
-  const appliedTargetRef = useRef(target)
+  // The last `enabled` handed to the controller. False means that a walk has moved the camera
+  // away from the pivot.
+  const appliedEnabledRef = useRef(enabled)
 
   // One controller per camera and canvas. The camera and the pivot are read on the way
   // out, before the controller is disposed of, so they are still the ones the user saw.
@@ -83,6 +104,7 @@ export function OrbitCameraControls({
     const stopListening = listenForCameraActivity(controller, domElement, callbacksRef)
     return () => {
       stopListening()
+      if (!appliedEnabledRef.current) controller.aimAhead()
       const pivot = controller.getTarget()
       startTargetRef.current = pivot
       callbacksRef.current.onLeave({ position: cameraPositionOf(camera), orbitTarget: pivot })
@@ -91,17 +113,13 @@ export function OrbitCameraControls({
     }
   }, [camera, domElement])
 
-  // Move the pivot only when the pane asks for a new one. Null keeps the controller's own
-  // pivot, so a scene rebuild leaves a panned pivot alone; the null is still recorded, so
-  // the same target object returning later is applied again.
-  useEffect(() => {
-    if (appliedTargetRef.current === target) return
-    appliedTargetRef.current = target
-    if (target !== null) controllerRef.current?.setTarget(target)
-  }, [target])
+  useAppliedTarget(controllerRef, target)
 
-  // Park the orbit controls while walk mode drives the camera.
+  // Park the orbit controls while walk mode drives the camera, and start them again from the
+  // view the walk ended on.
   useEffect(() => {
+    if (enabled && !appliedEnabledRef.current) controllerRef.current?.aimAhead()
+    appliedEnabledRef.current = enabled
     controllerRef.current?.setEnabled(enabled)
   }, [enabled])
 
