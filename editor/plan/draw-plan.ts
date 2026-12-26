@@ -640,14 +640,21 @@ function drawRoomLabels(ctx: PlanDrawingContext, options: DrawPlanOptions): void
 interface RoomDrawing {
   viewport: Viewport
   selected: boolean
-  /** The default unselected room fill, from the palette. */
+  /** The fill of a room with no floor paint, also under the selection wash. */
   roomFill: string
   /** The selection color for the selected-room outline. */
   selection: string
   /** The fill wash for a selected room, from the palette. */
   selectionFill: string
-  /** The floor paint tint for an unselected room, or undefined for the default fill. */
+  /** The floor paint tint, which a selected room keeps, or undefined for the default fill. */
   fillColor?: string
+}
+
+// The selection wash is translucent, so an opaque fill under it hides what is below the rooms.
+function roomFills(drawing: RoomDrawing): readonly string[] {
+  const { selected, fillColor, roomFill, selectionFill } = drawing
+  if (fillColor !== undefined) return [fillColor]
+  return selected ? [roomFill, selectionFill] : [roomFill]
 }
 
 function drawRoom(ctx: PlanDrawingContext, room: RoomSceneNode, drawing: RoomDrawing): void {
@@ -655,13 +662,10 @@ function drawRoom(ctx: PlanDrawingContext, room: RoomSceneNode, drawing: RoomDra
   if (firstPoint === undefined || remainingPoints.length < 2) return
   ctx.beginPath()
   for (const ring of roomFillRings(room)) traceRingPath(ctx, ring, drawing.viewport)
-  // The selection wash is translucent, so an opaque fill under it hides what is below the rooms.
-  if (drawing.selected && drawing.fillColor === undefined) {
-    ctx.fillStyle = drawing.roomFill
+  for (const fill of roomFills(drawing)) {
+    ctx.fillStyle = fill
     ctx.fill()
   }
-  ctx.fillStyle = drawing.fillColor ?? (drawing.selected ? drawing.selectionFill : drawing.roomFill)
-  ctx.fill()
   if (drawing.selected) {
     ctx.strokeStyle = drawing.selection
     ctx.lineWidth = SELECTED_ROOM_LINE_WIDTH
