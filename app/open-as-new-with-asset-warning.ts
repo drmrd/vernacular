@@ -32,9 +32,9 @@ export type OpenAsNew<Refusal> = (
 ) => Promise<OpenedAsNew<Refusal>>
 
 /**
- * Runs an open of a new project as a flow of the page, with a warning for the assets that the new
- * project lacks. Gives what the flow gave, or undefined when another flow ran so that this one did
- * not.
+ * Reads what the installed packs supply, then runs an open of a new project as a flow of the page,
+ * with a warning for the assets that the new project lacks. Gives what the flow gave, or undefined
+ * when another flow ran so that this one did not.
  */
 export async function runWithAssetWarning<Refusal>(
   { runPageFlow, packs, notifications }: OpenAsNewContext,
@@ -55,9 +55,8 @@ export async function runWithAssetWarning<Refusal>(
 }
 
 /**
- * Runs the open as a flow of the page, with a warning for the assets that the new project lacks.
- * Gives why the project did not open, for the caller to show. Gives undefined when it opened, and
- * when another flow ran so that this one did not.
+ * As `runWithAssetWarning`, but gives only why the project did not open, for the caller to show.
+ * Gives undefined when it opened, and when another flow ran so that this one did not.
  */
 export async function openAsNewWithAssetWarning<Refusal>(
   context: OpenAsNewContext,

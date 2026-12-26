@@ -193,7 +193,7 @@ function useScreenParts({ navigation, screen, ports, libraryAssets }: ProjectsSc
     notice: dialogNotice,
   })
   const cardActions = useCardActions({
-    ...{ navigation, ports, cards, libraryAssets, onActionEnd },
+    ...{ navigation, ports, cards, packs, onActionEnd },
     onChooseFile: twoFiles.onChooseFile,
     onActionStart: onTryStart,
   })
