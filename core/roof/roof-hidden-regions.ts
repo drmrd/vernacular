@@ -107,11 +107,16 @@ function soffitHeightPlane(other: PlacedRoofBody): HeightPlane {
 
 /**
  * The part of the boxed eave of `other` over one eave edge where the surface lies: outside the
- * edge's plate line, below every surface plane, and at or above the soffit.
+ * edge's plate line, below every surface plane, and at or above the soffit. The caller gives the
+ * footprint of `other`, the same one for each of its bands.
  */
-function eaveBandRegion(surface: OwnedSurface, other: PlacedRoofBody, plane: EdgePlane): Point[] {
+function eaveBandRegion(
+  surface: OwnedSurface,
+  other: PlacedRoofBody,
+  { plane, footprint }: { plane: EdgePlane; footprint: readonly Point[] },
+): Point[] {
   const beyondPlate = { normal: negate(plane.inward), offset: -dot(plane.origin, plane.inward) }
-  const band = clipConvexPolygon(roofFootprint(other.body.roof), beyondPlate)
+  const band = clipConvexPolygon(footprint, beyondPlate)
   return clipBelow(clipBelowBody(band, surface, other), {
     surface: soffitHeightPlane(other),
     ceiling: surface.plane,
@@ -127,7 +132,10 @@ function eaveBandRegion(surface: OwnedSurface, other: PlacedRoofBody, plane: Edg
  */
 export function hiddenRegions(surface: OwnedSurface, other: PlacedRoofBody): Point[][] {
   const plateOutline = cornersOf(other.body.roof.outline)
-  const bands = eavePlanes(other.body.roof).map((plane) => eaveBandRegion(surface, other, plane))
+  const footprint = roofFootprint(other.body.roof)
+  const bands = eavePlanes(other.body.roof).map((plane) =>
+    eaveBandRegion(surface, other, { plane, footprint }),
+  )
   return [clipBelowBody(plateOutline, surface, other), ...bands].filter(
     (region) => region.length > 0,
   )
