@@ -18,6 +18,7 @@ const meta: Meta<typeof PorchRoofGroup> = {
     period: 'victorian',
     onPressForm: fn(),
     onPressOutline: fn(),
+    onChangeGutters: fn(),
   },
 }
 

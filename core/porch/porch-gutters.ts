@@ -1,5 +1,6 @@
 import type { Porch, PorchEdge } from '../model/porch'
 import type { RoofEdge, RoofGutter } from '../model/roof'
+import { roofGutterFit, type RoofGutterFit } from '../roof/roof-gutter-fit'
 import { withoutGutter } from '../roof/stray-gutters'
 import { DEFAULT_PORCH_ROOF } from './porch-parameters'
 import { isOpenEave, porchRoofEdge } from './porch-roof'
@@ -23,6 +24,12 @@ export function porchGutterSides(porch: Porch): RoofEdge[] {
   return woundStoredPorch(porch)
     .outline.filter((edge) => sideIds.has(edge.id) && isOpenEave(edge))
     .map(porchRoofEdge)
+}
+
+/** What the overhang of the porch roof does to its gutters. A porch with no roof shows none. */
+export function porchGutterFit(porch: Porch): RoofGutterFit {
+  if (porch.roof === undefined) return 'none'
+  return roofGutterFit({ outline: porchGutterSides(porch), overhang: porch.roof.overhang })
 }
 
 /** The porch with the gutter of each named side on every edge of that side; `null` removes it. */
