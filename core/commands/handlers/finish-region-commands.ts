@@ -7,7 +7,7 @@ import {
   finishRegionsOfStoryExterior,
 } from '../../model/finish-regions'
 import { surfaceKey, type SurfaceTreatment } from '../../model/paint'
-import { roomNameOf } from '../../model/room-name'
+import { enteredNameOf } from '../../model/room-name'
 import type { Project } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -49,8 +49,8 @@ export function addFinishRegion(
   { target, ...region }: NewFinishRegion,
   treatment?: SurfaceTreatment,
 ): CommandOf<FinishRegionCommands, typeof ADD_FINISH_REGION> {
-  const { scope, ...room } = scopeOfTarget(target)
-  const params = { region: { ...region, scope }, ...room }
+  const { scope, ...roomParam } = scopeOfTarget(target)
+  const params = { region: { ...region, scope }, ...roomParam }
   return {
     type: ADD_FINISH_REGION,
     params: treatment === undefined ? params : { ...params, treatment },
@@ -109,7 +109,7 @@ export function reorderFinishRegion(
 }
 
 function withoutEmptyName({ name, ...region }: FinishRegion): FinishRegion {
-  const kept = roomNameOf(name)
+  const kept = enteredNameOf(name)
   return kept === undefined ? region : { ...region, name: kept }
 }
 

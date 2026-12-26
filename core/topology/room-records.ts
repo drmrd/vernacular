@@ -1,6 +1,6 @@
 import { interiorPoint } from '../geometry/interior-point'
 import { pointInPolygon } from '../geometry/polygon'
-import { roomNameOf } from '../model/room-name'
+import { enteredNameOf } from '../model/room-name'
 import type { Point, RoomFaceRef, RoomOverride, RoomRecord } from '../model/types'
 import type { PlanRoom } from './wall-face-records'
 import type { WallNetwork } from './wall-network'
@@ -133,7 +133,7 @@ const BINDING_KEYS: ReadonlySet<string> = new Set<BindingKey>([
 
 /** Whether a record holds a value in a field of the room. An empty name is no value. */
 export function holdsAnyField(record: { readonly name?: string | undefined }): boolean {
-  return Object.entries({ ...record, name: roomNameOf(record.name) }).some(
+  return Object.entries({ ...record, name: enteredNameOf(record.name) }).some(
     ([key, value]) => !BINDING_KEYS.has(key) && value !== undefined,
   )
 }

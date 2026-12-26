@@ -1,5 +1,5 @@
 import { polygonArea } from '../geometry/polygon'
-import { roomNameOf } from '../model/room-name'
+import { enteredNameOf } from '../model/room-name'
 import type { Point, RoomOverride, Wall, WallSide } from '../model/types'
 import { ROOM_ID_PREFIX, roomElementOf, roomIdOfElement, roomKey } from './room-key'
 import { derivePlanRooms } from './wall-network'
@@ -71,7 +71,7 @@ export interface Room {
 export function mergeOverride<T extends Room>(room: T, override: RoomOverride | undefined): T {
   if (override === undefined) return room
   const merged: T = { ...room }
-  const name = roomNameOf(override.name)
+  const name = enteredNameOf(override.name)
   if (name !== undefined) merged.name = name
   if (override.ceilingHeight !== undefined) merged.ceilingHeight = override.ceilingHeight
   if (override.customPolygon !== undefined) {

@@ -1,4 +1,4 @@
-import { roomNameOf } from '../../model/room-name'
+import { enteredNameOf } from '../../model/room-name'
 import { requireRoomCeilingHeight } from '../../model/room-rules'
 import type {
   PeriodId,
@@ -107,7 +107,7 @@ function updateRoomRecord(state: Project, target: RoomTarget, patch: RoomOverrid
 
 const setRoomNameHandler: CommandHandler<Project, SetRoomNameParams> = {
   apply(state, params) {
-    updateRoomRecord(state, params.target, { name: roomNameOf(params.name) })
+    updateRoomRecord(state, params.target, { name: enteredNameOf(params.name) })
   },
 }
 
