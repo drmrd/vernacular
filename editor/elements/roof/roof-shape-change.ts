@@ -52,17 +52,20 @@ export function roofShapeChangeCommand(
 
 /**
  * The command a click on the button of the shape the roof already has sends. On a gable or gambrel
- * it makes each gable on a joined end an eave; there is no command when nothing would change.
+ * it makes each gable on a joined end an eave; there is no command when nothing would change. When
+ * every gable is on a joined end, it sets the kinds of the gable form, so that a gable is left.
  */
 export function joinedGablesToEavesCommand(
   { floorId, roof, joinedEnds }: RoofShapeHost,
   shape: RoofShapeChoice,
 ): ProjectCommand | undefined {
   if (formOf(shape) !== 'gable') return undefined
-  const joinedGables = roof.outline.filter(
-    (edge) => edge.kind === 'gable' && joinedEnds.has(edge.id),
-  )
+  const gables = roof.outline.filter((edge) => edge.kind === 'gable')
+  const joinedGables = gables.filter((edge) => joinedEnds.has(edge.id))
   if (joinedGables.length === 0) return undefined
-  const kinds = Object.fromEntries(joinedGables.map((edge) => [edge.id, 'eave' as const]))
+  const kinds =
+    joinedGables.length === gables.length
+      ? edgeKindsForForm(roof.outline, 'gable', joinedEnds)
+      : Object.fromEntries(joinedGables.map((edge) => [edge.id, 'eave' as const]))
   return setRoofEdgeKinds(floorId, roof.id, kinds)
 }
