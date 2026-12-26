@@ -94,16 +94,16 @@ const wingInLineWithTheGable = (): Roof => ({
   plateHeight: 3200,
 })
 
-describe('a wing with a side end on a gable edge of the roof it joins', () => {
+describe('a wing with a side end on a gable edge of the roof it runs into', () => {
   it.each<[string, (roof: Roof) => Roof]>([
     ['as drawn', (roof) => roof],
     ['turned by 30 degrees', turned],
-  ])('has the same joined end %s', (_case, placed) => {
+  ])('has a free end as beside a hip, %s', (_case, placed) => {
     const roofs = [placed(gabledMainWithoutRake()), placed(wingInLineWithTheGable())]
 
     expect(joinedSidesOfEach(roofs)).toEqual([
       ['roof-sample', []],
-      ['wing', ['south']],
+      ['wing', []],
     ])
   })
 })
