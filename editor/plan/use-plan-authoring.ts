@@ -16,7 +16,7 @@ import {
 } from './authoring-tool-handlers'
 import { useClaimBackspaceWhile } from './use-claim-backspace-while'
 import type { WallRun } from './use-wall-run'
-import { handleWallKey } from './wall-key-handler'
+import { handleWallKey, NEWER_CHANGE_REASON } from './wall-key-handler'
 import { drawingVertex } from './wall-tool'
 import { useOpeningTool } from './opening-tool-context'
 import type { RunScope } from './run-scope'
@@ -222,7 +222,7 @@ function useDiscardKeyboardRuns(
   }, [tool, activeFloorId, setDimensionState])
 }
 
-function useAuthoringFeedback({ tool, activeFloorId }: RunScope) {
+function useAuthoringFeedback({ tool, activeFloorId, wallRun }: RunScope & { wallRun: WallRun }) {
   const [announcement, setAnnouncement] = useState('')
   const [wallNotice, setWallNotice] = useState<WallDrawNotice>()
   const reportWallDraw = useCallback((note: string | undefined) => {
@@ -231,6 +231,12 @@ function useAuthoringFeedback({ tool, activeFloorId }: RunScope) {
   }, [])
   const clearAnnouncement = useCallback(() => setAnnouncement(''), [])
   useEffect(() => reportWallDraw(undefined), [tool, activeFloorId, reportWallDraw])
+  // A refused Backspace leaves the run state as it is, so a new state means that its reason may no
+  // longer be true. An overlap note arrives together with a new state, so it stays.
+  useEffect(() => {
+    setWallNotice((last) => (last?.text === NEWER_CHANGE_REASON ? undefined : last))
+    setAnnouncement((last) => (last === NEWER_CHANGE_REASON ? '' : last))
+  }, [wallRun.state])
   return { announcement, wallNotice, reportWallDraw, clearAnnouncement, setAnnouncement }
 }
 

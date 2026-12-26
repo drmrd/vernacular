@@ -8,7 +8,7 @@ export type WallKeyContext = AuthoringRun & { event: KeyboardEvent; wallRun: Wal
 
 type WallKeyAction = (ctx: WallKeyContext) => void
 
-const NEWER_CHANGE_REASON = 'Another change is newer than this wall. Use Undo to go back.'
+export const NEWER_CHANGE_REASON = 'Another change is newer than this wall. Use Undo to go back.'
 
 // Place a corner at the candidate. A corner on the draw-from corner, or one that
 // closes the loop, ends the run, so announce the finish; any other corner keeps
