@@ -16,10 +16,14 @@ sourceFiles:
     docs/plans/2026-12-24-show-pattern-swatches.md,
     core/patterns/pattern-shape.ts,
     core/patterns/pattern-raster.ts,
+    core/patterns/pattern-pixels.ts,
+    core/patterns/pattern-swatch.ts,
     core/registries/floor-patterns.ts,
     core/registries/surface-patterns.ts,
     engine/materials/pattern-texture.ts,
     editor/paint/pattern-picker.tsx,
+    editor/paint/pattern-swatch.tsx,
+    app/harness-environment-image-textures.ts,
   ]
 status: current
 updated: 2026-12-24
