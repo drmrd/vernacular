@@ -133,6 +133,27 @@ describe('the solid part of a wall with an opening at a junction', () => {
     expect(coveredAreaOf(opening, solid)).toBeCloseTo(WHOLE_MM2, AREA_DIGITS)
   })
 
+  it.each([
+    ['40 mm past the junction', RUN_MM + 40, RUN_MM + 940],
+    ['40 mm before the junction', RUN_MM - 940, RUN_MM - 40],
+  ])('covers the wall up to a jamb that stands %s', (_name, from, to) => {
+    const opening = { wall: wide, from, to }
+
+    const solid = solidOf([wide, partition], [opening])
+
+    expect(coveredAreaOf(opening, solid)).toBeCloseTo(WHOLE_MM2, AREA_DIGITS)
+    expect(uncoveredArea([wide, partition], solid, [opening])).toBeCloseTo(WHOLE_MM2, AREA_DIGITS)
+  })
+
+  it('covers a slanted partition up to a jamb beside the thick wall', () => {
+    const slanted = wallOf('partition', [at(0, 0), farAt(30)])
+    const opening = { wall: slanted, from: 650, to: 1550 }
+
+    const solid = solidOf([wide, slanted], [opening])
+
+    expect(uncoveredArea([wide, slanted], solid, [opening])).toBeCloseTo(WHOLE_MM2, AREA_DIGITS)
+  })
+
   it('leaves the junction whole beside an opening that lies clear of it', () => {
     const opening = { wall: wide, from: RUN_MM + 200, to: RUN_MM + 1100 }
 

@@ -39,11 +39,14 @@ const faceOffset = (run: WallFaceRun, point: Point): number => {
 const onlyStretch = (run: WallFaceRun): WallFaceStretch =>
   required(wallFaceGeometry(run)[0], 'a stretch')
 
+const expectPocheCorner = (stretch: WallFaceStretch, corner: number, expected: Point): void =>
+  expectPointCloseTo(required(stretch.poche[corner], 'a poche corner'), expected)
+
 const expectPocheTracesFaces = (stretch: WallFaceStretch): void => {
-  expectPointCloseTo(stretch.poche[0], stretch.plusFace[0])
-  expectPointCloseTo(stretch.poche[1], stretch.plusFace[1])
-  expectPointCloseTo(stretch.poche[2], stretch.minusFace[1])
-  expectPointCloseTo(stretch.poche[3], stretch.minusFace[0])
+  expectPocheCorner(stretch, 0, stretch.plusFace[0])
+  expectPocheCorner(stretch, 1, stretch.plusFace[1])
+  expectPocheCorner(stretch, 2, stretch.minusFace[1])
+  expectPocheCorner(stretch, 3, stretch.minusFace[0])
 }
 
 const wallOf = (id: string, start: Point, end: Point): Wall => ({
@@ -114,10 +117,10 @@ describe('wallFaceGeometry at wall junctions', () => {
     expectPointCloseTo(solid.minusFace[0], straightCorners.aMinus)
     expectPointCloseTo(solid.minusFace[1], straightCorners.bMinus)
     expect(solid.poche).toHaveLength(4)
-    expectPointCloseTo(solid.poche[0], straightCorners.aPlus)
-    expectPointCloseTo(solid.poche[1], straightCorners.bPlus)
-    expectPointCloseTo(solid.poche[2], straightCorners.bMinus)
-    expectPointCloseTo(solid.poche[3], straightCorners.aMinus)
+    expectPocheCorner(solid, 0, straightCorners.aPlus)
+    expectPocheCorner(solid, 1, straightCorners.bPlus)
+    expectPocheCorner(solid, 2, straightCorners.bMinus)
+    expectPocheCorner(solid, 3, straightCorners.aMinus)
   })
 
   it('tiles a square corner by sharing both miter points between the two poche rings', () => {

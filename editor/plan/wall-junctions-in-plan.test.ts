@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   colorFromHex,
+  distance,
   linePath,
   type OpeningSceneNode,
   type Point,
@@ -37,14 +38,14 @@ const nodeOf = (wall: Wall): WallSceneNode => ({
   thickness: wall.thickness,
 })
 
-/** A cased opening of 900 mm in the through wall of a tee, from 400 mm before the junction on. */
-const DOORWAY: DrawableOpening = {
+/** A cased opening of 900 mm in the through wall of a tee, its middle `x` mm past the junction. */
+const doorwayAt = (x: number): DrawableOpening => ({
   node: sceneNode<OpeningSceneNode>({
     id: 'opening:doorway',
     kind: 'opening',
     floorId: 'g',
     type: 'cased-opening',
-    center: at(50, 0),
+    center: at(x, 0),
     along: at(1, 0),
     normal: at(0, 1),
     width: 900,
@@ -57,10 +58,9 @@ const DOORWAY: DrawableOpening = {
   symbol: 'cased-opening',
   double: false,
   selected: false,
-}
+})
 
-/** Every path that the plan fills in the color of cut walls, as rings in plan millimeters. */
-function solidPaths(walls: readonly Wall[], options: Partial<DrawPlanOptions> = {}): Point[][][] {
+function drawnPlan(walls: readonly Wall[], options: Partial<DrawPlanOptions> = {}) {
   const recorder = recordingContext()
   drawPlan(recorder.ctx, {
     walls: walls.map(nodeOf),
@@ -70,11 +70,18 @@ function solidPaths(walls: readonly Wall[], options: Partial<DrawPlanOptions> = 
     selectedIds: new Set(),
     ...options,
   })
-  return recorder.paintedPaths
-    .filter(({ paint, style }) => paint === 'fill' && style === DEFAULT_PLAN_PALETTE.poche)
-    .map(({ rings }) =>
-      rings.map((ring) => ring.map(([x, y]) => screenToWorld({ x, y }, VIEWPORT))),
+  return recorder
+}
+
+const inPlan = ([x, y]: [number, number]): Point => screenToWorld({ x, y }, VIEWPORT)
+
+/** Every path that the plan fills in the color of cut walls, as rings in plan millimeters. */
+function solidPaths(walls: readonly Wall[], options: Partial<DrawPlanOptions> = {}): Point[][][] {
+  return drawnPlan(walls, options)
+    .paintedPaths.filter(
+      ({ paint, style }) => paint === 'fill' && style === DEFAULT_PLAN_PALETTE.poche,
     )
+    .map(({ rings }) => rings.map((ring) => ring.map(inPlan)))
 }
 
 const FINISHES = new Map([
@@ -85,22 +92,16 @@ const FINISHES = new Map([
 
 /** The painted band on the left face of each wall, as segments in whole plan millimeters. */
 function finishBands(walls: readonly Wall[]): Map<string, Point[][]> {
-  const recorder = recordingContext()
-  drawPlan(recorder.ctx, {
-    walls: walls.map(nodeOf),
-    viewport: VIEWPORT,
-    width: 1200,
-    height: 800,
-    selectedIds: new Set(),
+  const recorder = drawnPlan(walls, {
     surfacePaint: {
       activeSurface: null,
       treatmentForFace: (wallId, side) =>
         side === 'left' ? solidTreatment(colorFromHex(FINISHES.get(wallId)!), 'matte') : undefined,
     },
   })
-  const inWholeMm = ([x, y]: [number, number]): Point => {
-    const point = screenToWorld({ x, y }, VIEWPORT)
-    return at(Math.round(point.x), Math.round(point.y))
+  const inWholeMm = (screen: [number, number]): Point => {
+    const { x, y } = inPlan(screen)
+    return at(Math.round(x), Math.round(y))
   }
   return new Map(
     [...FINISHES].map(([wallId, color]) => [
@@ -159,9 +160,22 @@ describe('the plan where one wall ends on another', () => {
     const walls = tee(114, 600)
     const clear = { wall: walls[0]!, from: RUN_MM - 400, to: RUN_MM + 500 }
 
-    const rings = solidPaths(walls, { openings: [DOORWAY] }).flat()
+    const rings = solidPaths(walls, { openings: [doorwayAt(50)] }).flat()
 
     expect(coveredAreaOf(clear, rings)).toBeCloseTo(0, 0)
     expect(uncoveredArea(walls, rings, [clear])).toBeCloseTo(0, 0)
+  })
+
+  it('strokes the one face that stands between the junction and a jamb, and no dot for the other', () => {
+    const strokes = drawnPlan(tee(114, 600), { openings: [doorwayAt(490)] })
+      .segments.filter(({ style }) => style === DEFAULT_PLAN_PALETTE.wall)
+      .map(({ from, to }) => [inPlan(from), inPlan(to)] as const)
+
+    const betweenJunctionAndJamb = strokes.filter((ends) => ends.every(({ x }) => x > -1 && x < 41))
+    expect(betweenJunctionAndJamb.map((ends) => ends.map(({ y }) => Math.round(y)))).toEqual([
+      [300, 300],
+      [-300, 300],
+    ])
+    expect(strokes.filter(([from, to]) => distance(from, to) < 1)).toEqual([])
   })
 })
