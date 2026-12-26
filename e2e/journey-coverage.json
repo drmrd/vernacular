@@ -111,6 +111,11 @@
       "status": "required"
     },
     {
+      "id": "finish-a-floor-in-strip-wood",
+      "title": "chooses the strip wood floor by its picture and keeps it after a reload",
+      "status": "required"
+    },
+    {
       "id": "draw-a-roof",
       "title": "covers a story with a roof in one undo step, then draws a roof with the pointer and from the keyboard",
       "status": "required"
