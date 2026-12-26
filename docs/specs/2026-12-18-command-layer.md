@@ -491,13 +491,13 @@ Gaps found on the way that are not in this inventory, because nothing in the edi
 
 **Decision (owner item 6).** Opening a plan that breaks a rule succeeds. It lists what breaks which rule and changes nothing.
 
-`ruleBreaksOf(project)` in `core/model/` calls the functions that the handlers refuse by and returns a list of `{ rule, message, elements }`, with element references. One rule, `opening/head-below-wall-top`, is reported and never refused (ADR-0320). `createDocumentHandle` calls it once for each new handle, after the migrations. It keeps the list as `DocumentHandle.ruleBreaks` and raises one handle notice, `breaks-rules`, when the list is not empty. The list describes the project when it opens, and an edit does not change it. A restored copy gets a new handle, with its own list and notice.
+`ruleBreaksOf(project)` in `core/model/` calls the functions that the handlers refuse by and returns a list of `{ rule, message, elements }`, with element references. Two rules, `opening/head-below-wall-top` (ADR-0320) and `paint/readable-color` (ADR-0330), are reported and never refused. `createDocumentHandle` calls it once for each new handle, after the migrations. It keeps the list as `DocumentHandle.ruleBreaks` and raises one handle notice, `breaks-rules`, when the list is not empty. The list describes the project when it opens, and an edit does not change it. A restored copy gets a new handle, with its own list and notice.
 
 What one break stands for:
 
 - Two openings, two bays, or two chimney stacks that overlap give one break for each pair, with both elements. So do an opening and a bay on the same stretch of wall, and two roofs with the same footprint.
 - One rule function gives one break, for the first thing it refuses. A roof with a bad pitch and a bad overhang is listed once.
-- `elements` is empty when the break is on a floor, a name, or the site.
+- `elements` is empty when the break is on a floor, a name, the site, or the color of a finish.
 - A room is named by the id of its record. A bow with no facet count is judged by the count it is drawn with.
 
 A check that throws without naming a rule, as for a chimney on a floor that is gone, gives no break and does not stop the open.
