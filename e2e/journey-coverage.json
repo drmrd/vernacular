@@ -194,6 +194,11 @@
       "id": "edit-a-house-with-thick-walls",
       "title": "keeps a door in place while its thick wall is dragged by the start, and undoes the drag as one step",
       "status": "required"
+    },
+    {
+      "id": "choose-the-period-of-a-building",
+      "title": "picks the period of a project, draws a porch in it, and keeps a floor period after a reload",
+      "status": "required"
     }
   ]
 }

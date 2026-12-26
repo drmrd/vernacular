@@ -39,3 +39,4 @@ adds the journey test.
 | follow-a-typed-measure                | types a chimney width that the plan follows, takes it back with Escape, and undoes it as one step     | required |
 | set-the-heights-of-a-floor            | sets the ceiling and story height of a floor, moves the floor above, and undoes each as one step      | required |
 | edit-a-house-with-thick-walls         | keeps a door in place while its thick wall is dragged by the start, and undoes the drag as one step   | required |
+| choose-the-period-of-a-building       | picks the period of a project, draws a porch in it, and keeps a floor period after a reload           | required |
