@@ -42,6 +42,7 @@ const WING_BACK: readonly Point[] = [
 const COURT_CENTER: Point = { x: 12_000, y: 7000 }
 
 async function setUpTheProject(): Promise<void> {
+  await choose('Project period', 'victorian')
   await pressButton('Plan view')
   await pressButton('Metric')
   await pressButton('Add floor')
