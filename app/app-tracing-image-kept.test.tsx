@@ -17,7 +17,7 @@ const IMAGE_BYTES = new Uint8Array([137, 80, 78, 71])
 const IMAGE_HASH = createHash('sha256').update(IMAGE_BYTES).digest('hex')
 const DECODED_SIZE = { width: 400, height: 300 }
 const NOT_STORED_NOTICE =
-  'This image could not be stored, so it will be missing after a reload. Free some storage space, then load the image again.'
+  'This image could not be stored, so it will be lost when you reload the page or open another project. Free some storage space, then load the image again.'
 
 setUpProjectsScreenTests()
 

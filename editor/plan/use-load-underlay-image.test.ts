@@ -10,7 +10,7 @@ const IMAGE_BYTES = new Uint8Array([137, 80, 78, 71])
 const DECODED_SIZE = { width: 10, height: 10 }
 const SHA256_HEX = /^[0-9a-f]{64}$/
 const NOT_STORED_NOTICE =
-  'This image could not be stored, so it will be missing after a reload. Free some storage space, then load the image again.'
+  'This image could not be stored, so it will be lost when you reload the page or open another project. Free some storage space, then load the image again.'
 
 // jsdom's Blob carries no arrayBuffer(), so the picked file reads back its own
 // bytes the way a browser's would.
@@ -167,7 +167,7 @@ function stubForStorageFailures() {
 describe('loadImageFile when the image cannot be stored', () => {
   stubForStorageFailures()
 
-  it('places the underlay and tells the user once that it will be missing after a reload', async () => {
+  it('places the underlay and tells the user once when it will be lost', async () => {
     const error = fullStorageError()
     const put = vi.fn().mockRejectedValue(error)
 
