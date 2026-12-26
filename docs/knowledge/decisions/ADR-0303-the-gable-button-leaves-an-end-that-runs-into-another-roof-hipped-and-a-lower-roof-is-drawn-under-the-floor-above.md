@@ -183,7 +183,7 @@ whole upstairs plan. From above, all of that hides the roof.
   free.
 - The upstairs plan shows a lower roof only where no room and no wall of that floor stands over it.
   In an export of all floors at once the ground rooms now cover the lower roofs too.
-- In the themes with a translucent selection fill, the grid no longer shows through a selected room.
+- In the themes with a translucent selection fill, the grid and an underlay no longer show through a selected room.
 - A new kind that draws in the layer above the walls stays when the roof lines are off, unless it
   sets the mark.
 
