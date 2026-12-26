@@ -26,6 +26,7 @@ related:
     decisions/ADR-0135-walk-collision-swept-movement-and-thickness-standoff,
     decisions/ADR-0199-derived-tolerances-exact-junctions-and-lengths-that-read-back,
     decisions/ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings,
+    decisions/ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size,
   ]
 sourceFiles:
   - core/commands/handlers/wall-commands.ts
@@ -121,19 +122,21 @@ centerline of an outside wall cut a hole in the outer face.
    past each other inside an outside wall come out as a plain cross that way. A wall that passes the
    far face still cuts it.
 10. **A click on the body of a wall hits the wall.** The distance is 0 between the two faces.
-    Outside the body, the band of 150 mm around the centerline stays, so a thin partition is as easy
-    to pick as before. The body reaches half a thickness past each end, which covers corners. A
-    click there counts its distance past the end, so a wall whose own body holds the click wins over
-    the added end of another wall. Where the bodies of two walls both hold the click, the wall whose
-    nearer end is farther from it wins, and on a tie the later wall. A thick wall that ends on the
-    centerline of a partition therefore leaves the clicks there to the partition. A shorter wall
-    that lies wholly inside a longer one, clear of its ends, gives the clicks inside both bodies to
-    the longer one; a selection rectangle drawn around the shorter wall still selects it. The Door
-    and Window tools, the face picker of the plan, and the selection rectangle use the same body.
+    Outside the body, a click within the catch distance of the centerline still hits the wall, so a
+    thin partition stays easy to pick. ADR-0324, decision 8, sets that distance on the screen. The
+    body reaches half a thickness past each end, which covers corners. A click there counts its
+    distance past the end, so a wall whose own body holds the click wins over the added end of
+    another wall. Where the bodies of two walls both hold the click, the wall whose nearer end is
+    farther from it wins, and on a tie the later wall. A thick wall that ends on the centerline of a
+    partition therefore leaves the clicks there to the partition. A shorter wall that lies wholly
+    inside a longer one, clear of its ends, gives the clicks inside both bodies to the longer one; a
+    selection rectangle drawn around the shorter wall still selects it. The Door and Window tools,
+    the face picker of the plan, and the selection rectangle use the same body.
 11. **A wall is square at a doorway for the walker.** The collision body ends flat at each jamb, and
     the walker keeps its own radius from it. The wall's own two ends keep the round cap of today. A
     doorway narrower than the walker, which is 500 mm wide, stays shut to it in a wall of any
-    thickness. A step that would end too near a jamb is not taken.
+    thickness. A step that would end too near a jamb is not taken. The same width holds for every
+    other gap between solids; see ADR-0135.
 
 The rules store nothing new, so the file format and the schema revision do not change.
 
@@ -168,6 +171,7 @@ The rules store nothing new, so the file format and the schema revision do not c
 - A free end of a thick wall catches a click up to half its thickness past the end.
 - A rounded cap on the end of a thick wall that stands beside a doorway of another wall can still
   narrow that doorway for the walker.
+- A gap between the free ends of two walls in one line needs 500 mm plus the wall thickness.
 - At a slight bend between a thick and a thin wall the room outline still runs diagonally from one face
   to the other, as before, while the walls show a step.
 - The SVG export strokes wall centerlines, so it never showed the gap of rule 9. Its corners at walls
