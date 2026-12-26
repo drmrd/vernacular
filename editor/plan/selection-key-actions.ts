@@ -150,8 +150,8 @@ function currentFloor(ctx: SelectionKeyContext, floor: Floor): Floor {
   return ctx.session.getProject().floors.find(({ id }) => id === floor.id) ?? floor
 }
 
-// Prefers a valid operating-system payload, falling back to the in-app store, so
-// paste works within a session and across tabs when clipboard access is granted.
+// Prefers a valid operating-system payload, which also comes from other tabs, and
+// falls back to the copy that this tab keeps across views and projects.
 // A refused paste adds nothing, so the selection stays on what it was.
 async function pasteSelection(ctx: SelectionKeyContext, floor: Floor): Promise<void> {
   const snapshot = (await readSystemClipboard()) ?? ctx.clipboard.read()
