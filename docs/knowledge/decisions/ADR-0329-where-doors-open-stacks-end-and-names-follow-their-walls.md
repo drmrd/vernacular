@@ -122,16 +122,21 @@ No correction changes the plan file.
    face keeps its anchor in place. The anchor also has to lie inside the bounding box that the moved
    walls had before the motion. The faces of a room include those of walls that stand free inside
    it, such as the walls of a closet, and these can be more than half of its faces. Moving the
-   closet does not move the room around it. The step runs inside the command, before the faces are
-   matched again, so one undo takes everything back. The binding itself stays a function of the
-   document alone, as ADR-0203 requires. Moving one wall of a room leaves the anchor where it is. A
-   record whose anchor moved keeps its stored faces in that command. An arrow key moves a room in
-   many small steps, and each step is a command of its own. If each one matched the faces again
-   while the room still lies across its copy, the record would take over the faces of the copy and
-   lose the name. A command that moves an anchor also leaves as stored every other record on that
-   floor none of whose walls it changed, so a room that passes across a second named room does not
-   take the name off it. All these records still take part in the matching, so no other record gets
-   their rooms. The next command that moves no anchor on the floor matches their faces again.
+   closet does not move the room around it. The box of an L-shaped closet also covers ground outside
+   the closet, where the anchor of the room can lie. So the anchor also stays when the bounding box
+   of the record's other walls contains the box of the moved walls and the two boxes differ. Equal
+   boxes still carry, because a room can pass exactly over its own copy. The step runs inside the
+   command, before the faces are matched again, so one undo takes everything back. The binding
+   itself stays a function of the document alone, as ADR-0203 requires. Moving one wall of a room
+   leaves the anchor where it is. A record whose anchor moved keeps its stored faces in that
+   command. An arrow key moves a room in many small steps, and each step is a command of its own. If
+   each one matched the faces again while the room still lies across its copy, the record would take
+   over the faces of the copy and lose the name. A command that adds and removes no wall on a floor
+   also leaves as stored every record there none of whose walls it changed. A room that passes
+   across a named room then does not take the name off it, also when the moving room has no name.
+   All these records still take part in the matching, so no other record gets their rooms. The next
+   command that adds or removes a wall on the floor matches the faces of every record there again,
+   except those of a record whose anchor it moves.
 7. **The name stays with the original and not with the copy.** After a paste, the room that keeps the
    name is the one whose walls the record named before the paste.
 
