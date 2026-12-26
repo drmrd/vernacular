@@ -96,6 +96,7 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
       : []
     const body = svgGroup(
       [
+        ...primitiveLayer('belowRooms'),
         renderRooms(graph, context),
         ...primitiveLayer('belowWalls'),
         renderWalls(graph, context),
