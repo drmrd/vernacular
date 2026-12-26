@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import type { ProjectCardAction } from '../../session'
 import { ProjectCardMenu } from './project-card-menu'
 import {
@@ -73,6 +73,28 @@ describe('ProjectCardMenu', () => {
     expect(onAction.mock.calls).toEqual([['export']])
     expect(screen.queryByRole('menu')).toBeNull()
   })
+
+  const chooseExport: [string, (user: UserEvent) => Promise<void>][] = [
+    ['a click', (user) => user.click(screen.getByRole('menuitem', { name: 'Export' }))],
+    ['Enter', (user) => user.keyboard('{ArrowDown}{Enter}')],
+  ]
+
+  it.each(chooseExport)(
+    'gives its control the focus before an action chosen with %s runs',
+    async (_way, choose) => {
+      const focusedAtChoice: (Element | null)[] = []
+      const onAction = vi.fn(() => void focusedAtChoice.push(document.activeElement))
+      const { user, control } = renderMenu(['rename', 'export'], onAction)
+      await user.click(control)
+
+      await choose(user)
+
+      expect(onAction.mock.calls).toEqual([['export']])
+      expect(focusedAtChoice).toEqual([control])
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(control).toHaveFocus()
+    },
+  )
 
   it('closes the menu and returns focus to its control when Escape is pressed', async () => {
     const { user, control } = renderMenu(['rename', 'export'])

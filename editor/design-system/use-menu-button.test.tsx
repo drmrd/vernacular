@@ -1,11 +1,11 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi, onTestFinished } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useMenuButton } from './use-menu-button'
 
 afterEach(cleanup)
 
-function MenuHarness() {
+function MenuHarness({ onNew = () => {} }: { onNew?: () => void }) {
   const menu = useMenuButton<HTMLDivElement>()
   return (
     <>
@@ -14,7 +14,9 @@ function MenuHarness() {
         {menu.open ? (
           <ul {...menu.menuProps}>
             <li role="none">
-              <button role="menuitem">New</button>
+              <button role="menuitem" onClick={() => menu.choose(onNew)}>
+                New
+              </button>
             </li>
             <li role="none">
               <button role="menuitem">Open</button>
@@ -29,6 +31,77 @@ function MenuHarness() {
     </>
   )
 }
+
+/** Counts the Escape presses that get as far as the window, where the editor listens. */
+function escapesAtTheWindow() {
+  const heard = vi.fn()
+  const listen = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') heard()
+  }
+  window.addEventListener('keydown', listen)
+  onTestFinished(() => window.removeEventListener('keydown', listen))
+  return heard
+}
+
+async function openTheMenu() {
+  const user = userEvent.setup()
+  const heard = escapesAtTheWindow()
+  render(<MenuHarness />)
+  const trigger = screen.getByRole('button', { name: 'Project' })
+  await user.click(trigger)
+  return { user, heard, trigger }
+}
+
+describe('Escape and a menu of useMenuButton', () => {
+  it('closes the menu from an entry and goes no further', async () => {
+    const { user, heard } = await openTheMenu()
+
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(heard).not.toHaveBeenCalled()
+  })
+
+  it('closes the open menu from its button and goes no further', async () => {
+    const { user, heard, trigger } = await openTheMenu()
+    await user.tab({ shift: true })
+    expect(trigger).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(trigger).toHaveFocus()
+    expect(heard).not.toHaveBeenCalled()
+  })
+
+  it('goes on from the button of a closed menu', async () => {
+    const { user, heard } = await openTheMenu()
+    await user.keyboard('{Escape}')
+    heard.mockClear()
+
+    await user.keyboard('{Escape}')
+
+    expect(heard).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('choose of useMenuButton', () => {
+  it('gives the button the focus and closes the menu for the chosen action', async () => {
+    const user = userEvent.setup()
+    const focusedAtChoice: (Element | null)[] = []
+    const onNew = vi.fn(() => void focusedAtChoice.push(document.activeElement))
+    render(<MenuHarness onNew={onNew} />)
+    const trigger = screen.getByRole('button', { name: 'Project' })
+    await user.click(trigger)
+
+    await user.click(screen.getByRole('menuitem', { name: 'New' }))
+
+    expect(onNew).toHaveBeenCalledTimes(1)
+    expect(focusedAtChoice).toEqual([trigger])
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(trigger).toHaveFocus()
+  })
+})
 
 describe('useMenuButton', () => {
   it('starts closed, opens on the first trigger click, and closes again on the next', async () => {
