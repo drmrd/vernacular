@@ -71,7 +71,8 @@ export const CURRENT_SCHEMA_VERSION = 19
  * rewords the description of Project.paint for the keys of the walls of a room and of a story, and
  * the surface treatment description for the coverings of interior walls and the meaning of their
  * `scale`. It adds no field and no migration.
- * Revision 13 adds the optional Porch.deckMaterial and PorchSteps.material fields.
+ * Revision 13 adds the optional Porch.deckMaterial, PorchSteps.material, and
+ * PorchSteps.cheekWalls fields.
  */
 export const CURRENT_SCHEMA_REVISION = 13
 

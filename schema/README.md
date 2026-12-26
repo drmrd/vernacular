@@ -71,7 +71,8 @@ no field: it rewords the description of `paint` to cover the keys of the walls o
 whole story, and the description of the surface treatment to cover the coverings of interior walls
 and the meaning of their `scale`. Revision 13 adds the optional `deckMaterial` of a porch and the
 optional `material` of a flight of its steps, each the id of a porch material; an absent id means
-wood.
+wood. It also adds the optional `cheekWalls` of a flight: the low walls at both of its sides, with a
+sloped or level top, a height, and a thickness.
 
 ## `$id`
 

@@ -814,11 +814,30 @@
       },
       "material": {
         "kind": "leaf"
+      },
+      "cheekWalls": {
+        "kind": "object",
+        "type": "PorchCheekWalls"
       }
     },
     "optional": [
-      "material"
+      "material",
+      "cheekWalls"
     ]
+  },
+  "PorchCheekWalls": {
+    "keys": {
+      "top": {
+        "kind": "leaf"
+      },
+      "height": {
+        "kind": "leaf"
+      },
+      "thickness": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
   },
   "PorchRoof": {
     "keys": {

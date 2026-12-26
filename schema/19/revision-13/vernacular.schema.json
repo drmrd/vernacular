@@ -1048,6 +1048,10 @@
         "material": {
           "type": "string",
           "description": "PorchMaterial id of the flight. Absent: wood."
+        },
+        "cheekWalls": {
+          "$ref": "#/definitions/PorchCheekWalls",
+          "description": "The low walls at both sides of the flight. Absent means none."
         }
       },
       "required": [
@@ -1058,6 +1062,36 @@
         "treadDepth"
       ],
       "additionalProperties": false
+    },
+    "PorchCheekWalls": {
+      "type": "object",
+      "properties": {
+        "top": {
+          "$ref": "#/definitions/PorchCheekWallTop"
+        },
+        "height": {
+          "type": "number",
+          "description": "Millimeters from the front edges of the treads to the top of a wall. No wall stands above the deck."
+        },
+        "thickness": {
+          "type": "number",
+          "description": "Millimeters across a wall, inside the width of the flight."
+        }
+      },
+      "required": [
+        "top",
+        "height",
+        "thickness"
+      ],
+      "additionalProperties": false
+    },
+    "PorchCheekWallTop": {
+      "type": "string",
+      "enum": [
+        "sloped",
+        "level"
+      ],
+      "description": "`sloped` goes down with the treads. `level` keeps its height out to the foot."
     },
     "PorchRoof": {
       "type": "object",

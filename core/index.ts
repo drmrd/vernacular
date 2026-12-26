@@ -1564,6 +1564,8 @@ export { roofSurfaceHeightAt } from './roof/roof-surface-height'
 export type { RoofForm } from './roof/roof-form'
 export type {
   Porch,
+  PorchCheekWallTop,
+  PorchCheekWalls,
   PorchEdge,
   PorchEdgeKind,
   PorchRailing,
