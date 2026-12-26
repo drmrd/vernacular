@@ -125,15 +125,19 @@ centerline of an outside wall cut a hole in the outer face.
    thinner wall ends on its near face, as a partition does at a T. Both walls are whole and no part
    is drawn twice. Only the tip of the thinner wall that lies past the end of the thicker one is
    left out, 6 square centimeters at 20 degrees and 28 at 60. At the angle where this starts, the
-   point around the end of the thick wall goes away in one step, which is about one thickness of
-   the thin wall deep. Walls of one thickness never meet this way. The rule holds where exactly two
+   point around the end of the thick wall goes away in one step, which is about one thickness of the
+   thin wall deep. Walls of one thickness never meet this way. The rule holds where exactly two
    walls meet. A third wall at the corner, also one that is buried in the other two, keeps the
-   shared corner. The rule does not apply beyond the miter limit, where both ends are square, or
-   where a short wall with a free end cannot reach the shared corner. The room outline goes around
-   the square end of the thicker wall as far as the outer face of the thinner one, also beyond the
-   miter limit, and a gable wall above such a corner ends where the wall below it ends. For a
-   chimney stack, the near face of the thicker wall stops at the thin wall and goes on past it, so
-   the stack still stands in the inner corner of the two walls.
+   shared corner, so a partition that runs into such a corner from inside still draws a point past
+   it: 306 mm for walls of 450 and 114 mm at 45 degrees. The rule does not apply beyond the miter
+   limit, where both ends are square, or where a short wall with a free end cannot reach the shared
+   corner. The room outline goes around the square end of the thicker wall as far as the outer face
+   of the thinner one, also beyond the miter limit. A gable wall above such a corner ends where the
+   wall below it ends when the two gable edges of the roof meet there. A roof made by "Cover this
+   story" follows the room outline, so a short side lies between its two gable edges, and the gable
+   walls overlap inside the thicker wall. For a chimney stack, the near face of the thicker wall
+   stops at the thin wall and goes on past it, so the stack still stands in the inner corner of the
+   two walls.
 
 9. **A wall end that is buried in other walls leaves their faces whole.** The end piece past a
    junction is buried when its end cap lies inside or on the bodies of at least two other wall pieces
