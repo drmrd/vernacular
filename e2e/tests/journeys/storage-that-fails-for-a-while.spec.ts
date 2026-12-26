@@ -33,6 +33,16 @@ function refuseTheFileSystem(): void {
     Promise.reject(new DOMException('The file system did not open.', 'UnknownError'))
 }
 
+// Makes the file system refuse to open until the tab loads again. The flag in the session storage
+// of the tab outlives the reload.
+function refuseTheFileSystemOnce(): void {
+  const refusedAlready = 'the-file-system-refused-already'
+  if (sessionStorage.getItem(refusedAlready) !== null) return
+  sessionStorage.setItem(refusedAlready, 'yes')
+  StorageManager.prototype.getDirectory = () =>
+    Promise.reject(new DOMException('The file system did not open.', 'UnknownError'))
+}
+
 // Gives the page a storage that refuses every write from `fillTheStorage()` until a whole folder
 // is removed. A failed write removes its own empty file, which frees nothing.
 function letTheStorageFillUp(): void {
@@ -113,6 +123,27 @@ test('keeps the cards of two projects through a start on which their storage doe
     await openFromItsCard(tab, first, 1)
     await openFromItsCard(tab, second, 2)
   })
+})
+
+test('opens the project after "Reload page" once its storage answers again', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit lacks main-thread OPFS createWritable')
+  await gotoEditor(page)
+  await drawWallAndWaitForSave(page)
+  await page.addInitScript(refuseTheFileSystemOnce)
+  await page.reload()
+
+  const dialog = selectors.failedOpenDialog(page)
+  await expect(dialog).toContainText('The storage did not answer.')
+  const reloaded = page.waitForEvent('load')
+  await dialog.getByRole('button', { name: 'Reload page' }).click()
+  await reloaded
+
+  await expect(selectors.planCanvas(page)).toBeVisible()
+  await expectWallCount(page, 1)
+  await expect(dialog).toHaveCount(0)
 })
 
 test('saves the open project once a delete of another project frees a full storage', async ({
