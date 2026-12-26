@@ -33,6 +33,7 @@ related:
     decisions/ADR-0224-one-3d-pick-gives-the-selection-and-the-paint-target,
     decisions/ADR-0220-wall-fade-by-camera-distance,
     decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
+    decisions/ADR-0308-a-selected-room-is-finished-alone-or-with-every-room-of-its-story,
   ]
 sourceFiles:
   [
@@ -58,7 +59,7 @@ sourceFiles:
     e2e/tests/journeys/edit-color.spec.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # ADR-0056: Surface selection, 2D paint rendering, and the surface-treatment union
@@ -325,3 +326,12 @@ itself.
 
 The paint target of a selected room does not change here. It is still the floor or the ceiling of the
 whole story, until the views and the inspector take the new surfaces with #1561.
+
+## Amendment 2026-12-26: a selected room targets its own floor or ceiling
+
+The views and the inspector now use the surfaces of the amendment above. Selecting one room makes
+that room's own floor the paint target. If a ceiling of the same story is already the target, the
+target is the room's own ceiling. The whole story is the target only after a person chooses "All
+rooms on this floor" in the inspector, and it lasts while the same room stays selected.
+[[ADR-0308-a-selected-room-is-finished-alone-or-with-every-room-of-its-story]]
+records the rule.

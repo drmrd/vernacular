@@ -24,6 +24,7 @@ related:
     decisions/ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture,
     decisions/ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane,
     decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
+    decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
   ]
 sourceFiles:
   [
@@ -39,7 +40,7 @@ sourceFiles:
     editor/shell/inspector.tsx,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # ADR-0308: A selected room is finished alone or with every room of its story
@@ -47,8 +48,10 @@ updated: 2026-12-24
 ## Status
 
 Current. Decided for issue #1561. It amends [[ADR-0056-surface-paint-selection-and-treatments]],
-which made the floor of the whole story the paint target of a selected room. ADR-0298 decides how
-the finish of one room is stored; this record decides how it is drawn, targeted, and edited.
+which made the floor of the whole story the paint target of a selected room.
+[[ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record]]
+decides how the finish of one room is stored; this record decides how it is drawn, targeted, and
+edited.
 
 ## Context
 
