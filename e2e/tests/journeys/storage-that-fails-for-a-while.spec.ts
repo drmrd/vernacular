@@ -100,7 +100,9 @@ test('keeps the cards of two projects through a start on which their storage doe
   await inANewTab(context, { refused: true }, async (tab) => {
     const dialog = selectors.failedOpenDialog(tab)
     await expect(dialog).toContainText('The storage did not answer.')
-    await expect(dialog.getByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(dialog.getByText('Reload the page to try again.', { exact: true })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Reload page' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Export' })).toHaveCount(0)
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(selectors.projectCard(tab, FIRST_NAME)).toContainText(DID_NOT_ANSWER)
     await expect(selectors.projectCard(tab, SECOND_NAME)).toContainText(DID_NOT_ANSWER)

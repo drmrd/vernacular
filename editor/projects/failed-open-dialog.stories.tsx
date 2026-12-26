@@ -99,7 +99,10 @@ export const WhenTheStorageDidNotAnswer: Story = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
     await expect(screen.getByText('The storage did not answer.')).toBeVisible()
-    await expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(screen.getByText('Reload the page to try again.')).toBeVisible()
+    await expect(screen.getByRole('button', { name: 'Reload page' })).toBeVisible()
+    await expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    await expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
   },
 }
 

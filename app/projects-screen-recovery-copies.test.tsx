@@ -108,7 +108,7 @@ describe('The recovery copies of the failed-open dialog on the Projects page', (
     const dialog = await findTheFailedOpenDialog()
     await settleForAWhile()
 
-    expect(within(dialog).getByRole('button', { name: 'Try again' })).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Reload page' })).toBeVisible()
     expect(within(dialog).queryByRole('heading', { name: HEADING })).toBeNull()
   })
 
