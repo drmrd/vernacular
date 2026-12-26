@@ -12,6 +12,7 @@ import type { Project } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { removePaintKeys } from './remove-paint-keys'
+import { requireFloor } from './require-floor'
 import { roomTarget, type RoomTarget } from './room-commands'
 import { dropUnusedRoomRecord, ensureRoomRecord } from './room-finish-record'
 
@@ -115,8 +116,13 @@ function withoutEmptyName({ name, ...region }: FinishRegion): FinishRegion {
 
 const addFinishRegionHandler: CommandHandler<Project, AddFinishRegionParams> = {
   apply(state, { region, room, treatment }) {
+    const existing = state.finishRegions ?? []
+    if (region.scope.kind === 'story-exterior') requireFloor(state, region.scope.floorId)
+    if (existing.some(({ id }) => id === region.id)) {
+      throw new Error(`Finish region id already in use: ${region.id}`)
+    }
     if (room !== undefined && !ensureRoomRecord(state, room)) return
-    state.finishRegions = [...(state.finishRegions ?? []), withoutEmptyName(region)]
+    state.finishRegions = [...existing, withoutEmptyName(region)]
     if (treatment !== undefined) {
       state.paint = { ...state.paint, [surfaceKey(finishRegionRef(region))]: treatment }
     }
