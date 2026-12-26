@@ -1255,6 +1255,7 @@ export type {
 } from './format/codec/codec-types'
 export { decodeDocument } from './format/codec/decode-document'
 export { encodeDocument } from './format/codec/encode-document'
+export { withOwnFloorIds, type OwnFloorIds } from './format/codec/own-floor-ids'
 export {
   bestEffortProjectName,
   readStoredFacts,

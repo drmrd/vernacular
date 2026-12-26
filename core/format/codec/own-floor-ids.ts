@@ -1,4 +1,4 @@
-import type { Floor, Project } from '../../model/types'
+import type { Floor, Project, RoomRecord } from '../../model/types'
 
 /** The number after the id of the first floor that repeats it: `floor-ground-2`. */
 const FIRST_REPEAT_NUMBER = 2
@@ -9,6 +9,12 @@ export interface OwnFloorIds {
   readonly floorIdsReplaced: boolean
 }
 
+/** A floor that got a new id, with the first floor of the id that both had. */
+interface RepeatedFloor {
+  readonly first: Floor
+  readonly later: Floor
+}
+
 function freeIdFrom(id: string, taken: ReadonlySet<string>): string {
   let number = FIRST_REPEAT_NUMBER
   while (taken.has(`${id}-${number}`)) {
@@ -17,26 +23,52 @@ function freeIdFrom(id: string, taken: ReadonlySet<string>): string {
   return `${id}-${number}`
 }
 
+/** Whether every wall that bounded the room of the record is on the floor. */
+function holdsBoundary(floor: Floor, { boundary }: RoomRecord): boolean {
+  const wallIds = new Set(floor.walls.map(({ id }) => id))
+  return boundary.every(({ wallId }) => wallIds.has(wallId))
+}
+
+/**
+ * The record under the new id of the floor that has its walls. A record whose walls are also on the
+ * first floor, or all on no later one, stays with the first floor.
+ */
+function onFloorOfItsWalls(record: RoomRecord, repeated: readonly RepeatedFloor[]): RoomRecord {
+  const owner = repeated.find(
+    ({ first, later }) =>
+      first.id === record.floorId && !holdsBoundary(first, record) && holdsBoundary(later, record),
+  )
+  return owner === undefined ? record : { ...record, floorId: owner.later.id }
+}
+
 /**
  * Gives each floor that repeats the id of an earlier floor an id of its own, since every lookup and
  * command names a floor by its id alone. The first floor keeps the id, so what refers to the id
- * refers to that floor. The new ids follow from the document, so each read of one file gives the
- * same ids.
+ * refers to that floor, except a room record whose walls are on a later floor: it goes with them.
+ * The new ids follow from the document, so each read of one file gives the same ids.
  */
 export function withOwnFloorIds(project: Project): OwnFloorIds {
   const taken = new Set(project.floors.map(({ id }) => id))
   if (taken.size === project.floors.length) {
     return { project, floorIdsReplaced: false }
   }
-  const kept = new Set<string>()
+  const firstById = new Map<string, Floor>()
+  const repeated: RepeatedFloor[] = []
   const floors = project.floors.map((floor): Floor => {
-    if (!kept.has(floor.id)) {
-      kept.add(floor.id)
+    const first = firstById.get(floor.id)
+    if (first === undefined) {
+      firstById.set(floor.id, floor)
       return floor
     }
     const id = freeIdFrom(floor.id, taken)
     taken.add(id)
-    return { ...floor, id }
+    const later = { ...floor, id }
+    repeated.push({ first, later })
+    return later
   })
-  return { project: { ...project, floors }, floorIdsReplaced: true }
+  const { roomRecords } = project
+  const moved = roomRecords && {
+    roomRecords: roomRecords.map((record) => onFloorOfItsWalls(record, repeated)),
+  }
+  return { project: { ...project, floors, ...moved }, floorIdsReplaced: true }
 }

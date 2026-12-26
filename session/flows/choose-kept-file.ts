@@ -304,9 +304,10 @@ async function openCopyOfSecondFile(
       ? { ok: false, failure: { kind: 'second-file-unreadable', decode: read.failure.decode } }
       : FILES_CHANGED
   }
-  const { project } = read.value
+  const { project, floorIdsReplaced } = read.value
   const created = await openAsNewProject(ports, held.other, {
     project: { ...project, meta: { ...project.meta, name: secondFileCopyName(project.meta.name) } },
+    floorIdsReplaced,
     packSupplies: choice.packSupplies,
     supplied: (needed) => assetsOfFolder(ports, choice.id, needed),
   })

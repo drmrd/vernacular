@@ -81,6 +81,7 @@ export async function openRecoveryCopyAsNew(
     }
     return await openAsNewProject(ports, current, {
       project: namedAsRecoveryCopy(read.project),
+      floorIdsReplaced: read.floorIdsReplaced,
       packSupplies: request.packSupplies,
       supplied: (needed) => assetsOfFolder(ports, request.id, needed),
     })

@@ -56,7 +56,7 @@ export function openRepairedAsNew(
   request: RepairedCopyRequest,
 ): Promise<RepairedCopyResult> {
   return openAsNewProject(ports, current, {
-    project: repairedCopyOf(request.offer),
+    ...repairedCopyOf(request.offer),
     packSupplies: request.packSupplies,
     supplied: (needed) => assetsOfFolder(ports, request.id, needed),
   })

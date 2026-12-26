@@ -192,7 +192,12 @@ export interface ChosenRecoveryCopy {
 }
 
 export type RecoveryCopyRead =
-  | { readonly ok: true; readonly project: Project }
+  | {
+      readonly ok: true
+      readonly project: Project
+      /** True when floors of the copy shared an id, so that a floor of `project` has a new one. */
+      readonly floorIdsReplaced: boolean
+    }
   | { readonly ok: false; readonly reason: 'changed' | 'does-not-open' }
 
 const RECOVERY_COPY_FOLDERS: readonly string[] = [AUTOSAVE_DIRECTORY, BACKUP_DIRECTORY]
@@ -224,7 +229,9 @@ export async function readRecoveryCopy(
     return { ok: false, reason: 'changed' }
   }
   const result = decodeDocument(bytes, options)
-  return result.ok
-    ? { ok: true, project: result.value.project }
-    : { ok: false, reason: 'does-not-open' }
+  if (!result.ok) {
+    return { ok: false, reason: 'does-not-open' }
+  }
+  const { project, floorIdsReplaced } = result.value
+  return { ok: true, project, floorIdsReplaced }
 }

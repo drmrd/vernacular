@@ -102,7 +102,7 @@ function sourceOf(read: ProjectFileRead, file: ImportedFile): SourceRead {
     const offer = repairOfferFor(failure.decode)
     if (offer !== undefined) {
       const assets = failure.supplied?.assets ?? new Map<string, Uint8Array>()
-      return { ok: true, source: { project: repairedCopyOf(offer), assets } }
+      return { ok: true, source: { ...repairedCopyOf(offer), assets } }
     }
   }
   return { ok: false, failure: importFailureOf(failure) }
