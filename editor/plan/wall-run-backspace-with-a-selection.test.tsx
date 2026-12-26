@@ -1,7 +1,14 @@
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { addWall, createWall, type ElementRef } from '../../core'
-import { GROUND, mountPlan, point, press } from './plan-view-wall-test-support'
+import {
+  announcementRegion,
+  GROUND,
+  mountPlan,
+  NEWER_CHANGE,
+  point,
+  press,
+} from './plan-view-wall-test-support'
 
 const APART_MM = 2000
 const APART_SPAN = [5000, 6000]
@@ -71,7 +78,7 @@ it('keeps the selected element when Backspace is held past the end of the run', 
   expect(plan.selection.getSelectedElements()).toEqual([SELECTED])
 })
 
-it('keeps the selected element when the open run cannot take its wall back', () => {
+it('keeps the selected element, and says why, when the open run cannot take its wall back', () => {
   const plan = mountBesideAWall()
   for (const x of [0, 1000]) plan.clickAt(x)
   plan.addAWallElsewhere()
@@ -81,6 +88,7 @@ it('keeps the selected element when the open run cannot take its wall back', () 
 
   expect(plan.xSpans()).toEqual([APART_SPAN, [0, 1000], ELSEWHERE_SPAN])
   expect(plan.selection.getSelectedElements()).toEqual([SELECTED])
+  expect(announcementRegion()).toHaveTextContent(NEWER_CHANGE)
 })
 
 it('removes the selected element with a new press of Backspace after a run has ended', () => {
