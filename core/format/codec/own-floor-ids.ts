@@ -1,7 +1,7 @@
-import { surfaceKey, type SurfaceTreatment } from '../../model/paint'
 import type { Floor, Project } from '../../model/types'
-import { FLOOR_SURFACE_KINDS, floorIdsInUse } from './floor-ids-in-use'
+import { floorIdsInUse } from './floor-ids-in-use'
 import { freeIdFrom } from './free-id'
+import { FLOOR_PAINT_KEYS, ROOM_PAINT_KEYS, paintedIds, withFinishesOfCopies } from './painted-ids'
 import { roomRecordsOnEachFloor, type RepeatedFloor } from './room-records-on-each-floor'
 
 /** A project whose floors have different ids, and whether a floor needed a new id for that. */
@@ -14,18 +14,29 @@ export interface OwnFloorIds {
  * Gives each floor that repeats the id of an earlier floor an id of its own, since every lookup and
  * command names a floor by its id alone. The first floor keeps the id, so what refers to the id
  * refers to that floor, with two exceptions: each floor gets the room records that belong to it,
- * and the finishes of the floor and the ceiling. The new ids follow from the document, so each read
- * of one file gives the same ids.
+ * with the finishes of their rooms, and the finishes of the whole floor. The new ids follow from the
+ * document, so each read of one file gives the same ids.
  */
 export function withOwnFloorIds(project: Project): OwnFloorIds {
   const { floors, repeated } = separateFloors(project)
   if (repeated.length === 0) {
     return { project, floorIdsReplaced: false }
   }
+  const placed = withRecordsOnEachFloor(project, repeated)
+  const floorCopies = repeated.map(({ first, later }) => ({ id: first.id, copyId: later.id }))
+  const { paint } = placed
+  const painted = paint && { paint: withFinishesOfCopies(paint, floorCopies, FLOOR_PAINT_KEYS) }
+  return { project: { ...placed, floors, ...painted }, floorIdsReplaced: true }
+}
+
+/** The project with each room record on every floor that it belongs to, and the finishes with it. */
+function withRecordsOnEachFloor(project: Project, repeated: readonly RepeatedFloor[]): Project {
   const { paint, roomRecords } = project
-  const painted = paint && { paint: withFinishesOnEachFloor(paint, repeated) }
-  const named = roomRecords && { roomRecords: roomRecordsOnEachFloor(roomRecords, repeated) }
-  return { project: { ...project, floors, ...painted, ...named }, floorIdsReplaced: true }
+  if (roomRecords === undefined) return project
+  const paintedRecordIds = paintedIds(paint, ROOM_PAINT_KEYS)
+  const { records, copies } = roomRecordsOnEachFloor(roomRecords, repeated, paintedRecordIds)
+  const painted = paint && { paint: withFinishesOfCopies(paint, copies, ROOM_PAINT_KEYS) }
+  return { ...project, roomRecords: records, ...painted }
 }
 
 function separateFloors(project: Project): {
@@ -47,20 +58,4 @@ function separateFloors(project: Project): {
     return later
   })
   return { floors, repeated }
-}
-
-/** The paint in which each later floor also has the finishes stored under the id that it shared. */
-function withFinishesOnEachFloor(
-  paint: Record<string, SurfaceTreatment>,
-  repeated: readonly RepeatedFloor[],
-): Record<string, SurfaceTreatment> {
-  const copies = repeated.flatMap(({ first, later }) =>
-    FLOOR_SURFACE_KINDS.flatMap((kind) => {
-      const finish = paint[surfaceKey({ kind, floorId: first.id })]
-      return finish === undefined
-        ? []
-        : [[surfaceKey({ kind, floorId: later.id }), finish] as const]
-    }),
-  )
-  return { ...paint, ...Object.fromEntries(copies) }
 }

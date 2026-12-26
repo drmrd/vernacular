@@ -1,6 +1,7 @@
 import type { Floor, RoomRecord } from '../../model/types'
 import { deriveFloorPlanGeometry } from '../../topology/floor-plan-geometry'
 import { freeIdFrom } from './free-id'
+import type { CopiedId } from './painted-ids'
 
 /** A floor that got a new id, with the first floor of the id that both had. */
 export interface RepeatedFloor {
@@ -14,27 +15,38 @@ interface Story {
   readonly recordIds: ReadonlySet<string>
 }
 
+/** The room records after each went to its floors, and the copies that this took. */
+export interface PlacedRoomRecords {
+  readonly records: readonly RoomRecord[]
+  readonly copies: readonly CopiedId[]
+}
+
 /**
  * The records of floors that shared an id, each on every floor that it belongs to. The first of
  * those floors keeps the record, and each other one gets a copy under a new id, which follows from
- * the document. A copy stands beside its original, because the order decides between two records of
- * one room.
+ * the document and is none that a finish still names. A copy stands beside its original, because the
+ * order decides between two records of one room.
  */
 export function roomRecordsOnEachFloor(
   records: readonly RoomRecord[],
   repeated: readonly RepeatedFloor[],
-): readonly RoomRecord[] {
+  paintedRecordIds: readonly string[],
+): PlacedRoomRecords {
   const storiesById = storiesBySharedId(records, repeated)
-  const taken = new Set(records.map(({ id }) => id))
-  return records.flatMap((record) => {
+  const taken = new Set([...records.map(({ id }) => id), ...paintedRecordIds])
+  const copies: CopiedId[] = []
+  const placed = records.flatMap((record) => {
     const stories = storiesById.get(record.floorId)
     if (stories === undefined) return [record]
     return floorsNamedBy(record, stories).map((floor, index) => {
-      const id = index === 0 ? record.id : freeIdFrom(record.id, taken)
+      if (index === 0) return { ...record, floorId: floor.id }
+      const id = freeIdFrom(record.id, taken)
       taken.add(id)
+      copies.push({ id: record.id, copyId: id })
       return { ...record, id, floorId: floor.id }
     })
   })
+  return { records: placed, copies }
 }
 
 function storiesBySharedId(
