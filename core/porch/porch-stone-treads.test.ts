@@ -4,40 +4,21 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { flightBlocks } from '../index'
 import type { PorchFlightBlock, PorchTreadSlab } from '../index'
 import type { Porch, PorchSteps } from '../model/porch'
-import type { Point } from '../model/types'
 import { MAXIMUM_RISER_HEIGHT_MM } from './porch-dimensions'
-import { porchLevels } from './porch-levels'
-import { porchFlights, type PorchFlight, type PorchTread } from './porch-steps'
-import { SAMPLE_PORCH_CONTEXT, sampleFlight, samplePorch } from './porch-samples-test-support'
+import { about, across, DECIMAL_PLACES, flightOf, GRADE_MM } from './porch-flight-test-support'
+import type { PorchFlight, PorchTread } from './porch-steps'
+import { sampleFlight, samplePorch } from './porch-samples-test-support'
 
 const DECK_TOP_MM = -450
-const GRADE_MM = SAMPLE_PORCH_CONTEXT.gradeElevation
 const FLIGHT_POSITION_MM = 3000
 const FLIGHT_FROM_X_MM = 2400
 const FLIGHT_TO_X_MM = 3600
 const SLAB_THICKNESS_MM = 75
 const NOSING_MM = 30
 const SHALLOW_TREAD_DEPTH_MM = 40
-const DECIMAL_PLACES = -Math.log10(LENGTH_TOLERANCE_MM)
 
-const about = (value: number): number => expect.closeTo(value, DECIMAL_PLACES)
-
-/** A rectangle across the sample flight, between two distances out from the south edge. */
-function outFromSouthEdge(near: number, far: number): Point[] {
-  return [
-    { x: about(FLIGHT_FROM_X_MM), y: about(-near) },
-    { x: about(FLIGHT_FROM_X_MM), y: about(-far) },
-    { x: about(FLIGHT_TO_X_MM), y: about(-far) },
-    { x: about(FLIGHT_TO_X_MM), y: about(-near) },
-  ]
-}
-
-function flightOf(porch: Porch, gradeElevation = GRADE_MM): PorchFlight {
-  const context = { floor: SAMPLE_PORCH_CONTEXT.floor, gradeElevation }
-  const [flight] = porchFlights(porch, porchLevels(porch, context))
-  if (!flight) throw new Error('expected a flight')
-  return flight
-}
+const outFromSouthEdge = (near: number, far: number) =>
+  across([FLIGHT_FROM_X_MM, FLIGHT_TO_X_MM], near, far)
 
 function sampleWith(changes: Partial<PorchSteps>): Porch {
   const flight = sampleFlight('front-steps', 'south', FLIGHT_POSITION_MM)
