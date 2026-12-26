@@ -139,6 +139,19 @@ describe('a front length below zero typed at the inner face of a bay on thick wa
   })
 })
 
+describe('a front longer than the difference of the depths typed outside a box bay', () => {
+  // The face reads a front of 1950.19 on a run of 1950, so its two depths differ by 27.08 mm. A
+  // front of 1500 therefore runs 1499.76, which takes 450.24 mm off the stored width of 1800.
+  it('stores the width that gives the front that run', () => {
+    const typed = { face: 'outer', measure: 'front', value: 1500 } as const
+
+    const result = bayFromFaceMeasure(SKEWED_BOX.bay, HOST, typed)
+
+    expectStored(result, { width: 1349.755 })
+    expect(checkBaySize(result, HOST_WALL)).toBeUndefined()
+  })
+})
+
 // On walls this thick the front of a box bay is still 600 mm long at the centerlines when it has no
 // length left at the inner face, so the rules see such a front only through the width.
 describe('a front typed with no run along the wall at the inner face of a box bay', () => {
