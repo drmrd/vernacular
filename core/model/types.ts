@@ -391,7 +391,11 @@ export interface Project {
    * Surface paint assignments keyed by surfaceKey(ref). An entry under `room-floor:<roomRecordId>`
    * or `room-ceiling:<roomRecordId>` is one room's own finish and replaces, for that room, the
    * entry of its story under `floor:<floorId>` or `ceiling:<floorId>`. An entry whose room record
-   * is missing is kept and shows nowhere. Absent means none.
+   * is missing is kept and shows nowhere. An entry under `wall-face:<wallId>:<side>:exterior` is
+   * the wall's own cladding, for the outdoor faces of that side, and an entry under
+   * `story-exterior:<floorId>` is the cladding of every outdoor face of that story. An outdoor
+   * face draws the first of these that has an entry: the wall's own cladding, the cladding of its
+   * story, then the whole side under `wall-face:<wallId>:<side>`. Absent means none.
    */
   paint?: Record<string, SurfaceTreatment> | undefined
   /** Optional site metadata (design spec 3.1). Absent means none. */

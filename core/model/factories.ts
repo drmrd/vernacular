@@ -62,8 +62,10 @@ export const CURRENT_SCHEMA_VERSION = 19
  * and Opening.projection fields. Revision 6 adds the optional RoofEdge.gutter field. Revision 7
  * rewords the description of Project.paint for the keys of one room's own finish and adds no field
  * and no migration. Revision 8 adds the optional Opening.sill and Opening.lintel fields.
+ * Revision 9 rewords the description of Project.paint for the keys of the cladding of a wall and
+ * of a story and adds no field and no migration.
  */
-export const CURRENT_SCHEMA_REVISION = 8
+export const CURRENT_SCHEMA_REVISION = 9
 
 /** MVP default ceiling height: eight feet (2438.4 mm), rounded to the nearest whole millimeter. */
 export const DEFAULT_CEILING_HEIGHT_MM = 2438

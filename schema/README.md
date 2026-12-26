@@ -60,7 +60,8 @@ opening, the distance that a window stands out from its wall. Revision 6 adds th
 depth, and a liner. Revision 7 adds no field: it rewords the description of `paint` to cover the
 keys of one room's own floor or ceiling finish. Revision 8 adds the optional `sill` and `lintel` of
 an opening, each either none or a stone with an optional height, projection, and extension past the
-jambs.
+jambs. Revision 9 adds no field: it rewords the description of `paint` to cover the keys of the
+cladding of one wall and of a whole story.
 
 ## `$id`
 
