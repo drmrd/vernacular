@@ -119,7 +119,10 @@ function roomPaintTarget(
 
 /** The ceiling when a ceiling on the story of the room is the target, so the ceilings of a story can
  *  be finished one room after the other, or else the floor. */
-function targetKindForRoom(active: SurfaceRef | null, room: RoomSceneNode): RoomSurfaceKind {
+export function targetKindForRoom(
+  active: SurfaceRef | null,
+  room: Pick<RoomSceneNode, 'floorId'>,
+): RoomSurfaceKind {
   const isCeilingOfStory =
     (active?.kind === 'ceiling' || active?.kind === 'room-ceiling') &&
     active.floorId === room.floorId
@@ -130,11 +133,14 @@ function isOwnSurfaceOfRoom(surface: SurfaceRef, room: RoomSceneNode): boolean {
   return isRoomSurface(surface) && surface.roomId === room.id
 }
 
+/** Whether a surface is the floor or the ceiling of the whole story `floorId`. */
+export function isSurfaceOfStory(surface: SurfaceRef, floorId: string): boolean {
+  return (surface.kind === 'floor' || surface.kind === 'ceiling') && surface.floorId === floorId
+}
+
 /** Whether a surface is one of the room itself or the floor or ceiling of its whole story. */
 function isSurfaceOfRoomOrItsStory(surface: SurfaceRef, room: RoomSceneNode): boolean {
-  const isOfStory =
-    (surface.kind === 'floor' || surface.kind === 'ceiling') && surface.floorId === room.floorId
-  return isOfStory || isOwnSurfaceOfRoom(surface, room)
+  return isSurfaceOfStory(surface, room.floorId) || isOwnSurfaceOfRoom(surface, room)
 }
 
 /**

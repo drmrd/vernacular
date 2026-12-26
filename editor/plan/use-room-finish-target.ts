@@ -6,6 +6,7 @@ import {
   type SurfaceRef,
 } from '../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../bridge'
+import { isSurfaceOfStory, targetKindForRoom } from '../paint/entity-surface'
 
 /** Whether a finish goes to the selected room alone or to every room of its story. */
 export type RoomFinishScope = 'room' | 'story'
@@ -19,18 +20,6 @@ export interface RoomFinishTarget {
   selectKind: (kind: RoomSurfaceKind) => void
 }
 
-function scopeOf(active: SurfaceRef | null, floorId: string): RoomFinishScope {
-  const isOfStory =
-    (active?.kind === 'floor' || active?.kind === 'ceiling') && active.floorId === floorId
-  return isOfStory ? 'story' : 'room'
-}
-
-function kindOf(active: SurfaceRef | null, floorId: string): RoomSurfaceKind {
-  const isCeiling =
-    (active?.kind === 'ceiling' || active?.kind === 'room-ceiling') && active.floorId === floorId
-  return isCeiling ? 'room-ceiling' : 'room-floor'
-}
-
 /**
  * What the Finish section of a room edits. The scope and the kind are read from the active surface.
  * The surface is built from the room itself, because the active surface can still name the room by an
@@ -41,8 +30,9 @@ export function useRoomFinishTarget(
 ): RoomFinishTarget {
   const active = useActiveSurface()
   const surfaceSelection = useSurfaceSelection()
-  const scope = scopeOf(active, room.floorId)
-  const kind = kindOf(active, room.floorId)
+  const scope: RoomFinishScope =
+    active !== null && isSurfaceOfStory(active, room.floorId) ? 'story' : 'room'
+  const kind = targetKindForRoom(active, room)
   const surfaceFor = (nextScope: RoomFinishScope, nextKind: RoomSurfaceKind): SurfaceRef => {
     const own = roomSurfaceRef(nextKind, room)
     return nextScope === 'room' ? own : storySurfaceOf(own)
