@@ -12,6 +12,7 @@ import {
   renderBayInspector,
   statusText,
   pressLock,
+  storedBay,
 } from './bay-inspector-test-support'
 
 afterEach(cleanup)
@@ -87,6 +88,28 @@ describe('the lock of a released canted bay', () => {
     select(BAY_REF)
 
     expect(lockButton()).toHaveAttribute('aria-pressed', 'true')
+    expect(statusText()).toBe('')
+  })
+})
+
+describe('the lock of a canted bay pressed for side angles that nearly match', () => {
+  // At 45.01 degrees the left side is 848.38 mm long, and the right side at 45 is 848.53 mm.
+  it('says so when the side angles differ by only a hundredth of a degree', async () => {
+    const { session } = renderBayInspector(southBay({ endSideAngle: 45.01 }))
+
+    await pressLock()
+
+    expect(storedBay(session)).not.toHaveProperty('endSideAngle')
+    expect(statusText()).toBe('Right side set to 0.848 m to match the left side.')
+  })
+
+  // 3e-7 degrees is about 5e-9 radians: inside the angle tolerance only when read as radians.
+  it('says nothing when the side angles differ by less than the tolerance in radians', async () => {
+    const { session } = renderBayInspector(southBay({ endSideAngle: 45 + 3e-7 }))
+
+    await pressLock()
+
+    expect(storedBay(session)).not.toHaveProperty('endSideAngle')
     expect(statusText()).toBe('')
   })
 })
