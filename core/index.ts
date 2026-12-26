@@ -984,6 +984,7 @@ export type { OutlineSnap } from './geometry/outline-snap'
 export { snapToOutlines } from './geometry/outline-snap'
 export {
   ANGLE_TOLERANCE_RAD,
+  CAMERA_DISTANCE_ROUNDING_SHARE,
   CAP_AREA_LIMIT_MM2,
   DEFAULT_JUNCTION_TOLERANCE_MM,
   DEGENERATE_SQUARED_LENGTH_MM2,

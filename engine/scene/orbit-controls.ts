@@ -1,16 +1,13 @@
 import type { Camera } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
-import type { Vector3 } from '../../core'
+import { CAMERA_DISTANCE_ROUNDING_SHARE, type Vector3 } from '../../core'
 
 /** Zoom and pan never work as if the pivot were nearer than this, so they still move the view beside it. */
 export const LEAST_WORKING_DISTANCE_MM = 2000
 
 /** A zoom in keeps the camera this far behind the pivot, and moves the pivot ahead when it must. */
 export const LEAST_PIVOT_DISTANCE_MM = 1
-
-/** The share of the distance that rounding can change; the slowest scroll changes far more. */
-const ROUNDING_SHARE = 1e-9
 
 /** The orbit controls of three, with a zoom and a pan that do not stall near the pivot (ADR-0330). */
 class NearPivotOrbitControls extends OrbitControls {
@@ -19,7 +16,7 @@ class NearPivotOrbitControls extends OrbitControls {
     const before = this.object.position.distanceTo(this.target)
     const changed = super.update(deltaTime)
     const after = this.object.position.distanceTo(this.target)
-    const zoomed = Math.abs(after - before) > before * ROUNDING_SHARE
+    const zoomed = Math.abs(after - before) > before * CAMERA_DISTANCE_ROUNDING_SHARE
     if (zoomed && before < LEAST_WORKING_DISTANCE_MM) {
       this.placeAt(before + (after / before - 1) * LEAST_WORKING_DISTANCE_MM)
       super.update()
