@@ -1,11 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactElement, type Ref } from 'react'
 import { planBasement, planUpperFloor, type PlannedFloor } from '../../core'
 import {
+  answerRenameKey,
   Button,
   Field,
   holdBackHeldKey,
-  isComposingKey,
-  isRepeatedEnter,
   Segmented,
   useFocusOnOpen,
   useOpenerFocus,
@@ -130,15 +129,7 @@ function FloorRenameForm({
           value={draft}
           ref={inputRef}
           onChange={(event) => onDraftChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (isRepeatedEnter(event)) {
-              event.preventDefault()
-            }
-            // An Escape that cancels an input method candidate is not a cancel of the rename.
-            if (event.key === 'Escape' && !isComposingKey(event)) {
-              onCancel()
-            }
-          }}
+          onKeyDown={(event) => answerRenameKey(event, onCancel)}
         />
       </Field>
       <Button type="submit">Save name</Button>

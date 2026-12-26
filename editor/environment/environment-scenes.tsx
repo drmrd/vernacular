@@ -1,11 +1,4 @@
-import {
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-  type KeyboardEvent,
-  type ReactElement,
-  type Ref,
-} from 'react'
+import { useState, type ChangeEvent, type FormEvent, type ReactElement, type Ref } from 'react'
 import type { ProjectCommand, EnvironmentScene, EnvironmentState } from '../../core'
 import {
   addEnvironmentScene,
@@ -18,11 +11,10 @@ import {
   renameEnvironmentScene,
 } from '../../core'
 import {
+  answerRenameKey,
   Button,
   Field,
   holdBackHeldKey,
-  isComposingKey,
-  isRepeatedEnter,
   Stack,
   useFocusOnOpen,
   useOpenerFocus,
@@ -94,15 +86,6 @@ function SceneRenameForm({ scene, onCommit, onCancel }: SceneRenameFormProps): R
     event.preventDefault()
     onCommit(draft)
   }
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (isRepeatedEnter(event)) {
-      event.preventDefault()
-    }
-    // An Escape that cancels an input method candidate is not a cancel of the rename.
-    if (event.key === 'Escape' && !isComposingKey(event)) {
-      onCancel()
-    }
-  }
   return (
     <form onSubmit={handleSubmit}>
       <Field htmlFor={inputId} label={`Rename ${scene.name}`}>
@@ -111,7 +94,7 @@ function SceneRenameForm({ scene, onCommit, onCancel }: SceneRenameFormProps): R
           ref={inputRef}
           value={draft}
           onChange={(event: ChangeEvent<HTMLInputElement>) => setDraft(event.target.value)}
-          onKeyDown={handleKeyDown}
+          onKeyDown={(event) => answerRenameKey(event, onCancel)}
         />
       </Field>
       <Button type="submit" disabled={isBlankName(draft)}>
