@@ -9,27 +9,27 @@ function dispatchWindowKey(key: string): void {
 }
 
 describe('useFurnitureKeyboard', () => {
-  it('rotates the placement ghost on the R key while the place-furniture tool is active', () => {
+  it('rotates the placement ghost on the R key while a chosen piece can be placed', () => {
     const rotateArmed = vi.fn()
-    renderHook(() => useFurnitureKeyboard({ tool: 'place-furniture', rotateArmed }))
+    renderHook(() => useFurnitureKeyboard({ armed: true, rotateArmed }))
 
     dispatchWindowKey('r')
 
     expect(rotateArmed).toHaveBeenCalledTimes(1)
   })
 
-  it('ignores the R key while a non-place-furniture tool is active', () => {
+  it('ignores the R key while no chosen piece can be placed', () => {
     const rotateArmed = vi.fn()
-    renderHook(() => useFurnitureKeyboard({ tool: 'select', rotateArmed }))
+    renderHook(() => useFurnitureKeyboard({ armed: false, rotateArmed }))
 
     dispatchWindowKey('r')
 
     expect(rotateArmed).not.toHaveBeenCalled()
   })
 
-  it('rotates on an uppercase R while the place-furniture tool is active', () => {
+  it('rotates on an uppercase R while a chosen piece can be placed', () => {
     const rotateArmed = vi.fn()
-    renderHook(() => useFurnitureKeyboard({ tool: 'place-furniture', rotateArmed }))
+    renderHook(() => useFurnitureKeyboard({ armed: true, rotateArmed }))
 
     dispatchWindowKey('R')
 
@@ -38,7 +38,7 @@ describe('useFurnitureKeyboard', () => {
 
   it('ignores the R key while a form control is focused', () => {
     const rotateArmed = vi.fn()
-    renderHook(() => useFurnitureKeyboard({ tool: 'place-furniture', rotateArmed }))
+    renderHook(() => useFurnitureKeyboard({ armed: true, rotateArmed }))
 
     const input = document.createElement('input')
     document.body.appendChild(input)
@@ -51,9 +51,7 @@ describe('useFurnitureKeyboard', () => {
 
   it('stops responding to the R key after the hook unmounts', () => {
     const rotateArmed = vi.fn()
-    const { unmount } = renderHook(() =>
-      useFurnitureKeyboard({ tool: 'place-furniture', rotateArmed }),
-    )
+    const { unmount } = renderHook(() => useFurnitureKeyboard({ armed: true, rotateArmed }))
 
     unmount()
     dispatchWindowKey('r')

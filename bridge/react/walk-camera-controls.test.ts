@@ -152,3 +152,50 @@ describe('walk camera controls: interact key', () => {
     expect(session.onOpenDoors).toHaveBeenLastCalledWith(new Map())
   })
 })
+
+// A key that an armed tool claimed before the walk saw it.
+function claimedKeyDown(code: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { code, ...init, cancelable: true })
+  event.preventDefault()
+  return event
+}
+
+function sessionThatCanWalk() {
+  const input = { forward: false, back: false, left: false, right: false }
+  return {
+    ...sessionFacing(frontDoor()),
+    interaction: { current: { openParts: DOOR_OPEN } },
+    input: { current: { ...input, yawDelta: 0, pitchDelta: 0 } },
+  }
+}
+
+describe('walk camera controls: a key that was claimed already', () => {
+  it.each(['KeyR', 'KeyE', 'KeyW'])('changes nothing on a claimed %s', (code) => {
+    const session = sessionThatCanWalk()
+
+    handlersFor(session).onKeyDown(claimedKeyDown(code))
+
+    expect(session.interaction.current).toEqual({ openParts: DOOR_OPEN })
+    expect(session.input.current.forward).toBe(false)
+    expect(session.onOpenDoors).not.toHaveBeenCalled()
+    expect(session.onUserControl).not.toHaveBeenCalled()
+  })
+
+  it('walks forward on a W that nobody claimed', () => {
+    const session = sessionThatCanWalk()
+
+    handlersFor(session).onKeyDown(new KeyboardEvent('keydown', { code: 'KeyW' }))
+
+    expect(session.input.current.forward).toBe(true)
+  })
+
+  it('still releases the movement when a claimed modifier goes down', () => {
+    const session = sessionThatCanWalk()
+    const handlers = handlersFor(session)
+    handlers.onKeyDown(new KeyboardEvent('keydown', { code: 'KeyW' }))
+
+    handlers.onKeyDown(claimedKeyDown('ControlLeft', { key: 'Control', ctrlKey: true }))
+
+    expect(session.input.current.forward).toBe(false)
+  })
+})
