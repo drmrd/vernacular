@@ -185,9 +185,15 @@ This record leaves that section to it and says in decision 12 what the two branc
     included.
 
     A stored id that the registry does not hold gets one more option, first in the list and
-    selected. For a stored `stone` it reads "Unknown material (stone), drawn as wood". Its value
-    is the stored id, so the file keeps the id until the user chooses. Choosing Wood or Masonry
-    replaces the id, and the extra option goes away.
+    selected. For a stored `stone` it reads "Unknown material (stone)", and a hint under the
+    field reads "Drawn as wood". The hint describes the select (`aria-describedby`), and a known
+    or absent id has none. The value of the option is the stored id, so the file keeps the id
+    until the user chooses. Choosing Wood or Masonry replaces the id, and the extra option and
+    the hint go away.
+
+    The hint is separate from the option because a closed select cuts off text that does not
+    fit. As one sentence, the option was wider than the inspector, and the words about wood were
+    the ones cut off.
 
     The alternative was to show "Wood" for such an id. That hides what the file holds. It also
     leaves the user stuck: a browser sends no change event when the user picks the option that
