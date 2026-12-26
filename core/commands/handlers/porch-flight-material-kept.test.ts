@@ -53,7 +53,7 @@ function storedAfter(porch: Porch, command: PorchCommand): Porch | undefined {
 }
 
 describe('the material of a flight through the porch commands', () => {
-  it.each(['masonry', 'stone'])(
+  it.each(['masonry', 'invented-material'])(
     'keeps a %s flight through a new set of steps that changes its width',
     (material) => {
       const porch = porchWithAMasonryAndAPlainFlight()

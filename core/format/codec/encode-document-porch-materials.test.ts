@@ -86,7 +86,7 @@ describe('the materials of a porch in a document', () => {
     expect(roundTripped(porch)).toStrictEqual(porch)
   })
 
-  it.each(['stone', ''])('keep the id "%s", which this build does not know', (id) => {
+  it.each(['invented-material', ''])('keep the id "%s", which this build does not know', (id) => {
     const porch = porchOf(id, id)
 
     expect(roundTripped(porch)).toStrictEqual(porch)

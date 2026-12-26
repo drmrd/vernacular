@@ -13,11 +13,12 @@ const MASONRY: PorchMaterialEntry = {
   name: 'Masonry',
   baseTakesTrimFinish: false,
 }
+const STONE: PorchMaterialEntry = { id: 'stone', name: 'Stone', baseTakesTrimFinish: false }
 
 describe('the porch material registry', () => {
-  it('lists wood and then masonry, the order in which a choice offers them', () => {
-    expect(Object.values(builtinPorchMaterials.entries)).toEqual([WOOD, MASONRY])
-    expect(Object.keys(builtinPorchMaterials.entries)).toEqual(['wood', 'masonry'])
+  it('lists wood, masonry, and then stone, the order in which a choice offers them', () => {
+    expect(Object.values(builtinPorchMaterials.entries)).toEqual([WOOD, MASONRY, STONE])
+    expect(Object.keys(builtinPorchMaterials.entries)).toEqual(['wood', 'masonry', 'stone'])
   })
 
   it('is at its first version', () => {
@@ -32,20 +33,21 @@ describe('the porch material registry', () => {
   it.each([
     ['wood', true],
     ['masonry', false],
-    ['stone', true],
+    ['stone', false],
+    ['invented-material', true],
   ])('says whether the base of a %s deck takes the trim finish: %s', (stored, takes) => {
     expect(porchMaterialFor(stored).baseTakesTrimFinish).toBe(takes)
   })
 
-  it.each([WOOD, MASONRY])('names the $id material $name', (entry) => {
+  it.each([WOOD, MASONRY, STONE])('names the $id material $name', (entry) => {
     expect(builtinPorchMaterials.entries[entry.id]).toEqual(entry)
   })
 
-  it.each([WOOD, MASONRY])('resolves the stored id $id to its own entry', (entry) => {
+  it.each([WOOD, MASONRY, STONE])('resolves the stored id $id to its own entry', (entry) => {
     expect(porchMaterialFor(entry.id)).toEqual(entry)
   })
 
-  it.each([undefined, 'stone', '', 'Masonry', 'constructor', '__proto__'])(
+  it.each([undefined, 'invented-material', '', 'Masonry', 'constructor', '__proto__'])(
     'resolves the stored value %j, which names no material, to wood',
     (stored) => {
       expect(porchMaterialFor(stored)).toEqual(WOOD)

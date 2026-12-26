@@ -91,9 +91,9 @@ describe('setPorchParameters and the deck material', () => {
   it('stores a material id it does not know as given', () => {
     const { project, setDeckMaterial } = editing(namedPorch())
 
-    setDeckMaterial('stone')
+    setDeckMaterial('invented-material')
 
-    expect(storedPorch(project)?.deckMaterial).toBe('stone')
+    expect(storedPorch(project)?.deckMaterial).toBe('invented-material')
   })
 
   it('keeps the deck material through an edit of another stored parameter', () => {
