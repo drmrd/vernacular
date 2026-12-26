@@ -1,94 +1,42 @@
 import { describe, expect, it } from 'vitest'
-import { addChimney } from '../commands/handlers/chimney-commands'
-import { translateElements } from '../commands/handlers/element-commands'
-import { addFloor } from '../commands/handlers/project-commands'
 import { roomTarget, setRoomPurpose } from '../commands/handlers/room-commands'
-import { setSiteGradeElevation } from '../commands/handlers/site-commands'
 import { addWall } from '../commands/handlers/wall-commands'
-import { dispatcherFor } from '../commands/testing/room-record-fixtures'
-import { elementRefOf } from '../elements/element-ref-test-support'
 import { rotatePoint } from '../geometry/point'
 import { createWall } from '../model/factories'
-import { planBasement, planUpperFloor, type PlannedFloor } from '../model/floor-placement'
-import type { Chimney, Point, Project, Wall } from '../model/types'
+import { planUpperFloor } from '../model/floor-placement'
+import type { Point, Wall } from '../model/types'
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { chimneyKind } from './chimney-kind'
-import type { ChimneySceneNode } from './chimney-scene-node'
+import {
+  addBasement,
+  AGAINST_THE_INNER_FACE,
+  ASTRIDE_THE_WALL,
+  BESIDE_THE_HOUSE,
+  type Foot,
+  footOf,
+  GRADE,
+  HOUSE,
+  houseOf,
+  INSIDE_THE_HOUSE,
+  moveHouse,
+  NEAR_THE_WEST_WALL,
+  type Session,
+  sessionOn,
+  stackOverABasement,
+} from './chimney-over-a-basement-test-support'
 import { nodesOf } from './nodes-of'
 import {
   floorWithWalls,
   GROUND,
-  projectOf,
   rectangleWalls,
   stackAt,
   wallsAround,
 } from './room-cut-test-support'
 import { deriveSceneGraph } from './scene-graph'
-import { createSceneGraphDeriver } from './scene-graph-deriver'
 
-const GRADE = -600
 const SPLIT_LEVEL_ELEVATION = -1200
 const TURN_RADIANS = Math.PI / 6
 const ORIGIN: Point = { x: 0, y: 0 }
-/** Centerlines of walls 114 mm thick whose outer faces bound a house of 10000 by 6000 mm. */
-const HOUSE: readonly Point[] = [
-  { x: 57, y: 57 },
-  { x: 9943, y: 57 },
-  { x: 9943, y: 5943 },
-  { x: 57, y: 5943 },
-]
-/** A 610 mm stack here has its west side on the outer face of the east wall. */
-const BESIDE_THE_HOUSE: Point = { x: 10305, y: 3000 }
-const ASTRIDE_THE_WALL: Point = { x: 10000, y: 3000 }
-const INSIDE_THE_HOUSE: Point = { x: 3000, y: 3000 }
-/** A 610 mm stack here has its east side on the inner face of the east wall. */
-const AGAINST_THE_INNER_FACE: Point = { x: 9581, y: 3000 }
-
-type Foot = [floorId: string | undefined, bottom: number | undefined]
-
-/** Where a stack starts: its first floor, and the height there above that floor. */
-function footOf(nodes: readonly ChimneySceneNode[]): Foot {
-  return [nodes[0]?.floorId, nodes[0]?.bottom]
-}
-
-function houseOf(walls: Wall[] = wallsAround(GROUND, HOUSE)): Project {
-  return projectOf([floorWithWalls(GROUND, 0, walls)])
-}
-
-/** Commands on the project, and one scene graph deriver that lives through all of them. */
-function sessionOn(project: Project, gradeElevation = GRADE) {
-  const dispatcher = dispatcherFor(project)
-  dispatcher.dispatch(setSiteGradeElevation(gradeElevation))
-  const derive = createSceneGraphDeriver()
-  const stacks = () => nodesOf(derive(project), chimneyKind)
-  return {
-    project,
-    dispatcher,
-    stacks,
-    foot: () => footOf(stacks()),
-    place: (stack: Chimney) => dispatcher.dispatch(addChimney(stack)),
-    /** Adds the planned floor and answers its id. */
-    add({ name, ...options }: PlannedFloor): string {
-      const before = new Set(project.floors.map((floor) => floor.id))
-      dispatcher.dispatch(addFloor(name, options))
-      return project.floors.find((floor) => !before.has(floor.id))!.id
-    },
-  }
-}
-
-type Session = ReturnType<typeof sessionOn>
-
-function addBasement(session: Session): string {
-  return session.add(planBasement(session.project.floors))
-}
-
-/** A house, then a basement under it, then a stack on the ground floor. */
-function stackOverABasement(position: Point): Session {
-  const session = sessionOn(houseOf())
-  addBasement(session)
-  session.place(stackAt(position))
-  return session
-}
 
 describe('a chimney outside the house over a basement', () => {
   it('keeps its foot on the ground when the basement is added, through undo and redo', () => {
@@ -142,6 +90,20 @@ describe('a chimney that a basement does not take to the ground', () => {
 
     expect(session.stacks().map((node) => node.floorId)).toEqual([GROUND])
     expect(session.foot()).toEqual([GROUND, 0])
+  })
+
+  it.each<[string, (floorId: string) => boolean]>([
+    ['of no floor', () => false],
+    ['of the basement only', (floorId) => floorId !== GROUND],
+  ])('stays on its floor, inside the house, with the plan geometry %s', (_case, isKnown) => {
+    const { project } = stackOverABasement(INSIDE_THE_HOUSE)
+    const planGeometry = project.floors
+      .filter((floor) => isKnown(floor.id))
+      .map((floor) => deriveFloorPlanGeometry(floor))
+
+    const nodes = chimneyKind.createNodeDeriver()(project, { planGeometry })
+
+    expect(footOf(nodes)).toEqual([GROUND, 0])
   })
 
   it('starts at the basement floor when the basement is its base floor', () => {
@@ -247,17 +209,36 @@ describe('a chimney in a courtyard over a basement', () => {
 describe('the chimney nodes of one deriver over a basement', () => {
   it('rise to the floor when the house is moved over the stack, and drop when it moves away', () => {
     const session = stackOverABasement(BESIDE_THE_HOUSE)
-    const house = HOUSE.map((_corner, index) => elementRefOf(`wall:${GROUND}-${index}`))
     const beside = session.foot()
 
-    session.dispatcher.dispatch(translateElements(house, { x: 1000, y: 0 }))
+    moveHouse(session, 1000)
     const covered = session.foot()
-    session.dispatcher.dispatch(translateElements(house, { x: -1000, y: 0 }))
+    moveHouse(session, -1000)
 
     expect([beside, covered, session.foot()]).toEqual([
       [GROUND, GRADE],
       [GROUND, 0],
       [GROUND, GRADE],
+    ])
+  })
+
+  it('are new when a wall edit puts one stack inside the house and another outside', () => {
+    const session = stackOverABasement(BESIDE_THE_HOUSE)
+    session.place({ ...stackAt(NEAR_THE_WEST_WALL), id: 'west-stack' })
+    const feet = () => session.stacks().map((node) => [node.element.id, node.bottom])
+    const before = feet()
+
+    moveHouse(session, 1000)
+
+    expect([before, feet()]).toEqual([
+      [
+        ['stack', GRADE],
+        ['west-stack', 0],
+      ],
+      [
+        ['stack', 0],
+        ['west-stack', GRADE],
+      ],
     ])
   })
 
