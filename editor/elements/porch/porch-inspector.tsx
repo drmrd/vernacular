@@ -14,6 +14,7 @@ import {
   setPorchOutline,
   setPorchParameters,
   setPorchRoofForm,
+  setPorchRoofGutters,
   type UnitSystem,
 } from '../../../core'
 import { Stack } from '../../design-system'
@@ -21,12 +22,13 @@ import { focusSelectedProxy } from '../../plan/focus-selected-proxy'
 import { usePlanShown } from '../../viewport/view-mode'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
-import { usePressRefusal } from '../use-press-refusal'
+import { usePressRefusal, type PressRefusal } from '../use-press-refusal'
 import { AddPorchPartButton } from './add-porch-part-button'
 import { hiddenDeckNotice } from './hidden-deck-notice'
 import { PorchDeckFields } from './porch-deck-fields'
 import type { PorchPartProps } from './porch-part-props'
 import { PorchRefusalNotice } from './porch-refusal-notice'
+import type { PorchGutterGroupProps } from './porch-gutter-group'
 import { PorchRailingGroup } from './porch-railing-group'
 import { PorchRoofGroup } from './porch-roof-group'
 import { ADD_PORCH_ARM_TOOL_ID } from './porch-arm-tool'
@@ -75,6 +77,17 @@ interface PorchInspectorBodyProps {
   dispatch: ElementInspectorProps['dispatch']
 }
 
+/** A size goes through the live edit of its field; a press has none and keeps its refusal. */
+function gutterChange(
+  { floor, porch }: Pick<PorchInspectorBodyProps, 'floor' | 'porch'>,
+  { commit, press }: Pick<PressRefusal, 'commit' | 'press'>,
+): PorchGutterGroupProps['onChange'] {
+  return (gutters, apply) => {
+    const command = setPorchRoofGutters(floor.id, porch.id, gutters)
+    return apply === undefined ? press(command) : commit(command, apply)
+  }
+}
+
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
 function PorchInspectorBody(props: PorchInspectorBodyProps) {
   const { floor, porch, period, units, site, dispatch } = props
@@ -104,6 +117,7 @@ function PorchInspectorBody(props: PorchInspectorBodyProps) {
         period={period}
         onPressOutline={pressOutline}
         onPressForm={(change) => press(setPorchRoofForm(floor.id, porch.id, change))}
+        onChangeGutters={gutterChange(props, { commit, press })}
       />
       <PorchStepsList
         {...porchStepsListProps({ floor, porch, units, site, commit, press, placement })}
