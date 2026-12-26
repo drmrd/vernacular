@@ -78,8 +78,8 @@ not stored in this browser.
 1. A color shows its hex when the hex can be read (3 or 6 digits, as today). A hex without `#`, or
    with spaces around it, is drawn as if it were written with `#`. Otherwise the color shows its
    OKLab value, which ADR-0056 and the design specification name as the canonical form, with each
-   channel held inside sRGB. When that value is not three finite numbers, it shows the neutral tint
-   of an unpainted surface. Every drawing of a finish uses this one rule, in the plan and in 3D.
+   channel held inside sRGB. When that value is not three finite numbers, or is too large to convert
+   to sRGB, it shows the neutral tint of an unpainted surface. Every drawing of a finish uses this one rule, in the plan and in 3D.
 2. The stored text is kept. Nothing rewrites it until the user chooses another color.
 3. An unreadable color of a finish is a broken rule that only the project check reports, once for
    each surface. The notice about problems in the file therefore appears when it opens. No command
