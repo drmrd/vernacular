@@ -3,7 +3,7 @@ import { BAY_MESSAGES } from './bay-messages'
 import { bayFromFaceMeasure } from './bay-from-face-measure'
 import { checkBaySize } from './bay-rules'
 import { HOUSE_WALL_THICKNESS_MM, houseWall, southBay } from './bay-house-test-support'
-import { sampleBoxBay } from './bay-test-support'
+import { sampleBowBay, sampleBoxBay } from './bay-test-support'
 import { SHALLOWER_END_CANTED, SKEWED_BOX, SKEWED_CANTED } from './bay-two-depths-face-test-support'
 import { expectStored } from './bay-typed-measure-test-support'
 
@@ -16,6 +16,8 @@ const THICKEST_MM = 600
 const THICKEST_HOST_WALL = { ...HOST_WALL, thickness: THICKEST_MM }
 const ONE_DEPTH_BOX = sampleBoxBay({ side: 'negative', depth: 600 })
 const THIN_FACET_MM = 100
+const THIN_BOX = sampleBoxBay({ side: 'negative', depth: 600, wallThickness: THIN_FACET_MM })
+const THIN_CANTED = southBay({ wallThickness: THIN_FACET_MM })
 /** A narrow canted bay whose two sides cross before the front at the sizes typed below. */
 const CROSSING = southBay({ width: 1200, endSideAngle: 75, endDepth: 500 })
 
@@ -206,5 +208,48 @@ describe('a width just above 0 typed at the inner face of a box bay on thick wal
 
     expectStored(result, { width: 610 })
     expect(checkBaySize(result, THICKEST_HOST_WALL)).toBeUndefined()
+  })
+})
+
+// Where the walls of a bay differ much from its host wall, the depth at the centerlines can pass
+// the rules although the face shows that the bay does not stand out from the house.
+const NO_DEPTH_OUTSIDE = [
+  { name: 'a depth of 0 on a box bay', bay: THIN_BOX, measure: 'depth', value: 0 },
+  { name: 'a depth of -20 on a box bay', bay: THIN_BOX, measure: 'depth', value: -20 },
+  { name: 'a start side depth of 0 on a box bay', bay: THIN_BOX, measure: 'startDepth', value: 0 },
+  { name: 'an end side depth of -20 on a box bay', bay: THIN_BOX, measure: 'endDepth', value: -20 },
+  { name: 'a depth of 0 on a canted bay', bay: THIN_CANTED, measure: 'depth', value: 0 },
+  {
+    name: 'an end side depth of 0 on a canted bay',
+    bay: THIN_CANTED,
+    measure: 'endDepth',
+    value: 0,
+  },
+  {
+    name: 'a depth of 0 on a bow',
+    bay: sampleBowBay({ side: 'negative', wallThickness: THIN_FACET_MM }),
+    measure: 'depth',
+    value: 0,
+  },
+] as const
+
+describe('a depth of 0 or less typed at a face of a bay', () => {
+  it.each(NO_DEPTH_OUTSIDE)(
+    'is stored as typed and refused as too shallow a bay for $name, on thin walls',
+    ({ bay, measure, value }) => {
+      const result = bayFromFaceMeasure(bay, THICK_MM, { face: 'outer', measure, value })
+
+      expect(checkBaySize(result, THICK_HOST_WALL)).toBe(BAY_MESSAGES.depthTooSmall)
+      expectStored(result, { [measure === 'endDepth' ? 'endDepth' : 'depth']: value })
+    },
+  )
+
+  it('is stored as typed and refused inside a box bay on walls thicker than the host', () => {
+    const bay = sampleBoxBay({ side: 'negative', depth: 600, wallThickness: THICKEST_MM })
+
+    const result = bayFromFaceMeasure(bay, HOST, { face: 'inner', measure: 'depth', value: 0 })
+
+    expect(checkBaySize(result, HOST_WALL)).toBe(BAY_MESSAGES.depthTooSmall)
+    expectStored(result, { depth: 0 })
   })
 })
