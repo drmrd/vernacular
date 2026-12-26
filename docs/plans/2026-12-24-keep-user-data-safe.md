@@ -242,7 +242,7 @@ No draft is left out. Three are wrong in a detail, and the plan differs from the
 - **Commits:** `test: expect a notice when a tracing image could not be stored` / `fix: tell the user at once when a tracing image could not be stored`
 - [ ] RED, GREEN, BLUE
 
-Follow-up, 2026-12-26: the decoded images are kept by session, so an image that could not be stored survives a visit to the Projects page (decision 6). Test file: `app/app-tracing-image-kept.test.tsx`.
+Follow-up, 2026-12-26: the decoded images are kept by session, so an image that could not be stored survives a visit to the Projects page (decision 6). The notice now names both ways to lose it: `This image could not be stored, so it will be lost when you reload the page or open another project. Free some storage space, then load the image again.` Test file: `app/app-tracing-image-kept.test.tsx`.
 
 ### Cycle 7: Leaving the Sub-purpose field stores it
 

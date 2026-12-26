@@ -353,8 +353,16 @@ surface of the format.
   well-formed strings only; their meaning is resolved against registries (section 5).
 - **Floor ids are unique.** A floor `id` is unique in the whole Document, because a reader finds a
   floor by its id alone. A writer MUST NOT repeat one. A reader that meets a repeat keeps the id
-  for the first floor in `floors`, gives each later floor an id that no other floor has, keeps all
-  of its content, and tells the user (ADR-0190).
+  for the first floor in `floors`, gives each later floor an id that nothing in the Document uses,
+  keeps all of its content, and tells the user (ADR-0190). The rest of the Document that names the
+  repeated id goes to these floors:
+  - A room record goes to each of the floors where it names a room, or, when it names none, to each
+    one that has all its walls, or else to the first floor. The first of these floors keeps the
+    record `id`. Each other one gets a copy with a new record `id`.
+  - The finishes under the `paint` keys `floor:<floorId>` and `ceiling:<floorId>` are copied to each
+    later floor.
+  - A stair and a chimney stack stay with the first floor, at both ends of the stair if both name
+    the repeated id. The Document holds one of each, so no copy is made.
 
 ## 5. Identifiers, registries, and assets
 

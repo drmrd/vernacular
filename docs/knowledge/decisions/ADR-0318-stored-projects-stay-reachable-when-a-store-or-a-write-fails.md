@@ -133,7 +133,8 @@ Three facts shape the decisions:
    reason, a full disk for example, is not repeated.
 
 6. **A tracing image that could not be stored is placed, with a notice.** The user can trace on it at
-   once, and the notice says that it will be missing after a reload and how to store it.
+   once, and the notice says that a reload or the opening of another project loses it, and how to
+   store it.
    Loading the same image again then stores its bytes and places no second copy, since the user may
    have calibrated the first one and traced on it. A second copy is still placed when the image is
    already stored, when the target floor has none, when no decoded bitmap is left from an earlier

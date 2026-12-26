@@ -19,6 +19,8 @@ sourceFiles:
   [
     core/format/codec/decode-document.ts,
     core/format/codec/own-floor-ids.ts,
+    core/format/codec/room-records-on-each-floor.ts,
+    core/format/codec/floor-ids-in-use.ts,
     storage/documents/open-decoded.ts,
     app/app.tsx,
     core/migrations/migrate.ts,
@@ -147,9 +149,24 @@ ADR-0250 relies on this rule. A build at revision 1 that reads a revision 2 file
 
 Every lookup and command finds a floor by its id alone, and a file edited by hand can give two
 floors one id. Such a file passes the schema, so it is not refused. After the check, the decode
-keeps the id for the first floor in `floors` and gives each later one an id that no other floor has.
-The new ids follow from the document, so each read of one file gives the same ids. All content of
-every floor is kept, and the user is told once at the open or the import.
+keeps the id for the first floor in `floors` and gives each later one an id that nothing in the file
+uses. An id that a removed floor left on a finish or a room record is passed over too, or the later
+floor would show what belonged to the removed one. The new ids follow from the document, so each
+read of one file gives the same ids. The file on disk keeps the fault until a save, so the notice
+returns on every open until then.
+
+What was stored under the repeated id counted for every floor that had it, so the repair decides
+where each part goes:
+
+- A room record goes to each floor where it names a room. One that names no room goes to each floor
+  that has all its walls, or else to the first. The first of these floors keeps the record, and the
+  others get copies under new record ids.
+- The finishes of the floor and the ceiling are copied to each later floor.
+- A stair and a chimney stack are not copied, because the file holds one of each and a copy would add
+  a second one to the house. They stay with the first floor, which is the floor that a lookup by the
+  id has always found. The stack still rises through the floors above it. The plan drew a stair that
+  starts on the repeated id on each of the floors, and now draws it on the first only. A stair from
+  the repeated id to itself keeps both ends there, since the file does not say where it leads.
 
 This repair loses no data, but it is not a step in the migration chain as the decision above asks of
 such repairs: a file at the current version can have the fault, and a migration step would not run
