@@ -9,6 +9,7 @@ import type { Roof } from '../model/roof'
 import { refusalOf } from '../model/rule-break'
 import type { Floor, Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
+import { checkCheekWalls } from './porch-cheek-wall-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
 import { porchBeamBottom, porchPierTop } from './porch-dimensions'
 import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-span'
@@ -92,6 +93,7 @@ function checkFlightSizes(flight: PorchSteps): void {
     rule: 'porch/steps-position',
     message: 'The position of the steps must be finite',
   })
+  if (flight.cheekWalls !== undefined) checkCheekWalls(flight.cheekWalls)
 }
 
 function flightEdge(flight: PorchSteps, outline: readonly PorchEdge[]): PorchEdge {
