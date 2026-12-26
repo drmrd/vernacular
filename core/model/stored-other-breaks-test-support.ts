@@ -1,5 +1,5 @@
-// The stored values outside the roofs, porches, and bays that a rule refuses: openings, walls,
-// lengths, names, the site, the floors, stairs, chimneys, and underlays.
+// The stored values outside the roofs, porches, and bays that break a rule: openings, walls,
+// lengths, names, the site, the floors, finishes, stairs, chimneys, and underlays.
 
 import { FIXTURE_DOOR_TYPE, FIXTURE_IDS } from '../commands/testing/extensions-fixture'
 import type { ElementRef } from '../elements/element-ref'
@@ -163,7 +163,7 @@ const LENGTH_BREAKS = [
   ),
 ]
 
-/** A break of a value that belongs to no element: a floor, a name, or the site. */
+/** A break of a value that belongs to no element: a floor, a name, the site, or a finish. */
 function onNoElement<Name extends StoredBreak['rule']>(
   rule: Name,
   what: string,
@@ -201,6 +201,11 @@ const NO_ELEMENT_BREAKS = [
   }),
   onNoElement('site/ground-level', 'ground 200 m up', (project) => {
     project.site = { ...project.site, gradeElevation: BEYOND_A_HUNDRED_METERS_MM }
+  }),
+  onNoElement('paint/readable-color', 'a finish color that is no hex color', (project) => {
+    for (const finish of Object.values(project.paint ?? {})) {
+      if (finish.kind === 'solid') finish.color = { ...finish.color, srgbHex: 'tan' }
+    }
   }),
 ]
 

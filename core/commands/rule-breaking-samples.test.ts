@@ -48,7 +48,7 @@ describe('every place a handler checks a length', () => {
 // breaks them: session/closed (document-handle-refuse-edits) and session/transaction-ended
 // (dispatcher-transaction-interrupted). No command breaks bay/bow-size either: the bay inspector
 // refuses a typed length that no bow on the wall can have before it dispatches. No command refuses
-// opening/head-below-wall-top, which only the project check reports.
+// opening/head-below-wall-top or paint/readable-color, which only the project check reports.
 type SampledRule =
   | (typeof RULE_BREAKING_SAMPLES)[number]['rule']
   | (typeof LENGTH_RULE_SITES)[number]['rule']
@@ -57,6 +57,7 @@ type RuleWithoutSample = Exclude<
   | SampledRule
   | 'bay/bow-size'
   | 'opening/head-below-wall-top'
+  | 'paint/readable-color'
   | 'session/closed'
   | 'session/transaction-ended'
 >
