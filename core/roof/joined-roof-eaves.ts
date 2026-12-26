@@ -8,20 +8,32 @@ import {
   type Segment,
   type SegmentSpan,
 } from '../geometry/segment-parts'
-import { LENGTH_TOLERANCE_MM, onOneLine } from '../geometry/tolerance'
-import { dot, leftNormal, shift, subtract } from '../geometry/vector'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { leftNormal, shift } from '../geometry/vector'
 import type { Point } from '../model/types'
+import {
+  type BoxFaces,
+  facesBeforeEnds,
+  footOf,
+  fractionsAlong,
+  partsBesideFaces,
+  shareLineAndFacing,
+} from './eave-ends-behind-faces'
 import { ROOF_LINE_SAMPLE_MM } from './joined-roof-lines'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { atHeight, type RoofBody, type RoofPoint } from './roof-body'
-import { roofEaves, type RoofEaveEnd, type RoofEaves, type RoofFascia } from './roof-eaves'
+import { atHeight, type RoofPoint } from './roof-body'
+import {
+  roofEaves,
+  type RoofEaveEnd,
+  type RoofEaveEndCorners,
+  type RoofEaves,
+  type RoofFascia,
+} from './roof-eaves'
 import { keepsShared } from './roof-hidden-regions'
 import { regionsHiddenFrom } from './shared-gable-line'
 
 /** How far inside each end of a span its height is tested, as a part of the length of the span. */
 const FULL_HEIGHT_TEST_INSET = 0.01
-
-type BoxFaces = Pick<RoofEaves, 'fascias' | 'eaveEnds'>
 
 /**
  * Another body, with the fascias and the eave ends it has on its own, derived on first use and then
@@ -43,9 +55,8 @@ interface HidingBody {
   boxFacesInCutFrame: () => BoxFaces
 }
 
-/** The fascias and the eave ends that the body has on its own, moved up by `rise`. */
-function boxFacesRaised(body: RoofBody, rise: number): BoxFaces {
-  const { fascias, eaveEnds } = roofEaves(body)
+/** The fascias and the eave ends moved up by `rise`. */
+function boxFacesRaised({ fascias, eaveEnds }: BoxFaces, rise: number): BoxFaces {
   const raised = (corner: RoofPoint): RoofPoint => atHeight(corner, corner.height + rise)
   return {
     fascias: fascias.map((fascia) => ({
@@ -88,18 +99,6 @@ function holdsOutside(body: HidingBody, { from, to }: RoofFascia, span: SegmentS
   const middle = pointBetween(from, to, (span.from + span.to) / 2)
   const outside = shift(middle, leftNormal(from, to), -ROOF_LINE_SAMPLE_MM)
   return body.regions.some((region) => pointInPolygon(outside, region))
-}
-
-/**
- * The other segment's ends as fractions along the segment, when the two lie on one line. `from` is
- * more than `to` when they run in opposite directions.
- */
-function fractionsAlong(segment: Segment, other: Segment): SegmentSpan | undefined {
-  if (!onOneLine(segment.from, segment.to, other.from, other.to)) return undefined
-  const direction = subtract(segment.to, segment.from)
-  const fractionAt = (point: Point): number =>
-    dot(subtract(point, segment.from), direction) / dot(direction, direction)
-  return { from: fractionAt(other.from), to: fractionAt(other.to) }
 }
 
 /**
@@ -185,11 +184,6 @@ function isSameFace(first: RoofEaveEnd, second: RoofEaveEnd): boolean {
   })
 }
 
-/** The bottom edge of the eave end, which has the outside of the box to its right. */
-function footOf({ corners: [first, second, third, fourth] }: RoofEaveEnd): Segment {
-  return first.height < third.height ? { from: first, to: second } : { from: third, to: fourth }
-}
-
 /**
  * The spans of the foot where the body has an eave end of its own. An end of the body that faces the
  * other way or lies past the foot on its line gives a reversed span.
@@ -197,7 +191,7 @@ function footOf({ corners: [first, second, third, fourth] }: RoofEaveEnd): Segme
 function spansWithOwnEnd(foot: Segment, body: HidingBody): SegmentSpan[] {
   return body
     .boxFacesInCutFrame()
-    .eaveEnds.flatMap((other) => fractionsAlong(foot, footOf(other)) ?? [])
+    .eaveEnds.flatMap((other) => fractionsAlong(foot, footOf(other.corners)) ?? [])
     .map((end) => ({ from: Math.max(0, end.from), to: Math.min(1, end.to) }))
 }
 
@@ -216,7 +210,7 @@ function edgePointAt(start: RoofPoint, end: RoofPoint, point: Point): RoofPoint 
  */
 function holdsFullHeightAt(body: HidingBody, eaveEnd: RoofEaveEnd, fraction: number): boolean {
   const [first, second, third, fourth] = eaveEnd.corners
-  const foot = footOf(eaveEnd)
+  const foot = footOf(eaveEnd.corners)
   const point = pointBetween(foot.from, foot.to, fraction)
   const edgeHeights = [
     edgePointAt(first, second, point).height,
@@ -261,7 +255,7 @@ function footSpansHiddenBy(
   if (body.boxFacesInCutFrame().eaveEnds.some((other) => isSameFace(eaveEnd, other))) {
     return keepsShared(body.order, ownOrder) ? [{ from: 0, to: 1 }] : []
   }
-  const foot = footOf(eaveEnd)
+  const foot = footOf(eaveEnd.corners)
   const hiddenParts = (span: ConvexRegionSpan): SegmentSpan[] => {
     if (!span.onSide) return [span]
     const outsideSpan = [
@@ -285,7 +279,7 @@ function cutEaveEnd(
   ownOrder: number,
 ): RoofEaveEnd[] {
   const [first, second, third, fourth] = eaveEnd.corners
-  const foot = footOf(eaveEnd)
+  const foot = footOf(eaveEnd.corners)
   const startsAtFoot = foot.from === first
   const hidden = bodies.flatMap((body) => footSpansHiddenBy(eaveEnd, body, ownOrder))
   return segmentPartsOutside(foot, hidden).map(({ from, to }) => {
@@ -302,24 +296,27 @@ function cutEaveEnd(
   })
 }
 
-/**
- * The boxed eave of the body with the parts inside any other body removed, as described under
- * "Open questions", item 1, of docs/plans/2026-12-14-joined-roof-bodies.md.
- */
-export function joinedRoofEaves(
+/** The other bodies as the body being cut meets them. */
+function othersAround(placed: PlacedRoofBody, others: readonly PlacedRoofBody[]): OtherBody[] {
+  return others.map((other) => ({
+    ...other,
+    boxFacesInCutFrame: once(() =>
+      boxFacesRaised(roofEaves(other.body), other.elevation - placed.elevation),
+    ),
+  }))
+}
+
+/** The boxed eave of the body with the parts inside any other body removed. */
+function cutEaves(
   placed: PlacedRoofBody,
-  others: readonly PlacedRoofBody[],
+  others: readonly OtherBody[],
   eaves: RoofEaves,
 ): RoofEaves {
-  const otherBodies = others.map((other) => ({
-    ...other,
-    boxFacesInCutFrame: once(() => boxFacesRaised(other.body, other.elevation - placed.elevation)),
-  }))
   const bodiesByHeight = new Map<number, HidingBody[]>()
   const bodiesAt = (height: number): HidingBody[] => {
     const known = bodiesByHeight.get(height)
     if (known !== undefined) return known
-    const bodies = hidingBodiesAtLevel(placed, otherBodies, height)
+    const bodies = hidingBodiesAtLevel(placed, others, height)
     bodiesByHeight.set(height, bodies)
     return bodies
   }
@@ -337,6 +334,50 @@ export function joinedRoofEaves(
     ),
     eaveEnds: eaves.eaveEnds.flatMap((eaveEnd) =>
       cutEaveEnd(eaveEnd, bodiesAt(halfwayUpLowerSide(eaveEnd)), placed.order),
+    ),
+  }
+}
+
+/**
+ * The fascias and the returns that the other bodies keep, from each body that has one on the line of
+ * an `end`. What a body keeps, and not what it has on its own, closes the opening in place of the end.
+ */
+function facesKeptOnLinesOf(
+  ends: readonly RoofEaveEnd[],
+  placed: PlacedRoofBody,
+  others: readonly OtherBody[],
+): RoofEaveEndCorners[] {
+  return others
+    .filter((other) =>
+      facesBeforeEnds(other.boxFacesInCutFrame()).some((face) =>
+        ends.some((end) => shareLineAndFacing(end.corners, face)),
+      ),
+    )
+    .flatMap((other) => {
+      const rest = [placed, ...others].filter(({ order }) => order !== other.order)
+      const kept = cutEaves(other, othersAround(other, rest), roofEaves(other.body))
+      return facesBeforeEnds(boxFacesRaised(kept, other.elevation - placed.elevation))
+    })
+}
+
+/**
+ * The boxed eave of the body with the parts inside any other body removed, as described under
+ * "Open questions", item 1, of docs/plans/2026-12-14-joined-roof-bodies.md. An `end` also gives up
+ * the part where a fascia or a return of another body lies on it, so one face closes each spot.
+ */
+export function joinedRoofEaves(
+  placed: PlacedRoofBody,
+  others: readonly PlacedRoofBody[],
+  eaves: RoofEaves,
+): RoofEaves {
+  const otherBodies = othersAround(placed, others)
+  const cut = cutEaves(placed, otherBodies, eaves)
+  const ends = cut.eaveEnds.filter(({ kind }) => kind === 'end')
+  const faces = facesKeptOnLinesOf(ends, placed, otherBodies)
+  return {
+    ...cut,
+    eaveEnds: cut.eaveEnds.flatMap((eaveEnd) =>
+      eaveEnd.kind === 'end' ? partsBesideFaces(eaveEnd, faces) : [eaveEnd],
     ),
   }
 }
