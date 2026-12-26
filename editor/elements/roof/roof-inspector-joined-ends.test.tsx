@@ -41,11 +41,27 @@ function renderWing(wing = legBRoof()) {
   return renderRoofInspector(wing, { otherRoofs: [legARoof()] })
 }
 
+function barWith(kinds: Parameters<typeof withSides>[1]): Roof {
+  return withSides(hip('bar', [0, 4000, 14000, 8000]), kinds)
+}
+
+function wingsOfH(): Roof[] {
+  return [hip('west-wing', [0, 0, 5000, 12000]), hip('east-wing', [9000, 0, 14000, 12000])]
+}
+
 /** The bar of an H, both of whose ends run into a wing. */
 function renderBarOfH(kinds: Parameters<typeof withSides>[1] = {}) {
-  return renderRoofInspector(withSides(hip('bar', [0, 4000, 14000, 8000]), kinds), {
-    otherRoofs: [hip('west-wing', [0, 0, 5000, 12000]), hip('east-wing', [9000, 0, 14000, 12000])],
-  })
+  return renderRoofInspector(barWith(kinds), { otherRoofs: wingsOfH() })
+}
+
+/**
+ * The bar with gables on its east and west ends and a third roof across its south side. Three sides
+ * join, so both gables stand on joined ends and the gable form is still offered with a north gable.
+ */
+function renderBarJoinedOnThreeSides(values: Partial<Roof> = {}) {
+  const bar = { ...barWith({ east: 'gable', west: 'gable' }), ...values }
+  const southRange = hip('south-range', [0, -4000, 14000, 5000])
+  return renderRoofInspector(bar, { otherRoofs: [...wingsOfH(), southRange] })
 }
 
 function storedKinds(project: Project): RoofEdgeKind[] {
@@ -203,6 +219,36 @@ describe('Roof inspector press on the form a wing already shows', () => {
     await chooseForm('Shed')
 
     expect(storedKinds(session.getProject())).toEqual(GABLE_ON_THREE_SIDES)
+    expect(session.canUndo()).toBe(false)
+  })
+})
+
+describe('Roof inspector press on the form of a roof whose gables all stand on joined ends', () => {
+  it('moves the gable to the free end on a press on "Gable", in one undo step', async () => {
+    const { session } = renderBarJoinedOnThreeSides()
+    expectPressed('Gable')
+
+    await chooseForm('Gable')
+
+    expect(storedKinds(session.getProject())).toEqual(GABLE_ON_FREE_END)
+    expectPressed('Gable')
+    act(() => session.undo())
+    expect(storedKinds(session.getProject())).toEqual(GABLES_ON_EAST_AND_WEST)
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('moves the gable of a gambrel to the free end and keeps its pitch and profile', async () => {
+    const { session } = renderBarJoinedOnThreeSides({ pitch: STEEP_PITCH, profile: STEEP_PROFILE })
+    expectPressed('Gambrel')
+
+    await chooseForm('Gambrel')
+
+    const stored = storedRoof(session.getProject())
+    expect(storedKinds(session.getProject())).toEqual(GABLE_ON_FREE_END)
+    expect(stored?.pitch).toBe(STEEP_PITCH)
+    expect(stored?.profile).toEqual(STEEP_PROFILE)
+    expectPressed('Gambrel')
+    act(() => session.undo())
     expect(session.canUndo()).toBe(false)
   })
 })
