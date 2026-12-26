@@ -8,7 +8,7 @@ import { newFlightPreview, newFlightRun, type NewFlightPreview } from './new-fli
 import type { NewFlightPlace } from './new-porch-steps'
 import { freeOpenEdgeSegments, openEdgeAt } from './open-edge-at'
 import type { PorchContext } from './porch-levels'
-import { flightFoot, type PorchFlight } from './porch-steps'
+import { flightFoot, type PorchFlight, type PorchTread } from './porch-steps'
 
 /** Where the user aims a new flight of porch steps. */
 export interface FlightAim {
@@ -62,10 +62,14 @@ function footOf({ derived, span }: NewFlightPreview): Point {
 /** The derived flight and span of the preview, every point moved by the offset. */
 function movedBy(preview: NewFlightPreview, offset: Point): Omit<DrawnFlight, 'lift'> {
   const moved = (point: Point): Point => translatePoint(point, offset)
-  const treads = preview.derived.treads.map((tread) => ({
+  const movedTread = ({ slab, ...tread }: PorchTread): PorchTread => ({
     ...tread,
     corners: tread.corners.map(moved),
-  }))
+    ...(slab && {
+      slab: { ...slab, corners: slab.corners.map(moved), base: slab.base.map(moved) },
+    }),
+  })
+  const treads = preview.derived.treads.map(movedTread)
   return {
     derived: { ...preview.derived, treads },
     span: [moved(preview.span[0]), moved(preview.span[1])],
