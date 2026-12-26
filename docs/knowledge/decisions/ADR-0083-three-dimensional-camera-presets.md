@@ -5,6 +5,7 @@ type: decision
 tags: [architecture, three-dimensional, camera, presets, framing, preview]
 related:
   [
+    decisions/ADR-0330-how-the-3d-camera-zooms-near-its-pivot-which-key-press-a-walk-takes-and-what-a-file-or-folder-reports,
     decisions/ADR-0064-three-dimensional-camera-navigation,
     decisions/ADR-0075-three-dimensional-preview-camera-fit,
     decisions/ADR-0081-three-dimensional-opening-fill,
@@ -32,7 +33,7 @@ sourceFiles:
     e2e/tests/scene-camera-presets.spec.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # ADR-0083: Camera viewpoint presets for the three-dimensional preview
@@ -225,3 +226,11 @@ aims the view, and afterward its up is world up again
 ([[ADR-0322-how-the-3d-view-draws-gable-walls-upper-porches-rigged-models-and-its-camera]]). North
 stays at the top of the picture, the first drag no longer snaps, and a later orbit or walk has a
 level horizon.
+
+## Update (2026-12-26): zoom and pan near the pivot
+
+Zoom and pan work as if the pivot were at least 2000 mm away. After "Doorway", whose pivot is 1 mm
+ahead of the camera, one wheel step moves the camera about 100 mm, and a zoom in carries the pivot
+along. A drag still turns around the standing point. A preset with no pose, as in an empty scene,
+leaves the automatic framing on. See
+[[ADR-0330-how-the-3d-camera-zooms-near-its-pivot-which-key-press-a-walk-takes-and-what-a-file-or-folder-reports]], rules 4 to 7.

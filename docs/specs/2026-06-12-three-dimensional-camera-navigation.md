@@ -100,7 +100,8 @@ reload:
 - `userControlled`: a flag set when the user steers the camera, which tells the
   framing effect to stop reframing on edits. Steering is a press on the 3D view (a
   drag or a click), a wheel turn on it, entering walk mode or pressing one of its
-  keys, or applying a camera preset.
+  keys, or a camera preset whose pose reaches the camera. A preset that has no pose,
+  as in an empty scene, does not steer.
 
 The reset control clears `userControlled`, and the framing effect (section 3.5)
 reapplies the framed pose on that transition, so reset reframes the camera to the
@@ -197,10 +198,12 @@ core math to the live camera:
   the canvas changed, starts on the pivot the previous one held. After that the
   pivot follows the framed target only while the framing is active. Once the user
   steers, it moves only to an applied preset's target, so a rebuild of the scene
-  leaves it alone. The wrapper enables the facade only in orbit mode and marks
-  `userControlled` on a pointer press or a wheel turn, through a `pointerdown`
-  listener and a passive `wheel` listener it adds to the canvas. On unmount it
-  reports the camera position and the pivot, then disposes the facade.
+  leaves it alone. When a walk ends, or the canvas closes during a walk, the pivot
+  goes to the line of sight just ahead of the camera (ADR-0330). The wrapper enables
+  the facade only in orbit mode and marks `userControlled` on a pointer press or a
+  wheel turn, through a `pointerdown` listener and a passive `wheel` listener it adds
+  to the canvas. On unmount it reports the camera position and the pivot, then
+  disposes the facade.
 - **The walk wrapper** is active in walk mode. It listens for the movement keys
   and, when the user clicks the canvas, requests pointer capture and reads pointer
   motion as look input. Each frame it calls `advanceWalk` and applies the result to
