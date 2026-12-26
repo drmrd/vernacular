@@ -64,18 +64,23 @@ const timesAimedAhead = (): number =>
     0,
   )
 
-// Hands a walking pane a new camera, so the wrapper builds a second controller.
-function rebuildDuringWalk(): void {
-  const { controls } = walkingPane()
-  const { rerender } = render(controls(false))
+// A new camera makes the wrapper build another controller.
+function rerenderWithNewCamera(rerender: () => void): void {
   const originalCamera = collaborators.threeState['camera']
 
   collaborators.threeState['camera'] = { position: { ...CAMERA_POSITION } }
   try {
-    rerender(controls(false))
+    rerender()
   } finally {
     collaborators.threeState['camera'] = originalCamera
   }
+}
+
+function rebuildDuringWalk(): void {
+  const { controls } = walkingPane()
+  const { rerender } = render(controls(false))
+
+  rerenderWithNewCamera(() => rerender(controls(false)))
 }
 
 describe('OrbitCameraControls around a walk', () => {
@@ -153,5 +158,16 @@ describe('OrbitCameraControls around a walk', () => {
 
     expect(collaborators.controllers).toHaveLength(2)
     expect(latestController().setEnabled).toHaveBeenLastCalledWith(false)
+  })
+
+  it('keeps a controller that is built again after a walk enabled', () => {
+    const { controls } = walkingPane()
+    const { rerender } = render(controls(false))
+    rerender(controls(true))
+
+    rerenderWithNewCamera(() => rerender(controls(true)))
+
+    expect(collaborators.controllers).toHaveLength(2)
+    expect(latestController().setEnabled).toHaveBeenLastCalledWith(true)
   })
 })
