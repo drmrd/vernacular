@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { recordingContext } from '../editor/plan/draw-plan-test-fixtures'
@@ -7,6 +7,7 @@ import type { TestPorts } from '../session/handle/handle-test-kit'
 import { backToTheProject, findTheProjectsPage, settleForAWhile } from './app-test-support'
 import { FIRST_ID, nameOf } from './history-navigation-test-support'
 import {
+  chooseInThePicker,
   openFirstProject,
   setUpProjectsScreenTests,
   showThePageOn,
@@ -56,15 +57,9 @@ function pickedImage(): File {
 
 /** Chooses "Load image" in the Underlay menu and picks the image in the file dialog. */
 async function loadTheImage(): Promise<void> {
-  const openDialog = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (
-    this: HTMLInputElement,
-  ) {
-    Object.defineProperty(this, 'files', { configurable: true, value: [pickedImage()] })
-    fireEvent.change(this)
-  })
+  chooseInThePicker(pickedImage())
   await userEvent.click(screen.getByRole('button', { name: 'Underlay' }))
   await userEvent.click(screen.getByRole('menuitem', { name: 'Load image' }))
-  openDialog.mockRestore()
 }
 
 /** Loads the image while it cannot be stored, then goes to the Projects page and back. */
