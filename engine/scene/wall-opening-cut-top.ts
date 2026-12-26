@@ -3,10 +3,12 @@ import * as THREE from 'three'
 import {
   LENGTH_TOLERANCE_MM,
   WALL_NODE_PREFIX,
+  distance,
   distanceToSegment,
   dot,
   planToWorld,
   shift,
+  snappedPointBetween,
   subtract,
   type Point,
   type WallFootprint,
@@ -115,6 +117,55 @@ function revealPositions(
     .flatMap((segment) => thicknessQuadAlong(segment, (uv, side) => toWorld(frame, uv, side)))
 }
 
+/** The bottom and the top of each void at the end of the run where the void runs on past it. */
+function voidSpansAt(frame: EdgeFrame, end: number, openings: EdgeOpening[]): [number, number][] {
+  const runningOn = openings.filter((entry) => entry.clippedEnds.includes(end))
+  return matchedHoleLoops(frame, runningOn).map((loop) => {
+    const heights = loop.filter(({ x }) => x === end).map(({ y }) => y)
+    return [Math.min(...heights), Math.max(...heights)]
+  })
+}
+
+/** An upright end face without the voids that run on past it, in the plane of distance across by height. */
+function endFacePositions(panel: CutSolidSide, voidSpans: [number, number][]): number[] {
+  const { from, to, heightAtFrom, heightAtTo } = panel
+  const width = distance(from, to)
+  const face = [
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(width, 0),
+    new THREE.Vector2(width, heightAtTo),
+    new THREE.Vector2(0, heightAtFrom),
+  ]
+  const voids = voidSpans.map(([bottom, top]) => [
+    new THREE.Vector2(0, bottom),
+    new THREE.Vector2(0, top),
+    new THREE.Vector2(width, top),
+    new THREE.Vector2(width, bottom),
+  ])
+  const { points, triangles } = wallOutsideApertures(face, voids)
+  return triangles.flat().flatMap((index) => {
+    const corner = points[index]!
+    const { x, y, z } = planToWorld(snappedPointBetween(from, to, corner.x / width), corner.y)
+    return [x, y, z]
+  })
+}
+
+/** The upright faces at the two ends of the wall and at the steps in its top. */
+function endAndStepPositions(
+  frame: EdgeFrame,
+  panels: CutSolidSide[],
+  openings: EdgeOpening[],
+): number[] {
+  const { aPlus, bPlus, bMinus, aMinus } = frame.footprint
+  const spansAtStart = voidSpansAt(frame, 0, openings)
+  const spansAtFarEnd = voidSpansAt(frame, frame.length, openings)
+  return panels.flatMap((panel) => {
+    if (standsOn(panel, [aMinus, aPlus])) return endFacePositions(panel, spansAtStart)
+    if (standsOn(panel, [bPlus, bMinus])) return endFacePositions(panel, spansAtFarEnd)
+    return panel.positions
+  })
+}
+
 function verticesOf(positions: number[]): THREE.Vector3[] {
   return Array.from({ length: positions.length / COMPONENTS_PER_VERTEX }, (_, index) =>
     new THREE.Vector3().fromArray(positions, index * COMPONENTS_PER_VERTEX),
@@ -203,7 +254,7 @@ export function cutOpeningWallSections(
     wallFaceSection(wallId, 'right', rightFace),
     { role: 'top', positions: cut.top },
     { role: 'base', positions: cut.base },
-    { role: 'exteriorFace', positions: endsAndSteps.flatMap(({ positions }) => positions) },
+    { role: 'exteriorFace', positions: endAndStepPositions(frame, endsAndSteps, openings) },
     { role: 'reveal', positions: revealPositions(frame, [...leftPanels, ...rightPanels], voids) },
   ]
   return withSharedCorners(sections).filter(({ positions }) => positions.length > 0)
