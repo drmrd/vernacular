@@ -97,6 +97,24 @@ describe('addFinishRegion', () => {
     expect(project.roomRecords ?? []).toEqual([])
   })
 
+  it('puts a new region at the end of the list, so that it lies over the earlier ones', () => {
+    const { project, dispatcher } = session()
+
+    dispatcher.dispatch(addFinishRegion(inLeftRoom(project, 'wainscot')))
+    dispatcher.dispatch(addFinishRegion(inLeftRoom(project, 'frieze')))
+
+    expect(project.finishRegions?.map(({ id }) => id)).toEqual(['wainscot', 'frieze'])
+  })
+
+  it('stores no name for a name with no text', () => {
+    const { project, dispatcher } = session()
+
+    dispatcher.dispatch(addFinishRegion({ ...inLeftRoom(project), name: '  ' }))
+
+    expect(project.finishRegions).toHaveLength(1)
+    expect(project.finishRegions?.[0]).not.toHaveProperty('name')
+  })
+
   it('changes nothing for a room that the story does not have', () => {
     const { project, dispatcher } = session()
     const room = { id: 'no-such-room', floorId: GROUND_FLOOR_ID }
@@ -122,6 +140,16 @@ describe('updateFinishRegion', () => {
     expect(project.paint).toEqual({ [regionKey('wainscot')]: SAGE })
   })
 
+  it('leaves every other region as it was', () => {
+    const { project, dispatcher } = session(mixedScopes())
+
+    dispatcher.dispatch(updateFinishRegion('parlor-1', { parts: stripe() }))
+
+    const [first, ground, , ...others] = mixedScopes().finishRegions ?? []
+    const changed = { ...storedRegion('parlor-1', roomScope('parlor')), parts: stripe() }
+    expect(project.finishRegions).toEqual([first, ground, changed, ...others])
+  })
+
   it('gives a region a name, keeps it while the parts change, and drops it for no text', () => {
     const { project, dispatcher, add } = session()
     add()
@@ -143,6 +171,17 @@ describe('updateFinishRegion', () => {
     const outcome = dispatcher.dispatch(updateFinishRegion('frieze', { name: 'Dado' }))
 
     expect(outcome).toEqual({ status: 'unchanged' })
+  })
+})
+
+describe('removeFinishRegion', () => {
+  it('takes the list out of the document with the last region', () => {
+    const { project, dispatcher, add } = session()
+    add()
+
+    dispatcher.dispatch(removeFinishRegion('wainscot'))
+
+    expect(project).not.toHaveProperty('finishRegions')
   })
 })
 
@@ -183,6 +222,8 @@ describe('reorderFinishRegion', () => {
     ['parlor-2', 0, ['parlor-2', 'parlor-0', 'parlor-1']],
     ['parlor-0', 2, ['parlor-1', 'parlor-2', 'parlor-0']],
     ['parlor-0', 1, ['parlor-1', 'parlor-0', 'parlor-2']],
+    ['parlor-2', -1, ['parlor-2', 'parlor-0', 'parlor-1']],
+    ['parlor-0', 9, ['parlor-1', 'parlor-2', 'parlor-0']],
   ])('moves %s to place %i among the regions of its room only', (id, index, expected) => {
     const { project, dispatcher } = session(mixedScopes())
     const before = structuredClone(project)
@@ -212,7 +253,7 @@ describe('reorderFinishRegion', () => {
   })
 })
 
-describe('paint assigned to a region that is gone', () => {
+describe('paint assigned to a region', () => {
   const assign = assignSurfaceTreatment(
     { kind: 'finish-region', regionId: 'wainscot', scope: 'room' },
     SAGE,
@@ -226,6 +267,16 @@ describe('paint assigned to a region that is gone', () => {
     expect(dispatcher.dispatch(assign)).toEqual({ status: 'unchanged' })
     expect(project.paint).toBeUndefined()
     expect(dispatcher.canRedo()).toBe(true)
+  })
+
+  it('is stored on a region that is there beside another one', () => {
+    const { project, dispatcher, add } = session()
+    add()
+    dispatcher.dispatch(addFinishRegion(inLeftRoom(project, 'frieze')))
+
+    dispatcher.dispatch(assign)
+
+    expect(project.paint).toEqual({ [regionKey('wainscot')]: SAGE })
   })
 
   it('changes nothing after the region is removed', () => {

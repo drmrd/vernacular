@@ -86,6 +86,21 @@ const PART_ROWS: readonly Row[] = [
     type: 'finish-region/update',
     expected: { parts: ['finishRegions'] },
   },
+  {
+    file: 'finish region add',
+    type: 'finish-region/add',
+    expected: { parts: ['finishRegions', 'paint'] },
+  },
+  {
+    file: 'finish region removal',
+    type: 'finish-region/remove',
+    expected: { parts: ['finishRegions'] },
+  },
+  {
+    file: 'finish region order',
+    type: 'finish-region/reorder',
+    expected: { parts: ['finishRegions'] },
+  },
   { file: 'paint', type: 'paint/clear', expected: { parts: ['paint'] } },
   { file: 'palette', type: 'palette/remove', expected: { parts: ['palettes'] } },
   { file: 'room', type: 'room/set-name', expected: { parts: ['roomRecords'] } },
