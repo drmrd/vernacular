@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { polygonArea } from '../../core'
 import type { Point, RoomSceneNode } from '../../core'
 import { regionsArea } from '../../core/geometry/region-difference'
 import {
@@ -80,9 +79,8 @@ describe('buildRoomShell floor slab of a room that no stack cuts', () => {
   it('leaves an interior void open and caps the floor around it', () => {
     const room = roomWith(WIDE_ROOM, [], rectangleWalls('court', COURT_MIN, COURT_SIZE))
     const triangles = slabTopTriangles(room)
-    const floorArea =
-      Math.abs(polygonArea(room.outerPolygon ?? room.clearPolygon)) -
-      (room.holes ?? []).reduce((total, hole) => total + Math.abs(polygonArea(hole)), 0)
+    // The court ends at the outer faces of its walls, 57 mm past each centerline.
+    const floorArea = 6114 * 4114 - 2114 * 2114
 
     expect(room.cut).toBeUndefined()
     expect(room.holes).toHaveLength(1)

@@ -11,7 +11,8 @@ import { deep } from './room-slab-band-test-support'
 
 const COURT_MIN = { x: 2000, y: 1000 }
 const COURT_SIZE = { width: 2000, depth: 2000 }
-const AROUND_THE_COURT = { center: { x: 3000, y: 2000 }, half: 1000 }
+// Out to the outer faces of the court's walls, where the slab of the outer room ends.
+const AROUND_THE_COURT = { center: { x: 3000, y: 2000 }, half: 1057 }
 const STACK = { x: 1000, y: 3000 }
 const AROUND_THE_STACK = { center: STACK, half: 305 }
 const SIDES_OF_A_SQUARE = 4
