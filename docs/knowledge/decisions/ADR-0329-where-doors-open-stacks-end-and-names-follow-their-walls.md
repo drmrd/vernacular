@@ -36,6 +36,7 @@ sourceFiles:
     core/chimney/chimney-extent.ts,
     core/scene/chimney-node-cache.ts,
     core/commands/room-record-binding.ts,
+    core/topology/room-records-rebind.ts,
     core/scene/roof-gable-walls.ts,
     core/porch/porch-beam-ceiling.ts,
     core/porch/porch-deck.ts,
@@ -106,20 +107,25 @@ No correction changes the plan file.
    stack starts at its base floor.
 4. **"Outside the house" is measured at the four corners and the center of the stack.** A point is
    outside when no room of the base floor or of a floor below it holds the point within the outer
-   faces of its walls. A courtyard is outside. A stack built half into an exterior wall is outside in
-   part and goes to the ground. A stack inside the house starts at its base floor once the house has
-   a basement, because it would otherwise hang into the basement room. To carry it down, the user sets
-   its base floor to the basement.
+   faces of its walls. A courtyard is outside, also when one room runs all the way around it. A
+   stack built half into an exterior wall is outside in part and goes to the ground. A stack inside
+   the house starts at its base floor once the house has a basement, because it would otherwise hang
+   into the basement room. To carry it down, the user sets its base floor to the basement.
 5. **A stack that starts on an upper story stays there.** A stack drawn on the second floor and not on
    the first is what the user asked for, also outside the walls.
 
 ### Room names
 
 6. **The anchor of a room record moves with the walls of the room.** When a command moves or turns
-   more than half of the wall faces of a record by one and the same motion, the anchor makes that
-   motion too. The step runs inside the command, before the faces are matched again, so one undo takes
-   everything back. The binding itself stays a function of the document alone, as ADR-0203 requires.
-   Moving one wall of a room leaves the anchor where it is.
+   at least two of the wall faces of a record, and more than half of them, by one and the same
+   motion, the anchor makes that motion too. One wall is not a room, so a record that names a single
+   face keeps its anchor in place. The step runs inside the command, before the faces are matched
+   again, so one undo takes everything back. The binding itself stays a function of the document
+   alone, as ADR-0203 requires. Moving one wall of a room leaves the anchor where it is. A record
+   whose anchor moved keeps its stored faces in that command. An arrow key moves a room in many
+   small steps, and each step is a command of its own. If each one matched the faces again while the
+   room still lies across its copy, the record would take over the faces of the copy and lose the
+   name. The next command that does not move the anchor matches the faces again.
 7. **The name stays with the original and not with the copy.** After a paste, the room that keeps the
    name is the one whose walls the record named before the paste.
 

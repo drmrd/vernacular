@@ -38,7 +38,7 @@ A throwaway test on this branch gave the numbers. All nine drafts are right abou
 | Dimensions        | `dimensionLabel` uses `formatLength` with the general options; the plan uses `formatAdaptiveLength`                                                                                                                             |
 | Room label        | `roomLabels` in the export uses the anchor alone. An L-shaped room of 6000 by 6000 mm with arms of 1200 mm has its label at (600, 3543), where the area is wider than the arm. At (3000, 600), in the other arm, both lines fit |
 
-1. A trial correction of the door sign, the edge test, the gable walls, and the anchor was run together against the tests of `core/roof`, `core/scene`, `core/daylight`, `core/porch`, `core/commands`, `core/topology`, `core/geometry`, `core/chimney`, and `engine/scene` (about 11,000). Three door tests that state the wrong side failed there, and one in `bridge/react` in a wider run (cycle 1 names all four). One more failed because the trial made a new list of room records when no anchor had moved (cycle 4). With the trial the stack beside the turned gable was right at all 360 degrees, and each paste case kept the name on the original. The trial is not on the branch. Cycles 3, 6, 7, and 9 had no trial.
+1. A trial correction of the door sign, the edge test, the gable walls, and the anchor was run together against the tests of `core/roof`, `core/scene`, `core/daylight`, `core/porch`, `core/commands`, `core/topology`, `core/geometry`, `core/chimney`, and `engine/scene` (about 11,000). Three door tests that state the wrong side failed there, and one in `bridge/react` in a wider run (cycle 1 names all four). One more failed, "skips a room reference and moves the others" in `element-translate-command.test.ts`: its two records name one face each, on a wall that the test moves, so the trial moved both anchors. With the limit of two faces (cycle 4) it passes unchanged. With the trial the stack beside the turned gable was right at all 360 degrees, and each paste case kept the name on the original after one move. In a second trial the original or the copy went 6000 mm in equal steps, one command each. The copy took the name in many of these runs until a record with a carried anchor kept its stored faces; then the original kept it in every run where the rooms end apart, and all tests of `core/commands` and `core/topology` passed. The trials are not on the branch. Cycles 3, 6, 7, and 9 had no trial.
 2. `pointInPolygon` has callers in roofs, rooms, daylight, the walk mode, and the wall apertures. Its own comment says that a point on an edge is inside, and only a house drawn square to the axes got that. An allowance of `LENGTH_TOLERANCE_MM` is too wide: four cases of `core/geometry/region-difference-tolerance.test.ts` then lose the cut of a stack 0.0011 or 0.0015 mm off a wall.
 3. The faces of a record leave out the facets of bays (`boundaryOf` in `room-records-rebind.ts`), so the share of faces that move is a share of drawn walls.
 4. A handler never moves an anchor. `withRoomRecordBinding` is the one place where the walls before and after a command are both at hand.
@@ -58,7 +58,7 @@ A throwaway test on this branch gave the numbers. All nine drafts are right abou
 1. Cycle 1: compare with the side that the plan draws, not with a sign.
 2. Cycle 2: the allowance is for rounding only. It must stay far below `LENGTH_TOLERANCE_MM` (fact 2), and no roof, room, or aperture test changes its numbers.
 3. Cycle 3: the cached chimney nodes notice a wall edit that puts a stack in or out of the house, and still keep their array for every other wall edit.
-4. Cycle 4: the anchor moves only when more than half of all the faces of the record make the same motion. A stretched or a split wall gives no motion.
+4. Cycle 4: the anchor moves only when at least two faces of the record, and more than half of all its faces, make the same motion. A stretched or a split wall gives no motion. A record whose anchor moved keeps its stored faces in that command, and still takes part in the binding of the others.
 5. Cycle 6: `outline` and `edge` of the deck and `outline` of the ceiling stay, because the plan and the click test read them.
 6. Cycle 9: the numbers in the plan's own label tests stay the same. The search moves; the plan still measures in pixels.
 
@@ -120,8 +120,8 @@ A throwaway test on this branch gave the numbers. All nine drafts are right abou
 
   ```ts
   // core/chimney/chimney-extent.ts
-  /** The outer outlines of the rooms of each floor with a roof over them, by floor id. */
-  export type HouseOutlines = ReadonlyMap<string, readonly (readonly Point[])[]>
+  /** The outer outline and the holes of each room with a roof over it, by floor id. */
+  export type HouseOutlines = ReadonlyMap<string, readonly PlanRegion[]>
   export interface ChimneyExtentContext {
     floors: readonly Floor[]
     gradeElevation: number
@@ -148,12 +148,12 @@ A throwaway test on this branch gave the numbers. All nine drafts are right abou
   7. The basement has walls and rooms and reaches out under a stack that stands beside the ground floor: 0.
   8. A stack based on a second story over a ground floor at 0 with grade 0, outside the walls: it stays at its floor. The same with a basement under the ground floor.
   9. A split level: the lower half at -1200 with grade -1200, the upper half at 0, a stack outside with the upper half as its base: -1200.
-  10. The room around the stack is a courtyard (a record whose purpose is open to the sky): -600.
+  10. Two courtyards (a record whose purpose is open to the sky): one enclosed by a single ring-shaped room (its walls touch no outer wall), and one with rooms on all sides that share its walls: -600 in both. A stack in a closed room that stands in the hole of a ring-shaped room: 0.
   11. One deriver, one stack over a basement: `translateElements` moves the house over the stack, and the stack then starts at 0. A wall edit that leaves the stack outside gives the same chimney array.
   12. `chimneyExtent` with `houseOutlines` left out: as today for each case of the file.
 - **Sweeps and fixtures in the same step:** none expected. `Current`: `chimney-scene-nodes.test.ts`, `chimney-roof-height.test.ts` ("gives the same chimney array after a wall edit"), `chimney-kind.test.ts`, `chimney-placement.test.ts`, the chimney tests of the SVG export.
-- **Implementer may touch:** `core/chimney/chimney-extent.ts`, `core/chimney/chimney-ground.ts` (new, if the file grows), `core/model/story-below.ts`, `core/scene/chimney-scene-node.ts`, `core/scene/chimney-node-cache.ts`, `core/index.ts`, the comment of `Chimney` in `core/model/types.ts`.
-- **GREEN approach:** the lowest floor keeps its rule. Otherwise a stack goes to the lower of base and grade when no floor lies under the base floor that starts at or above grade, and a corner or the center of the footprint is outside every outline of the base floor and of the floors below it. "Lies under" is the private `liesUnder` of `story-below.ts`; export a function from there that answers the first half. The node cache builds the outlines from `context.planGeometry` (`room.outerPolygon`, without rooms with `openToSky`). It adds to its key which stacks go to grade by the second rule, as text, so an unrelated wall edit keeps the array. Compute that only when the project has stacks and more than one floor. A floor with no entry in `planGeometry` is not known, so leave `houseOutlines` out then.
+- **Implementer may touch:** `core/chimney/chimney-extent.ts`, `core/chimney/chimney-ground.ts` (new, if the file grows), `core/model/story-below.ts`, `core/scene/chimney-scene-node.ts`, `core/scene/chimney-node-cache.ts`, `core/index.ts`. Do not edit a comment in `core/model/types.ts`: it is part of the published schema. The rule stands in the doc comment of `chimneyBottom` and in the format specification.
+- **GREEN approach:** the lowest floor keeps its rule. Otherwise a stack goes to the lower of base and grade when no floor lies under the base floor that starts at or above grade, and a corner or the center of the footprint is outside every region of the base floor and of the floors below it. "Lies under" is the private `liesUnder` of `story-below.ts`; export a function from there that answers the first half. The node cache takes the rooms from `context.planGeometry`: build the regions from `room.outerPolygon` and `room.holes ?? []`, without rooms with `openToSky`; a point is inside when `pointInRegion` holds for one of them. A closed room that stands in a hole covers itself with its own outline. It adds to its key which stacks go to grade by the second rule, as text, so an unrelated wall edit keeps the array. Compute that only when the project has stacks and more than one floor. A floor with no entry in `planGeometry` is not known, so leave `houseOutlines` out then.
 - **Commits:** `test: keep the foot of an outside chimney on the ground over a new basement`, `fix: take a chimney outside the house down to the ground when a basement lies under it`.
 - [ ] RED, GREEN, BLUE
 
@@ -167,14 +167,22 @@ A throwaway test on this branch gave the numbers. All nine drafts are right abou
   ```ts
   // core/topology/carried-anchor.ts (new)
   /**
-   * Where the anchor of a record goes when more than half of its faces are on walls that made one
-   * and the same rigid motion from `before` to `after`. Undefined when they did not.
+   * Where the anchor of a record goes when at least two of its faces, and more than half of them,
+   * are on walls that made one and the same rigid motion from `before` to `after`. Undefined when
+   * they did not.
    */
   export function carriedAnchor(
     record: RoomRecord,
     before: readonly Wall[],
     after: readonly Wall[],
   ): Point | undefined
+  // core/topology/room-records-rebind.ts
+  export function rebindRoomRecords(
+    project: Project,
+    floorIds: readonly string[],
+    /** The records whose anchor the command carried: they bind as before and keep their faces. Left out means none. */
+    carriedRecordIds?: ReadonlySet<string>,
+  ): Project
   // exist: buildClipboardSnapshot(floor, ids), instantiateClipboard(snapshot, offset, mintId), pasteEntities(floorId, entities),
   // translateElements(refs, delta), rotateEntities(ids, pivot, radians), dispatcherFor(project), recordOfLoopRoom(floor), loopFloor(id)
   ```
@@ -188,10 +196,12 @@ A throwaway test on this branch gave the numbers. All nine drafts are right abou
   6. Each of these with one undo after the last step: the document is as it was before that step. Redo gives the same document again.
   7. The room has a bay on its south wall, and the bay is copied with it: case 1.
   8. Move one wall of a room outward by 500 mm: the anchor stays at its coordinates.
-  9. `carriedAnchor`: all four walls moved, three of four moved (moves), two of four (undefined), four walls with two different motions of two walls each (undefined), a wall that got longer counts as not moved, a wall that is gone counts as not moved, no wall moved (undefined), a record with no anchor (undefined).
+  9. Paste at (300, 300) and at (300, 0). Move the original in steps of 100 mm and of 1000 mm, one command each, to the right, up, and diagonally, until it is 6000 mm away. Parlor is on the original at the end. The same with the copy moved in steps.
+  10. After case 9 with the original moved, a command that carries no anchor (a new wall away from both rooms) writes the faces of the original into the record, and none of the copy.
+  11. `carriedAnchor`: all four walls moved, three of four moved (moves), two of four (undefined), four walls with two different motions of two walls each (undefined), a wall that got longer counts as not moved, a wall that is gone counts as not moved, no wall moved (undefined), a record with no anchor (undefined), a record with a single face whose wall moved (undefined), a record with two faces whose walls moved together (moves).
 - **Sweeps and fixtures in the same step:** none. `Current`: `core/commands/handlers/element-translate-command.test.ts`, `core/topology/room-records*.test.ts`, `core/commands/room-record-*.test.ts` (one network build for each changed floor, and records that stay the same objects), `tests/format/room-records-binding.test.ts`.
-- **Implementer may touch:** `core/topology/carried-anchor.ts`, `core/commands/room-record-binding.ts`.
-- **GREEN approach:** between the anchoring step and `rebindRoomRecords`, and under the same condition (the handler left `roomRecords` alone), replace the anchor of each record of a changed floor that `carriedAnchor` moves. The image of the anchor under a wall's motion comes from the unit vectors along the wall before and after, and its two starts. Lengths are equal within `LENGTH_TOLERANCE_MM`, and images match with `pointsCoincide`. Keep the record object when its anchor stays, and the `roomRecords` array itself when no anchor moves (`element-translate-command.test.ts` compares it by identity). Split `apply` into named steps to stay under 40 lines. Do not touch the binding rule in `room-records.ts`.
+- **Implementer may touch:** `core/topology/carried-anchor.ts`, `core/commands/room-record-binding.ts`, `core/topology/room-records-rebind.ts`.
+- **GREEN approach:** between the anchoring step and `rebindRoomRecords`, and under the same condition (the handler left `roomRecords` alone), replace the anchor of each record of a changed floor that `carriedAnchor` moves: at least two of its faces, and more than half of them, made one motion. One wall is not a room, so a record with one face stays. A record whose anchor was carried is left out of the rebind of that command: its room moved whole, so its faces stay as they are stored. Without this, a room that is moved across its copy in several steps takes the faces of the copy and loses its name. The next command that does not carry it rebinds it as today. Leave it out of the rewriting only: it still takes part in `bindRoomRecords`, so no other record gets its room. The image of the anchor under a wall's motion comes from the unit vectors along the wall before and after, and its two starts. Lengths are equal within `LENGTH_TOLERANCE_MM`, and images match with `pointsCoincide`. Keep the record object when its anchor stays, and the `roomRecords` array itself when no anchor moves (`element-translate-command.test.ts` compares it by identity). Split `apply` into named steps to stay under 40 lines. Do not touch the binding rule in `room-records.ts`.
 - **Commits:** `test: keep the name of a room that is moved away from its pasted copy`, `fix: move the anchor of a room name with the walls of its room`.
 - [ ] RED, GREEN, BLUE
 
