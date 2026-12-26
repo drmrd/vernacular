@@ -25,6 +25,11 @@ export interface ChimneyExtent {
   roofOver: boolean
 }
 
+/** The four footprint corners and the center, where the stack is compared with the roof and rooms. */
+function samplePoints(chimney: Chimney): Point[] {
+  return [...chimneyFootprintCorners(chimney), chimney.position]
+}
+
 /**
  * Whether only basements lie under the base floor and a corner or the center of the stack is
  * outside every room of the floors up to that one. A basement here is a floor that starts below
@@ -41,7 +46,7 @@ export function standsOutsideOverBasements(
   const house = floors
     .filter((floor) => floor.elevation <= baseFloor.elevation)
     .flatMap((floor) => houseOutlines.get(floor.id) ?? [])
-  return [...chimneyFootprintCorners(chimney), chimney.position].some(
+  return samplePoints(chimney).some(
     (point) => !house.some((region) => pointInRegion(point, region)),
   )
 }
@@ -67,7 +72,7 @@ function chimneyBottom(chimney: Chimney, context: ChimneyExtentContext): number 
 
 /** The roof heights over the footprint corners and center; empty where no roof covers them. */
 function roofSamples(chimney: Chimney, roofHeightAt: RoofHeightQuery): number[] {
-  return [...chimneyFootprintCorners(chimney), chimney.position]
+  return samplePoints(chimney)
     .map(roofHeightAt)
     .filter((height): height is number => height !== undefined && Number.isFinite(height))
 }
