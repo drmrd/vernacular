@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ActiveFloorProvider,
   AssetRegistryProvider,
+  ClipboardProvider,
   EditorSessionProvider,
   harnessRevisit,
   SceneHarnessView,
@@ -95,7 +96,10 @@ export function App(props: AppProps) {
   return (
     <AppSettings port={props.settings}>
       <NotificationProvider>
-        <AppWorkspace {...props} />
+        {/* Above the workspace, so a copy outlives the editor and the open project. */}
+        <ClipboardProvider>
+          <AppWorkspace {...props} />
+        </ClipboardProvider>
       </NotificationProvider>
     </AppSettings>
   )

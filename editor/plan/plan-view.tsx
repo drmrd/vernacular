@@ -14,14 +14,13 @@ import {
   type WallSceneNode,
 } from '../../core'
 import {
-  createClipboardStore,
   dropMarkedText,
   useActiveFloorId,
+  useClipboard,
   useEditorSession,
   useSceneGraph,
   useSelection,
   useSelectionIds,
-  type ClipboardStore,
   type SelectionStore,
 } from '../../bridge'
 import { useNotifications, useTheme } from '../design-system'
@@ -218,18 +217,6 @@ function planInteractionDeps(
   return { ...base, walls: graph.walls, ...(tracePoints ? { tracePoints } : {}) }
 }
 
-/**
- * The in-app clipboard backing copy/cut/paste; created once and held for the
- * session, mirroring the bridge-owned selection store (it stays outside undo).
- * The ref starts null and is lazily filled on first render, so the store is
- * never rebuilt on a re-render; the returned value is non-null from here on.
- */
-function useClipboardStore(): ClipboardStore {
-  const clipboardRef = useRef<ClipboardStore | null>(null)
-  clipboardRef.current ??= createClipboardStore()
-  return clipboardRef.current
-}
-
 /** The scene graph narrowed to the active floor, so downstream layers see only it. */
 function useActiveFloorGraph(): SceneGraph {
   const fullGraph = useSceneGraph()
@@ -331,7 +318,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     viewport,
     activeFloorId,
   })
-  const clipboard = useClipboardStore()
+  const clipboard = useClipboard()
   useSelectionKeyboard({
     session,
     selection,

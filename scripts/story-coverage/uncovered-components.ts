@@ -282,6 +282,12 @@ export const UNCOVERED_COMPONENTS: {
       "wires the live view's grouped session state into SceneNavToolbar; split out of live-scene-view.tsx to keep that module under its size budget. It is only rendered inside LiveSceneView, which is itself recorded here, and the toolbar it renders has its own coverage through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).",
   },
   {
+    component: 'ClipboardProvider',
+    file: 'bridge/react/clipboard-provider.tsx',
+    reason:
+      'clipboard context provider that renders only its children and has no look of its own; an isolated browser-mode story would show nothing (permanent allowlist candidate, see ADR-0111).',
+  },
+  {
     component: 'SelectionProvider',
     file: 'bridge/react/selection-provider.tsx',
     reason:
