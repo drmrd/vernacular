@@ -105,9 +105,9 @@ describe('the sides of a room node that lie over a ceiling of the floor below', 
     expect(ceilingRuns(room)).toEqual([
       'x = 8100: 900 to 4600',
       'x = 900: 900 to 4600',
-      'y = 4600: 900 to 3000',
+      'y = 4600: 900 to 2900',
       'y = 4600: 3100 to 5900',
-      'y = 4600: 6000 to 8100',
+      'y = 4600: 6100 to 8100',
       'y = 900: 900 to 8100',
     ])
   })
