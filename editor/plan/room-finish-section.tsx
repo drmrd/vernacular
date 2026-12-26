@@ -1,12 +1,13 @@
-import type {
-  Color,
-  ProjectCommand,
-  RoomSceneNode,
-  RoomSurfaceKind,
-  SurfaceRef,
-  SurfaceTreatment,
+import {
+  clearSurfacePaint,
+  type Color,
+  type ProjectCommand,
+  type RoomSceneNode,
+  type RoomSurfaceKind,
+  type SurfaceRef,
+  type SurfaceTreatment,
 } from '../../core'
-import { SectionLabel, Segmented } from '../design-system'
+import { Button, SectionLabel, Segmented } from '../design-system'
 import { ColorPicker } from '../paint/color-picker'
 import { finishIdOf } from '../paint/finish-id'
 import { FinishPicker } from '../paint/finish-picker'
@@ -147,6 +148,9 @@ export function RoomFinishSection({
         recent={recent}
         dispatch={dispatch}
       />
+      {scope === 'room' && hasOwnFinish ? (
+        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>Same as all rooms</Button>
+      ) : null}
     </section>
   )
 }
