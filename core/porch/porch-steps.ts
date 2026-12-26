@@ -8,7 +8,7 @@ import {
   type PorchMaterialId,
   type PorchTreadSlabSize,
 } from '../registries/porch-materials'
-import { cheekWallThickness, flightCheekWalls, type PorchCheekWall } from './porch-cheek-walls'
+import { flightCheekWalls, halfTreadWidth, type PorchCheekWall } from './porch-cheek-walls'
 import { solidDeckEdge } from './porch-deck'
 import { MAXIMUM_RISER_HEIGHT_MM } from './porch-dimensions'
 import { flightFrame, flightStrip, type DepthRange, type FlightFrame } from './porch-flight-frame'
@@ -88,31 +88,53 @@ function slabOfTread(
   }
 }
 
+/** What the treads of one flight share. */
+interface TreadRun {
+  treadCount: number
+  treadDepth: number
+  riserHeight: number
+  deckTop: number
+  /** How far the treads reach to each side of the middle of the flight. */
+  halfWidth: number
+  slabSize: PorchTreadSlabSize | undefined
+}
+
+/** The treads of a flight, from the one below the deck down to the foot. */
+function treadsBetween(run: TreadRun, frame: FlightFrame): PorchTread[] {
+  const { treadDepth, halfWidth, slabSize } = run
+  const cornersOver = (depths: DepthRange): Point[] =>
+    flightStrip(frame, { start: -halfWidth, end: halfWidth }, depths)
+  return Array.from({ length: run.treadCount }, (_, index): PorchTread => {
+    const depths = { near: index * treadDepth, far: (index + 1) * treadDepth }
+    const top = run.deckTop - (index + 1) * run.riserHeight
+    const tread = { corners: cornersOver(depths), top }
+    if (slabSize === undefined) return tread
+    return { ...tread, slab: slabOfTread({ ...depths, top }, slabSize, cornersOver) }
+  })
+}
+
 function flightOnEdge(flight: PorchSteps, frame: FlightFrame, levels: PorchLevels): PorchFlight {
   const rise = levels.deckTop - levels.grade
   const riserCount = flightRiserCount(levels)
   const riserHeight = riserCount > 0 ? rise / riserCount : 0
   const material = porchMaterialFor(flight.material)
-  const { treadSlab } = material
   const treadCount = treadCountFor(riserCount)
   const walls = material.takesCheekWalls && treadCount > 0 ? flight.cheekWalls : undefined
-  const treadSide = flight.width / 2 - (walls ? cheekWallThickness(flight, walls) : 0)
-  const cornersOver = (depths: DepthRange): Point[] =>
-    flightStrip(frame, { start: -treadSide, end: treadSide }, depths)
-  const treads = Array.from({ length: treadCount }, (_, index): PorchTread => {
-    const depths = { near: index * flight.treadDepth, far: (index + 1) * flight.treadDepth }
-    const top = levels.deckTop - (index + 1) * riserHeight
-    const tread = { corners: cornersOver(depths), top }
-    if (treadSlab === undefined) return tread
-    return { ...tread, slab: slabOfTread({ ...depths, top }, treadSlab, cornersOver) }
-  })
+  const treadRun: TreadRun = {
+    treadCount,
+    treadDepth: flight.treadDepth,
+    riserHeight,
+    deckTop: levels.deckTop,
+    halfWidth: halfTreadWidth(flight, walls),
+    slabSize: material.treadSlab,
+  }
   return {
     stepsId: flight.id,
     edgeId: flight.edgeId,
     riserCount,
     riserHeight,
     bottom: levels.grade,
-    treads,
+    treads: treadsBetween(treadRun, frame),
     material: material.id,
     cheekWalls: walls
       ? flightCheekWalls({ ...flight, walls, treadCount, riserHeight, levels }, frame)

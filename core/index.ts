@@ -1657,7 +1657,7 @@ export {
 export type { PorchBeam, PorchCeiling } from './porch/porch-beam-ceiling'
 export { porchBeams, porchCeiling } from './porch/porch-beam-ceiling'
 export type { PorchApron, PorchDeck } from './porch/porch-deck'
-export { porchAprons, porchArea, porchDeck, solidDeckEdge } from './porch/porch-deck'
+export { porchAprons, porchArea, porchDeck } from './porch/porch-deck'
 export type { PorchContext, PorchLevels } from './porch/porch-levels'
 export { porchLevels } from './porch/porch-levels'
 export type { PorchGeometry } from './porch/porch-geometry'

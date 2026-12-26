@@ -48,6 +48,17 @@ export function cheekWallThickness(
   return Math.min(walls.thickness, flight.width * LARGEST_WALL_SHARE)
 }
 
+/**
+ * How far from the middle of a flight its treads reach to each side: to the inner face of the wall
+ * there, or to half the width of a flight with no walls.
+ */
+export function halfTreadWidth(
+  flight: Pick<PorchSteps, 'width'>,
+  walls: PorchCheekWalls | undefined,
+): number {
+  return flight.width / 2 - (walls ? cheekWallThickness(flight, walls) : 0)
+}
+
 function runOf({ treadCount, treadDepth }: WalledFlight): number {
   return treadCount * treadDepth
 }
@@ -73,12 +84,11 @@ function topLine(flight: WalledFlight): TopLinePoint[] {
  */
 function wallFace(frame: FlightFrame, side: number, top: readonly TopLinePoint[]): RoofPoint[] {
   const line = top.map(({ depth, height }) => atHeight(pointInFlight(frame, side, depth), height))
-  return line.flatMap((point, index) => {
-    if (index > 0) return [point]
-    const atDeck = snapPointToDerivedGrid(nearestPointOnSegment(point, ...frame.deckSide))
-    const reachesBack = distance(atDeck, point) > LENGTH_TOLERANCE_MM
-    return reachesBack ? [atHeight(atDeck, point.height), point] : [point]
-  })
+  const [atEdge] = line
+  if (atEdge === undefined) return line
+  const atDeck = snapPointToDerivedGrid(nearestPointOnSegment(atEdge, ...frame.deckSide))
+  const reachesBack = distance(atDeck, atEdge) > LENGTH_TOLERANCE_MM
+  return reachesBack ? [atHeight(atDeck, atEdge.height), ...line] : line
 }
 
 /** The wall on the start side of the flight, then the one on the end side. */
@@ -93,6 +103,6 @@ export function flightCheekWalls(flight: WalledFlight, frame: FlightFrame): Porc
     footprint: flightStrip(frame, { start, end }, depths),
   })
   const outer = width / 2
-  const inner = outer - cheekWallThickness(flight, walls)
+  const inner = halfTreadWidth(flight, walls)
   return [wallBetween(-outer, -inner), wallBetween(inner, outer)]
 }
