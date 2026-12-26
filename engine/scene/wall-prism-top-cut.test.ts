@@ -56,7 +56,10 @@ function expectFace(face: DrawnTriangle[], area: number, side: 'left' | 'right')
 /** For a face across the wall, which draws either of the two roles of the long faces. */
 function expectWallSurface(face: DrawnTriangle[], area: number): void {
   expectArea(face, area)
-  for (const { role } of face) expect(['interiorFace', 'exteriorFace']).toContain(role)
+  for (const { role, side } of face) {
+    expect(['interiorFace', 'exteriorFace']).toContain(role)
+    expect(side).toBeUndefined()
+  }
 }
 
 describe.each([
@@ -158,6 +161,29 @@ describe.each([
     expectFace(upright(triangles, EXTERIOR, HALF_THICKNESS), long, 'right')
     expectFace(upright(triangles, INTERIOR, HALF_THICKNESS), long, 'left')
     expectWallSurface(upright(triangles, BACK, -edge), THICKNESS * (HEIGHT - low))
+    expect(openEdges(triangles)).toEqual([])
+  })
+
+  it('steps along the wall where the cut takes only the outer half', () => {
+    const roof = 2300
+    const low = roof - UNDER_THE_ROOF
+    const triangles = trianglesOf({
+      ...alongX(0, WALL_LENGTH),
+      footprint: square(0, WALL_LENGTH),
+      topCut: [
+        [
+          at(-REACH, OUTER, roof),
+          at(WALL_LENGTH + REACH, OUTER, roof),
+          at(WALL_LENGTH + REACH, 0, roof),
+          at(-REACH, 0, roof),
+        ],
+      ],
+    })
+
+    expectCap(triangles, WALL_LENGTH * THICKNESS, (_, middle) => (middle.y < 0 ? low : HEIGHT))
+    expectFace(upright(triangles, EXTERIOR, HALF_THICKNESS), WALL_LENGTH * low, 'right')
+    expectFace(upright(triangles, INTERIOR, HALF_THICKNESS), WALL_LENGTH * HEIGHT, 'left')
+    expectWallSurface(upright(triangles, EXTERIOR, 0), WALL_LENGTH * (HEIGHT - low))
     expect(openEdges(triangles)).toEqual([])
   })
 })
