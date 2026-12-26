@@ -8,7 +8,7 @@ import {
 import type { ToolGhost } from '../../tools/tool-feedback-context'
 
 /**
- * The candidate's flight as the plan draws a placed one, its treads and arrow, and then its span,
+ * Every shape of the plan symbol of the candidate's flight, without its line styles, then its span,
  * and the prisms the 3D pane draws of it.
  */
 export function porchStepsGhost(candidate: FlightCandidate, context: PorchContext): ToolGhost {
