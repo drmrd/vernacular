@@ -74,11 +74,11 @@ function openProjectReading(
   return { get, cache, notify, view }
 }
 
-// A read of the stored bytes that runs until the test lets it answer that nothing is stored.
-function heldRead() {
+// A read of the stored bytes that runs until the test lets it answer, by default that nothing is stored.
+function heldRead(storedBytes: Uint8Array | undefined = NO_BYTES) {
   let release!: () => void
-  const read = new Promise<undefined>((resolve) => {
-    release = () => resolve(NO_BYTES)
+  const read = new Promise<Uint8Array | undefined>((resolve) => {
+    release = () => resolve(storedBytes)
   })
   const answer = () => act(async () => release())
   return { get: vi.fn().mockReturnValue(read), answer }
@@ -162,5 +162,28 @@ describe('useResolveUnderlaysOnOpen', () => {
     await answer()
 
     expect(notify).toHaveBeenCalledTimes(1)
+  })
+
+  it('repaints for an underlay image that arrives after the graph changed', async () => {
+    stubDecoder(vi.fn().mockResolvedValue(DECODED_SIZE))
+    const { get, answer } = heldRead(SAVED_BYTES)
+    const { cache, view } = openProjectReading(get)
+
+    view.rerender({ graph: graphWithSavedUnderlay() })
+    await answer()
+
+    await waitFor(() => expect(cache.has(CONTENT_HASH)).toBe(true))
+    await waitFor(() => expect(view.result.current).toBe(1))
+  })
+
+  it('repaints for a stored underlay image under StrictMode', async () => {
+    stubDecoder(vi.fn().mockResolvedValue(DECODED_SIZE))
+    const { get, answer } = heldRead(SAVED_BYTES)
+    const { cache, view } = openProjectReading(get, { wrapper: StrictMode })
+
+    await answer()
+
+    await waitFor(() => expect(cache.has(CONTENT_HASH)).toBe(true))
+    await waitFor(() => expect(view.result.current).toBe(1))
   })
 })
