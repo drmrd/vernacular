@@ -34,13 +34,13 @@ export interface PorchTread {
   slab?: PorchTreadSlab
 }
 
-/** One flight of porch steps: a solid block from the grade up to the deck, cut into treads. */
+/** One flight of porch steps, from the grade up to the deck. `flightBlocks` gives its blocks. */
 export interface PorchFlight {
   stepsId: string
   edgeId: string
   riserCount: number
   riserHeight: number
-  /** The bottom of the solid block: the grade. */
+  /** The grade, where the lowest blocks of the flight end. */
   bottom: number
   treads: PorchTread[]
   /** The material the flight resolves to. Always one this build knows. */
