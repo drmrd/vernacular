@@ -1,3 +1,9 @@
+import {
+  planBoundsOf,
+  planBoundsOverlap,
+  requiredPlanBounds,
+  type PlanBounds,
+} from '../geometry/plan-bounds'
 import { midpoint } from '../geometry/point'
 import { rectangleOutline } from '../geometry/turned-outlines'
 import { pathEnd, pathLength, pathStart, tangentAlong } from '../geometry/wall-path'
@@ -33,10 +39,19 @@ function groundUnder(node: WallSceneNode): Point[] {
   })
 }
 
-/** The pieces of the cover with their heights above a floor at the elevation. */
-function piecesAbove(elevation: number, cover: WallCoverOnFloor): WallCover {
+/**
+ * The pieces of the cover whose bounds overlap the bounds of the ground, with their heights above a
+ * floor at the elevation. A wall has few of the pieces near it, and `wallTopOver` does its work for
+ * each piece that it gets.
+ */
+function piecesNear(ground: PlanBounds, elevation: number, cover: WallCoverOnFloor): WallCover {
   const rise = cover.elevation - elevation
-  return cover.pieces.map((piece) => piece.map((corner) => atHeight(corner, corner.height + rise)))
+  return cover.pieces
+    .filter((piece) => {
+      const bounds = planBoundsOf(piece)
+      return bounds !== null && planBoundsOverlap(bounds, ground)
+    })
+    .map((piece) => piece.map((corner) => atHeight(corner, corner.height + rise)))
 }
 
 /**
@@ -49,10 +64,12 @@ export function wallTopCut(
   covers: readonly WallCoverOnFloor[],
 ): WallSceneNode['topCut'] {
   const flatHeight = wallHeight(node)
+  const ground = groundUnder(node)
+  const groundBounds = requiredPlanBounds(ground)
   const pieces = covers
     .filter((cover) => cover.elevation >= elevation)
-    .flatMap((cover) => piecesAbove(elevation, cover))
-  const cutParts = wallTopOver(groundUnder(node), flatHeight, pieces).filter((part) =>
+    .flatMap((cover) => piecesNear(groundBounds, elevation, cover))
+  const cutParts = wallTopOver(ground, flatHeight, pieces).filter((part) =>
     part.some(({ height }) => height < flatHeight),
   )
   return cutParts.length === 0 ? undefined : cutParts
