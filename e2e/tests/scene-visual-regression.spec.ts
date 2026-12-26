@@ -273,6 +273,20 @@ test.describe('Three-dimensional scene visual baseline', () => {
   })
 })
 
+test.describe('The stoop of mixed materials', () => {
+  // The stoop of `porch-stoop` with a masonry deck, a masonry flight, and a wood flight on the side
+  // that the camera sees. It covers few pixels, so the capture takes the strict tolerance.
+  test('renders a masonry stoop with a masonry flight and a wood flight to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(
+      page,
+      '&scene=porch-mixed-materials',
+      snapshotOfPieces('scene-porch-mixed-materials-webgl.png'),
+    )
+  })
+})
+
 test.describe('The building with every roof shape', () => {
   // The invented building that holds every roof, porch, chimney, and bay window together, from its
   // front: the gambrel roof with its box gutters and a cross gable, the canted bay roof, the garden

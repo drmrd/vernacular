@@ -39,6 +39,7 @@ const ROOF_PITCH = 0.25
 const ROOF_OVERHANG_MM = 300
 const STOOP_WIDTH_MM = 1800
 const STOOP_DEPTH_MM = 1200
+const STOOP_SIDE_STEPS_WIDTH_MM = 900
 const JOINED_PORCH_LEFT_MM = 1000
 const JOINED_PORCH_WIDTH_MM = 4000
 const WRAP_DEPTH_MM = 2000
@@ -155,6 +156,34 @@ function stoop(): Porch {
 }
 
 /**
+ * The stoop as a masonry deck with its south flight in masonry, and a second flight on its east side
+ * that names no material and so is wood.
+ */
+function mixedMaterialsStoop(): Porch {
+  return createPorch({
+    id: 'porch-mixed-materials',
+    edges: southWallEdges((ROOM_WIDTH_MM - STOOP_WIDTH_MM) / 2, STOOP_WIDTH_MM, STOOP_DEPTH_MM),
+    deckDrop: DECK_DROP_MM,
+    deckMaterial: 'masonry',
+    steps: [
+      {
+        edgeId: 'south',
+        position: STOOP_WIDTH_MM / 2,
+        width: STEPS_WIDTH_MM,
+        treadDepth: TREAD_DEPTH_MM,
+        material: 'masonry',
+      },
+      {
+        edgeId: 'east',
+        position: STOOP_DEPTH_MM / 2,
+        width: STOOP_SIDE_STEPS_WIDTH_MM,
+        treadDepth: TREAD_DEPTH_MM,
+      },
+    ],
+  })
+}
+
+/**
  * A porch on the south wall with round columns on piers and one flight at the middle of its
  * front. Its roof takes the wall height as its plate, so when that lies above the eave of a roof
  * over the room, the porch roof runs on into that roof.
@@ -244,6 +273,8 @@ export const PORCH_HARNESS_FIXTURES = {
   porch: sceneOf(widePorch()),
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
   'porch-stoop': sceneOf(stoop()),
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
+  'porch-mixed-materials': sceneOf(mixedMaterialsStoop()),
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
   'porch-roof-join': sceneOf(joinedPorch(), [roomHipRoof()]),
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier

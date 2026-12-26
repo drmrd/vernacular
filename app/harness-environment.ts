@@ -3,6 +3,7 @@ import type { CameraPose, ObservationInstant, QualityLevel, Site } from '../core
 import { openingInstant, referenceLightingInput } from '../core'
 import { chimneyEnvironmentStates } from './harness-environment-chimneys'
 import { imageTexturesEnvironmentStates } from './harness-environment-image-textures'
+import { PORCH_SCENE_KEYS } from './harness-environment-porches'
 import { TWO_STORY_SCENE_KEYS } from './harness-environment-two-story'
 
 /**
@@ -331,7 +332,8 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * and floor ids, so the harness paint reaches it), for tiled-image finishes. The roof scenes
  * (`hip-roof`, `gable-roof`) and chimney scenes (`chimney`, `chimney-roof`) render a 6000 by 4000 mm
  * room under a roof, with a bare stack, or both. The porch scenes (`porch`, `porch-stoop`) stand a
- * porch and a small stoop on the south wall of that room, with the site grade below the floor, and
+ * porch and a small stoop on the south wall of that room, with the site grade below the floor.
+ * `porch-mixed-materials` is that stoop in masonry with a flight of wood steps on its east side, and
  * `porch-roof-join` puts a porch whose roof stands above the eave under the hip roof of the room.
  * `porch-l-shaped` wraps a porch with no roof round the south-west corner of that room, so its deck
  * shows as one surface round the corner, and `porch-wrap-around` gives that porch a hip roof that
@@ -380,16 +382,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'gable-roof',
   'chimney',
   'chimney-roof',
-  'porch',
-  'porch-stoop',
-  'porch-roof-join',
-  'porch-l-shaped',
-  'porch-wrap-around',
-  'porch-inside-corner',
-  'porch-mansard',
-  'porch-mansard-wrap-around',
-  'porch-steps-ghost',
-  'porch-steps-ghost-floating',
+  ...PORCH_SCENE_KEYS,
   'joined-roofs',
   'canted-bay-roof',
   'bay-and-bow',
