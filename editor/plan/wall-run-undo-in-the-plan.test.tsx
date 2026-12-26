@@ -44,6 +44,16 @@ function planNotice(): Element | null {
   return document.querySelector('.plan-overlay__refusal')
 }
 
+/** A run of one wall whose Backspace was refused, so the plan says why. */
+function mountAfterRefusedBackspace() {
+  const plan = mountOn([])
+  for (const corner of [0, 1]) plan.clickAt(corner * WALL_LENGTH_MM)
+  plan.removeUpperFloor()
+  press('Backspace')
+  expect(planNotice()).toHaveTextContent(NEWER_CHANGE)
+  return plan
+}
+
 function roomsOf(project: Readonly<Project>) {
   const [ground] = project.floors
   return deriveFloorPlanGeometry(ground!, { records: project.roomRecords }).rooms
@@ -150,6 +160,27 @@ it('drops the reason from the plan when Escape ends the run', () => {
 
   expect(planNotice()).toBeNull()
   expect(announcementRegion()).toHaveTextContent('Wall run cancelled')
+})
+
+it('drops the reason once the undo key takes the newer change back', () => {
+  const plan = mountAfterRefusedBackspace()
+
+  press('z', UNDO)
+
+  expect(plan.walls()).toHaveLength(1)
+  expect.soft(planNotice()).toBeNull()
+  expect(announcementRegion()).not.toHaveTextContent(NEWER_CHANGE)
+})
+
+it('drops the reason when a click on the last corner ends the run', () => {
+  const plan = mountAfterRefusedBackspace()
+
+  plan.clickAt(WALL_LENGTH_MM)
+
+  expect.soft(planNotice()).toBeNull()
+  plan.clickAt(2 * WALL_LENGTH_MM)
+  expect(plan.walls()).toHaveLength(1)
+  expect(planNotice()).toBeNull()
 })
 
 it('drops the overlap note when Backspace takes back the corner that raised it', () => {
