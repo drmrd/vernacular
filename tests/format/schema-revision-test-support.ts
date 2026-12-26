@@ -74,3 +74,21 @@ export function failureKindOf(document: Json): string | undefined {
   const result = decodeDocument(bytesOf(document))
   return result.ok ? undefined : result.failure.kind
 }
+
+export function decodedProjectOf(document: Json): Project {
+  return valueOf(decodeDocument(bytesOf(document))).project
+}
+
+export function paintOf(document: Json): Json {
+  return document.paint as Json
+}
+
+export function paintDescriptionOf(schema: Json): unknown {
+  return (schema.properties as Record<string, Json>).paint?.description
+}
+
+export function withoutThePaintDescription(schema: Json): Json {
+  const copy = withoutTheAddress(schema)
+  delete (copy.properties as Record<string, Json>).paint?.description
+  return copy
+}

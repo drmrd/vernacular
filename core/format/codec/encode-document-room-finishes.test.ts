@@ -1,12 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { bytesOf, metaOf } from '../../../tests/fixtures/projects/versions/fixture-documents'
+import { metaOf } from '../../../tests/fixtures/projects/versions/fixture-documents'
 import type { Json } from '../../../tests/fixtures/projects/versions/fixture-documents'
 import {
+  decodedProjectOf,
   failureKindOf,
+  paintDescriptionOf,
+  paintOf,
   publishedSchema,
   valueOf,
-  withoutTheAddress,
+  withoutThePaintDescription,
   writtenDocument,
 } from '../../../tests/format/schema-revision-test-support'
 import { colorFromHex } from '../../color/color'
@@ -73,28 +76,10 @@ function reloaded(project: Project): Project {
   return valueOf(decodeDocument(encodeDocument(project, undefined).bytes)).project
 }
 
-function decodedProjectOf(document: Json): Project {
-  return valueOf(decodeDocument(bytesOf(document))).project
-}
-
-function paintOf(document: Json): Json {
-  return document.paint as Json
-}
-
 function removeRoomEntries(document: Json): void {
   for (const key of Object.keys(paintOf(document))) {
     if (key.startsWith('room-')) delete paintOf(document)[key]
   }
-}
-
-function paintDescriptionOf(schema: Json): unknown {
-  return (schema.properties as Record<string, Json>).paint?.description
-}
-
-function withoutThePaintDescription(schema: Json): Json {
-  const copy = withoutTheAddress(schema)
-  delete (copy.properties as Record<string, Json>).paint?.description
-  return copy
 }
 
 describe('the schema revision with room finishes', () => {

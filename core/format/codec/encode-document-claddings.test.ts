@@ -1,12 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { bytesOf, metaOf } from '../../../tests/fixtures/projects/versions/fixture-documents'
+import { metaOf } from '../../../tests/fixtures/projects/versions/fixture-documents'
 import type { Json } from '../../../tests/fixtures/projects/versions/fixture-documents'
 import {
+  decodedProjectOf,
   failureKindOf,
+  paintDescriptionOf,
+  paintOf,
   publishedSchema,
   valueOf,
-  withoutTheAddress,
+  withoutThePaintDescription,
   writtenDocument,
 } from '../../../tests/format/schema-revision-test-support'
 import { colorFromHex } from '../../color/color'
@@ -67,24 +70,6 @@ function outdoorFinishes(project: Project) {
     return project.paint?.[surfaceKey(surfaceDrawnAs(project.paint, list))]
   }
   return { left: shownOn('left'), right: shownOn('right') }
-}
-
-function decodedProjectOf(document: Json): Project {
-  return valueOf(decodeDocument(bytesOf(document))).project
-}
-
-function paintOf(document: Json): Json {
-  return document.paint as Json
-}
-
-function paintDescriptionOf(schema: Json): unknown {
-  return (schema.properties as Record<string, Json>).paint?.description
-}
-
-function withoutThePaintDescription(schema: Json): Json {
-  const copy = withoutTheAddress(schema)
-  delete (copy.properties as Record<string, Json>).paint?.description
-  return copy
 }
 
 describe('the schema revision with claddings', () => {
