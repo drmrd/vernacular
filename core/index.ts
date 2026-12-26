@@ -1754,7 +1754,12 @@ export { joinedGableEndWalls } from './roof/joined-gable-end-walls'
 export { joinedRoofEaves } from './roof/joined-roof-eaves'
 export { deriveJoinedRoofGeometry } from './roof/joined-roof-geometry'
 export { gableEdgesAboveAnotherRoof } from './roof/roof-notices'
-export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
+export type {
+  ChimneyExtent,
+  ChimneyExtentContext,
+  HouseOutlines,
+  RoofHeightQuery,
+} from './chimney/chimney-extent'
 export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'
 export { chimneyFootprintCorners } from './chimney/chimney-footprint'
 export type { ChimneyPose } from './chimney/chimney-pose'
