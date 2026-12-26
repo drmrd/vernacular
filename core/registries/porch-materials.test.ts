@@ -7,17 +7,24 @@ import {
 } from '../index'
 import type { PorchMaterialEntry } from '../index'
 
-const WOOD: PorchMaterialEntry = { id: 'wood', name: 'Wood', baseTakesTrimFinish: true }
+const WOOD: PorchMaterialEntry = {
+  id: 'wood',
+  name: 'Wood',
+  baseTakesTrimFinish: true,
+  takesCheekWalls: false,
+}
 const MASONRY: PorchMaterialEntry = {
   id: 'masonry',
   name: 'Masonry',
   baseTakesTrimFinish: false,
+  takesCheekWalls: true,
 }
 const STONE: PorchMaterialEntry = {
   id: 'stone',
   name: 'Stone',
   baseTakesTrimFinish: false,
   treadSlab: { thickness: 75, nosing: 30 },
+  takesCheekWalls: true,
 }
 
 describe('the porch material registry', () => {
