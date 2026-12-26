@@ -55,9 +55,13 @@ function changedWallsEncloseRoom(
 }
 
 /**
- * The carried records and, on each floor where the command moved a room and added and removed no
- * wall, the records none of whose walls it changed. A room moved when the command carried a record
- * of the floor, or when the walls it changed enclose a room by themselves.
+ * The ids of the records that keep their faces: the carried records and, on each floor where the
+ * command moved a room and added and removed no wall, the records none of whose walls it changed.
+ * A room moved when the command carried a record of the floor, or when the walls it changed enclose
+ * a room by themselves. So a room moved across its copy in many commands does not take the faces of
+ * the copy, and a room that moves across another does not take its name, also when the moving room
+ * has no record. A partition that moves into a room is no room, so the record of that room takes
+ * the faces of its new half.
  */
 function recordIdsLeftAsStored(
   state: Project,
@@ -68,15 +72,16 @@ function recordIdsLeftAsStored(
     const floorWallsBefore = new Set(wallsBefore.get(floor.id))
     if (!haveSameWallIds(floorWallsBefore, new Set(floor.walls))) return []
     const records = (state.roomRecords ?? []).filter(({ floorId }) => floorId === floor.id)
+    const unchangedWalls = floor.walls.filter((wall) => floorWallsBefore.has(wall))
+    const unchangedWallIds = new Set(unchangedWalls.map(({ id }) => id))
+    const unchangedRecords = records.filter(({ boundary }) =>
+      boundary.every(({ wallId }) => unchangedWallIds.has(wallId)),
+    )
+    if (unchangedRecords.length === 0) return []
     const roomMoved =
       records.some(({ id }) => carriedRecordIds.has(id)) ||
       changedWallsEncloseRoom(floor, floorWallsBefore)
-    if (!roomMoved) return []
-    const unchangedWalls = floor.walls.filter((wall) => floorWallsBefore.has(wall))
-    const unchangedWallIds = new Set(unchangedWalls.map(({ id }) => id))
-    return records.filter(({ boundary }) =>
-      boundary.every(({ wallId }) => unchangedWallIds.has(wallId)),
-    )
+    return roomMoved ? unchangedRecords : []
   })
   return new Set([...carriedRecordIds, ...stillRecords.map(({ id }) => id)])
 }
@@ -98,14 +103,10 @@ function anchorRecordsAgainstFloorsBefore(
 /**
  * The handler followed by rebindRoomRecords for each floor whose walls array the handler replaced,
  * all inside the same command, so one undo reverts the wall change and the rebound records
- * together. When the handler leaves roomRecords alone, two steps come before the rebind: the
- * unanchored records of the edited floors are anchored against the walls from before the edit, and
- * the anchor of each room that moved whole moves with its walls. A record whose anchor moved keeps
- * its faces, so a room moved across its copy in many commands does not take the faces of the copy.
- * When the handler moves a room and adds and removes no wall on a floor, a record there none of
- * whose walls changed stays as stored too, so a room that moves across it does not take its name,
- * also when the moving room has no record. A partition that moves into a room is no room, so the
- * record of that room takes the faces of its new half. Other floors keep their records untouched.
+ * together. When the handler leaves roomRecords alone, three steps come before the rebind: the
+ * unanchored records of the edited floors are anchored against the walls from before the edit, the
+ * anchor of each room that moved whole moves with its walls, and recordIdsLeftAsStored picks the
+ * records that the rebind does not match again. Other floors keep their records untouched.
  */
 export function withRoomRecordBinding<P>(
   handler: CommandHandler<Project, P>,
