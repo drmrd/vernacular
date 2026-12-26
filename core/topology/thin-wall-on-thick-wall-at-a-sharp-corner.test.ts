@@ -221,21 +221,20 @@ describe('a sharp corner of a thick and a thin wall that keeps the corners of ot
 
     expectSharedCorners(cornerOf(corner, 200), corner)
   })
+})
 
-  it('shares the inner corner where a third wall leaves the corner', () => {
+describe('a sharp corner of a thick and a thin wall with a third wall there', () => {
+  it('ends the thin wall on the near face where a third wall leaves the corner', () => {
     const corner = { thick: 450, thin: 114, degrees: 30 }
     const third = createWall(ORIGIN, polar(LEG_MM, 200), { id: 'third', thickness: 114 })
-    const walls = [...cornerOf(corner), third]
-    const [inner] = sharedCorners(corner)
 
-    expect(cornersAtOrigin(walls, 'thick')).toContainEqual(near(inner as Point))
-    expect(cornersAtOrigin(walls, 'thin')).toContainEqual(near(inner as Point))
+    expectThinWallOnNearFace([...cornerOf(corner), third], corner)
   })
 
-  it('shares the corners where a short wall is buried in the thick wall at the corner', () => {
+  it('ends the thin wall on the near face where a short wall is buried in the thick one', () => {
     const corner = { thick: 450, thin: 114, degrees: 30 }
     const buried = createWall(ORIGIN, polar(50, 10), { id: 'buried', thickness: 114 })
 
-    expectSharedCorners([...cornerOf(corner), buried], corner)
+    expectThinWallOnNearFace([...cornerOf(corner), buried], corner)
   })
 })
