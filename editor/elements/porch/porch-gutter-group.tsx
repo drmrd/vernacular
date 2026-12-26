@@ -4,13 +4,10 @@ import {
   porchGutterSides,
   type PeriodId,
   type Porch,
-  type RoofGutter,
   type UnitSystem,
 } from '../../../core'
-import type { CommitOutcome } from '../../plan/rejection-message'
-import type { ApplyCommand } from '../../plan/use-live-edit'
 import { gutteredEaves, gutterOfPeriod, newGutterLike } from '../roof/guttered-eaves'
-import { GutterGroup } from '../roof/roof-gutter-group'
+import { GutterGroup, type GutterGroupProps } from '../roof/roof-gutter-group'
 import { porchRoofSideNames } from './porch-roof-side-names'
 
 export interface PorchGutterGroupProps {
@@ -18,8 +15,7 @@ export interface PorchGutterGroupProps {
   units: UnitSystem
   northBearing?: number | undefined
   period: PeriodId
-  /** Changes a size through `apply`, the live edit of its field. A press has no `apply`. */
-  onChange: (gutters: Record<string, RoofGutter | null>, apply?: ApplyCommand) => CommitOutcome
+  onChange: GutterGroupProps['onChange']
 }
 
 /** The box gutters of a porch roof. */
