@@ -204,41 +204,53 @@ describe.each(PLACEMENTS)('a wall with a window $where under a cut', ({ placemen
 })
 
 describe.each(PLACEMENTS)('a wall split under a window $where', ({ placement }) => {
-  it('leaves a window open in the end faces where the wall changes stretch ownership', () => {
-    const roof = (across: number): number => 2570 + across / 2
-    const corner = (x: number, y: number) => at(x, y, roof(y))
-    const topCut = [
-      [
-        corner(-REACH, OUTER),
-        corner(WALL_LENGTH + REACH, OUTER),
-        corner(WALL_LENGTH + REACH, INNER),
-        corner(-REACH, INNER),
-      ],
-    ]
-    const wall = { sill: SILL, head: LOW_HEAD, topCut, coveredPastTheSplit: ['w2'] }
+  it.each([
+    { shape: 'square', type: 'double-hung-window', center: SPLIT_X, endHeight: 1369.9 },
+    { shape: 'round', type: 'round-top-window', center: 1700, endHeight: 1486.77 },
+  ])(
+    'leaves a $shape head open in the end faces where the wall changes stretch ownership',
+    ({ type, center, endHeight }) => {
+      const roof = (across: number): number => 2570 + across / 2
+      const corner = (x: number, y: number) => at(x, y, roof(y))
+      const topCut = [
+        [
+          corner(-REACH, OUTER),
+          corner(WALL_LENGTH + REACH, OUTER),
+          corner(WALL_LENGTH + REACH, INNER),
+          corner(-REACH, INNER),
+        ],
+      ]
+      const window = { type, center, sill: SILL, head: LOW_HEAD }
+      const wall = { ...window, topCut, coveredPastTheSplit: ['w2'] }
 
-    const triangles = buildCutWindowWalls(wall, placement).flatMap((mesh) =>
-      drawnTriangles(mesh, placement),
-    )
-
-    const area = (roof(0) - UNDER_THE_ROOF - (LOW_HEAD - SILL)) * THICKNESS
-    const ends = [upright(triangles, AHEAD, SPLIT_X), upright(triangles, BACK, -SPLIT_X)]
-    for (const end of ends) {
-      const acrossTheVoid = end.filter(
-        ({ corners }) =>
-          corners.some(({ y }) => y > SILL + 0.01) && corners.some(({ y }) => y < LOW_HEAD - 0.01),
+      const meshes = buildCutWindowWalls(wall, placement).map((mesh) =>
+        drawnTriangles(mesh, placement),
       )
-      expect(acrossTheVoid).toEqual([])
-      expectWallSurface(end, area)
-      for (const side of [OUTER, INNER]) {
-        const along = end
-          .flatMap(({ corners }) => corners)
-          .filter((point) => Math.abs(worldToPlan(point).y - side) < 0.01)
-        const highest = Math.max(...along.map(({ y }) => y))
-        expect(highest).toBeCloseTo(roof(side) - UNDER_THE_ROOF, 2)
+
+      const [first, second] = meshes as [DrawnTriangle[], DrawnTriangle[]]
+      const fullEnd = (roof(0) - UNDER_THE_ROOF) * THICKNESS
+      expectWallSurface(upright(first, BACK, 0), fullEnd)
+      expectWallSurface(upright(second, AHEAD, WALL_LENGTH), fullEnd)
+      expect(meshes.map(openEdges)).toEqual([[], []])
+      const headAtSplit = SILL + roof(0) - UNDER_THE_ROOF - endHeight
+      for (const end of [upright(first, AHEAD, SPLIT_X), upright(second, BACK, -SPLIT_X)]) {
+        const acrossTheVoid = end.filter(
+          ({ corners }) =>
+            corners.some(({ y }) => y > SILL + 0.01) &&
+            corners.some(({ y }) => y < headAtSplit - 0.01),
+        )
+        expect(acrossTheVoid).toEqual([])
+        expectWallSurface(end, endHeight * THICKNESS)
+        for (const side of [OUTER, INNER]) {
+          const along = end
+            .flatMap(({ corners }) => corners)
+            .filter((point) => Math.abs(worldToPlan(point).y - side) < 0.01)
+          const highest = Math.max(...along.map(({ y }) => y))
+          expect(highest).toBeCloseTo(roof(side) - UNDER_THE_ROOF, 2)
+        }
       }
-    }
-  })
+    },
+  )
 })
 
 describe('the wall outside its apertures under a sloped outline', () => {

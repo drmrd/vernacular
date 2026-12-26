@@ -13,7 +13,7 @@ export const LOW_HEAD = 2100
 export const VOID_LEFT = SPLIT_X - VOID_WIDTH / 2
 export const VOID_RIGHT = SPLIT_X + VOID_WIDTH / 2
 
-/** A wall from 0 to `WALL_LENGTH` with an opening in its middle, from `sill` up to `head`. */
+/** A wall from 0 to `WALL_LENGTH` with an opening from `sill` up to `head`, in its middle. */
 export interface CutWindowWallCase {
   sill: number
   head: number
@@ -22,12 +22,14 @@ export interface CutWindowWallCase {
   turnsTo?: Point
   /** The opening type, a double hung window unless named. */
   type?: string
+  /** How far along the wall the middle of the opening is, the middle of the wall unless given. */
+  center?: number
   /** Splits the wall at its middle; the edge past the split also covers these walls. */
   coveredPastTheSplit?: string[]
 }
 
 function placedWindow(
-  { sill, head, type = 'double-hung-window' }: CutWindowWallCase,
+  { sill, head, type = 'double-hung-window', center = SPLIT_X }: CutWindowWallCase,
   placement: Placement,
 ): OpeningSceneNode {
   const origin = placement.toPlan({ x: 0, y: 0 })
@@ -39,7 +41,7 @@ function placedWindow(
     type,
     sillHeight: sill,
     height: head - sill,
-    center: placement.toPlan({ x: SPLIT_X, y: 0 }),
+    center: placement.toPlan({ x: center, y: 0 }),
     along: turned({ x: 1, y: 0 }),
     normal: turned({ x: 0, y: 1 }),
   })
