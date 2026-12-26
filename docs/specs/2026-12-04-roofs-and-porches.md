@@ -463,7 +463,10 @@ height halfway up its lower upright side. A part on the side of such a region go
 other body covers the full height of the end near both ends of that part, because that body then
 closes the box there from outside or has replaced it. Where it covers only the lower part of the
 end, as when a lower wing is flush with a gable wall, or where its roof slopes across the end below
-the top edge, the end stays, because the box is open above the other body. The end also stays where
+the top edge, the cut leaves the end, because the box is open above the other body. After the cut, an
+end gives up each part where a fascia or a return that another body keeps lies on it, facing the same
+way. The rest of the end stays, so no spot is
+closed by both (ADR-0323). The cut also leaves the end where
 the other body has its own eave end on the same line, facing the same way, and the two share some
 height without being the same face, as when two roofs with slightly different plates stop on one
 rake line. Both ends stay there, because neither covers the whole opening alone. When two bodies

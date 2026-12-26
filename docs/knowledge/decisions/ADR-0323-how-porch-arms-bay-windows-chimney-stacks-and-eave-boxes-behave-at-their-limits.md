@@ -36,6 +36,7 @@ sourceFiles:
     core/chimney/wall-face-lines.ts,
     core/roof/gable-wall-miter.ts,
     core/roof/gable-wall-parts.ts,
+    core/roof/eave-ends-behind-faces.ts,
     core/roof/joined-roof-eaves.ts,
     core/roof/roof-eave-ends.ts,
     core/roof/roof-eaves.ts,
@@ -137,8 +138,11 @@ No correction changes the plan file.
     its lower upright side. A part on the side of the other body goes too when that body covers the
     full height of the face near both ends of the part, because it then closes the box there or has
     replaced it. Where it covers only the lower part of the face, as when a lower wing is flush with
-    a gable wall, or where its roof slopes across the face below the top edge, the face stays,
-    because the box is open above the other body. The face also stays where the other body has its
+    a gable wall, or where its roof slopes across the face below the top edge, the cut leaves the
+    face, because the box is open above the other body. After the cut, an `end` gives up each part
+    where a fascia or a return that another body keeps lies on it, facing the same way. The rest of
+    the end stays, so no
+    spot is closed by both. The cut also leaves the face where the other body has its
     own such face on the same line, facing the same way, and the two share some height without being
     the same face. This happens when two roofs with slightly different plates or pitches stop on one
     rake line. Both faces stay there and overlap for part of their height, because neither covers the
