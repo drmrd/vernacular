@@ -13,6 +13,7 @@ import { meshesOf } from './wall-test-support'
 
 const UV_PRECISION = 4
 const QUARTER_TURN_DEG = 90
+const THIRTY_DEGREES_DEG = 30
 const THIRTY_DEGREES = Math.PI / 6
 
 const DECKING_TILE: SurfaceImagePlacement = {
@@ -73,6 +74,12 @@ describe('the boards of a porch deck', () => {
 
   it.each(PORCHES)('turn a further quarter with a finish rotated by 90, with %s', (_, node) => {
     expectTileLaidAlong(deckTopOf(node, QUARTER_TURN_DEG), squareTo(node.axis))
+  })
+
+  it('turn the same way as a floor when the finish is rotated by 30 degrees', () => {
+    const slanted = { ...samplePorchNode(), axis: SLANTED_AXIS }
+
+    expectTileLaidAlong(deckTopOf(slanted, THIRTY_DEGREES_DEG), { x: 1, y: 0 })
   })
 
   it.each(PORCHES)('are not mirrored from a floor seen from above, with %s', (_, node) => {
