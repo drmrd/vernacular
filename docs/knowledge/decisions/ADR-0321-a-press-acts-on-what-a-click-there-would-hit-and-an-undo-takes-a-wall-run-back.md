@@ -143,9 +143,9 @@ ADR-0282 an undo step is the record of the slices it replaced, and that holds fo
 
 The session refuses to take back any step but the newest one that stands. The run keeps the step of
 each of its walls, so Backspace can only take back a wall of the run, and it does nothing when
-something else was changed since. Undo remains available then. The run has no record of its own to
-keep in line with the history, because the history hands back the same step after an undo and a
-redo.
+something else was changed since. Undo remains available then, and the plan says why Backspace did
+nothing. The run has no record of its own to keep in line with the history, because the history hands
+back the same step after an undo and a redo.
 
 ### 6. Enter acts once for each press
 
