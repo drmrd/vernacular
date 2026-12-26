@@ -57,7 +57,7 @@ export interface SvgPlanExportOptions {
   floorIds?: readonly string[] | undefined
   /** False leaves out the room labels and the dimensions. Default true. */
   annotations?: boolean
-  /** False leaves out the roof lines above the walls. Default true. */
+  /** False leaves out the roof lines and the whole of a lower roof. Default true. */
   roofLines?: boolean
 }
 
