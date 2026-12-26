@@ -44,33 +44,50 @@ const MIN_STANDING_PIECES = 2
 /**
  * Each buried edge with the junction where it is buried (ADR-0320, rule 9): its far end is free, or
  * one wall goes on from there in the same line, and the cap of that end lies inside or on the
- * bodies of the pieces that remain at the junction. Every piece that is longer or thicker remains
- * for a shorter or thinner one, so the two halves of a short thick wall can bury an end.
+ * bodies of the pieces that stand for it at the junction.
  */
 export function buriedEdges(search: BuriedEndSearch): Map<number, number> {
   const buriedAt = new Map<number, number>()
-  for (const [junction, fan] of search.fans) {
-    const siteOf = (edgeIndex: number): EndSite => {
-      const others = fan.filter((other) => other !== edgeIndex)
-      const reach = Math.max(...others.map((other) => search.reaches[other] as number))
-      return { ...search, junction, reach }
-    }
-    const candidates = fan.filter((edgeIndex) =>
-      endsNear(siteOf(edgeIndex), { edgeIndex, end: junction }),
-    )
-    for (const candidate of candidates) {
-      const standing = fan.filter(
-        (edgeIndex) =>
-          !candidates.includes(edgeIndex) || outranks(siteOf(candidate), edgeIndex, candidate),
-      )
-      if (standing.length < MIN_STANDING_PIECES) continue
-      const bodies = search.bodiesAt(junction, standing)
-      for (const edgeIndex of buriedRun(siteOf(candidate), candidate, bodies)) {
-        buriedAt.set(edgeIndex, junction)
-      }
+  for (const junction of search.fans.keys()) {
+    for (const edgeIndex of buriedAtJunction(search, junction)) {
+      buriedAt.set(edgeIndex, junction)
     }
   }
   return buriedAt
+}
+
+/** The pieces that are buried at one junction. */
+function buriedAtJunction(search: BuriedEndSearch, junction: number): number[] {
+  const fan = search.fans.get(junction) as readonly number[]
+  const siteOf = (edgeIndex: number): EndSite => {
+    const others = fan.filter((other) => other !== edgeIndex)
+    const reach = Math.max(...others.map((other) => search.reaches[other] as number))
+    return { ...search, junction, reach }
+  }
+  const candidates = fan.filter((edgeIndex) =>
+    endsNear(siteOf(edgeIndex), { edgeIndex, end: junction }),
+  )
+  return candidates.flatMap((candidate) => {
+    const site = siteOf(candidate)
+    const standing = standingPiecesFor(site, candidate, candidates)
+    if (standing.length < MIN_STANDING_PIECES) return []
+    return buriedRun(site, candidate, search.bodiesAt(junction, standing))
+  })
+}
+
+/**
+ * The pieces at the junction that can bury `candidate`. A piece that could be buried itself still
+ * stands for a shorter or thinner one, so the two halves of a short thick wall can bury an end.
+ */
+function standingPiecesFor(
+  site: EndSite,
+  candidate: number,
+  candidates: readonly number[],
+): number[] {
+  const fan = site.fans.get(site.junction) as readonly number[]
+  return fan.filter(
+    (edgeIndex) => !candidates.includes(edgeIndex) || outranks(site, edgeIndex, candidate),
+  )
 }
 
 /** Whether a piece at the junction is longer or thicker than `candidate`, so that it can bury it. */
