@@ -69,7 +69,8 @@ function distinct<Value>(
 
 /** The parts with a corner wherever another part has one on their edge, so that all edges pair up. */
 function partsWithSharedCorners(parts: RoofPoint[][]): FaceCorner[][] {
-  const sharedPoints = distinct<Point>(parts.flat(), pointsCoincide)
+  const plainPoints = parts.flat().map(({ x, y }) => ({ x, y }))
+  const sharedPoints = distinct(plainPoints, pointsCoincide)
   return parts
     .map((part) =>
       part.flatMap((corner, index) =>
