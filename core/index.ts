@@ -137,10 +137,13 @@ export type { Finish } from './registries/finishes'
 export { FINISH_REGISTRY_VERSION, builtinFinishes } from './registries/finishes'
 export type { FloorPattern } from './registries/floor-patterns'
 export { FLOOR_PATTERN_REGISTRY_VERSION, builtinFloorPatterns } from './registries/floor-patterns'
+export type { CladdingMaterial, CladdingPattern } from './registries/claddings'
+export { CLADDING_PATTERN_REGISTRY_VERSION, builtinCladdingPatterns } from './registries/claddings'
 export type { SurfacePattern } from './registries/surface-patterns'
 export {
   builtinSurfacePatterns,
   patternFamilyFor,
+  takesCladding,
   treatmentForPattern,
 } from './registries/surface-patterns'
 export { ROOFING_PATTERN_REGISTRY_VERSION, builtinRoofingPatterns } from './registries/roofing'
@@ -1098,7 +1101,13 @@ export { contrastRatio, linearLuminance, relativeLuminance } from './color/contr
 export { readableTextColor } from './color/readable-text-color'
 export type { Color, NamedColor } from './color/color'
 export { colorFromHex, colorFromOkLab } from './color/color'
-export { mixColors, nearestColor, oklabChroma, perceptualDistance } from './color/operations'
+export {
+  mixColors,
+  nearestColor,
+  oklabChroma,
+  perceptualDistance,
+  shadowColor,
+} from './color/operations'
 export type { ToneMapExtremeSwatch } from './color/color-accuracy'
 export {
   COLOR_ACCURACY_SWATCHES,

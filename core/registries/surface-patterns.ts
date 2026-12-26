@@ -2,13 +2,14 @@ import type { Color } from '../color/color'
 import { patternTreatment, type SurfaceRef, type SurfaceTreatment } from '../model/paint'
 import type { PatternMotif } from '../patterns/pattern-motif'
 import { motifUnitSize } from '../patterns/pattern-tiling'
+import { builtinCladdingPatterns } from './claddings'
 import { builtinFloorPatterns } from './floor-patterns'
 import { mergeRegistries, type Registry, type RegistryEntry } from './registry'
 import { builtinRoofingPatterns } from './roofing'
 
 /**
  * A repeating material a surface is finished in (wood plank, ceramic tile, wood
- * shingles, slate, standing seams).
+ * shingles, slate, standing seams, clapboard).
  * `colors` lists the base color first, then the line color. `roughness` is the 3D
  * material roughness, and `motif` names the repeat structure the pattern draws.
  *
@@ -29,20 +30,28 @@ export interface SurfacePattern extends RegistryEntry {
  * across families (a test pins it), so no family overrides another.
  */
 export const builtinSurfacePatterns: Registry<SurfacePattern> = mergeRegistries(
-  builtinFloorPatterns,
-  builtinRoofingPatterns,
+  mergeRegistries(builtinFloorPatterns, builtinRoofingPatterns),
+  builtinCladdingPatterns,
 )
 
+/** Whether a surface is one that claddings finish: an outdoor wall face, a story, or a gable from outside. */
+export function takesCladding(surface: SurfaceRef): boolean {
+  return (
+    surface.kind === 'story-exterior' ||
+    (surface.kind === 'wall-face' && surface.region === 'exterior') ||
+    (surface.kind === 'gable-wall' && surface.side === 'outside')
+  )
+}
+
 /**
- * The pattern family a picker lists for a surface kind: floor patterns for `floor` and
- * `room-floor`, roofing for `roof-plane` and the `roof-deck`. Undefined means the surface kind
- * offers no patterns.
+ * The pattern family a picker lists for a surface: claddings for a surface that takes them, floor
+ * patterns for `floor` and `room-floor`, roofing for `roof-plane` and the `roof-deck`. Undefined
+ * means the surface offers no patterns.
  */
-export function patternFamilyFor(
-  surfaceKind: SurfaceRef['kind'],
-): Registry<SurfacePattern> | undefined {
-  if (surfaceKind === 'floor' || surfaceKind === 'room-floor') return builtinFloorPatterns
-  if (surfaceKind === 'roof-plane' || surfaceKind === 'roof-deck') return builtinRoofingPatterns
+export function patternFamilyFor(surface: SurfaceRef): Registry<SurfacePattern> | undefined {
+  if (takesCladding(surface)) return builtinCladdingPatterns
+  if (surface.kind === 'floor' || surface.kind === 'room-floor') return builtinFloorPatterns
+  if (surface.kind === 'roof-plane' || surface.kind === 'roof-deck') return builtinRoofingPatterns
   return undefined
 }
 

@@ -1,6 +1,7 @@
 import {
   assignSurfaceTreatment,
   patternFamilyFor,
+  takesCladding,
   treatmentForPattern,
   type Color,
   type ProjectCommand,
@@ -25,6 +26,10 @@ const PATTERN_LEGENDS = new Map<SurfaceRef['kind'], string>([
   ['roof-deck', 'Roofing'],
 ])
 
+function legendFor(surface: SurfaceRef): string | undefined {
+  return takesCladding(surface) ? 'Cladding' : PATTERN_LEGENDS.get(surface.kind)
+}
+
 type StoredPattern = Extract<SurfaceTreatment, { kind: 'pattern' }>
 
 // The chosen entry shows the colors stored with the surface. Every other entry shows the colors
@@ -36,10 +41,10 @@ function swatchColors(
   return chosen !== undefined && chosen.colors.length > 0 ? chosen.colors : pattern.colors
 }
 
-/** Pick a pattern from the family the selected surface kind offers (floor patterns, roofing). */
+/** Pick a pattern from the family the selected surface offers (floor patterns, roofing, claddings). */
 export function PatternPicker({ surface, treatment, dispatch }: PatternPickerProps) {
-  const family = patternFamilyFor(surface.kind)
-  const legend = PATTERN_LEGENDS.get(surface.kind)
+  const family = patternFamilyFor(surface)
+  const legend = legendFor(surface)
   if (family === undefined || legend === undefined) return null
   const stored = treatment?.kind === 'pattern' ? treatment : undefined
   return (
