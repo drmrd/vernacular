@@ -17,11 +17,18 @@ import {
 const UPPER = 3000
 const LOWER = -3000
 
+interface CutWall {
+  start: Point
+  end: Point
+  thickness: number
+  constructionProfile?: string
+}
+
 /**
  * A wall 1000 long and 100 thick on y = 0. Its cut reaches 200, four half thicknesses, past each
  * end.
  */
-const EAST = { start: { x: 0, y: 0 }, end: { x: 1000, y: 0 }, thickness: 100 }
+const EAST: CutWall = { start: { x: 0, y: 0 }, end: { x: 1000, y: 0 }, thickness: 100 }
 const GROUND = rectangle({ x: -200, y: -50 }, { x: 1200, y: 50 })
 const SAMPLES: readonly Point[] = [-163, 37, 463, 911, 1163].flatMap((x) => [
   { x, y: -31 },
@@ -37,7 +44,11 @@ function cutOf(
     elevation,
     defaultCeilingHeight: flatHeight,
   })
-  const node = deriveWallNode(floor, createWall(wall.start, wall.end, wall))
+  const { constructionProfile } = wall
+  const node = deriveWallNode(floor, {
+    ...createWall(wall.start, wall.end, wall),
+    ...(constructionProfile !== undefined && { constructionProfile }),
+  })
   return wallTopCut({ node, elevation }, covers)
 }
 
@@ -83,6 +94,21 @@ describe('the cut of one wall', () => {
       { x: -190, y: -297 },
       { x: 293, y: 409 },
       { x: 811, y: 1067 },
+    ])
+    expectCornerHeights(cut, () => 2200)
+  })
+
+  it('takes its ground at the thickness of the construction profile of the wall', () => {
+    const wall = { ...EAST, constructionProfile: 'solid-masonry-brick' }
+
+    const cut = cutOf([over(2200)], { wall }) ?? []
+
+    expectToTile(cut, rectangle({ x: -462, y: -115.5 }, { x: 1462, y: 115.5 }), [
+      { x: -431, y: -97 },
+      { x: -317, y: 83 },
+      { x: 463, y: -71 },
+      { x: 911, y: 101 },
+      { x: 1417, y: 89 },
     ])
     expectCornerHeights(cut, () => 2200)
   })
@@ -142,7 +168,13 @@ describe('the cut of one wall', () => {
     },
     { when: 'the roof is on a story below', covers: [over(2200, LOWER)], elevation: 0 },
     { when: 'the roof is below an upper wall', covers: [over(2200)], elevation: UPPER },
-  ])('is nothing when $when', ({ covers, elevation }) => {
-    expect(cutOf(covers, { elevation })).toBeUndefined()
+    {
+      when: 'the wall starts where it ends',
+      covers: [over(2200)],
+      elevation: 0,
+      wall: { ...EAST, end: EAST.start },
+    },
+  ])('is nothing when $when', ({ covers, elevation, wall }) => {
+    expect(cutOf(covers, { elevation, wall })).toBeUndefined()
   })
 })
