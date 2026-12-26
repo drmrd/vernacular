@@ -20,6 +20,7 @@ const TRUE_WIDTH = { width: 0, height: 0 }
 
 const lineKey = colorBytes(LINE).join()
 const patterns = Object.values(builtinSurfacePatterns.entries)
+const linedPatterns = patterns.filter(({ motif }) => motif.kind !== 'plain')
 
 /** One row or column of a raster, beside the line test of the motif along the same path. */
 interface Scan {
@@ -123,7 +124,7 @@ describe('the raster of the registry plank', () => {
   })
 })
 
-describe.each(patterns)('the raster of the registry pattern $id', ({ motif }) => {
+describe.each(linedPatterns)('the lines of the registry pattern $id', ({ motif }) => {
   const shape = patternShape(motif)
   const raster = rasterPattern(motif, [FIELD, LINE])
 
@@ -136,6 +137,11 @@ describe.each(patterns)('the raster of the registry pattern $id', ({ motif }) =>
     expect(scans.flatMap(lineStretches)).not.toEqual([])
     expect(scans.flatMap(lineFaults)).toEqual([])
   })
+})
+
+describe.each(patterns)('the raster of the registry pattern $id', ({ motif }) => {
+  const shape = patternShape(motif)
+  const raster = rasterPattern(motif, [FIELD, LINE])
 
   it('has on each axis the fewest pixels that give its line one of them', () => {
     const axes = [
@@ -173,9 +179,11 @@ describe('patternShape line width', () => {
     [{ kind: 'courses', unitWidth: 300, courseHeight: 100, stagger: 0.5, jointWidth: 4 }, 4],
     [{ kind: 'seams', seamSpacing: 400, seamWidth: 10 }, 10],
     [{ kind: 'blocks', blockSize: 120, slatsPerBlock: 3, lineWidth: 2 }, 2],
+    [{ kind: 'laps', exposure: 128, shadowWidth: 8 }, 8],
+    [{ kind: 'battens', spacing: 256, battenWidth: 64, shadowWidth: 8 }, 8],
   ]
 
-  it.each(motifs)('is the joint, seam, or slat line of %o', (motif, lineWidth) => {
+  it.each(motifs)('is the joint, seam, slat, or shadow line of %o', (motif, lineWidth) => {
     expect(patternShape(motif).lineWidth).toBe(lineWidth)
   })
 })

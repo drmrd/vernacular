@@ -1,20 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { PatternMotif } from './pattern-motif'
-import { PATTERN_RASTER_SIZE, rasterPattern, type PatternRaster } from './pattern-raster'
+import { PATTERN_RASTER_SIZE, rasterPattern } from './pattern-raster'
 import { rasterPatternSwatch, type PatternSwatchSize } from './pattern-swatch'
 import { allPixels } from './pattern-swatch-test-support'
 import { motifUnitSize, patternTiling } from './pattern-tiling'
-import { colorBytes, indices, pixelAt, FIELD, LINE } from './pattern-raster-test-support'
+import { colorBytes, FIELD, LINE } from './pattern-raster-test-support'
 
 const MOTIF: PatternMotif = { kind: 'plain' }
 const CELL_SIDE = 1000
 const SWATCH_SIZE: PatternSwatchSize = { width: 192, height: 128 }
 
 const field = colorBytes(FIELD).join()
-
-function everyPixel(raster: PatternRaster): Set<string> {
-  return new Set(indices.flatMap((v) => indices.map((u) => pixelAt(raster, u, v).join())))
-}
 
 describe('a plain motif', () => {
   it('has a square cell of one meter, which is also its unit size', () => {
@@ -38,7 +34,7 @@ describe('a plain motif', () => {
       width: PATTERN_RASTER_SIZE,
       height: PATTERN_RASTER_SIZE,
     })
-    expect(everyPixel(raster)).toEqual(new Set([field]))
+    expect(allPixels(raster)).toEqual(new Set([field]))
   })
 
   it('draws a swatch in one flat color, the first of two', () => {

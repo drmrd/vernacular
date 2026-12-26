@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PatternMotif } from './pattern-motif'
+import { battensLineTest, type BattensMotif } from './battens-raster'
 import { PATTERN_RASTER_SIZE, rasterPattern } from './pattern-raster'
 import { motifUnitSize, patternTiling } from './pattern-tiling'
 import {
@@ -15,7 +15,7 @@ const SPACING = 256
 const BATTEN_WIDTH = 64
 const SHADOW_WIDTH = 8
 
-const MOTIF: PatternMotif = {
+const MOTIF: BattensMotif = {
   kind: 'battens',
   spacing: SPACING,
   battenWidth: BATTEN_WIDTH,
@@ -67,5 +67,28 @@ describe('a battens motif', () => {
     for (const row of [0, raster.height / 2, raster.height - 1]) {
       expect(lineColumnsInRow(raster, row)).toEqual([0, 16])
     }
+  })
+})
+
+describe('battensLineTest', () => {
+  it('starts each shadow on its first edge and ends it just before its last', () => {
+    const onLine = battensLineTest(MOTIF, { width: 0, height: 0 })
+    const xs = [0, 8, 71.9, 72, 79.9, 80]
+
+    expect(xs.map((x) => [x, onLine(x, 0)])).toEqual([
+      [0, true],
+      [8, false],
+      [71.9, false],
+      [72, true],
+      [79.9, true],
+      [80, false],
+    ])
+  })
+
+  it('widens a shadow to the least width of a line that runs up', () => {
+    const onLine = battensLineTest(MOTIF, { width: 40, height: 20 })
+
+    expect(onLine(39.9, 0)).toBe(true)
+    expect(onLine(40, 0)).toBe(false)
   })
 })

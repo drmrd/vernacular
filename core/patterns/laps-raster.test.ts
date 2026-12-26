@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { PatternMotif } from './pattern-motif'
-import { PATTERN_RASTER_SIZE, rasterPattern } from './pattern-raster'
+import { lapsLineTest, type LapsMotif } from './laps-raster'
+import { PATTERN_RASTER_MAX_SIZE, PATTERN_RASTER_SIZE, rasterPattern } from './pattern-raster'
 import { motifUnitSize, patternTiling } from './pattern-tiling'
 import {
   colorBytes,
@@ -14,7 +14,7 @@ import {
 const EXPOSURE = 128
 const SHADOW_WIDTH = 8
 
-const MOTIF: PatternMotif = { kind: 'laps', exposure: EXPOSURE, shadowWidth: SHADOW_WIDTH }
+const MOTIF: LapsMotif = { kind: 'laps', exposure: EXPOSURE, shadowWidth: SHADOW_WIDTH }
 
 // One pixel is 128 / 256 = 0.5 mm, so the 8 mm shadow at the bottom of the board is rows 0 to 15.
 const LAST_SHADOW_ROW = 15
@@ -52,8 +52,25 @@ describe('a laps motif', () => {
     // One pixel is 4 mm up, even in the largest raster.
     const raster = rasterPattern({ kind: 'laps', exposure: 8192, shadowWidth: 0.2 }, [FIELD, LINE])
 
+    expect(raster.height).toBe(PATTERN_RASTER_MAX_SIZE)
     for (const column of [0, raster.width / 2, raster.width - 1]) {
       expect(lineRowsInColumn(raster, column)).toEqual([0])
     }
+  })
+})
+
+describe('lapsLineTest', () => {
+  it('ends the shadow just below its width', () => {
+    const onLine = lapsLineTest(MOTIF, { width: 0, height: 0 })
+
+    expect(onLine(0, 7.9)).toBe(true)
+    expect(onLine(0, SHADOW_WIDTH)).toBe(false)
+  })
+
+  it('widens the shadow to the least height of a line that runs across', () => {
+    const onLine = lapsLineTest(MOTIF, { width: 40, height: 20 })
+
+    expect(onLine(0, 19.9)).toBe(true)
+    expect(onLine(0, 20)).toBe(false)
   })
 })
