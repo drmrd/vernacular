@@ -29,11 +29,14 @@ describe('addFinishRegion refuses', () => {
   it('an id that a region of another scope has', () => {
     const project = twoRoomProject()
     const dispatcher = dispatcherFor(project)
-    const room = roomNodeAt(project, LEFT_POINT)
-    const inRoom = (id: string) =>
-      addFinishRegion({ id, parts: wainscotParts(), target: { kind: 'room', room } }, SAGE)
+    // The first add gives the room its record, so each add reads the room as it is then.
+    const inRoom = (id: string) => {
+      const room = roomNodeAt(project, LEFT_POINT)
+      return addFinishRegion({ id, parts: wainscotParts(), target: { kind: 'room', room } }, SAGE)
+    }
     dispatcher.dispatch(inRoom('frieze'))
     dispatcher.dispatch(inRoom('wainscot'))
+    expect(project.finishRegions?.map(({ id }) => id)).toEqual(['frieze', 'wainscot'])
     const before = structuredClone(project)
 
     expect(() =>
