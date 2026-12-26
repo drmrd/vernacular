@@ -33,6 +33,9 @@ interface Side {
 
 type RoofedFloor = Floor & { roofs: Roof[] }
 
+/** The share of a side along which a gable has to rise above the other roofs to count as seen. */
+const SHOWING_SHARE = 0.25
+
 function lengthOf({ edge, end }: Side): number {
   return distance(edge.start, end)
 }
@@ -117,11 +120,11 @@ function gabledAt(roof: Roof, side: Side): Roof {
   return { ...roof, outline }
 }
 
-/** Whether the other roofs of the floor leave some of a gable on the side in sight. */
+/** Whether a gable on the side would show above the other roofs of the floor along enough of it. */
 function gableWouldShow(roof: Roof, side: Side, floor: RoofedFloor): boolean {
   const roofs = floor.roofs.map((other) => (other.id === roof.id ? gabledAt(roof, side) : other))
   const placed = placedRoofBodies({ floors: [{ ...floor, roofs }] })
-  return placed
+  const shown = placed
     .filter(({ source }) => source.id === roof.id)
     .flatMap((body) =>
       joinedGableEndWalls(
@@ -129,7 +132,10 @@ function gableWouldShow(roof: Roof, side: Side, floor: RoofedFloor): boolean {
         placed.filter((other) => other !== body),
       ),
     )
-    .some((wall) => wall.edgeId === side.edge.id)
+    .filter((wall) => wall.edgeId === side.edge.id)
+    .flatMap((wall) => wall.pieces)
+    .reduce((sum, piece) => sum + piece.toMm - piece.fromMm, 0)
+  return shown > SHOWING_SHARE * lengthOf(side)
 }
 
 /** The edge ids of the sides where a gable would stand on another roof of the floor. */
