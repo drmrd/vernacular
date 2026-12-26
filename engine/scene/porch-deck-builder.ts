@@ -3,13 +3,14 @@ import * as THREE from 'three'
 import {
   porchMaterialFor,
   surfaceDrawnAs,
+  type Point,
   type PorchApron,
   type PorchDeck,
   type PorchSceneNode,
   type Project,
   type SurfaceRef,
 } from '../../core'
-import type { MaterialProvider } from '../materials/material-provider'
+import type { MaterialProvider, SurfaceImagePlacement } from '../materials/material-provider'
 
 import { reversedVertexOrder } from './geometry-utils'
 import { PORCH_BASE_ROLES, PORCH_MATERIAL_ROLES } from './porch-material-roles'
@@ -45,14 +46,24 @@ function baseMesh(
   return singleSurfaceMesh({ ...look, ...facesOf({ sheets, top: [], underside }) }, materials)
 }
 
-function topMesh(deck: PorchDeck, floor: SurfaceRef, materials: MaterialProvider): THREE.Mesh {
+/** The placement turned so that the boards of the pattern run square to the house edge along `axis`. */
+function turnedFromHouse(placement: SurfaceImagePlacement, axis: Point): SurfaceImagePlacement {
+  const turnDeg = THREE.MathUtils.radToDeg(Math.atan2(axis.x, axis.y))
+  return { ...placement, rotationDeg: placement.rotationDeg + turnDeg }
+}
+
+function topMesh(
+  { deck, axis }: { deck: PorchDeck; axis: Point },
+  floor: SurfaceRef,
+  materials: MaterialProvider,
+): THREE.Mesh {
   const positions = levelFans(deck.parts, deck.top)
   return singleSurfaceMesh(
     {
       role: PORCH_MATERIAL_ROLES[deck.material],
       positions,
       ref: floor,
-      uvsFor: (placement) => planSurfaceUvs(positions, 'up', placement),
+      uvsFor: (placement) => planSurfaceUvs(positions, 'up', turnedFromHouse(placement, axis)),
     },
     materials,
   )
@@ -79,7 +90,7 @@ export function buildPorchDeck(
   const base = baseLookOf(node, paint)
   if (node.deck !== undefined) {
     group.add(
-      topMesh(node.deck, node.surfaces.floor, materials),
+      topMesh({ deck: node.deck, axis: node.axis }, node.surfaces.floor, materials),
       sidesMesh(node.deck, base, materials),
     )
   }
