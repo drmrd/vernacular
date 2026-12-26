@@ -150,8 +150,8 @@ function sideDepthMoves(atFace: Bay, { measure, value }: TypedBayMeasure): BaySi
 
 /**
  * The bay with a typed depth of 0 or less stored as typed, or undefined for every other typed value.
- * The bay rules measure the depth at the centerlines, where bay walls thinner than the host wall can
- * bring such a depth above their least depth. The rules refuse it as typed.
+ * The bay rules measure the depth at the centerlines, where bay walls of another thickness than the
+ * host wall can bring such a depth above their least depth. The rules refuse it as typed.
  */
 function withDepthToRefuse(bay: Bay, { measure, value }: TypedBayMeasure): Bay | undefined {
   if (value > 0) return undefined
