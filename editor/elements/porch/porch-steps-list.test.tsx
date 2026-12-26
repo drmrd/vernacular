@@ -17,6 +17,7 @@ function renderList(canAdd: boolean, placement: Partial<PorchStepsListProps> = {
     porch: porchWithFlightOnEveryOpenSide(),
     units: 'metric',
     northBearing: undefined,
+    riserHeight: 187.5,
     canAdd,
     onCommitSteps: vi.fn(),
     onRemove: vi.fn(),
