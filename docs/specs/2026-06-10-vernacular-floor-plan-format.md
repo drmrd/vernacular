@@ -327,7 +327,8 @@ surface of the format.
 - **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
   three kinds. `solid` has `color` and `finishId`. `pattern` has `patternId`, `scale`, and
   `colors`. `scale` is the motif unit size in millimeters: the plank width, the tile size, the
-  shingle or slate exposure, the seam spacing, or the parquet block size, whichever the pattern
+  shingle, slate, or clapboard exposure, the seam spacing, the parquet block size, the batten
+  spacing, or the stone course height, whichever the pattern
   names as its unit (ADR-0270). A reader scales any pattern by it. This wording is from schema version 19, revision 1, which changes only the description and adds no field. `tiled-image` has `texture` (an asset reference to a pack texture), `rotation` in
   degrees, and `tint` (the color a surface shows while no image is drawn), and no other keys. The
   tile size comes from the pack manifest, and the document stores none. The `tiled-image` kind is
@@ -342,6 +343,23 @@ surface of the format.
   schema version 19, revision 7, which changes only the description of `paint` and adds no field
   (ADR-0298). A reader at revision 6 or below keeps the room entries and shows the finish of the
   story.
+
+  A cladding is a treatment for the outdoor faces of a wall (ADR-0296). The cladding of one side
+  of one wall is stored under `wall-face:<wallId>:<side>:exterior`, where `<side>` is `left` or
+  `right`. The cladding of a whole story is stored under `story-exterior:<floorId>`. An outdoor
+  face draws the first of these that has an entry: its own wall's cladding for that side, the
+  cladding of its story, then the entry for the whole side, `wall-face:<wallId>:<side>`. With none
+  of the three, it draws the neutral look. A face toward a room draws the whole-side entry only.
+
+  The outside of a gable wall has its own entry, `gable-wall:<roofId>:<edgeId>:outside`, and draws
+  it first. Without one, it draws the cladding of the wall under it, on the side that faces
+  outdoors, then the cladding of the story, then the whole side of that wall. A gable wall with no
+  wall under it draws only its own entry or the story cladding.
+
+  A reader keeps a cladding entry whose wall or story is missing and otherwise ignores it. The two
+  cladding keys are schema version 19, revision 9, which changes only the description of `paint`
+  and adds no field. A reader at revision 8 or below keeps the cladding entries and draws the
+  whole side.
 
 ### 4.2 Normative invariants
 
