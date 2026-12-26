@@ -68,6 +68,13 @@ describe('the wall cover of a porch roof beside a roof that ends against the sam
       heights: [2974],
     },
     {
+      beside: 'a lower porch roof that runs on over the house',
+      roofs: [sampleRoof(HIP_KINDS, { overhang: 0, plateHeight: 2500 })],
+      porches: [westPorch, eastPorch(2300)],
+      xs: [4803, 5103, 5203],
+      heights: [],
+    },
+    {
       beside: 'a lean-to roof',
       roofs: [lowLeanTo],
       porches: [westPorch],
