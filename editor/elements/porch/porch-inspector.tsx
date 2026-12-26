@@ -1,6 +1,7 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import {
   formatArea,
+  isPorchSceneNode,
   porchArea,
   porchPlateHeight,
   type Floor,
@@ -11,6 +12,7 @@ import {
   type Project,
   preferencesForUnits,
   resolvePeriod,
+  resolveSurfacePaint,
   setPorchOutline,
   setPorchParameters,
   setPorchRoofForm,
@@ -26,6 +28,7 @@ import { usePressRefusal, type PressRefusal } from '../use-press-refusal'
 import { AddPorchPartButton } from './add-porch-part-button'
 import { hiddenDeckNotice } from './hidden-deck-notice'
 import { PorchDeckFields } from './porch-deck-fields'
+import { PorchFinishSection } from './porch-finish-section'
 import type { PorchPartProps } from './porch-part-props'
 import { PorchRefusalNotice } from './porch-refusal-notice'
 import type { PorchGutterGroupProps } from './porch-gutter-group'
@@ -40,11 +43,11 @@ import { useStepsPlacement } from './use-steps-placement'
 
 function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspectorProps) {
   const node = nodeForFloor(nodes, activeFloorId)
-  if (node === undefined) return undefined
+  if (node === undefined || !isPorchSceneNode(node)) return undefined
   const floor = project.floors.find((candidate) => candidate.id === node.floorId)
   const porch = floor?.porches?.find((candidate) => candidate.id === element.id)
   if (floor === undefined || porch === undefined) return undefined
-  return { floor, porch }
+  return { floor, porch, node }
 }
 
 /**
@@ -75,6 +78,7 @@ interface PorchInspectorBodyProps {
   units: UnitSystem
   site: Project['site']
   dispatch: ElementInspectorProps['dispatch']
+  children: ReactNode
 }
 
 /** A size goes through the live edit of its field; a press has none and keeps its refusal. */
@@ -90,7 +94,7 @@ function gutterChange(
 
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
 function PorchInspectorBody(props: PorchInspectorBodyProps) {
-  const { floor, porch, period, units, site, dispatch } = props
+  const { floor, porch, period, units, site, dispatch, children } = props
   const { refusal, commit, press } = usePressRefusal(dispatch, [floor, porch])
   const placement = useStepsPlacement(porch)
   const parametersCommand = (parameters: PorchParameters) =>
@@ -125,6 +129,7 @@ function PorchInspectorBody(props: PorchInspectorBodyProps) {
       <AddArmButton />
       {refusal === null ? null : <PorchRefusalNotice message={refusal} />}
       <p>Area: {formatArea(porchArea(porch), preferencesForUnits(units))}</p>
+      {children}
     </Stack>
   )
 }
@@ -132,7 +137,7 @@ function PorchInspectorBody(props: PorchInspectorBodyProps) {
 export function PorchInspector(props: ElementInspectorProps): ReactElement | null {
   const hosted = hostedPorch(props)
   if (hosted === undefined) return null
-  const { floor, porch } = hosted
+  const { floor, porch, node } = hosted
   return (
     <PorchInspectorBody
       key={porch.id}
@@ -142,6 +147,15 @@ export function PorchInspector(props: ElementInspectorProps): ReactElement | nul
       units={props.project.meta.units}
       site={props.project.site}
       dispatch={props.dispatch}
-    />
+    >
+      <PorchFinishSection
+        porch={porch}
+        node={node}
+        northBearing={props.project.site?.northBearing}
+        treatmentFor={(ref) => resolveSurfacePaint(props.project, ref)}
+        recent={[]}
+        dispatch={props.dispatch}
+      />
+    </PorchInspectorBody>
   )
 }
