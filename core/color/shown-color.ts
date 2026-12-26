@@ -19,7 +19,12 @@ export function shownColor(color: Color): Color {
   if (isReadableHex(color.srgbHex)) {
     return { ...color, srgbHex: formatHex(parseHex(color.srgbHex)) }
   }
-  return hasFiniteOkLab(color) ? colorFromOkLab(color.oklab, color.originalSpec) : NEUTRAL_COLOR
+  if (!hasFiniteOkLab(color)) {
+    return NEUTRAL_COLOR
+  }
+  const built = colorFromOkLab(color.oklab, color.originalSpec)
+  // A finite value can still be too large to convert, and its hex is then no color.
+  return isReadableHex(built.srgbHex) ? built : NEUTRAL_COLOR
 }
 
 /**
