@@ -72,6 +72,8 @@ type PorchRuleName =
   | 'porch/steps-width'
   | 'porch/steps-tread-depth'
   | 'porch/steps-position'
+  | 'porch/cheek-wall-height'
+  | 'porch/cheek-wall-thickness'
   | 'porch/steps-open-edge'
   | 'porch/steps-within-edge'
   | 'porch/steps-unique-ids'
