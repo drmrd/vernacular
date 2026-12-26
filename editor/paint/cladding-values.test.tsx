@@ -7,6 +7,7 @@ import {
   patternTreatment,
   solidTreatment,
   surfaceKey,
+  surfaceTint,
   tiledImageTreatment,
   type Color,
   type SurfaceRef,
@@ -67,6 +68,16 @@ describe('CladdingValues Mortar control', () => {
 
     const kept = [STONE.color, NEW_MORTAR.color, THIRD.color]
     expect(stored()).toStrictEqual(claddingOf('coursed-stone', COURSE_MM, kept))
+  })
+
+  it('stores a mortar picked for a pattern with no colors as its second color', async () => {
+    const bare = claddingOf('coursed-stone', COURSE_MM, [])
+    const { stored } = renderCladdingValues({ paint: { [surfaceKey(LEFT)]: bare } })
+
+    await userEvent.setup().click(mortar().getByRole('button', { name: NEW_MORTAR.name }))
+
+    const colored = [surfaceTint(bare), NEW_MORTAR.color]
+    expect(stored()).toStrictEqual(claddingOf('coursed-stone', COURSE_MM, colored))
   })
 
   it('offers the recent colors as mortar', () => {

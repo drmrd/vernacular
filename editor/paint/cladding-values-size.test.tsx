@@ -3,6 +3,7 @@ import { act, screen, within } from '@testing-library/react'
 import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
+  assignSurfaceTreatment,
   surfaceKey,
   type UnitPreferences,
 } from '../../core'
@@ -118,5 +119,20 @@ describe('a size typed for a cladding', () => {
 
     expect(textField('Course height')).toHaveValue('350')
     expect(textField('Course height')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('that was refused does not stay when another cladding with the same size is picked', async () => {
+    const paint = { [surfaceKey(LEFT)]: claddingOf('clapboard', 140) }
+    const { session } = renderCladdingValues({ paint })
+    await typeAndPause(textField('Exposure'), '0')
+    await leaveField()
+    expect(textField('Exposure')).toHaveAttribute('aria-invalid', 'true')
+
+    act(() => {
+      session.dispatch(assignSurfaceTreatment(LEFT, claddingOf('shingle-siding', 140)))
+    })
+
+    expect(textField('Exposure')).toHaveValue('140')
+    expect(textField('Exposure')).not.toHaveAttribute('aria-invalid')
   })
 })
