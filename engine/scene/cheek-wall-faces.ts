@@ -1,8 +1,7 @@
 import { leftNormal, type PorchCheekWall, type RoofPoint } from '../../core'
 
 import { reversedVertexOrder, roofQuadPositions } from './geometry-utils'
-import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
-import type { PrismFaces, Sheet } from './upright-sheets'
+import { facesOf, type PrismFaces, type Sheet } from './upright-sheets'
 
 /** The points of a top line, each brought down to `bottom`. */
 function broughtDown(line: RoofPoint[], bottom: number): RoofPoint[] {
@@ -41,12 +40,5 @@ export function cheekWallFaces({ startFace, endFace, bottom }: PorchCheekWall): 
   const underside = reversedVertexOrder(
     stripBetween(broughtDown(startFace, bottom), broughtDown(endFace, bottom)),
   )
-  return {
-    positions: [...sheets.flatMap((sheet) => sheet.positions), ...top, ...underside],
-    uvsFor: (placement) => [
-      ...sheets.flatMap((sheet) => wallFaceUvs(sheet.positions, sheet.outwardNormal, placement)),
-      ...planSurfaceUvs(top, 'up', placement),
-      ...planSurfaceUvs(underside, 'down', placement),
-    ],
-  }
+  return facesOf({ sheets, top, underside })
 }

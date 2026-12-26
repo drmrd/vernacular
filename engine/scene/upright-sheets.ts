@@ -54,17 +54,30 @@ export interface PrismFaces {
   uvsFor(placement: SurfaceImagePlacement): number[]
 }
 
+/** The faces of a solid: its upright sheets, then its upward faces, then its downward faces. */
+export function facesOf({
+  sheets,
+  top,
+  underside,
+}: {
+  sheets: Sheet[]
+  top: number[]
+  underside: number[]
+}): PrismFaces {
+  return {
+    positions: [...sheets.flatMap((sheet) => sheet.positions), ...top, ...underside],
+    uvsFor: (placement) => [
+      ...sheetUvs(sheets, placement),
+      ...planSurfaceUvs(top, 'up', placement),
+      ...planSurfaceUvs(underside, 'down', placement),
+    ],
+  }
+}
+
 /** The faces of a prism over a convex counterclockwise `outline`: its sides, its top, and its underside. */
 export function prismFaces(outline: Point[], bottom: number, top: number): PrismFaces {
   const sheets = outlineSheets(outline, bottom, top)
   const cap = levelFan(outline, top)
   const underside = reversedVertexOrder(levelFan(outline, bottom))
-  return {
-    positions: [...sheets.flatMap((sheet) => sheet.positions), ...cap, ...underside],
-    uvsFor: (placement) => [
-      ...sheetUvs(sheets, placement),
-      ...planSurfaceUvs(cap, 'up', placement),
-      ...planSurfaceUvs(underside, 'down', placement),
-    ],
-  }
+  return facesOf({ sheets, top: cap, underside })
 }
