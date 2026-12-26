@@ -84,13 +84,22 @@ function widthMoveOfFront(bay: Bay, atFace: Bay, length: number): number {
   return Math.sqrt(length ** 2 - out ** 2) - along
 }
 
+/**
+ * The stored width of a bay that reads this width at the face. The bay rules measure the width at
+ * the centerlines, where walls thick enough can bring a width of 0 or less at the face above their
+ * least width. Such a width is stored as typed, for the rules to refuse.
+ */
+function storedWidthOfTyped(bay: Bay, atFace: Bay, width: number): number {
+  return width > 0 ? bay.width + (width - atFace.width) : width
+}
+
 /** The bay with the width and the angles that the typed measure gives it, and its depths as stored. */
 function withTypedWidthOrAngles(bay: Bay, atFace: Bay, { measure, value }: TypedBayMeasure): Bay {
   const depths = centerlineDepths(atFace)
   const endSideAngle = bay.endSideAngle ?? bay.sideAngle
   switch (measure) {
     case 'width':
-      return { ...bay, width: bay.width + (value - atFace.width) }
+      return { ...bay, width: storedWidthOfTyped(bay, atFace, value) }
     case 'front':
       return { ...bay, width: bay.width + widthMoveOfFront(bay, atFace, value) }
     case 'startSide':
