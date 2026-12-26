@@ -99,6 +99,35 @@ describe('two stubs where one is longer and the other thicker', () => {
   })
 })
 
+describe('a stub end that the two pieces left beside it cover', () => {
+  it('is buried after a shorter and much thicker stub has stayed drawn', () => {
+    const walls = [
+      wallOf('long', [at(0, 0), at(4000, 0)], 600),
+      wallOf('slender', [at(0, 0), at(0, 250)]),
+      wallOf('broad', [at(0, 0), at(-200, 0)], 500),
+    ]
+
+    const { footprints } = deriveDrawing(walls)
+
+    expect(footprints.map(isPointFootprint)).toEqual([false, true, false])
+  })
+})
+
+describe('three short ends at the end of a thick wall', () => {
+  it('judge the longest last, so the shorter ones stay drawn', () => {
+    const walls = [
+      wallOf('south', [at(0, 0), at(0, -3000)], 300),
+      wallOf('west', [at(0, 0), at(-100, 0)], 100),
+      wallOf('east', [at(0, 0), at(100, 0)], 300),
+      wallOf('slant', [at(0, 0), at(-92, -92)]),
+    ]
+
+    const { footprints } = deriveDrawing(walls)
+
+    expect(footprints.map(isPointFootprint)).toEqual([false, false, false, true])
+  })
+})
+
 const mirrored = ({ x, y }: Point): Point => at(-x, y)
 
 /** The partition of 114 mm at 45 degrees, from the southeast to just past the far face. */
