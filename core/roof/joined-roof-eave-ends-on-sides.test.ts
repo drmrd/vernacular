@@ -37,6 +37,7 @@ describe('joinedRoofEaves a smaller gable roof that shares the east gable line o
 
 const EAST_RAKE_LINE_X_MM = 10300
 const WEST_RAKE_LINE_OF_L_X_MM = -400
+const EAST_RAKE_LINE_OF_L_X_MM = 10400
 
 /** The open ends that lie wholly on the plan line at `x`, turned back by `degrees`. */
 function endsOnLine({ eaveEnds }: RoofEaves, x: number, degrees: number): RoofEaveEnd[] {
@@ -45,11 +46,12 @@ function endsOnLine({ eaveEnds }: RoofEaves, x: number, degrees: number): RoofEa
   )
 }
 
-/** The open ends of the south eave box on the rake line at `x`, turned back by `degrees`. */
-function southEndsOn(eaves: RoofEaves, x: number, degrees: number): RoofEaveEnd[] {
-  return endsOnLine(eaves, x, degrees).filter(
-    ({ edgeId, kind }) => edgeId === 'south' && kind === 'end',
-  )
+/** The open ends of one eave box on the rake line at `x`, turned back by `degrees`. */
+function edgeEndsOn(
+  eaves: RoofEaves,
+  { edgeId, x, degrees }: { edgeId: string; x: number; degrees: number },
+): RoofEaveEnd[] {
+  return endsOnLine(eaves, x, degrees).filter((end) => end.edgeId === edgeId && end.kind === 'end')
 }
 
 function expectOwnSouthEnd(
@@ -57,10 +59,11 @@ function expectOwnSouthEnd(
   roofId: string,
   { x, degrees }: { x: number; degrees: number },
 ): void {
-  const own = southEndsOn(eavesAlone(project, roofId), x, degrees)
+  const south = { edgeId: 'south', x, degrees }
+  const own = edgeEndsOn(eavesAlone(project, roofId), south)
 
   expect(own).toHaveLength(1)
-  expectEaveEnds(southEndsOn(joinedEavesOf(project, roofId), x, degrees), own)
+  expectEaveEnds(edgeEndsOn(joinedEavesOf(project, roofId), south), own)
 }
 
 const sharingGable = gableEndedRoof('roof-sharing', { x: 5000, y: 0 }, { x: 10000, y: 4000 })
@@ -195,17 +198,7 @@ describe('joinedRoofEaves two flush gable roofs end to end with plates 50 mm apa
   })
 })
 
-/** The north ends of the given roof on the west rake line of the L. */
-function northWestEndsOf(
-  project: Pick<Project, 'floors'>,
-  roofId: string,
-  degrees: number,
-): RoofEaveEnd[] {
-  const eaves = joinedEavesOf(project, roofId)
-  return endsOnLine(eaves, WEST_RAKE_LINE_OF_L_X_MM, degrees).filter(
-    ({ edgeId, kind }) => edgeId === 'north' && kind === 'end',
-  )
-}
+const RAKE_LINES_OF_L_X_MM = [WEST_RAKE_LINE_OF_L_X_MM, EAST_RAKE_LINE_OF_L_X_MM]
 
 /** A roof across the south eave line of the main roof of the L, their gables on the same lines. */
 const across = {
@@ -224,8 +217,12 @@ describe('joinedRoofEaves an eave end that another roof slopes across, against i
       const lower = { ...across, plateHeight }
 
       for (const project of bothOrders(turned(mainOfL, degrees), turned(lower, degrees))) {
-        expectOwnSouthEnd(project, mainOfL.id, { x: WEST_RAKE_LINE_OF_L_X_MM, degrees })
-        expect(northWestEndsOf(project, lower.id, degrees)).toEqual([])
+        const lowerEaves = joinedEavesOf(project, lower.id)
+
+        for (const x of RAKE_LINES_OF_L_X_MM) {
+          expectOwnSouthEnd(project, mainOfL.id, { x, degrees })
+          expect(edgeEndsOn(lowerEaves, { edgeId: 'north', x, degrees })).toEqual([])
+        }
       }
     },
   )
@@ -234,10 +231,13 @@ describe('joinedRoofEaves an eave end that another roof slopes across, against i
     'leaves neither roof an end there with the plates level, turned by %i degrees',
     (degrees) => {
       for (const project of bothOrders(turned(mainOfL, degrees), turned(across, degrees))) {
-        const eaves = joinedEavesOf(project, mainOfL.id)
+        const mainEaves = joinedEavesOf(project, mainOfL.id)
+        const acrossEaves = joinedEavesOf(project, across.id)
 
-        expect(southEndsOn(eaves, WEST_RAKE_LINE_OF_L_X_MM, degrees)).toEqual([])
-        expect(northWestEndsOf(project, across.id, degrees)).toEqual([])
+        for (const x of RAKE_LINES_OF_L_X_MM) {
+          expect(edgeEndsOn(mainEaves, { edgeId: 'south', x, degrees })).toEqual([])
+          expect(edgeEndsOn(acrossEaves, { edgeId: 'north', x, degrees })).toEqual([])
+        }
       }
     },
   )
