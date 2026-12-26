@@ -17,3 +17,27 @@ export function holdBackHeldKey(event: KeyboardEvent | ReactKeyboardEvent): void
     event.stopPropagation()
   }
 }
+
+// For a press that may close a dialog. While its key is still held, the focus is back on the
+// opener, and each repeat would press a button, select a plan element or cancel the work again, so
+// a repeat stops at the window. The next press of the key that is no repeat also ends the hold,
+// because a release outside the page is never reported.
+export function ignoreKeyUntilReleased(key: string): void {
+  const hold = new AbortController()
+  const options = { capture: true, signal: hold.signal }
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === key && event.repeat) {
+      event.preventDefault()
+      event.stopPropagation()
+    } else if (event.key === key) {
+      hold.abort()
+    }
+  }
+  const onKeyUp = (event: KeyboardEvent): void => {
+    if (event.key === key) {
+      hold.abort()
+    }
+  }
+  window.addEventListener('keydown', onKeyDown, options)
+  window.addEventListener('keyup', onKeyUp, options)
+}

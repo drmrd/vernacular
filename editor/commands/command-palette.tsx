@@ -102,30 +102,6 @@ function CommandList({ commands, onRun }: CommandListProps) {
   )
 }
 
-// The press that runs a command ends in the palette. While its Enter is still held, the focus is
-// back on the opener, and each repeat would click a button or select a plan element again, so a
-// repeat stops at the window. The next Enter that is no repeat also ends the hold, because a
-// release outside the page is never reported.
-function ignoreEnterUntilReleased(): void {
-  const hold = new AbortController()
-  const options = { capture: true, signal: hold.signal }
-  const onKeyDown = (event: globalThis.KeyboardEvent): void => {
-    if (isRepeatedEnter(event)) {
-      event.preventDefault()
-      event.stopPropagation()
-    } else if (event.key === 'Enter') {
-      hold.abort()
-    }
-  }
-  const onKeyUp = (event: globalThis.KeyboardEvent): void => {
-    if (event.key === 'Enter') {
-      hold.abort()
-    }
-  }
-  window.addEventListener('keydown', onKeyDown, options)
-  window.addEventListener('keyup', onKeyUp, options)
-}
-
 interface KeyDownHandlerOptions {
   first: EditorCommand | undefined
   run: (command: EditorCommand) => void
@@ -158,7 +134,6 @@ function createKeyDownHandler({ first, run, close }: KeyDownHandlerOptions) {
     }
     if (event.key === 'Enter' && first !== undefined) {
       event.stopPropagation()
-      ignoreEnterUntilReleased()
       if (event.target instanceof HTMLInputElement) {
         event.preventDefault()
         run(first)
