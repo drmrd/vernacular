@@ -29,7 +29,10 @@ export interface PorchSceneNode extends ElementSceneNode, PorchPartsGeometry {
   kind: 'porch'
   name?: string
   surfaces: PorchSurfaces
-  /** Unit direction that square columns and piers are turned to. */
+  /**
+   * Unit direction of the house edge. Square columns and piers line up with it, and the deck boards
+   * run square to it.
+   */
   axis: Point
   roof?: RoofSceneNode
   /** Highest point above the floor's finished floor, in millimeters. */
