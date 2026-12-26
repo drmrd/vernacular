@@ -184,12 +184,12 @@ function crowdsDoorway(point: PlanarPoint, { segments, radius }: WalkCollisionWo
 /**
  * Moves the walker one sub-step. It takes the resolved position when that is clear. In a gap
  * too narrow for the walker the segments push it back and forth, and a step that stays
- * overlapped can carry it over the face of a solid. There it takes the first position that is
- * no deeper in a segment than where it stands: the step before the push, so that a walker that
- * starts in such a gap can walk along it and out, and then the resolved position. With neither,
- * it stays in place. A step that ends too near a jamb is not taken either, or the push off one
- * jamb of a narrow doorway would carry the walker past the other; only a walker that is too near
- * already may take it, or it could never leave such a doorway.
+ * overlapped can carry it over the face of a solid. There the step is resolved again for a walker
+ * thinner by the overlap that it stands in now, and taken when it leads no deeper, so a walker that
+ * starts in such a gap slides along it and out. Otherwise it stays in place. A step that ends too
+ * near a jamb is not taken either, or the push off one jamb of a narrow doorway would carry the
+ * walker past the other; only a walker that is too near already may take it, or it could never leave
+ * such a doorway. See the last update of ADR-0135.
  */
 function takeSubStep(from: PlanarPoint, to: PlanarPoint, world: WalkCollisionWorld): PlanarPoint {
   const startedAtJamb = crowdsDoorway(from, world)
@@ -198,10 +198,10 @@ function takeSubStep(from: PlanarPoint, to: PlanarPoint, world: WalkCollisionWor
   if (deepestOverlap(resolved, world) <= WALK_OVERLAP_MM && !nearsJamb(resolved)) {
     return resolved
   }
-  const allowedOverlap = deepestOverlap(from, world) + WALK_CONTACT_MM
-  const isTaken = (point: PlanarPoint): boolean =>
-    deepestOverlap(point, world) <= allowedOverlap && !nearsJamb(point)
-  return [to, resolved].find(isTaken) ?? from
+  const startOverlap = deepestOverlap(from, world)
+  const thinner = resolveWalkCollision(to, world.segments, world.radius - startOverlap)
+  const leadsNoDeeper = deepestOverlap(thinner, world) <= startOverlap + WALK_CONTACT_MM
+  return leadsNoDeeper && !nearsJamb(thinner) ? thinner : from
 }
 
 /**
