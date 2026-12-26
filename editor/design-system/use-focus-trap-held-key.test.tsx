@@ -137,6 +137,14 @@ describe('the key that closed a focus trap, while it is held', () => {
     expect(heard).not.toHaveBeenCalled()
   })
 
+  it('holds back the repeats of no other key', async () => {
+    const { opener } = await closedWithAHeld('Escape')
+    const heard = pressesAtTheWindow('ArrowRight')
+
+    expect(repeatOn(opener, 'ArrowRight')).toBe(true)
+    expect(heard).toHaveBeenCalledTimes(1)
+  })
+
   it.each(closingKeys)('lets %s act again once it is released', async (key) => {
     const { user, opener } = await closedWithAHeld(key)
     const heard = pressesAtTheWindow(key)
