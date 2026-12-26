@@ -47,6 +47,8 @@ function pasteRefusalMessage(reason: PasteRefusalReason): string {
   return reason === 'other-version' ? OTHER_FORMAT_MESSAGE : NOT_VALID_MESSAGE
 }
 
+const NOTHING_TO_PASTE_NOTICE = 'There is nothing to paste. Copy walls or dimensions first.'
+
 const SEVERAL_STORIES_NOTICE = 'Copy and cut take the walls and dimensions of one story at a time.'
 const NOTHING_TO_COPY_NOTICE =
   'Only walls and dimensions can be copied, with the openings and bays of the walls.'
@@ -154,6 +156,7 @@ function currentFloor(ctx: SelectionKeyContext, floor: Floor): Floor {
 async function pasteSelection(ctx: SelectionKeyContext, floor: Floor): Promise<void> {
   const snapshot = (await readSystemClipboard()) ?? ctx.clipboard.read()
   if (snapshot === undefined) {
+    ctx.showRefusal?.(NOTHING_TO_PASTE_NOTICE)
     return
   }
   const prepared = preparePaste(snapshot, ctx.session.getProject())
