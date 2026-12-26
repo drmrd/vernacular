@@ -1,4 +1,4 @@
-import type { Project } from '../model/types'
+import type { Project, Wall } from '../model/types'
 import { carriedAnchor } from '../topology/carried-anchor'
 import { anchorUnanchoredRecords, rebindRoomRecords } from '../topology/room-records-rebind'
 import type { CommandHandler } from './command'
@@ -35,9 +35,14 @@ function carryAnchorsWithWalls(
   return carriedRecordIds
 }
 
+function haveSameWallIds(first: ReadonlySet<Wall>, second: ReadonlySet<Wall>): boolean {
+  const wallIds = new Set([...first, ...second].map(({ id }) => id))
+  return wallIds.size === first.size && wallIds.size === second.size
+}
+
 /**
- * The carried records and, on each floor that holds one of them, the records none of whose walls
- * the command changed.
+ * The carried records and, on each floor where the command added and removed no wall, the records
+ * none of whose walls it changed.
  */
 function recordIdsLeftAsStored(
   state: Project,
@@ -45,9 +50,9 @@ function recordIdsLeftAsStored(
   carriedRecordIds: ReadonlySet<string>,
 ): ReadonlySet<string> {
   const stillRecords = state.floors.flatMap((floor) => {
-    const records = (state.roomRecords ?? []).filter(({ floorId }) => floorId === floor.id)
-    if (!records.some(({ id }) => carriedRecordIds.has(id))) return []
     const floorWallsBefore = new Set(wallsBefore.get(floor.id))
+    if (!haveSameWallIds(floorWallsBefore, new Set(floor.walls))) return []
+    const records = (state.roomRecords ?? []).filter(({ floorId }) => floorId === floor.id)
     const unchangedWalls = floor.walls.filter((wall) => floorWallsBefore.has(wall))
     const unchangedWallIds = new Set(unchangedWalls.map(({ id }) => id))
     return records.filter(({ boundary }) =>
@@ -78,8 +83,9 @@ function anchorRecordsAgainstFloorsBefore(
  * unanchored records of the edited floors are anchored against the walls from before the edit, and
  * the anchor of each room that moved whole moves with its walls. A record whose anchor moved keeps
  * its faces, so a room moved across its copy in many commands does not take the faces of the copy.
- * A record on the same floor none of whose walls changed stays as stored too, so a room that moves
- * across it does not take its name. Other floors keep their records untouched.
+ * When the handler adds and removes no wall on a floor, a record there none of whose walls changed
+ * stays as stored too, so a room that moves across it does not take its name, also when the moving
+ * room has no record. Other floors keep their records untouched.
  */
 export function withRoomRecordBinding<P>(
   handler: CommandHandler<Project, P>,
