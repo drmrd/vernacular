@@ -20,6 +20,8 @@ export interface RoofShapeHost {
   floorId: string
   roof: Roof
   period: PeriodId
+  /** The ends of the roof that join another roof of its floor. */
+  joinedEnds: ReadonlySet<string>
 }
 
 function formOf(shape: RoofShapeChoice): RoofForm {
@@ -33,10 +35,10 @@ function formOf(shape: RoofShapeChoice): RoofForm {
  * the profile. Everything else the roof has stays, and the change is one command.
  */
 export function roofShapeChangeCommand(
-  { floorId, roof, period }: RoofShapeHost,
+  { floorId, roof, period, joinedEnds }: RoofShapeHost,
   shape: RoofShapeChoice,
 ): ProjectCommand {
-  const kinds = edgeKindsForForm(roof.outline, formOf(shape))
+  const kinds = edgeKindsForForm(roof.outline, formOf(shape), joinedEnds)
   if (shape === 'mansard' || shape === 'gambrel') {
     const { pitch, profile } = twoPlaneRoofPresetFor(period, shape)
     const parameters = { ...roofParametersOf(roof), pitch, profile }
@@ -46,4 +48,21 @@ export function roofShapeChangeCommand(
   const parameters = { ...roofParametersOf(roof), pitch: roofPresetFor(period).pitch }
   delete parameters.profile
   return setRoofForm(floorId, roof.id, { kinds, parameters })
+}
+
+/**
+ * The command a click on the button of the shape the roof already has sends. On a gable or gambrel
+ * it makes each gable on a joined end an eave; there is no command when nothing would change.
+ */
+export function joinedGablesToEavesCommand(
+  { floorId, roof, joinedEnds }: RoofShapeHost,
+  shape: RoofShapeChoice,
+): ProjectCommand | undefined {
+  if (formOf(shape) !== 'gable') return undefined
+  const joinedGables = roof.outline.filter(
+    (edge) => edge.kind === 'gable' && joinedEnds.has(edge.id),
+  )
+  if (joinedGables.length === 0) return undefined
+  const kinds = Object.fromEntries(joinedGables.map((edge) => [edge.id, 'eave' as const]))
+  return setRoofEdgeKinds(floorId, roof.id, kinds)
 }
