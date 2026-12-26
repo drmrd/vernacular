@@ -64,6 +64,12 @@ describe('the palette of the plan SVG export', () => {
     expect(widths.belowWalls).toBeLessThan(widths.atWalls)
   })
 
+  it('weights the layer below the rooms like the layer above the walls, at 10 millimeters', () => {
+    const widths = SVG_PLAN_LAYER_STROKE_WIDTH_MM
+    expect(widths.belowRooms).toBe(10)
+    expect(widths.aboveWalls).toBe(10)
+  })
+
   it('dashes hidden lines 150 millimeters on and 100 off', () => {
     expect(SVG_HIDDEN_LINE_DASH_MM).toEqual([150, 100])
   })

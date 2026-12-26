@@ -151,6 +151,21 @@ function stackNodes(project: Project): readonly ChimneySceneNode[] {
   return nodesOf(deriveSceneGraph(project), chimneyKind)
 }
 
+describe('SVG export of the layer below the rooms', () => {
+  it('draws a primitive below the rooms before the rooms', () => {
+    const registry = createElementKindRegistry([markerKind('belowRooms', FIRST_FLOOR_ID)])
+
+    const svg = exportWith(createTwoFloorProject(), registry, [FIRST_FLOOR_ID])
+
+    expect(
+      layerNames(svg).filter((name) => ['elements-below-rooms', 'rooms'].includes(name)),
+    ).toEqual(['elements-below-rooms', 'rooms'])
+    expect(shapesIn(svg, 'elements-below-rooms')[0]?.getAttribute('data-node-id')).toBe(
+      MARKER_NODE_ID,
+    )
+  })
+})
+
 describe('SVG export of element primitives', () => {
   it('draws a stack crossing a floor as a filled polygon between the walls and the openings', () => {
     const project = houseWithStackAndHipRoof()
