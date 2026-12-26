@@ -2,8 +2,8 @@ import { act, cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { mountRoofTool, planNotice } from '../elements/roof/roof-tool-test-support'
-import { cottageOfTwoStories } from './clipboard-test-support'
-import { pressKey } from './selection-keyboard-test-support'
+import { cottageOfTwoStories, NOTHING_TO_PASTE_NOTICE } from './clipboard-test-support'
+import { pressKey, settlePendingPaste } from './selection-keyboard-test-support'
 
 afterEach(cleanup)
 
@@ -39,5 +39,18 @@ describe('the notice of a copy or a cut over the plan', () => {
     pressCtrl('x')
 
     expect(planNotice()).toBe(CUT_NOTICE)
+  })
+})
+
+describe('the notice of a paste over the plan', () => {
+  it('says that there is nothing to paste, and changes nothing', async () => {
+    const plan = planWithSelected(WALL_AND_CHAIR)
+    const before = plan.session.getProject()
+
+    pressCtrl('v')
+    await act(() => settlePendingPaste())
+
+    expect(planNotice()).toBe(NOTHING_TO_PASTE_NOTICE)
+    expect(plan.session.getProject()).toBe(before)
   })
 })
