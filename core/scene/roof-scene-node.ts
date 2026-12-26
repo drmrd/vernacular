@@ -2,7 +2,9 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import type { SurfaceRef } from '../model/paint'
 import type { GutterLiner, Roof } from '../model/roof'
 import type { Floor, Point } from '../model/types'
+import { gableEndWalls, type GableEndWall } from '../roof/gable-end-walls'
 import type { JoinedBodySet } from '../roof/joined-body-set'
+import { joinedGableEndWalls } from '../roof/joined-gable-end-walls'
 import { deriveJoinedRoofGeometry } from '../roof/joined-roof-geometry'
 import { placedRoofBodyOf, type PlacedRoofBody } from '../roof/placed-roof-bodies'
 import type { RoofPoint } from '../roof/roof-body'
@@ -165,6 +167,23 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     edgesAboveAnotherRoof: gableEdgesAboveAnotherRoof(geometry),
     top: Math.max(geometry.plateHeight, ...heights),
   }
+}
+
+/** The gable-end walls of `geometryAmong`, without the rest of the geometry. */
+function gableEndWallsAmong({ placed, others }: JoinedRoofBodies): GableEndWall[] {
+  return others.length === 0 ? gableEndWalls(placed.body) : joinedGableEndWalls(placed, others)
+}
+
+/**
+ * The node with its gable walls on the walls of the floor as they are now. They alone read those
+ * walls, so the rest of the node stays as it is after an edit of the walls.
+ */
+export function withGableWallsOn(
+  floor: Floor,
+  node: RoofSceneNode,
+  joined: JoinedRoofBodies,
+): RoofSceneNode {
+  return { ...node, gableWalls: gableWallNodesOf(gableEndWallsAmong(joined), floor, joined) }
 }
 
 export function withFloorAbove(
