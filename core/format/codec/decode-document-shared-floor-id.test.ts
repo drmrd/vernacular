@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  bytesOf,
+  fixtureDocument,
+  projectOf,
+  type Json,
+} from '../../../tests/fixtures/projects/versions/fixture-documents'
+import {
   SHARED_FLOOR_ID,
   groundStory,
   planFileBytes,
@@ -11,6 +17,8 @@ import type { Floor, Project, RoomRecord } from '../../model/types'
 import { decodeDocument } from './decode-document'
 
 const ROOM_SIDE_MM = 3000
+/** The last schema version that names a room by its walls alone, with no floor. */
+const VERSION_WITH_ROOM_KEYS = 18
 
 function projectRead(stored: Project): Project {
   const result = decodeDocument(planFileBytes(stored))
@@ -154,5 +162,25 @@ describe('decoding the room records of floors that share an id', () => {
     })
 
     expect(read.roomRecords).toEqual([studio])
+  })
+})
+
+/** A stored version-18 file of two stories and a room on each, with one floor id for both. */
+function versionEighteenBytesWithSharedId(): Uint8Array {
+  const document = fixtureDocument(VERSION_WITH_ROOM_KEYS)
+  const [ground, upper] = document.floors as [Json, Json]
+  upper.id = ground.id
+  document.stairs = []
+  return bytesOf(document)
+}
+
+describe('decoding a version-18 plan file whose floors share an id', () => {
+  it('keeps the data of each room on the floor that has its walls', () => {
+    const { floors, roomRecords } = projectOf(versionEighteenBytesWithSharedId())
+
+    expect(roomRecords?.map(({ name, floorId }) => [name, floorId])).toEqual([
+      ['Front Parlor', floors[0]?.id],
+      ['Primary Bedroom', floors[1]?.id],
+    ])
   })
 })
