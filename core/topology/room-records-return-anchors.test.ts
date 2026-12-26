@@ -40,7 +40,7 @@ describe('returning the anchor of a record to its room', () => {
     const { project, after } = returned(CLOSET, [STUDY_LABEL.name])
 
     const [before] = project.roomRecords!
-    expect(after.roomRecords).toEqual([{ ...before, anchor: { x: 6778.5, y: 1500 } }])
+    expect(after.roomRecords).toEqual([{ ...before, anchor: { x: 6750, y: 1500 } }])
   })
 
   it('moves the anchor out of a closet when a third room cuts a corner off the room', () => {

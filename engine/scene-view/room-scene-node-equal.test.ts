@@ -54,6 +54,7 @@ function roomNode(): RoomSceneNode {
     clearPolygon: squareOutline(),
     outerPolygon: squareOutline(),
     holes: [squareHole()],
+    clearHoles: [squareHole()],
     area: AREA,
     name: 'Parlor',
     ceilingHeight: CEILING,
@@ -68,6 +69,13 @@ describe('roomSceneNodeEqual', () => {
     expect(a.polygon).not.toBe(b.polygon)
     expect(a.holes).not.toBe(b.holes)
     expect(roomSceneNodeEqual(a, b)).toBe(true)
+  })
+
+  it('treats nodes that differ only in clearHoles as unequal', () => {
+    const a = roomNode()
+    const b = { ...roomNode(), clearHoles: [squareOutline()] }
+
+    expect(roomSceneNodeEqual(a, b)).toBe(false)
   })
 
   it('treats a moved polygon point as unequal', () => {
