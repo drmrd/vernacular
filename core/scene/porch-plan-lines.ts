@@ -30,6 +30,31 @@ function treadPrimitives(flight: PorchFlight): PlanPrimitive[] {
   }))
 }
 
+/** A hidden line for each riser face that stands back under the slab of its tread. */
+function riserPrimitives(flight: PorchFlight): PlanPrimitive[] {
+  return flight.treads.flatMap(({ slab }): PlanPrimitive[] =>
+    slab === undefined
+      ? []
+      : [
+          {
+            shape: 'polyline',
+            points: slab.base.slice(1, -1),
+            layer: 'belowWalls',
+            style: { stroke: 'hiddenLine', dash: 'hidden' },
+          },
+        ],
+  )
+}
+
+function cheekWallPrimitives(flight: PorchFlight): PlanPrimitive[] {
+  return flight.cheekWalls.map((wall) => ({
+    shape: 'polygon',
+    points: wall.footprint,
+    layer: 'belowWalls',
+    style: { stroke: 'outline' },
+  }))
+}
+
 interface FlightSpan {
   /** The middle of the outer edge of the lowest tread. */
   tail: Point
@@ -65,12 +90,20 @@ function arrowPrimitives(flight: PorchFlight): PlanPrimitive[] {
   ]
 }
 
-/** The treads of one flight, then its arrow up to the deck. Nothing for a flight with no tread. */
+/**
+ * The treads of one flight, their riser lines, its cheek walls, then its arrow up to the deck.
+ * Nothing for a flight with no tread.
+ */
 export function porchFlightPrimitives(flight: PorchFlight): PlanPrimitive[] {
-  return [...treadPrimitives(flight), ...arrowPrimitives(flight)]
+  return [
+    ...treadPrimitives(flight),
+    ...riserPrimitives(flight),
+    ...cheekWallPrimitives(flight),
+    ...arrowPrimitives(flight),
+  ]
 }
 
-/** The treads of each flight of the porch's steps, each followed by its arrow up to the deck. */
+/** The symbols of the flights of the porch's steps. */
 export function porchStepPrimitives(node: PorchSceneNode): readonly PlanPrimitive[] {
   return node.flights.flatMap(porchFlightPrimitives)
 }

@@ -7,10 +7,12 @@ import { roofBoundingPoints } from './roof-scene-node'
 
 export const PORCH_HIT_PRIORITY = 300
 
-/** The deck outline and the corners of every tread, the parts of a porch that can be hit. */
+/** The deck outline, every tread, and every cheek wall: the parts of a porch that can be hit. */
 function hittablePolygons(node: PorchSceneNode): Point[][] {
   const treads = node.flights.flatMap((flight) => flight.treads.map((tread) => tread.corners))
-  return node.deck === undefined ? treads : [node.deck.outline, ...treads]
+  const walls = node.flights.flatMap((flight) => flight.cheekWalls.map((wall) => wall.footprint))
+  const steps = [...treads, ...walls]
+  return node.deck === undefined ? steps : [node.deck.outline, ...steps]
 }
 
 export const porchHit: ElementHitFields<PorchSceneNode> = {
