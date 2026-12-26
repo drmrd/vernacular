@@ -38,13 +38,13 @@ describe('useUnderlay context value', () => {
     expect('setTraceMode' in value).toBe(false)
   })
 
-  it('exposes the entered known-distance text as context state defaulting to an empty string', () => {
+  it('exposes the entered known distance as context state that starts empty', () => {
     let captured: UnderlayContextValue | undefined
     render(<Probe onValue={(value) => (captured = value)} />)
 
     const value = captured as UnderlayContextValue
-    expect(value.knownDistanceText).toBe('')
-    expect(typeof value.setKnownDistanceText).toBe('function')
+    expect(value.knownDistance).toEqual({ text: '' })
+    expect(typeof value.setKnownDistance).toBe('function')
   })
 })
 
@@ -79,7 +79,6 @@ const segment = { start: { x: 20, y: 0 }, end: { x: 70, y: 0 } }
 
 const KNOWN_DISTANCE = '3 m'
 const BLANK_DISTANCE = ''
-const UNPARSEABLE_DISTANCE = 'abc'
 
 // The armed underlay has been deleted (or never landed in the graph) by the
 // time the second calibration click arrives.
@@ -99,7 +98,7 @@ function attemptCalibration(graph: SceneGraph, knownDistanceText: string) {
     graph,
     armedUnderlayId: ARMED_ID,
     units: 'metric',
-    knownDistanceText,
+    knownDistance: { text: knownDistanceText },
     notify,
   })
 
@@ -152,16 +151,24 @@ describe('commitCalibration consumes the entered known distance', () => {
     expect(promptSpy).not.toHaveBeenCalled()
   })
 
-  it('tells the user the known distance is unreadable when the supplied text is not a length', () => {
-    const { dispatch, notify, committed } = attemptCalibration(
-      calibrationGraph(),
-      UNPARSEABLE_DISTANCE,
-    )
+  it.each([
+    {
+      why: 'is not a length',
+      text: 'abc',
+      sentence: 'Enter a number, or a length such as 2.4 m or 8 ft 6 in.',
+    },
+    {
+      why: 'is zero',
+      text: '0',
+      sentence: 'Known distance must be a positive length up to 100 m',
+    },
+  ])('gives the sentence of the field when the supplied text $why', ({ text, sentence }) => {
+    const { dispatch, notify, committed } = attemptCalibration(calibrationGraph(), text)
 
     expect(committed).toBe(false)
     expect(dispatch).not.toHaveBeenCalled()
     expect(notify).toHaveBeenCalledTimes(1)
-    expect(notify).toHaveBeenCalledWith(expect.stringMatching(/known distance/i))
+    expect(notify).toHaveBeenCalledWith(sentence)
   })
 
   it('tells the user the underlay is gone when the graph holds no node for the armed id', () => {
@@ -269,7 +276,7 @@ function mountArmedCalibration(knownDistanceText: string = KNOWN_DISTANCE) {
   const current = (): CalibrationHarness => harness as CalibrationHarness
   act(() => {
     current().underlay.startCalibration(ARMED_ID)
-    current().underlay.setKnownDistanceText(knownDistanceText)
+    current().underlay.setKnownDistance({ text: knownDistanceText })
   })
   return { dispatch, notify, setTool, current }
 }

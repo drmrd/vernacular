@@ -45,15 +45,15 @@ describe('useCalibrationArming', () => {
     const { view } = armedCalibration()
 
     act(() => {
-      view.result.current.setKnownDistanceText('3 m')
+      view.result.current.setKnownDistance({ text: '3 m' })
     })
-    expect(view.result.current.knownDistanceText).toBe('3 m')
+    expect(view.result.current.knownDistance).toEqual({ text: '3 m' })
 
     act(() => {
       view.result.current.startCalibration('underlay-x')
     })
 
-    expect(view.result.current.knownDistanceText).toBe('3 m')
+    expect(view.result.current.knownDistance).toEqual({ text: '3 m' })
   })
 
   // The underlay panel is the only way into the calibrate tool, so arming is where
@@ -85,13 +85,13 @@ describe('useCalibrationArming cancels a pointer calibration on Escape', () => {
   it('leaves the entered known distance alone, so the flyout keeps what was typed', async () => {
     const { view, startMeasuring } = armedCalibration()
     act(() => {
-      view.result.current.setKnownDistanceText('3 m')
+      view.result.current.setKnownDistance({ text: '3 m' })
     })
     startMeasuring()
 
     await pressEscape()
 
-    expect(view.result.current.knownDistanceText).toBe('3 m')
+    expect(view.result.current.knownDistance).toEqual({ text: '3 m' })
   })
 
   it('leaves Escape unclaimed when no calibration is half taken, so the ladder moves on', async () => {
@@ -162,7 +162,7 @@ describe('useCalibrationArming disarms when the tool leaves calibrate', () => {
   it('keeps the typed known distance across a disarm and re-arm round trip', () => {
     const view = armedAcrossTools(FIRST_UNDERLAY)
     act(() => {
-      view.result.current.setKnownDistanceText('3 m')
+      view.result.current.setKnownDistance({ text: '3 m' })
     })
 
     view.rerender({ tool: 'select' })
@@ -171,7 +171,7 @@ describe('useCalibrationArming disarms when the tool leaves calibrate', () => {
       view.result.current.startCalibration(SECOND_UNDERLAY)
     })
 
-    expect(view.result.current.knownDistanceText).toBe('3 m')
+    expect(view.result.current.knownDistance).toEqual({ text: '3 m' })
   })
 })
 
