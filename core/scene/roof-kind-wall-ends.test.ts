@@ -137,3 +137,36 @@ describe('the roof node after a shorter wall closes the side below a gable edge 
     expect(topEndOf(second, 'west')).toEqual(['1099,5375', '901,5408'])
   })
 })
+
+describe('the roof node after only the ends of the walls in line with its gable edges move', () => {
+  /** A roof to the west that covers a strip of the shed 500 mm wide. */
+  const NEIGHBOR = sampleRoof(SHED_KINDS, {
+    id: 'neighbor',
+    outline: sampleRoof(SHED_KINDS).outline.map((edge) => ({
+      ...edge,
+      start: { x: edge.start.x - 9500, y: edge.start.y },
+    })),
+  })
+
+  it.each([
+    ['alone', []],
+    ['joined with another roof', [NEIGHBOR]],
+  ])('derives its gable walls and keeps the rest of its geometry, %s', (_case, neighbors) => {
+    const withNeighbors = (project: Project): Project => ({
+      ...project,
+      floors: project.floors.map((floor) => ({ ...floor, roofs: [SHARP_SHED, ...neighbors] })),
+    })
+    const joined = withNeighbors(projectWithEastSideThrough(JOIN))
+    const pulledBack = withNeighbors(projectWithEastSideThrough(PULLED_BACK))
+    const derive = createSceneGraphDeriver()
+    const [first] = nodesOf(derive(joined), roofKind)
+
+    const [second] = nodesOf(derive(pulledBack), roofKind)
+
+    const [fresh] = nodesOf(createSceneGraphDeriver()(pulledBack), roofKind)
+    expect(second?.gableWalls).not.toEqual(first?.gableWalls)
+    expect(second).toEqual(fresh)
+    expect(second?.planes).toBe(first?.planes)
+    expect(second?.eaveEnds).toBe(first?.eaveEnds)
+  })
+})
