@@ -53,7 +53,7 @@ describe('the Type field after a type choice that removes paint from facets', ()
 
     await chooseType('Box bay')
 
-    expect(screen.getByRole('status')).toHaveTextContent(message)
+    expect(screen.getByText(message)).toHaveAttribute('role', 'status')
     expect(screen.getByLabelText('Type')).toHaveAccessibleDescription(message)
   })
 
