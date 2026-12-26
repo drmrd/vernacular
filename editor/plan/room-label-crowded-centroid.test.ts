@@ -81,8 +81,18 @@ const NARROW_ARMS_OUTLINE: Point[] = [
   { x: 0, y: 6000 },
 ]
 
-/** Rooms with free floor in their wide part only, away from half their depth. */
-const NARROW_MIDDLE_ROOMS = [
+/** An L whose top is 2.5 m wide and whose leg is 1 m wide and most of its depth. */
+const LONG_LEG_OUTLINE: Point[] = [
+  { x: 0, y: 0 },
+  { x: 2500, y: 0 },
+  { x: 2500, y: 2000 },
+  { x: 1000, y: 2000 },
+  { x: 1000, y: 10000 },
+  { x: 0, y: 10000 },
+]
+
+/** Rooms that are narrow or covered at half their depth, with free floor away from it. */
+const CROWDED_MIDDLE_ROOMS = [
   {
     shape: 'L room with a narrow leg',
     room: {
@@ -98,6 +108,30 @@ const NARROW_MIDDLE_ROOMS = [
       name: 'Living room',
     },
     freePoint: { x: 3000, y: 1000 },
+  },
+  {
+    shape: 'room with a large stack in its middle',
+    room: {
+      ...roomWithin(
+        rectangleWalls(GROUND, { x: 0, y: 0 }, { width: 4000, depth: 5000 }),
+        [stackAt({ x: 2000, y: 2500 }, { width: 2600, depth: 2000 })],
+        PROBE,
+      ),
+      name: 'Living room',
+    },
+    freePoint: { x: 2000, y: 778.5 },
+  },
+  {
+    shape: 'L room with a stack across its long leg',
+    room: {
+      ...roomWithin(
+        wallsAround('long-leg', LONG_LEG_OUTLINE),
+        [stackAt({ x: 500, y: 2200 }, { width: 1200, depth: 200 })],
+        PROBE,
+      ),
+      name: 'Living room',
+    },
+    freePoint: { x: 1250, y: 1000 },
   },
 ]
 
@@ -147,9 +181,9 @@ describe('the plan label of a room with a crowded centroid', () => {
   )
 })
 
-describe('the plan label of a room that is narrow at half its depth', () => {
-  it.each(NARROW_MIDDLE_ROOMS)(
-    'shows the name and the area in the wide part at the default zoom ($shape)',
+describe('the plan label of a room that is narrow or covered at half its depth', () => {
+  it.each(CROWDED_MIDDLE_ROOMS)(
+    'shows the name and the area on free floor away from there at the default zoom ($shape)',
     ({ room, freePoint }) => {
       const painted = paintedLines(room, DEFAULT_VIEWPORT)
 
