@@ -6,7 +6,7 @@ import type { Point } from '../model/types'
 
 import { standingFan } from './buried-wall-ends'
 import { junctionFans } from './junction-fans'
-import { junctionFills } from './junction-fill'
+import { type JunctionFill, junctionFills } from './junction-fill'
 import { junctionOf } from './wall-cut'
 import type { PlanarGraph } from './wall-graph'
 import {
@@ -78,11 +78,10 @@ export function wallFaceOffsets(
       : squareFootprint(graph, edge, (thicknessByEdge[index] as number) + 2 * distanceMm),
   )
   const halves = thicknessByEdge.map((thickness) => thickness / 2)
-  const coresAt = new Map<number, Point[][]>()
-  for (const fill of junctionFills(graph, thicknessByEdge, { fans, footprints })) {
-    const junction = junctionOf(graph, fill)
-    coresAt.set(junction, [...(coresAt.get(junction) ?? []), fill.polygon])
-  }
+  const coresAt = coresByJunction(
+    graph,
+    junctionFills(graph, thicknessByEdge, { fans, footprints }),
+  )
   const shared = { graph, fans, halves, result, footprints, distanceMm }
   for (const junction of fans.keys()) {
     const context: OffsetContext = { ...shared, cores: coresAt.get(junction) ?? [] }
@@ -91,6 +90,19 @@ export function wallFaceOffsets(
     for (const wedge of wedgesAt(context, junction, members)) startLinesInWedge(context, wedge)
   }
   return result
+}
+
+/** The rings of the fills at each junction that has any. */
+function coresByJunction(
+  graph: PlanarGraph,
+  fills: readonly JunctionFill[],
+): ReadonlyMap<number, readonly Point[][]> {
+  const cores = new Map<number, Point[][]>()
+  for (const fill of fills) {
+    const junction = junctionOf(graph, fill)
+    cores.set(junction, [...(cores.get(junction) ?? []), fill.polygon])
+  }
+  return cores
 }
 
 /** Starts the line of each of a wedge's two walls on the side of the wedge. */
