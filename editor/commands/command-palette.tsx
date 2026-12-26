@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from '
 import { Button, isComposingKey, useFocusTrap } from '../design-system'
 import { useEnvironmentSessionStore } from '../../bridge'
 import { useViewMode } from '../viewport/view-mode'
+import { isRepeatedEnter } from '../plan/activation-keys'
 import { useSnapPreferencesStore } from '../plan/snap-preferences-context'
 import type { CommandContext, EditorCommand } from './command'
 import { createCommandSet } from './command-set'
@@ -102,6 +103,28 @@ function CommandList({ commands, onRun }: CommandListProps) {
   )
 }
 
+// The press that runs a command ends in the palette. While its Enter is still held, the focus is
+// back on the opener, and each repeat would click it and open the palette again. The next Enter
+// that is no repeat also ends the hold, because a release outside the page is never reported.
+function ignoreEnterUntilReleased(): void {
+  const hold = new AbortController()
+  const options = { capture: true, signal: hold.signal }
+  const onKeyDown = (event: globalThis.KeyboardEvent): void => {
+    if (isRepeatedEnter(event)) {
+      event.preventDefault()
+    } else if (event.key === 'Enter') {
+      hold.abort()
+    }
+  }
+  const onKeyUp = (event: globalThis.KeyboardEvent): void => {
+    if (event.key === 'Enter') {
+      hold.abort()
+    }
+  }
+  window.addEventListener('keydown', onKeyDown, options)
+  window.addEventListener('keyup', onKeyUp, options)
+}
+
 interface KeyDownHandlerOptions {
   first: EditorCommand | undefined
   run: (command: EditorCommand) => void
@@ -112,7 +135,8 @@ interface KeyDownHandlerOptions {
 // on a focused row is left to the row, a button whose own click runs its command
 // once, so the dialog does not run the first command a second time. Running a
 // command gives the focus back to the opener within this keydown, and the default
-// of the press would then click that button, so the default is prevented. A key of
+// of the press would then click that button, so the default is prevented. A held
+// Enter, such as the one that opened the palette, runs nothing. A key of
 // a text composition belongs to the input method: it confirms or cancels the text
 // and neither runs a command nor closes. The focus trap already holds it back from
 // the editor's listeners, so it needs no stop of propagation here.
@@ -126,8 +150,14 @@ function createKeyDownHandler({ first, run, close }: KeyDownHandlerOptions) {
       close()
       return
     }
+    if (isRepeatedEnter(event.nativeEvent)) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
     if (event.key === 'Enter' && first !== undefined) {
       event.stopPropagation()
+      ignoreEnterUntilReleased()
       if (event.target instanceof HTMLInputElement) {
         event.preventDefault()
         run(first)
