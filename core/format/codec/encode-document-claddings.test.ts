@@ -4,6 +4,7 @@ import { metaOf } from '../../../tests/fixtures/projects/versions/fixture-docume
 import type { Json } from '../../../tests/fixtures/projects/versions/fixture-documents'
 import {
   decodedProjectOf,
+  definitionsOf,
   failureKindOf,
   paintDescriptionOf,
   paintOf,
@@ -78,6 +79,13 @@ function outdoorFinishes(project: Project) {
   }
 }
 
+/** The schema without the two descriptions that the revision with claddings rewrites. */
+function withoutTheDescriptionsOfCladdings(schema: Json): Json {
+  const copy = withoutThePaintDescription(schema)
+  delete definitionsOf(copy).SurfaceTreatment!.description
+  return copy
+}
+
 describe('the schema revision with claddings', () => {
   it('is one that this build writes or has passed', () => {
     expect(CURRENT_SCHEMA_REVISION).toBeGreaterThanOrEqual(REVISION_WITH_CLADDINGS)
@@ -92,11 +100,23 @@ describe('the schema revision with claddings', () => {
     expect(paintDescriptionOf(schema)).toContain('room-ceiling:<roomRecordId>')
   })
 
-  it('changes nothing but the description of paint', () => {
+  it('names claddings and what their scale measures in the description of a treatment', () => {
+    const schema = publishedSchema(VERSION_WITH_CLADDINGS, REVISION_WITH_CLADDINGS)
+    const description = definitionsOf(schema).SurfaceTreatment?.description
+
+    expect(description).toContain('floor, roofing, or cladding')
+    expect(description).toContain('lapped board exposure')
+    expect(description).toContain('batten spacing')
+    expect(description).toContain('stone course height')
+  })
+
+  it('changes nothing but the descriptions of paint and of a surface treatment', () => {
     const before = publishedSchema(VERSION_WITH_CLADDINGS, REVISION_BEFORE_CLADDINGS)
     const after = publishedSchema(VERSION_WITH_CLADDINGS, REVISION_WITH_CLADDINGS)
 
-    expect(withoutThePaintDescription(after)).toEqual(withoutThePaintDescription(before))
+    expect(withoutTheDescriptionsOfCladdings(after)).toEqual(
+      withoutTheDescriptionsOfCladdings(before),
+    )
   })
 })
 
