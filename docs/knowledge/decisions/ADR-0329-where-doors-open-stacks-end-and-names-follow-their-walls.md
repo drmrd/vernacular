@@ -1,0 +1,175 @@
+---
+slug: decisions/ADR-0329-where-doors-open-stacks-end-and-names-follow-their-walls
+title: 'ADR-0329: Where doors open, where stacks end, and how a room name follows its walls'
+type: decision
+tags:
+  [
+    three-dimensional,
+    openings,
+    chimneys,
+    roofs,
+    porches,
+    bays,
+    rooms,
+    room-identity,
+    export,
+    labels,
+    units,
+  ]
+related:
+  [
+    decisions/ADR-0128-opening-animation-motion-model,
+    decisions/ADR-0199-derived-tolerances-exact-junctions-and-lengths-that-read-back,
+    decisions/ADR-0203-room-records-bind-to-rooms-by-wall-faces-and-an-anchor,
+    decisions/ADR-0250-tiled-image-finishes-and-world-anchored-texture-coordinates,
+    decisions/ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses,
+    decisions/ADR-0259-the-porch-core-lands-as-pure-functions-and-its-roof-is-a-roof-body,
+    decisions/ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings,
+    decisions/ADR-0322-how-the-3d-view-draws-gable-walls-upper-porches-rigged-models-and-its-camera,
+    decisions/ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size,
+  ]
+sourceFiles:
+  [
+    docs/plans/2026-12-24-correct-doors-chimneys-and-gables.md,
+    core/scene/opening-motion.ts,
+    core/geometry/polygon.ts,
+    core/chimney/chimney-extent.ts,
+    core/scene/chimney-node-cache.ts,
+    core/commands/room-record-binding.ts,
+    core/scene/roof-gable-walls.ts,
+    core/porch/porch-beam-ceiling.ts,
+    core/porch/porch-deck.ts,
+    engine/scene/wall-head-band.ts,
+    core/export/svg/svg-plan-labels.ts,
+    editor/plan/room-label.ts,
+  ]
+status: current
+updated: 2026-12-26
+---
+
+# ADR-0329: Where doors open, where stacks end, and how a room name follows its walls
+
+## Status
+
+Accepted on 26 December 2026. The project owner has not ruled on these decisions. Each one is a
+default and can change. The code lands with the branch that carries this record.
+
+It amends ADR-0254 (the bottom of a stack) and ADR-0203 (the anchor of a room record), and it adds to
+ADR-0128, ADR-0259, ADR-0322, and ADR-0324.
+
+## Context
+
+Nine defects were confirmed on 24 December 2026. Most of them break a
+rule that is already written down. A door hinged at the start of its opening swings to the other side
+in 3D than the plan shows. A brick image shifts its courses above a bay window. Those need a
+correction and no new decision.
+
+For the others the written rule was missing or wrong:
+
+- ADR-0254 ends a stack at grade only when its base floor is the lowest floor. "Add basement" makes a
+  new lowest floor, so the chimney on the outside of the house lost its foot and hung at the level of
+  the first floor.
+- ADR-0203 leaves the anchor of a room record where it is until the room is rewritten. A room that was
+  copied, pasted 300 mm aside, and then moved away from the copy left its anchor behind and lost its
+  name.
+- The specification gives a porch ceiling and a porch deck the whole outline of the porch. A bay
+  window that stands under the porch roof got two ceilings at one height.
+- ADR-0324 looks for a place on the floor for each line of a room label in the plan. The exports did
+  not look, so a label in a narrow room ran over the walls.
+
+No correction changes the plan file.
+
+## Decision
+
+### Doors and windows
+
+1. **A leaf opens to the side that its facing names, at either hinge.** The plan already draws it that
+   way, and the 3D view and the walk mode follow the plan. This covers swing doors, casements, and the
+   folding and pivot doors that still move as one swinging leaf.
+
+### Points on an edge
+
+2. **A point on an edge of a polygon is inside it, also when its coordinates are rounded.** That was
+   the rule, but the test was exact: a house drawn square to the axes passes it, and a turned house
+   fails it on rounding. The test now allows two steps of the grid that derived coordinates round to
+   (0.000002 mm, ADR-0199). That is more than the rounding of a point and of an edge together. A
+   chimney that touches the gable end of a house now finds the same roof at every angle.
+
+### Chimneys
+
+3. **A stack outside the house goes to the ground, also over a basement.** The bottom of a
+   stack is the lower of its base floor and grade in two cases. One is the case of ADR-0254: the base
+   floor is the lowest floor. The other is new: only basements lie under the base floor, and some part
+   of the stack is outside the house. A floor counts as a basement here when it starts below grade. A
+   floor less than three quarters of its ceiling height lower, such as the lower half of a split
+   level, does not lie under the base floor (ADR-0322 uses the same fraction). In every other case the
+   stack starts at its base floor.
+4. **"Outside the house" is measured at the four corners and the center of the stack.** A point is
+   outside when no room of the base floor or of a floor below it holds the point within the outer
+   faces of its walls. A courtyard is outside. A stack built half into an exterior wall is outside in
+   part and goes to the ground. A stack inside the house starts at its base floor once the house has
+   a basement, because it would otherwise hang into the basement room. To carry it down, the user sets
+   its base floor to the basement.
+5. **A stack that starts on an upper story stays there.** A stack drawn on the second floor and not on
+   the first is what the user asked for, also outside the walls.
+
+### Room names
+
+6. **The anchor of a room record moves with the walls of the room.** When a command moves or turns
+   more than half of the wall faces of a record by one and the same motion, the anchor makes that
+   motion too. The step runs inside the command, before the faces are matched again, so one undo takes
+   everything back. The binding itself stays a function of the document alone, as ADR-0203 requires.
+   Moving one wall of a room leaves the anchor where it is.
+7. **The name stays with the original and not with the copy.** After a paste, the room that keeps the
+   name is the one whose walls the record named before the paste.
+
+### Gables, porches, and bays
+
+8. **A gable over a box bay stands on the front of the bay.** The gable-end wall takes its thickness,
+   its place, and its outside finish from the wall below it, and a facet of a bay is such a wall. The
+   roof over a box bay now looks like the wall under it.
+9. **A porch ceiling and a porch deck stop at the outside of a bay.** The ceiling leaves out the ground
+   of each bay on its floor when the porch plate is no higher than the tops of the walls. The deck does
+   so when its top is level with the finished floor. A deck that lies lower passes under the bay, as
+   today, because the bay may hang over it. The outline of the porch, its area, and the place where a
+   click selects it do not change.
+
+### Exports
+
+10. **An export writes a dimension as the plan writes it.** 114 mm reads "11.4 cm" in both. The export
+    used to write "0.11 m", which hides the difference between a 110 mm and a 114 mm partition.
+11. **An export looks for the place of a room label as the plan does, and always writes both lines.**
+    The label stands at its anchor when it fits there, and otherwise at the place on the floor that
+    holds the most lines. The plan drops the area in a tight room because the user can zoom in. A
+    printed drawing cannot be zoomed, so the export writes both lines also where they do not fit, and
+    at the anchor when no place holds even one.
+
+## Consequences
+
+- One search for the place of a room label serves the plan and the exports. The drawing gives it the
+  size of the text and gets a point back.
+- Decision 2 holds for every caller of the point test: roofs, rooms, daylight, and the walk mode. A
+  point on the wall line between two turned rooms is now in both, as it always was in a house drawn
+  square to the axes.
+- A stack reads the outlines of the rooms now. A wall edit that puts the stack outside the house, or
+  inside it, changes the stack. Every other wall edit leaves the derived stacks as they are.
+- A site has one grade height. A walkout basement whose floor lies exactly at grade cannot be told from
+  a first floor, so a stack that starts on the floor above it stays there. The user can set its base
+  floor to the basement.
+- A porch ceiling beside a bay has more pieces than before. The pieces lie in one plane and take one
+  finish.
+
+## Alternatives not taken
+
+- **The length tolerance of 0.001 mm for the point test.** It was tried. The step that cuts a chimney
+  breast out of a room asks whether the middle of a short edge is in the room. With the wide
+  tolerance a stack 0.0011 to 0.0015 mm off a wall loses its cut, and existing tests refuse that.
+- **Setting the base floor of outside stacks to the new basement when it is added.** It repairs the
+  common order of steps only. A stack drawn after the basement would still hang, and an undo of the
+  basement would have to know which stacks it had moved.
+- **Taking every stack down to the lowest floor.** A stack in the middle of the house would appear in
+  the basement plan of every house, also where the real stack stops on a beam or a lintel above it.
+- **Binding a pasted room before the walls are moved.** The pasted walls cut the first room while they
+  lie across it, so any binding made at that moment is made to a strip of the room.
+- **Lowering or raising the porch ceiling by a millimeter beside a bay.** Both ceilings would still be
+  inside the bay, and the lower one would hide the finish of the room.

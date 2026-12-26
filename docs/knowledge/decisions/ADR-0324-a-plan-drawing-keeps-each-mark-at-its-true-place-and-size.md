@@ -28,6 +28,7 @@ related:
     decisions/ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses,
     decisions/ADR-0262-an-element-kind-carries-its-hit-test-its-marquee-test-and-its-label,
     decisions/ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture,
+    decisions/ADR-0329-where-doors-open-stacks-end-and-names-follow-their-walls,
   ]
 sourceFiles:
   [
@@ -47,7 +48,7 @@ sourceFiles:
     editor/plan/use-viewport-controls.ts,
   ]
 status: current
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # ADR-0324: A plan drawing keeps each mark at its true place and size
@@ -94,6 +95,9 @@ and chimney stacks, measured where the line is painted. This holds in a turned r
 an L or U room, and in a ring around a court. The box is as high as the font, and its width is an
 estimate from the number of characters. The layout tests a label where it stands before two labels
 are pushed apart, so a label that was pushed is not tested again.
+
+Note, 2026-12-26: the exports look for the place of a label in the same way. They always write both
+lines ([[ADR-0329-where-doors-open-stacks-end-and-names-follow-their-walls]], decision 11).
 
 ### 3. A pattern raster has enough pixels for its finest line
 
