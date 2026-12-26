@@ -1,9 +1,17 @@
+import { expandBounds, planBoundsOverlap, requiredPlanBounds } from '../geometry/plan-bounds'
+import type { Segment } from '../geometry/segment-parts'
 import type { Point } from '../model/types'
 import type { BoxFaces } from './eave-ends-behind-faces'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { atHeight, type RoofPoint } from './roof-body'
+import { atHeight, roofFootprint, type RoofPoint } from './roof-body'
 import { roofEaves, type RoofEaves } from './roof-eaves'
 import { regionsHiddenFrom } from './shared-gable-line'
+
+/**
+ * How far past the box around a footprint a face can lie and still be tested against the body. It
+ * is far more than any length tolerance, so it only skips bodies that are clear of the face.
+ */
+const REACH_MARGIN_MM = 1
 
 /**
  * Another body as the body being cut meets it. What it holds is derived on first use and then kept,
@@ -14,6 +22,8 @@ export interface OtherBody extends PlacedRoofBody {
   ownEaves: () => RoofEaves
   /** The faces of that eave, with heights above the elevation of the body being cut. */
   boxFacesInCutFrame: () => BoxFaces
+  /** Whether the plan segment comes near its footprint. It hides nothing of a face that does not. */
+  reaches: (segment: Segment) => boolean
   /** The convex regions where it hides a level surface that high above the elevation of the body being cut. */
   regionsAt: (height: number) => Point[][]
 }
@@ -63,9 +73,13 @@ export function othersAround(
 ): OtherBody[] {
   return others.map((other) => {
     const ownEaves = once(() => roofEaves(other.body))
+    const reach = once(() =>
+      expandBounds(requiredPlanBounds(roofFootprint(other.body.roof)), REACH_MARGIN_MM),
+    )
     return {
       ...other,
       ownEaves,
+      reaches: ({ from, to }) => planBoundsOverlap(reach(), requiredPlanBounds([from, to])),
       boxFacesInCutFrame: once(() =>
         boxFacesRaised(ownEaves(), other.elevation - placed.elevation),
       ),

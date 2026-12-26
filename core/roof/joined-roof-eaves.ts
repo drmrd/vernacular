@@ -90,7 +90,9 @@ function cutFascia(
   bodies: readonly OtherBody[],
   ownOrder: number,
 ): RoofFascia[] {
-  const hidden = bodies.flatMap((body) => spansHiddenBy(fascia, body, ownOrder))
+  const hidden = bodies
+    .filter((body) => body.reaches(fascia))
+    .flatMap((body) => spansHiddenBy(fascia, body, ownOrder))
   return segmentPartsOutside(fascia, hidden).map((part) => ({ ...fascia, ...part }))
 }
 
@@ -224,7 +226,9 @@ function cutEaveEnd(
   const [first, second, third, fourth] = eaveEnd.corners
   const foot = footOf(eaveEnd.corners)
   const startsAtFoot = foot.from === first
-  const hidden = bodies.flatMap((body) => footSpansHiddenBy(eaveEnd, body, ownOrder))
+  const hidden = bodies
+    .filter((body) => body.reaches(foot))
+    .flatMap((body) => footSpansHiddenBy(eaveEnd, body, ownOrder))
   return segmentPartsOutside(foot, hidden).map(({ from, to }) => {
     const [start, end] = startsAtFoot ? [from, to] : [to, from]
     return {
