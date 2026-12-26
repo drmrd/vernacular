@@ -18,6 +18,7 @@ export type RuleNameWithoutDetail =
   | 'opening/minimum-width'
   | 'opening/not-on-floor'
   | 'opening/within-wall'
+  | 'paint/readable-color'
   | 'site/ground-level'
   | 'site/location'
   | 'site/timezone'

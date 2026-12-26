@@ -14,6 +14,7 @@ import {
 import { hostedRuleBreaks } from './hosted-rule-breaks'
 import { requireName } from './name-rules'
 import { outlineRuleBreaks } from './outline-rule-breaks'
+import { requireReadableColors } from './paint-rules'
 import { requireRoomCeilingHeight } from './room-rules'
 import { breaksOf, pairsOf, refsTo, type RuleBreak } from './rule-break'
 import { resolveGradeElevation } from './site'
@@ -88,10 +89,12 @@ function roomBreaks({ roomRecords = [] }: Project): RuleBreak[] {
   )
 }
 
+/** The breaks of the finishes. The paint map is a value of the project, so they name no element. */
 function paintBreaks({ paint = {} }: Project): RuleBreak[] {
-  return Object.values(paint).flatMap((treatment) =>
-    breaksOf([], () => requirePatternSize(treatment, undefined)),
-  )
+  return Object.values(paint).flatMap((treatment) => [
+    ...breaksOf([], () => requirePatternSize(treatment, undefined)),
+    ...breaksOf([], () => requireReadableColors(treatment)),
+  ])
 }
 
 /** The breaks of the stairs and the chimney stacks, which belong to no floor. */
@@ -114,9 +117,9 @@ function buildingBreaks(project: Project): RuleBreak[] {
 
 /**
  * What in the stored project breaks which rule, found with the functions that the command handlers
- * refuse by, except that a head above the wall top is only reported. An element whose values break
- * several parts of one rule function is listed with the first, as a refused command names it. It
- * changes nothing and never throws for a broken rule.
+ * refuse by, except that a head above the wall top and a finish color that cannot be read are only
+ * reported. An element whose values break several parts of one rule function is listed with the
+ * first, as a refused command names it. It changes nothing and never throws for a broken rule.
  */
 export function ruleBreaksOf(project: Project): readonly RuleBreak[] {
   return [
