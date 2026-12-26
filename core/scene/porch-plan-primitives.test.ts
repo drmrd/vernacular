@@ -99,7 +99,16 @@ describe('the plan primitives of a porch', () => {
       points: node.deck?.outline,
       layer: 'belowWalls',
       style: { fill: 'surfaceFill', stroke: 'outline' },
+      finish: { kind: 'porch-floor', porchId: samplePorch().id },
     })
+  })
+
+  it('takes a finish on the deck outline and on no other primitive', () => {
+    const primitives = planOf(nodeOf(withSupports({ pierHeight: RAISED_PIER_HEIGHT_MM })))
+
+    const finished = primitives.filter((primitive) => primitive.finish !== undefined)
+
+    expect(finished).toEqual([primitives[0]])
   })
 
   it('draws each square column turned to the porch axis, at the walls, in the cut fill', () => {

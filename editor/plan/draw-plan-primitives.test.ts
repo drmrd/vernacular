@@ -200,6 +200,18 @@ describe('drawPlanPrimitives of a polygon', () => {
   })
 })
 
+describe('drawPlanPrimitives of a tinted polygon', () => {
+  it('fills with the tint in place of the ink and keeps the stroke ink', () => {
+    const inked = polygon(TRIANGLE, 'atWalls', { fill: 'surfaceFill', stroke: 'outline' })
+    const tinted = { ...inked, primitive: { ...inked.primitive, tint: '#9aa583' } }
+
+    const recorder = drawn([tinted, inked], 'atWalls')
+
+    expect(recorder.fills).toEqual(['#9aa583', PALETTE.surfaceFill])
+    expect(recorder.strokes.map((entry) => entry.style)).toEqual([PALETTE.wall, PALETTE.wall])
+  })
+})
+
 const HIDDEN_DASH = [6, 4]
 
 function polyline(
