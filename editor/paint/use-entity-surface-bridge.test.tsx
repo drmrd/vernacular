@@ -183,23 +183,23 @@ describe('useEntitySurfaceBridge when the selection has no paintable face', () =
     },
   )
 
-  it('keeps the active surface when the selection becomes empty', () => {
+  it('clears the active surface when the selection becomes empty', () => {
     const { selection, surfaceSelection } = mountBridge()
     act(() => selection.select(elementRefOf('furniture:chair-1')))
     surfaceSelection.select(wallFace('w1', 'right'))
 
     act(() => selection.clear())
 
-    expect(surfaceSelection.getActiveSurface()).toEqual(wallFace('w1', 'right'))
+    expect(surfaceSelection.getActiveSurface()).toBeNull()
   })
 
-  it('keeps the active surface when more than one entity becomes the selection', () => {
+  it('clears the active surface when more than one entity becomes the selection', () => {
     const { selection, surfaceSelection } = mountBridge()
     surfaceSelection.select(wallFace('w1', 'right'))
 
     act(() => selection.setSelection(['furniture:chair-1', wallNodeId('w2')].map(elementRefOf)))
 
-    expect(surfaceSelection.getActiveSurface()).toEqual(wallFace('w1', 'right'))
+    expect(surfaceSelection.getActiveSurface()).toBeNull()
   })
 
   it('does not override a surface chosen after the selection when the scene graph changes', () => {

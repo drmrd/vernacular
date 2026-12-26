@@ -315,34 +315,28 @@ const clickOnFarWall = (surface: SurfaceRef) =>
 
 describe('commitSelectionAt on an outdoor face of a wall', () => {
   describe.each(['left', 'right'] as const)('on the %s side', (side) => {
-    const wholeSide: SurfaceRef = { kind: 'wall-face', wallId: 'far', side }
-
     it.each([
       { when: 'on the first click', selected: [] },
       { when: 'on a click on the already selected wall', selected: ['wall:far'] },
-    ])('makes the whole side active and samples it, $when', ({ selected }) => {
-      const session = clickOnFarWall(exteriorRegionRef('far', side))
+    ])('makes the outdoor face active and samples it, $when', ({ selected }) => {
+      const outdoorFace = exteriorRegionRef('far', side)
+      const session = clickOnFarWall(outdoorFace)
       for (const key of selected) session.selection.select(elementRefOf(key))
+
+      session.run()
+
+      expect(session.surfaceSelection.getActiveSurface()).toStrictEqual(outdoorFace)
+      expect(session.perceivedColor.getRequest()).toEqual({ surface: outdoorFace, ndc: CENTRE_NDC })
+    })
+
+    it('passes the whole side through as it is', () => {
+      const wholeSide: SurfaceRef = { kind: 'wall-face', wallId: 'far', side }
+      const session = clickOnFarWall(wholeSide)
 
       session.run()
 
       expect(session.surfaceSelection.getActiveSurface()).toStrictEqual(wholeSide)
       expect(session.perceivedColor.getRequest()).toEqual({ surface: wholeSide, ndc: CENTRE_NDC })
     })
-  })
-
-  it('keeps a region of a wall face that is not the outdoor one', () => {
-    const lowerBand: SurfaceRef = {
-      kind: 'wall-face',
-      wallId: 'far',
-      side: 'left',
-      region: 'wainscot',
-    }
-    const session = clickOnFarWall(lowerBand)
-
-    session.run()
-
-    expect(session.surfaceSelection.getActiveSurface()).toEqual(lowerBand)
-    expect(session.perceivedColor.getRequest()).toEqual({ surface: lowerBand, ndc: CENTRE_NDC })
   })
 })

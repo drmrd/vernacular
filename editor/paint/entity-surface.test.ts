@@ -7,29 +7,11 @@ import {
   type RoomSceneNode,
   type SurfaceRef,
 } from '../../core'
-import { isSurfaceOfEntity, paintTargetForSelection, wallFaceForSelection } from './entity-surface'
+import { isSurfaceOfEntity, paintTargetForSelection } from './entity-surface'
+import { sceneOfRooms } from './entity-surface-test-support'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const wallNodeId = (id: string): string => `${WALL_NODE_PREFIX}${id}`
-
-describe('wallFaceForSelection', () => {
-  it('returns the first face of the one selected wall', () => {
-    const ref = wallFaceForSelection(new Set([wallNodeId('abc')]))
-    expect(ref).toEqual({ kind: 'wall-face', wallId: 'abc', side: 'left' })
-  })
-
-  it('returns null when nothing is selected', () => {
-    expect(wallFaceForSelection(new Set())).toBeNull()
-  })
-
-  it('returns null when several entities are selected', () => {
-    expect(wallFaceForSelection(new Set([wallNodeId('a'), wallNodeId('b')]))).toBeNull()
-  })
-
-  it('returns null when the one selected entity is not a wall', () => {
-    expect(wallFaceForSelection(new Set(['room:xyz']))).toBeNull()
-  })
-})
 
 describe('isSurfaceOfEntity', () => {
   const left: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
@@ -73,7 +55,7 @@ describe('paintTargetForSelection', () => {
     clearPolygon: [],
     area: 0,
   })
-  const rooms = [room]
+  const scene = sceneOfRooms([room])
   const leftOfW1: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
   const rightOfW1: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'right' }
   const leftOfW2: SurfaceRef = { kind: 'wall-face', wallId: 'w2', side: 'left' }
@@ -82,7 +64,7 @@ describe('paintTargetForSelection', () => {
   const floorOfUpper: SurfaceRef = { kind: 'floor', floorId: 'upper' }
 
   it('keeps a face of the one selected wall', () => {
-    const change = paintTargetForSelection(new Set([wallNodeId('w1')]), rightOfW1, rooms)
+    const change = paintTargetForSelection(new Set([wallNodeId('w1')]), rightOfW1, scene)
     expect(change).toEqual({ kind: 'keep' })
   })
 
@@ -93,7 +75,7 @@ describe('paintTargetForSelection', () => {
   ])(
     'selects the left face of the one selected wall when the active surface is %s',
     (_, active) => {
-      const change = paintTargetForSelection(new Set([wallNodeId('w1')]), active, rooms)
+      const change = paintTargetForSelection(new Set([wallNodeId('w1')]), active, scene)
       expect(change).toEqual({ kind: 'select', surface: leftOfW1 })
     },
   )
@@ -101,7 +83,7 @@ describe('paintTargetForSelection', () => {
   it.each(['room-floor', 'room-ceiling'] as const)(
     'keeps the %s of the one selected room when that surface is active',
     (kind) => {
-      const change = paintTargetForSelection(new Set([room.id]), roomSurfaceRef(kind, room), rooms)
+      const change = paintTargetForSelection(new Set([room.id]), roomSurfaceRef(kind, room), scene)
       expect(change).toEqual({ kind: 'keep' })
     },
   )
@@ -112,35 +94,35 @@ describe('paintTargetForSelection', () => {
     ['the floor of its story', floorOfG],
     ['the floor of another story', floorOfUpper],
   ])('selects the floor of the one selected room when the active surface is %s', (_, active) => {
-    const change = paintTargetForSelection(new Set([room.id]), active, rooms)
+    const change = paintTargetForSelection(new Set([room.id]), active, scene)
     expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-floor', room) })
   })
 
   it('selects the ceiling of the one selected room when the ceiling of its story is active', () => {
-    const change = paintTargetForSelection(new Set([room.id]), ceilingOfG, rooms)
+    const change = paintTargetForSelection(new Set([room.id]), ceilingOfG, scene)
     expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-ceiling', room) })
   })
 
   it('keeps the active surface when the one selected room is not in the scene graph', () => {
-    const change = paintTargetForSelection(new Set(['room:missing']), leftOfW1, rooms)
+    const change = paintTargetForSelection(new Set(['room:missing']), leftOfW1, scene)
     expect(change).toEqual({ kind: 'keep' })
   })
 
   it.each(['chair-1', 'opening:o1', 'stair:s1'])(
     'clears the paint target when the one selected entity is %s, which has no paintable face',
     (entityId) => {
-      const change = paintTargetForSelection(new Set([entityId]), floorOfG, rooms)
+      const change = paintTargetForSelection(new Set([entityId]), floorOfG, scene)
       expect(change).toEqual({ kind: 'clear' })
     },
   )
 
-  it('keeps the active surface when nothing is selected', () => {
-    expect(paintTargetForSelection(new Set(), floorOfG, rooms)).toEqual({ kind: 'keep' })
+  it('clears the paint target when nothing is selected', () => {
+    expect(paintTargetForSelection(new Set(), floorOfG, scene)).toEqual({ kind: 'clear' })
   })
 
-  it('keeps the active surface when several entities are selected', () => {
-    const change = paintTargetForSelection(new Set(['chair-1', room.id]), floorOfG, rooms)
-    expect(change).toEqual({ kind: 'keep' })
+  it('clears the paint target when several entities are selected', () => {
+    const change = paintTargetForSelection(new Set(['chair-1', room.id]), floorOfG, scene)
+    expect(change).toEqual({ kind: 'clear' })
   })
 })
 
@@ -161,7 +143,7 @@ describe('paintTargetForSelection with a selected roof', () => {
     ['an upper plane of the same roof', upperPlaneOfR1],
     ['the deck of the same roof', deckOfR1],
   ])('keeps the target when it is %s', (_, active) => {
-    expect(paintTargetForSelection(selected, active, [])).toEqual({ kind: 'keep' })
+    expect(paintTargetForSelection(selected, active, sceneOfRooms())).toEqual({ kind: 'keep' })
   })
 
   it.each([
@@ -171,7 +153,7 @@ describe('paintTargetForSelection with a selected roof', () => {
     ['a wall face', leftOfW1],
     ['no surface', null],
   ])('targets the whole selected roof when the target is %s', (_, active) => {
-    expect(paintTargetForSelection(selected, active, [])).toEqual({
+    expect(paintTargetForSelection(selected, active, sceneOfRooms())).toEqual({
       kind: 'select',
       surface: wholeRoofR1,
     })
@@ -179,21 +161,22 @@ describe('paintTargetForSelection with a selected roof', () => {
 
   it('keeps an active gutter lining of the selected roof, and of no other', () => {
     const liningOf = (roofId: string): SurfaceRef => ({ kind: 'roof-gutter', roofId })
-    const target = (roofId: string) => paintTargetForSelection(selected, liningOf(roofId), [])
+    const target = (roofId: string) =>
+      paintTargetForSelection(selected, liningOf(roofId), sceneOfRooms())
 
     expect(target('r1')).toEqual({ kind: 'keep' })
     expect(target('r2')).toEqual({ kind: 'select', surface: wholeRoofR1 })
     expect(target('r10')).toEqual({ kind: 'select', surface: wholeRoofR1 })
   })
 
-  it('keeps the target when the selection holds more than the roof', () => {
+  it('clears the target when the selection holds more than the roof', () => {
     const mixed = new Set([`${ROOF_NODE_PREFIX}r1`, 'wall:w1'])
-    expect(paintTargetForSelection(mixed, null, [])).toEqual({ kind: 'keep' })
+    expect(paintTargetForSelection(mixed, null, sceneOfRooms())).toEqual({ kind: 'clear' })
   })
 
   it('does not match a roof whose id only starts with the selected roof id', () => {
     const roofR10: SurfaceRef = { kind: 'roof-plane', roofId: 'r10' }
-    expect(paintTargetForSelection(selected, roofR10, [])).toEqual({
+    expect(paintTargetForSelection(selected, roofR10, sceneOfRooms())).toEqual({
       kind: 'select',
       surface: wholeRoofR1,
     })
@@ -206,8 +189,10 @@ describe('paintTargetForSelection with several entities selected, a stack among 
   it.each([
     ['two stacks', [`${CHIMNEY_NODE_PREFIX}c1`, `${CHIMNEY_NODE_PREFIX}c2`]],
     ['a stack and a wall', [`${CHIMNEY_NODE_PREFIX}c1`, `${WALL_NODE_PREFIX}w1`]],
-  ])('keeps the target when the selection is %s', (_what, ids) => {
-    expect(paintTargetForSelection(new Set(ids), activeFace, [])).toEqual({ kind: 'keep' })
+  ])('clears the target when the selection is %s', (_what, ids) => {
+    expect(paintTargetForSelection(new Set(ids), activeFace, sceneOfRooms())).toEqual({
+      kind: 'clear',
+    })
   })
 })
 
@@ -220,14 +205,14 @@ describe('paintTargetForSelection with a selected chimney stack', () => {
   const wholeRoof: SurfaceRef = { kind: 'roof-plane', roofId: 'c1' }
 
   it('targets the surface of the stack when nothing is the target', () => {
-    expect(paintTargetForSelection(selected, null, [])).toEqual({
+    expect(paintTargetForSelection(selected, null, sceneOfRooms())).toEqual({
       kind: 'select',
       surface: surfaceOfC1,
     })
   })
 
   it('keeps the target when the surface of the stack is already the target', () => {
-    expect(paintTargetForSelection(selected, surfaceOfC1, [])).toEqual({ kind: 'keep' })
+    expect(paintTargetForSelection(selected, surfaceOfC1, sceneOfRooms())).toEqual({ kind: 'keep' })
   })
 
   it.each([
@@ -236,7 +221,7 @@ describe('paintTargetForSelection with a selected chimney stack', () => {
     ['the floor of a room', floorOfG],
     ['a roof that shares the id', wholeRoof],
   ])('targets the surface of the selected stack when the target is %s', (_what, active) => {
-    expect(paintTargetForSelection(selected, active, [])).toEqual({
+    expect(paintTargetForSelection(selected, active, sceneOfRooms())).toEqual({
       kind: 'select',
       surface: surfaceOfC1,
     })
