@@ -119,13 +119,19 @@ No correction changes the plan file.
 6. **The anchor of a room record moves with the walls of the room.** When a command moves or turns
    at least two of the wall faces of a record, and more than half of them, by one and the same
    motion, the anchor makes that motion too. One wall is not a room, so a record that names a single
-   face keeps its anchor in place. The step runs inside the command, before the faces are matched
-   again, so one undo takes everything back. The binding itself stays a function of the document
-   alone, as ADR-0203 requires. Moving one wall of a room leaves the anchor where it is. A record
-   whose anchor moved keeps its stored faces in that command. An arrow key moves a room in many
-   small steps, and each step is a command of its own. If each one matched the faces again while the
-   room still lies across its copy, the record would take over the faces of the copy and lose the
-   name. The next command that does not move the anchor matches the faces again.
+   face keeps its anchor in place. The anchor also has to lie inside the bounding box that the moved
+   walls had before the motion. The faces of a room include those of walls that stand free inside
+   it, such as the walls of a closet, and these can be more than half of its faces. Moving the
+   closet does not move the room around it. The step runs inside the command, before the faces are
+   matched again, so one undo takes everything back. The binding itself stays a function of the
+   document alone, as ADR-0203 requires. Moving one wall of a room leaves the anchor where it is. A
+   record whose anchor moved keeps its stored faces in that command. An arrow key moves a room in
+   many small steps, and each step is a command of its own. If each one matched the faces again
+   while the room still lies across its copy, the record would take over the faces of the copy and
+   lose the name. A command that moves an anchor also leaves as stored every other record on that
+   floor none of whose walls it changed, so a room that passes across a second named room does not
+   take the name off it. All these records still take part in the matching, so no other record gets
+   their rooms. The next command that moves no anchor on the floor matches their faces again.
 7. **The name stays with the original and not with the copy.** After a paste, the room that keeps the
    name is the one whose walls the record named before the paste.
 
