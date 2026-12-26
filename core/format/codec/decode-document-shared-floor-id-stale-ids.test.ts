@@ -44,4 +44,28 @@ describe('the new id of a floor that repeats one, in a file that still names a r
 
     expect(read.floors.map(({ id }) => id)).toEqual([SHARED_FLOOR_ID, NEXT_FREE_ID])
   })
+  it('gives the last of three stories the number after the one that the file still uses', () => {
+    const stories = projectWithFloors(groundStory(), upperStory(), upperStory('Attic'))
+
+    const read = projectRead({ ...stories, ...finishOf('floor') })
+
+    expect(read.floors.map(({ id }) => id)).toEqual([
+      SHARED_FLOOR_ID,
+      NEXT_FREE_ID,
+      `${SHARED_FLOOR_ID}-4`,
+    ])
+  })
+
+  it('passes over the id of a floor listed after it', () => {
+    const attic = { ...upperStory('Attic'), id: NEXT_FREE_ID }
+    const stories = projectWithFloors(groundStory(), upperStory(), attic)
+
+    const read = projectRead({ ...stories, ...finishOf('floor') })
+
+    expect(read.floors.map(({ id }) => id)).toEqual([
+      SHARED_FLOOR_ID,
+      `${SHARED_FLOOR_ID}-4`,
+      NEXT_FREE_ID,
+    ])
+  })
 })
