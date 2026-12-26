@@ -68,6 +68,23 @@ describe('a stub end inside the core of a junction', () => {
   })
 })
 
+describe('two stubs that both end inside the end of a thick wall', () => {
+  it.each([
+    { rank: 'longer', upperThickness: 114, lowerEnd: at(160, -120) },
+    { rank: 'thicker', upperThickness: 300, lowerEnd: at(200, -150) },
+  ])('keep the $rank one drawn and bury the other', ({ upperThickness, lowerEnd }) => {
+    const walls = [
+      wallOf('long', [at(0, 0), at(4000, 0)], 600),
+      wallOf('upper', [at(0, 0), at(200, 150)], upperThickness),
+      wallOf('lower', [at(0, 0), lowerEnd]),
+    ]
+
+    const { footprints } = deriveDrawing(walls)
+
+    expect(footprints.map(isPointFootprint)).toEqual([false, false, true])
+  })
+})
+
 const mirrored = ({ x, y }: Point): Point => at(-x, y)
 
 /** The partition of 114 mm at 45 degrees, from the southeast to just past the far face. */

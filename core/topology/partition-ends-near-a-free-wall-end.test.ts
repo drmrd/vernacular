@@ -33,6 +33,23 @@ function teeBetween(west: number, east: number, half: number): ExpectedDrawing {
 
 const pastTheCenterLine = (): Wall => wallOf('partition', [at(0, -3000), at(0, 100)])
 
+const DEGREES_PER_HALF_TURN = 180
+
+/** The point `along` mm from the origin at `degrees`, moved `left` mm to the left of that way. */
+function inFrame(degrees: number, along: number, left = 0): Point {
+  const angle = (degrees * Math.PI) / DEGREES_PER_HALF_TURN
+  return at(
+    along * Math.cos(angle) - left * Math.sin(angle),
+    along * Math.sin(angle) + left * Math.cos(angle),
+  )
+}
+
+/** The two corners of a square end at `along` mm on the way `degrees`. */
+const squareEnd = (degrees: number, along: number, half: number): Point[] => [
+  inFrame(degrees, along, half),
+  inFrame(degrees, along, -half),
+]
+
 describe('a partition that ends inside a short thick wall', () => {
   it.each([
     { thickness: 300, west: -500, east: 500 },
@@ -43,6 +60,32 @@ describe('a partition that ends inside a short thick wall', () => {
 
     expect(drawingOf(walls)).toEqual(drawingKeys(teeBetween(west, east, thickness / 2)))
   })
+
+  it.each([500, 4000])(
+    'draws one junction for partitions from both sides of a 300 mm wall from -%s',
+    (end) => {
+      const walls = [
+        wallOf('through', [at(-end, 0), at(end, 0)], 300),
+        pastTheCenterLine(),
+        wallOf('slant', [inFrame(60, 3000), inFrame(60, -80)]),
+      ]
+      const [nearWest, nearEast] = [at(-57, -150), at(57, -150)]
+      const [farWest, farEast] = [at(12 * Math.sqrt(3), 150), at(88 * Math.sqrt(3), 150)]
+
+      expect(drawingOf(walls)).toEqual(
+        drawingKeys({
+          pieces: [
+            endPiece(-end, 150, [nearWest, farWest]),
+            endPiece(end, 150, [nearEast, farEast]),
+            northSouthPiece([-3000, -150]),
+            [...squareEnd(60, 3000, 57), farWest, farEast],
+          ],
+          fills: [[nearWest, nearEast, farEast, farWest]],
+          points: 2,
+        }),
+      )
+    },
+  )
 
   it('draws a tee where the short stretch is the middle one of three walls in line', () => {
     const joints = [-4000, -500, 500, 4000]
@@ -62,23 +105,6 @@ describe('a partition that ends inside a short thick wall', () => {
     expect(drawingOf(walls)).toEqual(drawingKeys({ ...tee, pieces: [...tee.pieces, ...outer] }))
   })
 })
-
-const DEGREES_PER_HALF_TURN = 180
-
-/** The point `along` mm from the origin at `degrees`, moved `left` mm to the left of that way. */
-function inFrame(degrees: number, along: number, left = 0): Point {
-  const angle = (degrees * Math.PI) / DEGREES_PER_HALF_TURN
-  return at(
-    along * Math.cos(angle) - left * Math.sin(angle),
-    along * Math.sin(angle) + left * Math.cos(angle),
-  )
-}
-
-/** The two corners of a square end at `along` mm on the way `degrees`. */
-const squareEnd = (degrees: number, along: number, half: number): Point[] => [
-  inFrame(degrees, along, half),
-  inFrame(degrees, along, -half),
-]
 
 describe('a slanted partition that crosses the far face near the free end of the wall', () => {
   it('shares the corner where its end meets that face, 114 mm into 300 mm', () => {
