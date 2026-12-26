@@ -17,7 +17,7 @@ import type { PorchTread } from './porch-steps'
 
 const SNAP_RADIUS_MM = 60
 const NEAR_THE_EAST_SIDE: Point = { x: 6030, y: 1200 }
-const BEYOND_THE_EAST_SIDE: Point = { x: 8000, y: 1200 }
+const BEYOND_THE_EAST_SIDE: Point = { x: 8000, y: 3000 }
 const LIFT_MM = 300
 const FLOOR_ELEVATION_MM = 3000
 const RAISED_CONTEXT: PorchContext = {
@@ -113,6 +113,7 @@ describe('the prisms of the 3D ghost of a candidate flight of stone porch steps'
     expect(floating).toHaveLength(STONE_BLOCK_COUNT)
     const offset = offsetBetween(snapped[0]?.footprint, floating[0]?.footprint)
     expect(offset.x).toBeGreaterThan(SNAP_RADIUS_MM)
+    expect(offset.y).toBeGreaterThan(SNAP_RADIUS_MM)
     expect(floating).toEqual(
       snapped.map(({ footprint, bottom, top }) => ({
         footprint: movedBy(footprint, offset),
@@ -132,6 +133,7 @@ describe('the prisms of the 3D ghost of a candidate flight of stone porch steps'
     expect(candidate.kind).toBe('floating')
     const offset = offsetBetween(snapped[0]?.corners, floating[0]?.corners)
     expect(offset.x).toBeGreaterThan(SNAP_RADIUS_MM)
+    expect(offset.y).toBeGreaterThan(SNAP_RADIUS_MM)
     expect(floating).toMatchObject(snapped.map((tread) => treadMovedBy(tread, offset)))
   })
 

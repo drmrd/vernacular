@@ -128,10 +128,11 @@ describe('the ghost of a flight of porch steps and the steps once placed', () =>
   it('have the same vertices, slab for slab and base for base, for a stone flight', () => {
     const empty = samplePorch({ steps: [], deckMaterial: 'stone' })
 
-    const { ghost, floorGroup } = ghostAndPlacedFlight(empty)
+    const { ghost, node, floorGroup } = ghostAndPlacedFlight(empty)
 
     const placed = worldVerticesOf(floorGroup)
     const previewed = worldVerticesOf(ghost)
+    expect(node.flights.map((flight) => flight.material)).toEqual(['stone'])
     expect(placed.length).toBeGreaterThan(0)
     expect(verticesMissingFrom(previewed, placed)).toEqual([])
     expect(verticesMissingFrom(placed, previewed)).toEqual([])
