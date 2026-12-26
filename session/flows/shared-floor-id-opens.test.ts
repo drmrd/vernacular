@@ -14,13 +14,15 @@ import type { DocumentHandle, HandleNotice } from '../handle/handle-types'
 import { openSecondFileAsNew } from './choose-kept-file'
 import { choiceOf, storeProject } from './choose-kept-file-test-kit'
 import { importFile } from './import-file'
-import { openRepairedAsNew } from './open-failed'
+import { openRepairedAsNew, replaceWithRepaired } from './open-failed'
 import {
   PROJECT_ID,
   offerOf,
   placeInWorkspace,
   repairedCopyRequest,
+  replaceRequest,
   soundBytes,
+  storedBytes,
 } from './open-failed-test-kit'
 import { openRecoveryCopyAsNew } from './recovery-copies'
 import { SNAPSHOT_PATH, listedCopy } from './recovery-copies-test-kit'
@@ -93,6 +95,21 @@ describe('a repaired copy of a plan file whose floors share an id', () => {
     const result = await openRepairedAsNew(ports, undefined, repairedCopyRequest(offer))
 
     expectBothStoriesAndNotice(handleOf(result))
+  })
+})
+
+describe('a replace of a stored plan file whose floors share an id with its repair', () => {
+  // The file on disk gets the new id with the next save, as after any open.
+  it('keeps both stories, on screen and stored, and says that a floor got a new id', async () => {
+    const ports = createTestPorts()
+    await placeInWorkspace(ports, brokenSharedIdBytes())
+    const offer = await offerOf(ports, workspaceRequest(PROJECT_ID))
+
+    const handle = handleOf(await replaceWithRepaired(ports, undefined, replaceRequest(offer)))
+
+    expectBothStoriesAndNotice(handle)
+    const stored = JSON.parse(new TextDecoder().decode(await storedBytes(ports)))
+    expect(stored.floors).toEqual([groundStory(), upperStory()])
   })
 })
 
