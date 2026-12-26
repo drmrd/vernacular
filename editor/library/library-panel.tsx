@@ -4,6 +4,7 @@ import { formatAssetReference, type LibraryItem } from '../../core'
 import { Button, EmptyState, LoadingState, Segmented, type SegmentedOption } from '../design-system'
 import type { AssetService } from '../../session'
 import { useAssetRegistry } from '../../bridge/react/asset-registry-context'
+import { ARMED_TOOL_CONTROL_ATTRIBUTE } from '../plan/keyboard-guard'
 
 import { EraChips, FilterStatus, SearchField, StyleChips } from './library-filter-controls'
 import {
@@ -85,6 +86,7 @@ function LibraryGrid({ items, onPick, armed }: LibraryGridProps): ReactElement {
             className="ds-menu-surface__row"
             onClick={() => onPick(item)}
             aria-pressed={formatAssetReference(item.reference) === armedReference}
+            {...{ [ARMED_TOOL_CONTROL_ATTRIBUTE]: '' }}
           >
             <span className="library-panel__thumb" aria-hidden="true" />
             {item.name}
