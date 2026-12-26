@@ -65,6 +65,12 @@ export interface Room {
    * with no interior void omits the field entirely.
    */
   holes?: Point[][]
+  /**
+   * The outer faces of the walls of each room inside this one, in the order of `holes`: the voids of
+   * `clearPolygon` and `outerPolygon`. These rings can overlap each other, pass the outline, or hold
+   * it whole. Absent where `holes` is absent.
+   */
+  clearHoles?: Point[][]
 }
 
 /** Apply one room's override, or return it unchanged when there is no override. */

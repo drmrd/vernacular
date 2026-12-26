@@ -1,4 +1,4 @@
-import { roomElementOf } from '../topology/rooms'
+import { roomElementOf, type Room } from '../topology/rooms'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { FloorFields } from './floor-fields'
 import {
@@ -8,6 +8,17 @@ import {
   type CeilingArea,
 } from './room-outline-stretches'
 import type { RoomSceneNode } from './scene-graph'
+
+/**
+ * Both sets of void rings of a room that goes around another. A plain room gets neither field, so
+ * its projection stays identical under `exactOptionalPropertyTypes`.
+ */
+function voidRingsOf({ holes, clearHoles }: Room): Pick<RoomSceneNode, 'holes' | 'clearHoles'> {
+  return {
+    ...(holes !== undefined && { holes }),
+    ...(clearHoles !== undefined && { clearHoles }),
+  }
+}
 
 export function roomNodesFromPlanGeometry(
   floor: FloorFields<'id' | 'defaultCeilingHeight'>,
@@ -35,9 +46,7 @@ export function roomNodesFromPlanGeometry(
       ...(room.name !== undefined && { name: room.name }),
       ...(room.recordId !== undefined && { recordId: room.recordId }),
       ...(room.openToSky === true && { openToSky: true }),
-      // Omit holes for a plain room so its projection stays identical under
-      // exactOptionalPropertyTypes; only a donut or courtyard room carries them.
-      ...(room.holes !== undefined && { holes: room.holes }),
+      ...voidRingsOf(room),
       ...(sharedSides.length > 0 && { sharedSides }),
       ...(outerWallFaces.length > 0 && { outerWallFaces }),
     }

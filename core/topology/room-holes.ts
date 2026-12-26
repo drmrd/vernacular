@@ -1,4 +1,5 @@
-import { pointInPolygon, polygonArea } from '../geometry/polygon'
+import { pointInPolygon } from '../geometry/polygon'
+import { regionsArea, subtractFootprints } from '../geometry/region-difference'
 import type { Point } from '../model/types'
 import type { Room } from './rooms'
 
@@ -29,31 +30,46 @@ export function immediateContainer(inner: Room, rooms: readonly Room[]): number 
 }
 
 /**
- * Add each contained room's `polygon` to its immediate container as a hole, and
- * reduce that container's `area` by the hole's centerline footprint. Contained rooms
- * remain their own derived rooms, unchanged. A room with no holes keeps its fields.
+ * The voids of a room's `clearPolygon` and `outerPolygon`. A room made by hand with `holes` only
+ * falls back to those.
+ */
+export function clearHolesOf(room: Pick<Room, 'holes' | 'clearHoles'>): readonly Point[][] {
+  return room.clearHoles ?? room.holes ?? []
+}
+
+/**
+ * Add each contained room to its immediate container as a void: its `polygon` to `holes` and its
+ * `outerPolygon` to `clearHoles`. The container's `area` is what is left of its clear polygon
+ * outside the outer faces. Contained rooms remain their own derived rooms, unchanged. A room with
+ * no holes keeps its fields.
  */
 export function assignHoles(
   rooms: readonly Room[],
   containers: readonly (number | undefined)[],
 ): Room[] {
-  const holesByRoom = new Map<number, Point[][]>()
+  const innerRoomsOf = new Map<number, Room[]>()
   for (const [index, inner] of rooms.entries()) {
     const container = containers[index]
     if (container === undefined) continue
-    const existing = holesByRoom.get(container)
+    const existing = innerRoomsOf.get(container)
     if (existing !== undefined) {
-      existing.push(inner.polygon)
+      existing.push(inner)
     } else {
-      holesByRoom.set(container, [inner.polygon])
+      innerRoomsOf.set(container, [inner])
     }
   }
-  return rooms.map((room, index) => withHoles(room, holesByRoom.get(index)))
+  return rooms.map((room, index) => withHoles(room, innerRoomsOf.get(index)))
 }
 
-/** Attach holes and the void-reduced area to a container; pass others through. */
-function withHoles(room: Room, holes: Point[][] | undefined): Room {
-  if (holes === undefined) return room
-  const voidArea = holes.reduce((sum, hole) => sum + Math.abs(polygonArea(hole)), 0)
-  return { ...room, holes, area: room.area - voidArea }
+/** Attach both sets of holes and the void-reduced area to a container; pass others through. */
+function withHoles(room: Room, innerRooms: readonly Room[] | undefined): Room {
+  if (innerRooms === undefined) return room
+  const clearHoles = innerRooms.map((inner) => inner.outerPolygon)
+  const floor = subtractFootprints({ outline: room.clearPolygon, holes: [] }, clearHoles)
+  return {
+    ...room,
+    holes: innerRooms.map((inner) => inner.polygon),
+    clearHoles,
+    area: regionsArea(floor),
+  }
 }
