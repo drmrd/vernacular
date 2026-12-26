@@ -3,6 +3,7 @@ import {
   builtinSurfacePatterns,
   colorFromHex,
   getEntry,
+  roomSurfaceKey,
   solidTreatment,
   surfaceKey,
   tiledImageTreatment,
@@ -188,6 +189,21 @@ function storyJointPaintedStore(texture: AssetReference): Record<string, Surface
   }
 }
 
+// The floor of the `adjacent-rooms-finishes` scene, and beside it a finish of its own for the
+// left room, under the id of that room's record.
+const ROOM_FINISHES_ROOM_HEX = '#3f6f9f'
+const ROOM_FINISHES_RECORD_ID = 'left-room'
+
+function roomFinishesPaintStore(): Record<string, SurfaceTreatment> {
+  return {
+    ...floorPaintStore(DEMO_FLOOR_HEX.slice(1)),
+    [roomSurfaceKey('room-floor', ROOM_FINISHES_RECORD_ID)]: solidTreatment(
+      colorFromHex(ROOM_FINISHES_ROOM_HEX),
+      'matte',
+    ),
+  }
+}
+
 // The fixed paint stores, by their `?paint=` value.
 const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatment>> = new Map([
   ['demo', demoPaintStore],
@@ -197,6 +213,7 @@ const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatm
   ['roof-finishes', roofFinishesPaintStore],
   ['story-joint', storyJointPaintStore],
   ['story-cladding', storyCladdingPaintStore],
+  ['room-finishes', roomFinishesPaintStore],
 ])
 
 function floorPatternPaintStore(patternId: string): Record<string, SurfaceTreatment> | undefined {
@@ -266,11 +283,13 @@ const PREFIXED_PAINT_STORES: ReadonlyMap<
  * base color with contrasting finishes, `'roof-finishes'` finishes the roof of a roof
  * harness scene in wood shingles with a slate south plane, `'story-joint'` paints the
  * ground-floor ceiling of the `story-joint` scene, `'story-cladding'` clads the ground story of
- * that house in slate and the upper one in wood shingles, `story-joint-painted:exterior:<asset
- * reference>` puts that image and a solid color on two upper walls of that house, a bare
- * six-hex-digit value paints just the floor with that color, `exterior:` and six hex digits paint the exterior side of
- * the four walls a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each
- * named role's surfaces a tiled-image finish with the harness tint
+ * that house in slate and the upper one in wood shingles, `'room-finishes'` finishes the floor of
+ * the `adjacent-rooms-finishes` scene and gives its left room a floor finish of its own,
+ * `story-joint-painted:exterior:<asset reference>` puts that image and a solid color on two upper
+ * walls of that house, a bare six-hex-digit value paints just the floor with that color,
+ * `exterior:` and six hex digits paint the exterior side of the four walls a matte of that color,
+ * `tiled-image:<role>:<asset reference>,...` gives each named role's surfaces a tiled-image finish
+ * with the harness tint
  * (`HARNESS_TILED_IMAGE_TINT_HEX`), `floor-pattern:<id>` finishes the floor in the built-in
  * floor pattern of that id, and anything else (including no parameter) leaves paint
  * unset.

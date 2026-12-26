@@ -136,6 +136,18 @@ const CAMERA_NEAR_MM = 100
 /** Far plane: past the far wall of this fixed-size scene. */
 const CAMERA_FAR_MM = 40000
 
+/** The record of the left room, which gives that room a surface of its own to finish. */
+const LEFT_ROOM_RECORD: NonNullable<Project['roomRecords']>[number] = {
+  id: 'left-room',
+  floorId: FLOOR_ID,
+  boundary: ['south-left', SHARED_WALL_ID, 'north-left', 'west'].map((wallId) => ({ wallId })),
+}
+
+/** The two adjacent rooms again, the left one with a record, so it can show its own finish. */
+export function buildAdjacentRoomsFinishesFixture(): SceneGraph {
+  return deriveSceneGraph({ ...adjacentRoomsProject(), roomRecords: [LEFT_ROOM_RECORD] })
+}
+
 /** The canonical camera pose for the adjacent-rooms harness state (see the note above). */
 export const ADJACENT_ROOMS_CAMERA_POSE: CameraPose = {
   position: {
@@ -144,6 +156,23 @@ export const ADJACENT_ROOMS_CAMERA_POSE: CameraPose = {
     z: DOORWAY_WORLD_Z + CAMERA_PULL_Z,
   },
   target: { x: SHARED_WALL_WORLD_X, y: UNDERSIDE_TARGET_Y, z: DOORWAY_WORLD_Z },
+  near: CAMERA_NEAR_MM,
+  far: CAMERA_FAR_MM,
+}
+
+// The floor finishes are seen from over the south wall, looking down at the shared wall. The
+// view is steep enough that the south wall hides only a narrow strip of floor, and the ceiling
+// caps face down, so they are culled from above.
+
+/** Height of the camera over the floor datum, well over the wall tops. */
+const FINISHES_CAMERA_Y = 9500
+/** World z of the camera, just outside the south wall. */
+const FINISHES_CAMERA_Z = 500
+
+/** The camera pose for the harness state with one finished room (see the note above). */
+export const ADJACENT_ROOMS_FINISHES_CAMERA_POSE: CameraPose = {
+  position: { x: SHARED_WALL_WORLD_X, y: FINISHES_CAMERA_Y, z: FINISHES_CAMERA_Z },
+  target: { x: SHARED_WALL_WORLD_X, y: 0, z: DOORWAY_WORLD_Z },
   near: CAMERA_NEAR_MM,
   far: CAMERA_FAR_MM,
 }

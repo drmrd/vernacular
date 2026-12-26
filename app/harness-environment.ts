@@ -366,11 +366,13 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * `shed-roof-upper-porch` scene is a two-story test house with a shed roof seen from below its high
  * side, a one-story wing whose shed roof has a gable that is not square to its eave, and a porch on
  * each story.
+ * `adjacent-rooms-finishes` is the two adjacent rooms seen from above, for a room's own finish.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',
   'furniture',
   'adjacent-rooms',
+  'adjacent-rooms-finishes',
   'image-textures',
   'hip-roof',
   'gable-roof',
@@ -413,12 +415,8 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
  * absent name resolves to none.
  */
 export function resolveHarnessScene(sceneParam: string | undefined): HarnessScene | undefined {
-  for (const geometryKey of HARNESS_GEOMETRY_SCENE_KEYS) {
-    if (geometryKey === sceneParam) {
-      return geometryKey
-    }
-  }
-  return harnessEnvironmentState(sceneParam ?? null)?.scene
+  const geometryKey = HARNESS_GEOMETRY_SCENE_KEYS.find((key) => key === sceneParam)
+  return geometryKey ?? harnessEnvironmentState(sceneParam ?? null)?.scene
 }
 
 /** The quality level the `?quality=` query param names: `plain`, or full for anything else. */

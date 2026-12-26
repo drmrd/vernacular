@@ -16,7 +16,10 @@ import {
   withRoomSide,
   type WallSceneNode,
 } from '../../core'
-import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
+import {
+  buildAdjacentRoomsFinishesFixture,
+  buildAdjacentRoomsFixture,
+} from './adjacent-rooms-fixture'
 import { BAY_AND_BOW_HARNESS_FIXTURES } from './bay-and-bow-harness-fixtures'
 import { BOX_GUTTER_HARNESS_FIXTURES } from './box-gutter-harness-fixtures'
 import { CHIMNEY_BREAST_HARNESS_FIXTURES } from './chimney-breast-harness-fixtures'
@@ -335,6 +338,8 @@ export const HARNESS_FIXTURES = {
   'furniture-raised': RAISED_FURNITURE_FIXTURE,
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value matching the baseline filename, not a code identifier
   'adjacent-rooms': buildAdjacentRoomsFixture(),
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
+  'adjacent-rooms-finishes': buildAdjacentRoomsFinishesFixture(),
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
   'image-textures': buildImageTexturesFixture(),
   ...ROOF_HARNESS_FIXTURES,
