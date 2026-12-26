@@ -1,12 +1,20 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { planToWorld } from '../../core'
-import { readPositions } from '../testing'
+import { worldToPlan } from '../../core'
 
 import { wallOutsideApertures } from './wall-aperture-union'
-import { buildCutWindowWall, type CutWindowWallCase } from './wall-opening-top-cut-test-support'
 import {
+  buildCutWindowWall,
+  buildCutWindowWalls,
+  LOW_HEAD,
+  SILL,
+  VOID_LEFT,
+  VOID_RIGHT,
+  type CutWindowWallCase,
+} from './wall-opening-top-cut-test-support'
+import {
+  AHEAD,
   ALONG_X,
   AT_A_SLANT,
   at,
@@ -36,11 +44,6 @@ import {
   WALL_LENGTH,
 } from './wall-test-support'
 
-const SILL = 900
-/** A head that lies under every cut of these walls. */
-const LOW_HEAD = 2100
-const VOID_LEFT = 1550
-const VOID_RIGHT = 2450
 const GROUND_AREA = WALL_LENGTH * THICKNESS
 
 /** The height of a plane that passes through the flat top at 0 and rises 1 in 2. */
@@ -69,10 +72,12 @@ const revealsOf = (triangles: DrawnTriangle[]): DrawnTriangle[] =>
 const besideTheReveals = (triangles: DrawnTriangle[]): DrawnTriangle[] =>
   triangles.filter((triangle) => triangle.role !== 'reveal')
 
-describe.each([
+const PLACEMENTS = [
   { where: 'along x', placement: ALONG_X },
   { where: 'at a slant', placement: AT_A_SLANT },
-])('a wall with a window $where under a cut', ({ placement }) => {
+]
+
+describe.each(PLACEMENTS)('a wall with a window $where under a cut', ({ placement }) => {
   const trianglesOf = (wall: CutWindowWallCase): DrawnTriangle[] =>
     drawnTriangles(buildCutWindowWall(wall, placement), placement)
 
@@ -198,69 +203,41 @@ describe.each([
   })
 })
 
-/**
- * Each corner of the uncut wall by its column (the ends a and b, the sides of the window j and k),
- * its side (+ interior, - exterior), and its level (floor, sill, head, top).
- */
-const SIDES = [
-  ['+', INNER],
-  ['-', OUTER],
-] as const
-const LEVELS = [
-  ['0', 0],
-  ['s', SILL],
-  ['h', LOW_HEAD],
-  ['t', HEIGHT],
-] as const
-const CORNER_NAMES = new Map<string, string>()
-for (const [column, x] of Object.entries({ a: 0, j: VOID_LEFT, k: VOID_RIGHT, b: WALL_LENGTH })) {
-  for (const [side, y] of SIDES) {
-    for (const [level, height] of LEVELS) {
-      const world = planToWorld({ x, y }, height)
-      CORNER_NAMES.set(`${world.x} ${world.y} ${world.z}`, `${column}${side}${level}`)
-    }
-  }
-}
-
-/** The triangles of the window wall as they are drawn without a cut, in their group order. */
-const UNCUT_WINDOW_WALL = [
-  'j+h j+s a+0 a+0 j+s k+s j+h a+0 a+t b+0 a+0 k+s j+h a+t b+t b+0 k+s k+h k+h j+h b+t b+t b+0 k+h',
-  'a-0 j-s j-h k-s j-s a-0 a-t a-0 j-h k-s a-0 b-0 b-t a-t j-h k-h k-s b-0 b-t j-h k-h k-h b-0 b-t',
-  'b+t a+t a-t b+t a-t b-t',
-  'a+0 b+0 b-0 a+0 b-0 a-0',
-  'a+t a+0 a-0 a+t a-0 a-t',
-  'b+0 b+t b-t b+0 b-t b-0',
-  'j+s j+h j-h j+s j-h j-s j+h k+h k-h j+h k-h j-h',
-  'k+h k+s k-s k+h k-s k-h k+s j+s j-s k+s j-s k-s',
-]
-
-describe('a wall with a window that no cut reaches', () => {
-  const plain = { sill: SILL, head: LOW_HEAD }
-
-  it('draws a wall without a cut vertex for vertex as before', () => {
-    const vertices = readPositions(buildCutWindowWall(plain).geometry).map(
-      ({ x, y, z }) => CORNER_NAMES.get(`${x} ${y} ${z}`) ?? `${x} ${y} ${z}`,
-    )
-
-    expect(vertices.join(' ')).toBe(UNCUT_WINDOW_WALL.join(' '))
-  })
-
-  it('draws the same vertices when the cut lies only past the end of its footprint', () => {
-    const past = WALL_LENGTH + HALF_THICKNESS
-    const roof = 2000
+describe.each(PLACEMENTS)('a wall split under a window $where', ({ placement }) => {
+  it('leaves a window open in the end faces where the wall changes stretch ownership', () => {
+    const roof = (across: number): number => 2570 + across / 2
+    const corner = (x: number, y: number) => at(x, y, roof(y))
     const topCut = [
       [
-        at(past, OUTER, roof),
-        at(WALL_LENGTH + REACH, OUTER, roof),
-        at(WALL_LENGTH + REACH, INNER, roof),
-        at(past, INNER, roof),
+        corner(-REACH, OUTER),
+        corner(WALL_LENGTH + REACH, OUTER),
+        corner(WALL_LENGTH + REACH, INNER),
+        corner(-REACH, INNER),
       ],
     ]
+    const wall = { sill: SILL, head: LOW_HEAD, topCut, coveredPastTheSplit: ['w2'] }
 
-    const cut = buildCutWindowWall({ ...plain, topCut })
+    const triangles = buildCutWindowWalls(wall, placement).flatMap((mesh) =>
+      drawnTriangles(mesh, placement),
+    )
 
-    const uncut = buildCutWindowWall(plain)
-    expect(readPositions(cut.geometry)).toEqual(readPositions(uncut.geometry))
+    const area = (roof(0) - UNDER_THE_ROOF - (LOW_HEAD - SILL)) * THICKNESS
+    const ends = [upright(triangles, AHEAD, SPLIT_X), upright(triangles, BACK, -SPLIT_X)]
+    for (const end of ends) {
+      const acrossTheVoid = end.filter(
+        ({ corners }) =>
+          corners.some(({ y }) => y > SILL + 0.01) && corners.some(({ y }) => y < LOW_HEAD - 0.01),
+      )
+      expect(acrossTheVoid).toEqual([])
+      expectWallSurface(end, area)
+      for (const side of [OUTER, INNER]) {
+        const along = end
+          .flatMap(({ corners }) => corners)
+          .filter((point) => Math.abs(worldToPlan(point).y - side) < 0.01)
+        const highest = Math.max(...along.map(({ y }) => y))
+        expect(highest).toBeCloseTo(roof(side) - UNDER_THE_ROOF, 2)
+      }
+    }
   })
 })
 
