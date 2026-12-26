@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { polygonArea } from '../geometry/polygon'
-import { cheekWallThickness, flightBlocks } from '../index'
+import { cheekWallThickness, DEFAULT_PORCH_CHEEK_WALLS, flightBlocks } from '../index'
 import type { Porch, PorchCheekWalls } from '../model/porch'
 import {
   extent,
@@ -222,5 +222,11 @@ describe('the ground a walled flight covers', () => {
 
     expect(flightFoot(flightOf(porch))).toStrictEqual(flightFoot(flightOf(unwalled(porch))))
     expect(porchEdgeStations(porch)).toStrictEqual(porchEdgeStations(unwalled(porch)))
+  })
+})
+
+describe('the cheek walls that a flight takes when they are turned on', () => {
+  it('are sloped, 200 high and 200 thick', () => {
+    expect(DEFAULT_PORCH_CHEEK_WALLS).toStrictEqual({ top: 'sloped', height: 200, thickness: 200 })
   })
 })

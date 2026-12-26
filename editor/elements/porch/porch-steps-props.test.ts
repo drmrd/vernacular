@@ -3,12 +3,18 @@ import { setPorchSteps, startingFlightPlace, type Porch } from '../../../core'
 import {
   porchWithNoRoomForAFlight,
   porchWithFlightsOnTwoSides,
+  samplePorch,
 } from '../../../core/porch/porch-samples-test-support'
-import { PORCH_FLOOR_ID, projectWithPorches } from './porch-inspector-test-support'
+import {
+  GRADE_WITH_RISERS_MM,
+  PORCH_FLOOR_ID,
+  projectWithPorches,
+  type PorchProjectOptions,
+} from './porch-inspector-test-support'
 import { porchStepsListProps } from './porch-steps-props'
 
-function propsFor(porch: Porch) {
-  const project = projectWithPorches([porch])
+function propsFor(porch: Porch, options: PorchProjectOptions = {}) {
+  const project = projectWithPorches([porch], options)
   const floor = project.floors[0]
   if (floor === undefined) throw new Error('The project has no floor')
   const press = vi.fn()
@@ -43,6 +49,22 @@ describe('porchStepsListProps with no placement to place steps on', () => {
     expect(props.onArmPlacement).toBeUndefined()
     expect(props.onArmFromKeyboard).toBeUndefined()
     expect(press).not.toHaveBeenCalled()
+  })
+})
+
+describe('porchStepsListProps riser height', () => {
+  const WITH_RISERS = { gradeElevation: GRADE_WITH_RISERS_MM }
+
+  it('is the height of one riser of the flights', () => {
+    const { props } = propsFor(porchWithFlightsOnTwoSides(), WITH_RISERS)
+
+    expect(props.riserHeight).toBe(187.5)
+  })
+
+  it('is 0 for a porch with no flight', () => {
+    const { props } = propsFor(samplePorch({ steps: [] }), WITH_RISERS)
+
+    expect(props.riserHeight).toBe(0)
   })
 })
 
