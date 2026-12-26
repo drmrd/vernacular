@@ -111,9 +111,49 @@ export function projectWithFinishRegions(): Project {
   return { ...twoLoopsWithOneRecord(), finishRegions: regions(), paint }
 }
 
-/** The finish region of the extensions fixture, with a part of each kind on one room. */
+/** A band from the floor to a dado height on every face of the scope. */
+export function wainscotParts(): FinishRegionPart[] {
+  const top = { from: 'bottom' as const, mm: DADO_TOP_MM }
+  return [{ kind: 'band', run: { kind: 'all' }, bottom: { from: 'bottom', mm: 0 }, top }]
+}
+
+export function roomScope(roomRecordId: string): FinishRegionScope {
+  return { kind: 'room', roomRecordId }
+}
+
+export function exteriorScope(floorId: string): FinishRegionScope {
+  return { kind: 'story-exterior', floorId }
+}
+
+/** A region as a project holds it, written out by hand, with a wainscot. */
+export function storedRegion(id: string, scope: FinishRegionScope): FinishRegion {
+  return { id, scope, parts: wainscotParts() }
+}
+
+/** The paint key of a region, written out as the file holds it. */
+export function regionKey(id: string): string {
+  return `finish-region:${id}`
+}
+
+/** The second region of the main room in the extensions fixture. */
+export const SPARE_REGION_ID = 'finish-region-spare'
+
+/** The region on the outside of the upper story in the extensions fixture. */
+export const UPPER_REGION_ID = 'finish-region-upper'
+
+interface FixtureRegionIds {
+  mainFinishRegion: string
+  mainRoomRecord: string
+  mainWall: string
+  upperFloor: string
+}
+
+/**
+ * The finish regions of the extensions fixture: two of one room, the first with a part of each kind,
+ * and one of the outside of the upper story.
+ */
 export function fixtureFinishRegions(
-  ids: { mainFinishRegion: string; mainRoomRecord: string; mainWall: string },
+  ids: FixtureRegionIds,
   probed: <T extends object>(value: T, carrier: string) => T,
 ): FinishRegion[] {
   const region: FinishRegion = {
@@ -122,5 +162,7 @@ export function fixtureFinishRegions(
     scope: { kind: 'room', roomRecordId: ids.mainRoomRecord },
     parts: partsOfEachKind({ wallId: ids.mainWall, side: 'left' }),
   }
-  return [probed(region, ids.mainFinishRegion)]
+  const spare = storedRegion(SPARE_REGION_ID, roomScope(ids.mainRoomRecord))
+  const upper = storedRegion(UPPER_REGION_ID, exteriorScope(ids.upperFloor))
+  return [region, spare, upper].map((each) => probed(each, each.id))
 }

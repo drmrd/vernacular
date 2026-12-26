@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import * as regions from './handlers/finish-region-commands'
 import * as paint from './handlers/paint-commands'
 import * as palettes from './handlers/palette-commands'
 import * as sites from './handlers/site-commands'
@@ -42,6 +43,35 @@ describe('the paint commands', () => {
     const params = { key: 'floor:floor-ground' }
     // @ts-expect-error paint needs a treatment
     accepted({ type: paint.ASSIGN_SURFACE_TREATMENT, params, description: 'Paint' })
+  })
+})
+
+describe('the finish region commands', () => {
+  it('register by the types of the project map', () => {
+    expect(typesRegisteredBy(regions.registerFinishRegionCommands)).toEqual(
+      [
+        regions.ADD_FINISH_REGION,
+        regions.UPDATE_FINISH_REGION,
+        regions.REMOVE_FINISH_REGION,
+        regions.REORDER_FINISH_REGION,
+      ].sort(),
+    )
+  })
+
+  it('come from creators that return the command of their type', () => {
+    interface Returned {
+      [regions.ADD_FINISH_REGION]: ReturnType<typeof regions.addFinishRegion>
+      [regions.UPDATE_FINISH_REGION]: ReturnType<typeof regions.updateFinishRegion>
+      [regions.REMOVE_FINISH_REGION]: ReturnType<typeof regions.removeFinishRegion>
+      [regions.REORDER_FINISH_REGION]: ReturnType<typeof regions.reorderFinishRegion>
+    }
+    expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
+  })
+
+  it('do not compile with a missing parameter', () => {
+    const params = { regionId: 'finish-region-main' }
+    // @ts-expect-error a region moves to an index
+    accepted({ type: regions.REORDER_FINISH_REGION, params, description: 'Reorder' })
   })
 })
 

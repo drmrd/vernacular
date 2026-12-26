@@ -8,6 +8,7 @@ import * as chimneys from '../handlers/chimney-commands'
 import * as dimensions from '../handlers/dimension-commands'
 import * as elements from '../handlers/element-commands'
 import * as scenes from '../handlers/environment-scene-commands'
+import * as regions from '../handlers/finish-region-commands'
 import * as lights from '../handlers/opening-light-commands'
 import * as openings from '../handlers/opening-commands'
 import * as palettes from '../handlers/palette-commands'
@@ -17,12 +18,14 @@ import * as projects from '../handlers/project-commands'
 import * as stairs from '../handlers/stair-commands'
 import * as underlays from '../handlers/underlay-commands'
 import { FIXTURE_IDS } from './extensions-fixture'
+import { UPPER_REGION_ID } from './finish-region-fixture'
 
 const ids = FIXTURE_IDS
 
 /** Identities of the probed objects removed by each command type, keyed by command type. */
 export const REMOVED_OBJECTS: Readonly<Record<string, readonly string[]>> = {
-  [projects.REMOVE_FLOOR]: [`Floor#${ids.upperFloor}`],
+  [projects.REMOVE_FLOOR]: [`Floor#${ids.upperFloor}`, `FinishRegion#${UPPER_REGION_ID}`],
+  [regions.REMOVE_FINISH_REGION]: [`FinishRegion#${ids.mainFinishRegion}`],
   [roofs.REMOVE_ROOF]: [`Roof#${ids.spareRoof}`],
   [porches.REMOVE_PORCH]: [`Porch#${ids.sparePorch}`],
   [stairs.REMOVE_STAIR]: [`Stair#${ids.spareStair}`],

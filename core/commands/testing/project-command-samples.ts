@@ -11,6 +11,7 @@ import * as chimneys from '../handlers/chimney-commands'
 import * as elements from '../handlers/element-commands'
 import * as scenes from '../handlers/environment-scene-commands'
 import * as entrance from '../handlers/entrance-commands'
+import * as regions from '../handlers/finish-region-commands'
 import * as lights from '../handlers/opening-light-commands'
 import * as paint from '../handlers/paint-commands'
 import * as palettes from '../handlers/palette-commands'
@@ -26,6 +27,7 @@ import {
   PAINTED_SURFACE,
   UPPER_FLOOR_ELEVATION_MM,
 } from './extensions-fixture'
+import { wainscotParts } from './finish-region-fixture'
 
 /** Builds the parameters of each command type of a part of the project map from a fixture document. */
 export type CommandSamples<Part> = {
@@ -109,6 +111,27 @@ const ROOM_SAMPLES: CommandSamples<rooms.RoomCommands> = {
   [rooms.SET_ROOM_STYLE]: () => rooms.setRoomStyle(MAIN_ROOM_TARGET, undefined).params,
   [rooms.SET_ROOM_CEILING_HEIGHT]: () =>
     rooms.setRoomCeilingHeight(MAIN_ROOM_TARGET, undefined).params,
+}
+
+// The walls of the fixture close no loop, so no room holds one of its room records, and an add for
+// a room is refused there. The added region is one of the outside of the ground story.
+const ADDED_REGION = {
+  id: 'finish-region-added',
+  parts: wainscotParts(),
+  target: { kind: 'story-exterior' as const, floorId: ids.groundFloor },
+}
+
+const FINISH_REGION_SAMPLES: CommandSamples<regions.FinishRegionCommands> = {
+  [regions.ADD_FINISH_REGION]: () =>
+    regions.addFinishRegion(
+      structuredClone(ADDED_REGION),
+      solidTreatment(colorFromHex(FIXTURE_COLOR_HEX), FIXTURE_FINISH_ID),
+    ).params,
+  [regions.UPDATE_FINISH_REGION]: () =>
+    regions.updateFinishRegion(ids.mainFinishRegion, { name: 'Dado' }).params,
+  [regions.REMOVE_FINISH_REGION]: () => regions.removeFinishRegion(ids.mainFinishRegion).params,
+  [regions.REORDER_FINISH_REGION]: () =>
+    regions.reorderFinishRegion(ids.mainFinishRegion, 1).params,
 }
 
 const ADDED_STAIR = createStair({
@@ -227,6 +250,7 @@ export const PROJECT_COMMAND_SAMPLES = {
   ...ELEMENT_SAMPLES,
   ...PALETTE_SAMPLES,
   ...ROOM_SAMPLES,
+  ...FINISH_REGION_SAMPLES,
   ...STAIR_SAMPLES,
   ...CHIMNEY_SAMPLES,
   ...PAINT_AND_SITE_SAMPLES,

@@ -9,6 +9,7 @@ import { ADD_DIMENSION } from './dimension-commands'
 import { REMOVE_ELEMENTS, TRANSLATE_ELEMENTS } from './element-commands'
 import { ADD_ENVIRONMENT_SCENE } from './environment-scene-commands'
 import { MARK_MAIN_ENTRANCE } from './entrance-commands'
+import { ADD_FINISH_REGION } from './finish-region-commands'
 import { PLACE_FURNITURE } from './furniture-commands'
 import { SET_FURNITURE_ELEVATION } from './furniture-elevation-and-fit-commands'
 import { PLACE_OPENING } from './opening-commands'
@@ -34,6 +35,7 @@ const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['element-commands', TRANSLATE_ELEMENTS],
   ['environment-scene-commands', ADD_ENVIRONMENT_SCENE],
   ['entrance-commands', MARK_MAIN_ENTRANCE],
+  ['finish-region-commands', ADD_FINISH_REGION],
   ['furniture-commands', PLACE_FURNITURE],
   ['furniture-elevation-and-fit-commands', SET_FURNITURE_ELEVATION],
   ['opening-commands', PLACE_OPENING],
