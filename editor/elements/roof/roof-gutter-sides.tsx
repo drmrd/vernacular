@@ -51,7 +51,7 @@ function GutterSide(props: GutterSideProps) {
 }
 
 interface RoofGutterSidesProps {
-  /** Starts the end of each field id: the id of the roof or of the porch. */
+  /** The id of the roof or of the porch. Each field id ends with it and the id of the side. */
   ownerId: string
   eaves: readonly RoofEdge[]
   /** The name of each side by its id. */
