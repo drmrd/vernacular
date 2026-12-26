@@ -41,12 +41,13 @@ describe('drawPlan element primitives', () => {
   it('draws the primitive below the rooms after the grid and before the first room fill', () => {
     const withGrid = drawnWith({ grid: true })
     const gridEvents = timeline(withGrid)
-    const lineCalls = gridEvents.flatMap((event, index) => (event.op === 'lineTo' ? [index] : []))
-    const gridLines = lineCalls.filter((_, at) => withGrid.segments[at]!.style === PALETTE.grid)
+    // A path takes its color when it is stroked, so the stroke calls tell the grid from the marker.
+    const strokeCalls = gridEvents.flatMap((event, index) => (event.op === 'stroke' ? [index] : []))
+    const gridStrokes = strokeCalls.filter((_, at) => withGrid.strokes[at]!.style === PALETTE.grid)
     const below = markerArea('belowRooms')
 
-    expect(gridLines.length).toBeGreaterThan(0)
-    expect(firstIn(gridEvents, below)).toBeGreaterThan(gridLines.at(-1)!)
+    expect(gridStrokes.length).toBeGreaterThan(0)
+    expect(firstIn(gridEvents, below)).toBeGreaterThan(gridStrokes.at(-1)!)
     expect(lastIn(gridEvents, below)).toBeLessThan(
       gridEvents.findIndex((event) => event.style === PALETTE.roomFill),
     )
