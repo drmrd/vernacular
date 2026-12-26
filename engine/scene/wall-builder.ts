@@ -138,15 +138,16 @@ function buildJunctionFills(
   return meshes
 }
 
-/** The nodes of the walls that meet at the junction, one for each edge that resolves to a wall node. */
+/** The walls that meet at the junction, each once. */
 function incidentWalls(
   fill: JunctionFill,
   graph: PlanarGraph,
   wallsByModelId: Map<string, WallSceneNode>,
 ): WallSceneNode[] {
-  return fill.edgeIndexes
+  const nodes = fill.edgeIndexes
     .map((edgeIndex) => wallsByModelId.get(graph.edges[edgeIndex]?.wallId ?? ''))
     .filter((node): node is WallSceneNode => node !== undefined)
+  return [...new Set(nodes)]
 }
 
 /** Indexes wall nodes by their stripped model id (the graph edges' `wallId`). */
