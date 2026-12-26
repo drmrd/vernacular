@@ -3,6 +3,7 @@ import { BAY_MESSAGES } from './bay-messages'
 import { bayFromFaceMeasure } from './bay-from-face-measure'
 import { checkBaySize } from './bay-rules'
 import { HOUSE_WALL_THICKNESS_MM, houseWall, southBay } from './bay-house-test-support'
+import { sampleBoxBay } from './bay-test-support'
 import { SKEWED_BOX, SKEWED_CANTED } from './bay-two-depths-face-test-support'
 import { expectStored } from './bay-typed-measure-test-support'
 
@@ -11,6 +12,9 @@ const SQUARE_SIDE_DEGREES = 90
 const HOST_WALL = houseWall('south', { x: 0, y: 0 }, { x: 8000, y: 0 })
 const THICK_MM = 450
 const THICK_HOST_WALL = { ...HOST_WALL, thickness: THICK_MM }
+const THICKEST_MM = 600
+const THICKEST_HOST_WALL = { ...HOST_WALL, thickness: THICKEST_MM }
+const ONE_DEPTH_BOX = sampleBoxBay({ side: 'negative', depth: 600 })
 const THIN_FACET_MM = 100
 /** A narrow canted bay whose two sides cross before the front at the sizes typed below. */
 const CROSSING = southBay({ width: 1200, endSideAngle: 75, endDepth: 500 })
@@ -132,5 +136,18 @@ describe('a front length below zero typed at the inner face of a bay on thick wa
     const result = bayFromFaceMeasure(bay, THICK_MM, { face: 'inner', measure: 'front', value })
 
     expect(checkBaySize(result, THICK_HOST_WALL)).toBe(refusal)
+  })
+})
+
+// On walls this thick the front of a box bay is still 600 mm long at the centerlines when it has no
+// length left at the inner face, so the rules see such a front only through the width.
+describe('a front typed with no run along the wall at the inner face of a box bay', () => {
+  it.each([
+    { name: 'two depths, shorter than their difference', bay: SKEWED_BOX.bay, value: 10 },
+    { name: 'one depth, of no length', bay: ONE_DEPTH_BOX, value: 0 },
+  ])('is refused as too narrow a bay with $name', ({ bay, value }) => {
+    const result = bayFromFaceMeasure(bay, THICKEST_MM, { face: 'inner', measure: 'front', value })
+
+    expect(checkBaySize(result, THICKEST_HOST_WALL)).toBe(BAY_MESSAGES.widthTooSmall)
   })
 })
