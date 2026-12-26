@@ -1,6 +1,12 @@
 import * as THREE from 'three'
 
-import { rasterPattern, type Color, type PatternMotif, type PatternRaster } from '../../core'
+import {
+  rasterPattern,
+  shownColor,
+  type Color,
+  type PatternMotif,
+  type PatternRaster,
+} from '../../core'
 import { markCacheHeld } from '../scene/dispose-object'
 
 /**
@@ -25,15 +31,15 @@ function patternTexture(raster: PatternRaster): THREE.DataTexture {
 }
 
 /**
- * The pattern textures one provider has drawn, shared by drawn motif and colors. Each texture is
- * marked held so a scene tree walk never frees it; only dispose() does, once, and a second call
- * finds nothing.
+ * The pattern textures one provider has drawn, shared by drawn motif and shown colors. Each
+ * texture is marked held so a scene tree walk never frees it; only dispose() does, once, and a
+ * second call finds nothing.
  */
 export class PatternTextureCache {
   private readonly textures = new Map<string, THREE.DataTexture>()
 
   get(motif: PatternMotif, colors: readonly Color[]): THREE.DataTexture {
-    const key = `${JSON.stringify(motif)}:${colors.map((color) => color.srgbHex).join(',')}`
+    const key = `${JSON.stringify(motif)}:${colors.map((color) => shownColor(color).srgbHex).join(',')}`
     let texture = this.textures.get(key)
     if (texture === undefined) {
       texture = patternTexture(rasterPattern(motif, colors))

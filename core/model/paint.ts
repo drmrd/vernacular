@@ -1,4 +1,5 @@
 import { colorFromHex, type Color } from '../color/color'
+import { shownColor } from '../color/shown-color'
 import type { AssetReference } from './asset-reference'
 
 /**
@@ -111,18 +112,21 @@ export function tiledImageTreatment(
 /** The tint of a surface with no treatment, and of a pattern with no colors (which the registry never seeds). */
 const NEUTRAL_TINT: Color = colorFromHex('#d8d4cc')
 
-/** The color a surface shows without an image: solid color, first pattern color, tint, or neutral. */
+/**
+ * The color a surface shows without an image: solid color, first pattern color, tint, or neutral.
+ * A color that cannot be read shows as `shownColor` says.
+ */
 export function surfaceTint(treatment: SurfaceTreatment | undefined): Color {
   if (treatment === undefined) {
     return NEUTRAL_TINT
   }
   switch (treatment.kind) {
     case 'solid':
-      return treatment.color
+      return shownColor(treatment.color)
     case 'tiled-image':
-      return treatment.tint
+      return shownColor(treatment.tint)
     case 'pattern':
-      return treatment.colors[0] ?? NEUTRAL_TINT
+      return shownColor(treatment.colors[0] ?? NEUTRAL_TINT)
   }
 }
 

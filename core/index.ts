@@ -1215,6 +1215,7 @@ export { contrastRatio, linearLuminance, relativeLuminance } from './color/contr
 export { readableTextColor } from './color/readable-text-color'
 export type { Color, NamedColor } from './color/color'
 export { colorFromHex, colorFromOkLab } from './color/color'
+export { NEUTRAL_COLOR, shownColor } from './color/shown-color'
 export {
   mixColors,
   nearestColor,
