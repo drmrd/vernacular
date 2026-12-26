@@ -20,11 +20,14 @@
 - Lane rules: commit with `git commit --no-verify` after eslint, `prettier --check`, `pnpm typecheck`, and `pnpm exec commitlint` by hand; never `git stash`; delete nothing; node v22 first on PATH.
 - A `refactor:` commit never edits test bodies. A test fix from review lands as `test:`.
 - ADR number: only ADR-0327.
+- Story coverage: `scripts/story-coverage/story-coverage.test.ts` refuses each `.tsx` file under `app/`, `editor/`, and `bridge/` that exports a component (a capital first letter) and has no story beside it and no entry in `scripts/story-coverage/uncovered-components.ts`. Files named `*-test-support.tsx` count too. The list is not a test file, so an entry goes into the `fix:` commit with its component. A story is a test asset, so it goes into the RED commit.
 - "Sweep" below means: run these existing tests after GREEN. A test there that fails because it states the old behavior is corrected in the RED commit of the same cycle, never in the `fix:` commit.
 
 ## Probe results this plan relies on (2026-12-26)
 
 A throwaway version of cycles 3 and 4 (not committed) ran against 861 test files: `bridge/selection`, `app/`, `tests/cross-layer`, and `commands`, `elements`, `plan`, `shell`, `library`, and `paint` of `editor/`. Two cases failed because of it, and both are named in cycle 4. No other test depends on handles of another floor or on a reference that outlives its element. The rest of `bridge/react` was not in the run.
+
+A second probe (not committed) ran two cases against the code as it is. RED case 1 of cycle 1 gives a wrong scale with a first click at pixel (100, 100) and the right one with a first click at pixel (0, 0). RED case 6 of cycle 3 fails: with the roof lines hidden the dots of the test roof are still painted and a drag still moves its corner, while a click on a line of that roof no longer selects it.
 
 ## Review Focus
 
@@ -43,7 +46,7 @@ A throwaway version of cycles 3 and 4 (not committed) ran against 861 test files
 - **Defects:** undo between the calibration clicks; a second calibration does nothing.
 - **Behavior:** decisions 1 and 2. The first click is kept in image pixels. The second click gives the scale from the pixels under both clicks, with the placement of the image at that moment. After a scale is stored the active tool is Select and the entered distance stays. When the image is gone, the next click shows the existing sentence and the tool returns to Select. A blank or unusable distance, or the same point twice, keeps the tool active, with its sentence, and the next click is a first click.
 - **Test files:** new `editor/plan/calibration-after-an-undo.test.tsx` (user level); `editor/plan/calibration-tool.test.ts`; `editor/plan/use-calibration-arming.test.ts`.
-- **Test support:** `mountDragPlan('furniture', { beside: <ShellProbe shell={shell} /> })` and `armCalibration` as in `editor/plan/plan-press-with-another-button.test.tsx`. Move `ShellProbe`, `mountPlanWith`, and `armCalibration` into a new `editor/plan/calibration-test-support.tsx` if both files need them.
+- **Test support:** `mountDragPlan('furniture', { beside: <ShellProbe shell={shell} /> })` and `armCalibration` as in `editor/plan/plan-press-with-another-button.test.tsx`. Move `ShellProbe`, `mountPlanWith`, and `armCalibration` into a new `editor/plan/calibration-test-support.tsx` if both files need them. Do not export `ShellProbe` from it, only the functions with a lower-case name: an exported component would need a story or an entry (see "Story coverage").
 - **Public signatures** (`editor/plan/calibration-tool.ts` unless noted):
 
 ```ts
@@ -79,7 +82,7 @@ stopCalibration: () => void
 ```
 
 - **RED cases, user level** (image 400 by 400 pixels, known distance `3 m`):
-  1. Give the image a scale of 5 mm per pixel by a `calibrateUnderlay` command from 10. Arm. Click pixel (0, 0). Undo, so the scale is 10 again. Click where pixel (300, 0) is now. The scale is 10. (Today the first click is read as another pixel and the scale is wrong; choose a first click away from the image origin, such as pixel (100, 100), so that it fails.)
+  1. A new image has a scale of 1 mm per pixel, so store 10 and then 5 with two `calibrateUnderlay` commands. Arm. Click pixel (100, 100). Undo, so the scale is 10 again. Click where pixel (400, 100) is now. The scale is 10. (Today the first click is then read as pixel (50, 50), and the scale is about 8.5. Pixel (0, 0) stays in its place when the scale changes, so a first click there would not fail.)
   2. Move the image with `moveUnderlay`, arm, click pixel (100, 100), undo the move, click pixel (400, 100). The scale is 10.
   3. The same with a redo between the clicks.
   4. The line of the measurement starts at the place of the first pixel after the undo. Test it through `calibrationPreviewSegment` if the canvas is hard to read.
@@ -92,6 +95,7 @@ stopCalibration: () => void
 - **Fixtures and tests to update in RED:** `editor/plan/use-underlay.test.tsx` (its segment is in plan millimeters: 1200 to 1700 at offset 1000 and scale 10 becomes pixels 20 to 70, and `mountArmedCalibration` has a fixed tool, which needs a `setTool` spy); `editor/plan/calibration-tool.test.ts` (the third argument); `editor/plan/use-calibration-arming.test.ts` (cases that expect the tool to stay after `stopCalibration`); `editor/plan/plan-press-with-another-button.test.tsx` ("takes no end of a calibration").
 - **Implementer may touch:** `editor/plan/calibration-tool.ts`, `editor/plan/use-calibration-arming.ts`, `editor/plan/use-underlay.ts`, new `editor/plan/use-calibration-interaction.ts`.
 - **GREEN approach:** move `commitCalibration`, its sentences, and `useCalibrationInteraction` to the new module and export `commitCalibration` from `use-underlay.ts` as before. Look the armed image up in the current graph at every click and at every render of the preview. The effect that disarms when the user leaves the tool must only disarm; it must not set a tool, or a change to another tool would end in Select.
+- **Sweep:** `editor/plan/*calibration*`, `editor/plan/*underlay*`, `editor/plan/plan-press-with-another-button.test.tsx`, `scripts/story-coverage`.
 - **Commits:** `test: a calibration keeps its first point on the image and ends after the scale is set` / `fix: measure a calibration on the image and return to Select after it`
 - [ ] RED, GREEN, BLUE
 
@@ -99,7 +103,7 @@ stopCalibration: () => void
 
 - **Behavior:** decision 3. The in-app clipboard is provided by the application, above the workspace. A copy or a cut made in one view mode can be pasted after a change to the 3D-only view and back, after a visit to the Projects page, and in another project of the same tab. A paste that finds nothing in either clipboard shows "There is nothing to paste. Copy walls or dimensions first."
 - **Test files:** new `bridge/react/clipboard-provider.test.tsx`; new `editor/plan/clipboard-across-views.test.tsx`; new `app/app-clipboard.test.tsx`; `editor/plan/use-selection-keyboard-clipboard.test.ts`.
-- **Test support:** `switchToView`, the shell of `editor/elements/porch/porch-steps-test-support.tsx` (wrap it in `ClipboardProvider`), `pressKey` and `settlePendingPaste` from `editor/plan/selection-keyboard-test-support.ts`, and in `app/` `projectWithWalls`, `renderAppAt`, `findTheProjectsPage`, and `backToTheProject` from `app/app-test-support.tsx`. Refuse the system clipboard with a `navigator.clipboard` whose `read` and `readText` reject.
+- **Test support:** `switchToView`, `mountSelectedPorch` of `editor/elements/porch/porch-steps-test-support.tsx`, `pressKey` and `settlePendingPaste` from `editor/plan/selection-keyboard-test-support.ts`, and in `app/` `projectWithWalls`, `renderAppAt`, `findTheProjectsPage`, and `backToTheProject` from `app/app-test-support.tsx`. Refuse the system clipboard with a `navigator.clipboard` whose `read` and `readText` reject. Give `mountSelectedPorch` an optional `wrapper` (a component that takes `children`), by default none, and pass `ClipboardProvider` only from `clipboard-across-views.test.tsx`. Do not wrap the shell for every caller: most porch tests use that file, and `ClipboardProvider` does not exist at the RED commit, so all of them would fail.
 - **Public signatures** (exported from `bridge/index.ts`):
 
 ```ts
@@ -122,9 +126,9 @@ export function useClipboard(): ClipboardStore
   6. A paste with an empty in-app clipboard and other text in the system clipboard shows the same sentence.
   7. `useClipboard` without a provider gives a store that stays the same across renders.
 - **Fixtures and tests to update in RED:** the case "dispatches nothing when the clipboard store is empty" stays and gains the sentence. Mounts without a provider need no change.
-- **Implementer may touch:** new `bridge/react/clipboard-context.ts` and `bridge/react/clipboard-provider.tsx` (two files, as for the selection), `bridge/index.ts`, `app/app.tsx`, `editor/plan/plan-view.tsx` (`useClipboardStore` goes), `editor/plan/selection-key-actions.ts`.
+- **Implementer may touch:** new `bridge/react/clipboard-context.ts` and `bridge/react/clipboard-provider.tsx` (two files, as for the selection), `bridge/index.ts`, `app/app.tsx`, `editor/plan/plan-view.tsx` (`useClipboardStore` goes), `editor/plan/selection-key-actions.ts`, `scripts/story-coverage/uncovered-components.ts` (an entry for `ClipboardProvider` in `bridge/react/clipboard-provider.tsx`, with a reason like that of `bridge/react/selection-provider.tsx`).
 - **GREEN approach:** mount the provider in `App` inside `NotificationProvider`, around `AppWorkspace`. Show the sentence through the `showRefusal` that the other clipboard notices use.
-- **Sweep:** `editor/plan/*clipboard*`, `editor/plan/refused-paste.test.tsx`, `app/app-projects-page.test.tsx`.
+- **Sweep:** `editor/plan/*clipboard*`, `editor/plan/refused-paste.test.tsx`, `app/app-projects-page.test.tsx`, `scripts/story-coverage`.
 - **Commits:** `test: a copy outlives the plan view and an empty paste gives a reason` / `fix: keep the copied elements while the view, the page, or the project changes`
 - [ ] RED, GREEN, BLUE
 
@@ -132,7 +136,7 @@ export function useClipboard(): ClipboardStore
 
 - **Behavior:** decision 5. With an element of another floor selected, the plan paints no handle and a press at the place of one does not grab it; the press acts on what the plan shows there. The same holds for an element that the plan hides. A return to the floor of the element brings the handles back.
 - **Test files:** new `editor/plan/element-handles-of-another-floor.test.tsx`; one case with a real porch in new `editor/elements/porch/porch-handles-on-another-floor.test.tsx`.
-- **Test support:** `mountRoofsWithTestHandles({ upperFloor: true })` (`paintedDots`, `pressDown`, `dragTo`, `release`, `select`, `changeActiveFloor`, `dispatched`, `roofOutline`) in `editor/plan/element-handles-test-support.tsx`; `mountSelectedPorch(undefined, { upperFloor: true })` for the porch. The change of floor clears the selection, so change the floor first and select after it.
+- **Test support:** `mountRoofsWithTestHandles({ upperFloor: true })` (`paintedDots`, `pressDown`, `dragTo`, `release`, `select`, `changeActiveFloor`, `dispatched`, `roofOutline`) in `editor/plan/element-handles-test-support.tsx`; `mountSelectedPorch(undefined, { upperFloor: true })` for the porch. The change of floor clears the selection, so change the floor first and select after it. For case 6 give `mountRoofsWithTestHandles` an optional `beside`, by default none, drawn beside the plan inside `ShellProviders`, and pass a probe that calls `useViewOverlay()` and hands out `setShowRoofLines`.
 - **Public signatures:** none change for a test. `useElementHandles` may take one more field in its deps.
 - **RED cases:**
   1. Upper floor active, roof of the ground floor selected: `paintedDots()` is empty.
@@ -140,6 +144,7 @@ export function useClipboard(): ClipboardStore
   3. After a change to the ground floor and a new selection, the dots are there and a drag moves the corner.
   4. A real porch on the ground floor, with the upper floor active: the same drag leaves `storedPorch()` unchanged.
   5. A wall of the upper floor that lies under the place of a handle is selected by the press.
+  6. On the ground floor, with the first roof selected, hide the roof lines (`setShowRoofLines(false)`, which is what the "Roof lines" toggle does): `paintedDots()` is empty, and a press at the place of a handle with a drag of 1000 mm dispatches nothing. Show them again: the dots are back. (Drag, do not click: a click where the plan shows nothing clears the selection.)
 - **Fixtures to update:** none expected.
 - **Implementer may touch:** `editor/plan/use-element-handles.ts`, `editor/plan/plan-view.tsx` (what it passes), `editor/plan/plan-hit-test.ts` (reuse `drawnNodes`).
 - **GREEN approach:** use the rule of the handle buttons: the active-floor graph has a node of the element whose id is not in `hiddenNodeIds`. In `usePlanLayers` both exist before `useElementHandles` is called. Do not write a second rule.
@@ -192,7 +197,10 @@ export interface KnownDistance {
   readonly text: string
   /** The unit that the user picked. Absent, or of the other unit system, gives the default of the project. */
   readonly pickedUnit?: AssumedUnit
-  /** The exact length behind a text that a change of unit rounded. */
+  /**
+   * The exact length behind a text that a change of unit rounded. It counts only while `pickedUnit`
+   * is of the current unit system.
+   */
   readonly exactMm?: number
 }
 export const NO_KNOWN_DISTANCE: KnownDistance // { text: '' }
@@ -228,10 +236,11 @@ In `CalibrationArming` and `UnderlayContextValue`, `knownDistance: KnownDistance
   6. `abc` is refused with "Enter a number, or a length such as 2.4 m or 8 ft 6 in."
   7. In the field: the sentence shows on blur and on Enter, not while the user types; the input is then `aria-invalid`; the hint "Set a known distance to scale the image" comes back when the text changes.
   8. On the plan: with `150 m` the second click shows the limit sentence and stores no scale; with `250` and `cm` it stores the scale for 2500 mm.
-  9. A project that changes from metric to imperial shows `ft` in the picker, and the field reads the number as feet.
-- **Fixtures and tests to update in RED:** `editor/plan/underlay-panel.test.tsx` (cases near lines 154 to 187), `editor/plan/underlay-menu.test.tsx` (141, 217, 244), `editor/plan/underlay-menu-composing.test.tsx` (23), `editor/plan/underlay-menu-panel.test.tsx` (its stand-in for `useUnderlay`), `editor/plan/use-calibration-arming.test.ts`, `editor/plan/use-underlay.test.tsx` (`attemptCalibration`, `mountArmedCalibration`; a distance of 0 now gives the length sentence), `editor/plan/plan-press-with-another-button.test.tsx`, and the support file of cycle 1. Grep `knownDistance` first.
-- **Implementer may touch:** the two new modules; `editor/plan/length-field.tsx` (export `UnitPicker`, or move it to `editor/plan/unit-picker.tsx`); `editor/plan/use-length-entry.ts` (export the sentence); `editor/plan/underlay-panel.tsx`, `underlay-menu.tsx`, `underlay-menu-panel.tsx`; `editor/plan/use-calibration-arming.ts`, `use-underlay.ts`, `use-calibration-interaction.ts`; `core/index.ts` and `core/units/index.ts` (export `assertPositiveLength`).
-- **GREEN approach:** do not reuse `LengthField` itself. It keeps the last accepted value when an entry is refused, and the plan would then calibrate with a distance that the field no longer shows. Use its picker, its classes, and its rule that a press on the picker does not take the focus from the input.
+  9. A project that changes from metric to imperial shows `ft` in the picker, and the field reads the number as feet. The same after a change from `m` to `cm` that set `exactMm`: `{ text: '250', pickedUnit: 'cm', exactMm: 2500 }` reads as 76200 mm (250 ft) in the imperial system and not as the kept 2500 mm, and `inUnit` to `in` gives the text `3000`.
+- **Fixtures and tests to update in RED:** `editor/plan/underlay-panel.test.tsx` (cases near lines 154 to 187), `editor/plan/underlay-menu.test.tsx` (141, 217, 244), `editor/plan/underlay-menu-composing.test.tsx` (23), `editor/plan/underlay-menu-panel.test.tsx` (its stand-in for `useUnderlay`), `editor/plan/use-calibration-arming.test.ts`, `editor/plan/use-underlay.test.tsx` (`attemptCalibration`, `mountArmedCalibration`; the case with the text `abc` matches `/known distance/i` today and now expects the sentence of RED case 6; add a case where `0` gives "Known distance must be a positive length up to 100 m"), `editor/plan/plan-press-with-another-button.test.tsx`, and the support file of cycle 1. Grep `knownDistance` first. Add `editor/plan/known-distance-field.stories.tsx` with one story, `Metric`.
+- **Implementer may touch:** the two new modules; `editor/plan/length-field.tsx` (export `UnitPicker` from there, because that file has a story; a new `unit-picker.tsx` would need its own); `editor/plan/use-length-entry.ts` (export the sentence); `editor/plan/underlay-panel.tsx`, `underlay-menu.tsx`, `underlay-menu-panel.tsx`; `editor/plan/use-calibration-arming.ts`, `use-underlay.ts`, `use-calibration-interaction.ts`; `core/index.ts` and `core/units/index.ts` (export `assertPositiveLength`).
+- **GREEN approach:** do not reuse `LengthField` itself. It keeps the last accepted value when an entry is refused, and the plan would then calibrate with a distance that the field no longer shows. Use its picker, its classes, and its rule that a press on the picker does not take the focus from the input. `readKnownDistance` and `inUnit` both ask one helper for the length, and that helper drops `exactMm` when `pickedUnit` is absent or of the other unit system. A change of the text by typing removes `exactMm`.
+- **Sweep:** `editor/plan/*calibration*`, `editor/plan/*underlay*`, `editor/plan/length-field*`, `scripts/story-coverage`.
 - **Commits:** `test: the known distance shows its unit and refuses a length over the limit` / `fix: let the known distance of a calibration pick its unit and keep the length limits`
 - [ ] RED, GREEN, BLUE
 
@@ -242,8 +251,8 @@ In `CalibrationArming` and `UnderlayContextValue`, `knownDistance: KnownDistance
 - **Test support:** `renderInspector(dispatch, 'imperial', { opening: buildOpeningOfWidth(mm) })`, `expectDispatchedWidth`.
 - **Public signatures:** none change.
 - **RED cases** (width in mm, chip, result in inches): 711 with 1/2 gives 28 1/2 (today 27 1/2); 2.333 ft typed, then 1/2, gives 28 1/2; 1.333 ft with 1/4 gives 16 1/4; 3.333 ft with 1/4 gives 40 1/4; 30.25 in with 1/2 stays 30 1/2; exactly 28 in with 1/2 gives 28 1/2. No chip is pressed at 711 mm. The chip 1/2 is pressed at 723.9 mm and at 723.8 mm. One case each for the height and the sill of an opening.
-- **Fixtures to update:** none expected; `-chip-refusal` and `-head-above-the-wall` are the sweep.
-- **Implementer may touch:** `editor/plan/opening-inspector.tsx`; a new `editor/plan/fraction-chips.tsx` if the file would pass 300 lines.
+- **Fixtures to update:** none expected; `-chip-refusal` and `-head-above-the-wall` are the sweep, with `scripts/story-coverage`.
+- **Implementer may touch:** `editor/plan/opening-inspector.tsx`; new `editor/plan/fraction-chips.ts` for the table of the chips and the two functions `withFractionSetMm` and `activeFractionLabel`. ESLint counts 299 lines in `opening-inspector.tsx` today, with a limit of 300, so move them before the correction. The component `FractionChips` stays in `opening-inspector.tsx`; a `.tsx` file that exports it would need a story or an entry in `uncovered-components.ts`.
 - **GREEN approach:** `roundToNearestFraction(inches, 16)` of `core` gives `{ whole, numerator, denominator }`; use it for both functions.
 - **Commits:** `test: a fraction chip keeps the whole inches that the field shows` / `fix: round to the nearest sixteenth before a fraction chip takes the whole inches`
 - [ ] RED, GREEN, BLUE
@@ -267,10 +276,10 @@ export function useArmPorchTool(
 ): (() => void) | undefined
 ```
 
-- **RED cases:** for each button, by pointer: the ground floor is active, the porch is the whole selection, the tool is active, and it is still active after effects have run. Then a click on a free side adds a flight, and two clicks add an arm, to the porch of the ground floor. By keyboard (`Enter` on the button): the same, the ghost of the steps stands at its starting place, and the focus is on the porch in the plan. "Add steps" in the 3D-only view: the same, and the plan stays hidden. On the active floor: no change of floor is sent. Escape afterwards returns to Select on the floor of the porch.
-- **Fixtures and tests to update in RED:** none expected. The case "ends when another floor becomes the active one" must stay green. Stories of the inspector have no floor or selection provider, so the hooks read the two contexts and do not throw without them.
+- **RED cases:** for each button, by pointer: the ground floor is active, the porch is the whole selection, the tool is active, and it is still active after effects have run. Then a click on a free side adds a flight, and two clicks add an arm, to the porch of the ground floor. By keyboard (`Enter` on the button): the same. For "Add steps" the ghost stands at its starting place and the focus stays on "Add steps", so a second `Enter` adds the flight to the porch of the ground floor. For "Add arm" the focus is on the porch in the plan. "Add steps" in the 3D-only view: the same, and the plan stays hidden. On the active floor: no change of floor is sent. Escape afterwards returns to Select on the floor of the porch.
+- **Fixtures and tests to update in RED:** none expected. `porch-steps-keyboard-ghost.test.tsx` and `porch-steps-keyboard-place.test.tsx` hold the focus on "Add steps" and stay green. The case "ends when another floor becomes the active one" must stay green. Stories of the inspector have no floor or selection provider, so the hooks read the two contexts and do not throw without them.
 - **Implementer may touch:** the two hooks, a new `editor/elements/porch/use-floor-of-porch.ts` that both use, `editor/elements/porch/porch-inspector.tsx`, `editor/elements/porch/porch-steps-props.ts`.
-- **GREEN approach:** in one event: set the active floor, then set the selection to the porch, then start the tool. For a press from the keyboard the plan must have drawn the porch before `focusSelectedProxy()` runs, so wrap the three in `flushSync` or move the focus in an effect.
+- **GREEN approach:** in one event: set the active floor, then set the selection to the porch, then start the tool. Only "Add arm" moves the focus: for its press from the keyboard the plan must have drawn the porch before `focusSelectedProxy()` runs, so wrap the three in one `flushSync` or move the focus in an effect. "Add steps" must not call `focusSelectedProxy()`. Do not let React render between the change of floor and the new selection: the selection is empty there, the inspector would unmount, and "Add steps" would lose the focus.
 - **Commits:** `test: adding steps or an arm to a porch of another floor opens that floor` / `fix: show the floor of a porch before a tool adds steps or an arm to it`
 - [ ] RED, GREEN, BLUE
 
@@ -295,10 +304,10 @@ export function useArmPorchTool(
 ### Cycle 9: A measured dimension is spoken as the plan writes it
 
 - **Behavior:** after a dimension from the keyboard the live region says "Dimension measured" and the length in the format of the dimension label, in the units of the project.
-- **Test file:** new `editor/plan/spoken-dimension.test.ts`, with the harness of `editor/plan/use-plan-authoring.test.ts`.
+- **Test file:** new `editor/plan/spoken-dimension.test.ts`, with the harness of `editor/plan/use-plan-authoring.test.ts`. The metric cases can use `spiedSession` of `wall-run-test-support.ts`, which is always metric; the imperial cases need a real session over a project with `units: 'imperial'`.
 - **Public signatures:** none change.
 - **RED cases:** metric, one step of 100 mm: "Dimension measured 10.0 cm". Metric, one step right and one up: "Dimension measured 14.1 cm" (today a number with many decimals). Imperial, the same two spans: `Dimension measured 3 7/8"` and `Dimension measured 5 5/8"`. Each text ends in what the label of the new dimension on the plan shows.
-- **Fixtures to update:** none in unit tests (`use-plan-authoring-run-scope.test.ts` matches only the first words). The journey line is in "After the cycles".
+- **Fixtures to update in RED:** `editor/plan/use-plan-authoring.test.ts`: give the project of `fakeSession` `meta: { units: 'metric' }`, because the announcement now reads the units and "authors a dimension from a start and end Enter with the candidate nudged between" would throw without them. `use-plan-authoring-run-scope.test.ts` has a real session and matches only the first words, and `authoring-tool-handlers.test.ts` only presses Escape under this tool, so neither changes. The journey line is in "After the cycles".
 - **Implementer may touch:** `editor/plan/authoring-tool-handlers.ts`.
 - **GREEN approach:** `formatAdaptiveLength` and `preferencesForUnits` of `core`, with `session.getProject().meta.units`. Remove `DISTANCE_UNIT` and its comment. "Candidate at x, y" keeps its whole millimeters: ADR-0273 sets that sentence.
 - **Commits:** `test: a measured dimension is spoken in the units of the project` / `fix: speak the length of a dimension as its label shows it`
@@ -328,8 +337,8 @@ export function wholeBearing(bearingDeg: number): number
 
 - **Browser journey to change:** `e2e/tests/keyboard-authoring.spec.ts:170` expects "Dimension measured 100 mm" and becomes `Dimension measured 3 7/8"`, because a new project is imperial (`app/create-initial-project.ts`). `test(e2e):` commit. `pnpm build` before a local run.
 - **New journeys** (one file each, `e2e/tests/journeys/`): copy a wall, show the 3D-only view and the plan again, and paste, with clipboard reading refused; calibrate an image twice, with an undo between the clicks of the second time.
-- **Story baselines:** `editor-underlaymenupanel--empty`, `editor-underlaymenupanel--with-underlay`, and `editor-underlayrow--default` do not show the known distance, so none should move. Add a story `WhileCalibrating` for the row, because the field has a new control: a `test:` commit for the story and one new Linux baseline from CI. No scene baseline moves.
-- **Look at it once in a browser:** the unit picker in the narrow flyout of the tracing image (it must not wrap or overflow), and the focus after "Add steps" by keyboard from another floor.
+- **Story baselines:** `editor-underlaymenupanel--empty`, `editor-underlaymenupanel--with-underlay`, and `editor-underlayrow--default` do not show the known distance, so none should move. Add a story `WhileCalibrating` for the row, because the field has a new control: a `test:` commit for the story and one new Linux baseline from CI. The story `Metric` of the known distance field (cycle 5) needs a second one. No scene baseline moves.
+- **Look at it once in a browser:** the unit picker in the narrow flyout of the tracing image (it must not wrap or overflow), and that the focus stays on "Add steps" after a press of it by keyboard with the porch on another floor.
 - **Record:** if a review moves one of the files that ADR-0327 lists, correct its `sourceFiles` in a `docs:` commit.
 - **Issue:** #1380 is closed by this work. The other defects need no issue if they land with it.
 
@@ -339,7 +348,7 @@ export function wholeBearing(bearingDeg: number): number
 2. **Does a copy last into another project of the same tab?** Yes. The system clipboard already carried it there.
 3. **Buttons of a porch on another floor: change the floor, or be unavailable?** Change the floor.
 4. **Does a redo select the element again?** No. A redo restores the project, and the selection is not part of it (ADR-0020).
-5. **A bare known distance when the units of the project change:** the number stays, the picker shows the new default unit, and the number is read in it.
+5. **A bare known distance when the units of the project change:** the number stays, the picker shows the new default unit, and the number is read in it. A length kept from an earlier change of unit no longer counts.
 
 ## Left out
 
