@@ -161,9 +161,17 @@ function stretchFor(faces: RunFaces, span: SolidSpan): WallFaceStretch {
   ]
   const poche =
     standingFaces({ plusFace, minusFace }).length === BOTH_FACES
-      ? [plusFace[0], plusFace[1], minusFace[1], minusFace[0]]
+      ? ringBetween(plusFace, minusFace)
       : cutBetweenJambs(faces, span)
   return { plusFace, minusFace, poche }
+}
+
+/** The ring along the plus face and back along the minus face. */
+function ringBetween(
+  plusFace: readonly [Point, Point],
+  minusFace: readonly [Point, Point],
+): Point[] {
+  return [plusFace[0], plusFace[1], minusFace[1], minusFace[0]]
 }
 
 /**
@@ -172,9 +180,8 @@ function stretchFor(faces: RunFaces, span: SolidSpan): WallFaceStretch {
  */
 function cutBetweenJambs({ plus, minus }: RunFaces, span: SolidSpan): Point[] {
   const { origin, along } = plus
-  const outline = [plus.face[0], plus.face[1], minus.face[1], minus.face[0]]
   const start = dot(origin, along)
-  return clipToHalfPlanes(outline, [
+  return clipToHalfPlanes(ringBetween(plus.face, minus.face), [
     ...(span.from > 0 ? [{ normal: along, offset: start + span.from }] : []),
     ...(span.to < plus.length ? [reversed({ normal: along, offset: start + span.to })] : []),
   ])
