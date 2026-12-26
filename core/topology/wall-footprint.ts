@@ -139,19 +139,15 @@ function pointFootprint(point: Point): WallFootprint {
 }
 
 /**
- * The square footprint: each endpoint offset by half the thickness to both sides. An edge
+ * The square footprint: each endpoint offset by half the width to both sides. An edge
  * from a junction to itself has no direction, so its four corners sit at the junction.
  */
-export function squareFootprint(
-  graph: PlanarGraph,
-  edge: GraphEdge,
-  thickness: number,
-): WallFootprint {
+export function squareFootprint(graph: PlanarGraph, edge: GraphEdge, width: number): WallFootprint {
   const a = graph.vertices[edge.a] as Point
   const b = graph.vertices[edge.b] as Point
   if (isSelfLoop(edge)) return pointFootprint(a)
   const normal = leftNormal(a, b)
-  const half = thickness / 2
+  const half = width / 2
   return {
     aPlus: shift(a, normal, half),
     aMinus: shift(a, normal, -half),
