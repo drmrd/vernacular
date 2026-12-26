@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { ActiveToolValue, ToolId } from '../tools/active-tool-context'
+import { DEFAULT_TOOL, type ActiveToolValue, type ToolId } from '../tools/active-tool-context'
 import { IDLE_CALIBRATION_TOOL, type CalibrationToolState } from './calibration-tool'
 import { claimKeystroke, ownsKeystroke, useArmedToolKeydown } from './keyboard-guard'
 
@@ -8,7 +8,7 @@ import { claimKeystroke, ownsKeystroke, useArmedToolKeydown } from './keyboard-g
 export interface CalibrationArming {
   /** Arm the calibration tool against a specific underlay and switch the active tool to 'calibrate'. */
   startCalibration: (underlayId: string) => void
-  /** Disarm the calibration tool, leaving no underlay targeted. */
+  /** Disarm the calibration tool and, while it is the active tool, return to Select. */
   stopCalibration: () => void
   /** The underlay id the calibration tool currently targets, or null when nothing is armed. */
   armedUnderlayId: string | null
@@ -49,8 +49,8 @@ export function useCalibrationArming(activeTool: ActiveToolValue): CalibrationAr
   const [calibrationToolState, setCalibrationToolState] =
     useState<CalibrationToolState>(IDLE_CALIBRATION_TOOL)
   const [knownDistanceText, setKnownDistanceText] = useState('')
-  const { setTool } = activeTool
-  useCalibrationCancel(activeTool.tool, calibrationToolState, setCalibrationToolState)
+  const { tool, setTool } = activeTool
+  useCalibrationCancel(tool, calibrationToolState, setCalibrationToolState)
 
   const startCalibration = useCallback(
     (underlayId: string) => {
@@ -61,24 +61,29 @@ export function useCalibrationArming(activeTool: ActiveToolValue): CalibrationAr
     [setTool],
   )
 
-  const stopCalibration = useCallback(() => setArmedUnderlayId(null), [])
+  const stopCalibration = useCallback(() => {
+    setArmedUnderlayId(null)
+    if (tool === 'calibrate') {
+      setTool(DEFAULT_TOOL)
+    }
+  }, [tool, setTool])
 
   // An armed underlay only means something while the calibrate tool is active, so
   // leaving the tool (the Escape ladder's second rung, or a tool chip) abandons the
   // calibration and frees the underlay flyout to arm a fresh one later. The effect
   // watches the tool string rather than the context object, which consumers rebuild
   // every render. startCalibration's setTool lands in the same batch as the arming,
-  // so the effect already sees 'calibrate' and leaves that arming alone.
+  // so the effect already sees 'calibrate' and leaves that arming alone. It only
+  // disarms: the user has already chosen the next tool.
   useEffect(() => {
-    if (activeTool.tool !== 'calibrate') {
-      stopCalibration()
+    if (tool !== 'calibrate') {
+      setArmedUnderlayId(null)
     }
-  }, [activeTool.tool, stopCalibration])
+  }, [tool])
 
   // Memoize the bundle so consumers (the provider's context-value memo) see a
-  // stable reference across renders that do not change the armed underlay or the
-  // measurement state. setCalibrationToolState, setKnownDistanceText,
-  // startCalibration, and stopCalibration are stable.
+  // stable reference across renders that do not change the armed underlay, the
+  // measurement state, or the active tool.
   return useMemo(
     () => ({
       armedUnderlayId,
