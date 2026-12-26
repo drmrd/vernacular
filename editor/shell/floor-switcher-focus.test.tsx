@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
+import { pressesAtTheWindow } from '../design-system/window-keys-test-support'
 import { FloorSwitcher } from './floor-switcher'
 
 afterEach(cleanup)
@@ -82,5 +83,62 @@ describe('the focus during a rename of a floor', () => {
     expect(field).not.toBeInTheDocument()
     expect(onRenameFloor.mock.calls).toEqual([['f1', 'Cellar']])
     expect(screen.getByRole('button', { name: 'Upper' })).toHaveFocus()
+  })
+})
+
+const renameButton = () => screen.getByRole('button', { name: 'Rename floor' })
+
+// user-event never marks a keydown as a repeat, so the repeats are fired by hand.
+describe('a held key in a rename of a floor', () => {
+  it('does not submit Floor name with a held Enter', async () => {
+    const { field } = await startRename()
+
+    const isDefaultAllowed = fireEvent.keyDown(field, { key: 'Enter', repeat: true })
+
+    expect(isDefaultAllowed).toBe(false)
+  })
+
+  it('keeps the default of a fresh Enter in Floor name', async () => {
+    const { field } = await startRename()
+
+    const isDefaultAllowed = fireEvent.keyDown(field, { key: 'Enter' })
+
+    expect(isDefaultAllowed).toBe(true)
+  })
+
+  it('does not press Rename floor with a held Enter', () => {
+    render(<SwitchingFloors onRenameFloor={vi.fn()} />)
+
+    const isDefaultAllowed = fireEvent.keyDown(renameButton(), { key: 'Enter', repeat: true })
+
+    expect(isDefaultAllowed).toBe(false)
+  })
+
+  it('keeps the default of a fresh Enter on Rename floor', () => {
+    render(<SwitchingFloors onRenameFloor={vi.fn()} />)
+
+    const isDefaultAllowed = fireEvent.keyDown(renameButton(), { key: 'Enter' })
+
+    expect(isDefaultAllowed).toBe(true)
+  })
+
+  it('keeps an Escape that cancelled the rename from the window while it is held', async () => {
+    const { user, field } = await startRename()
+    await user.type(field, '{Escape}')
+    const heard = pressesAtTheWindow('Escape')
+
+    fireEvent.keyDown(renameButton(), { key: 'Escape', repeat: true })
+
+    expect(heard).not.toHaveBeenCalled()
+  })
+
+  it('lets a fresh Escape on Rename floor reach the window', async () => {
+    const { user, field } = await startRename()
+    await user.type(field, '{Escape}')
+    const heard = pressesAtTheWindow('Escape')
+
+    await user.keyboard('{Escape}')
+
+    expect(heard).toHaveBeenCalledTimes(1)
   })
 })

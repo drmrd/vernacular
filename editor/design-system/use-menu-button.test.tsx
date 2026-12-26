@@ -120,6 +120,17 @@ describe('a held Escape that has closed a menu', () => {
   })
 })
 
+describe('a held key other than Enter and Escape', () => {
+  it('goes on from the button of a closed menu', () => {
+    const heard = pressesAtTheWindow('ArrowDown')
+    render(<MenuHarness />)
+
+    fireEvent.keyDown(menuButton(), { key: 'ArrowDown', repeat: true })
+
+    expect(heard).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('a press on the list of a menu, beside its entries', () => {
   async function pressTheListAndThen(key: string) {
     const { user, heard, trigger } = await openTheMenu(key)

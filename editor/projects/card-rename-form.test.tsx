@@ -102,3 +102,22 @@ describe('the rename form of a card', () => {
     expect(screen.getByRole('textbox', { name: 'Project name' })).toHaveValue(NEW_NAME)
   })
 })
+
+// user-event never marks a keydown as a repeat, so the repeat is fired by hand.
+describe('Enter in the name field of a card', () => {
+  it('does not submit the form while it is held', () => {
+    const { field } = renderForm()
+
+    const isDefaultAllowed = fireEvent.keyDown(field, { key: 'Enter', repeat: true })
+
+    expect(isDefaultAllowed).toBe(false)
+  })
+
+  it('keeps its default for a fresh press', () => {
+    const { field } = renderForm()
+
+    const isDefaultAllowed = fireEvent.keyDown(field, { key: 'Enter' })
+
+    expect(isDefaultAllowed).toBe(true)
+  })
+})
