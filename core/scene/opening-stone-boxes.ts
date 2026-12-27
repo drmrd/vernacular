@@ -85,14 +85,13 @@ function plainUp(
 }
 
 /**
- * The height of the void of an opening together with its own stone of `part`. A part that
+ * The height of the void of an opening together with its sill and its lintel. A part that
  * follows the cladding counts as stone.
  */
-function voidAndStoneUp(node: OpeningSceneNode, part: SillOrLintelPart): OpeningFillExtent {
+function voidAndStonesUp(node: OpeningSceneNode): OpeningFillExtent {
   const { min: bottom, max: head } = voidUp(node)
-  const height = openingStoneChoice(node, true)[part]?.height ?? 0
-  const stone = plainUp(node, part, height)
-  return { min: Math.min(bottom, stone.min), max: Math.max(head, stone.max) }
+  const { sill, lintel } = openingStoneChoice(node, true)
+  return { min: bottom - (sill?.height ?? 0), max: head + (lintel?.height ?? 0) }
 }
 
 /** Whether the void of `other` lies clear of this opening's along the wall. */
@@ -111,17 +110,17 @@ function isBlockedByNeighbor(
 
 /**
  * The stretches along the wall that the neighbors beside the opening leave to its stone, which
- * lies at the height `up`. A neighbor counts with its own stone of the same part on it, so that
- * two level stones meet halfway.
+ * lies at the height `up`. A neighbor counts with both of its stones, so that two stones that
+ * would share space meet halfway.
  */
 function stretchesBesideNeighbors(
   node: OpeningSceneNode,
-  { part, up }: { part: SillOrLintelPart; up: OpeningFillExtent },
+  up: OpeningFillExtent,
   neighbors: readonly OpeningSceneNode[],
 ): OpeningFillExtent[] {
   const own = voidAlong(node, node)
   return neighbors
-    .filter((other) => isBeside(other, node) && overlap(voidAndStoneUp(other, part), up))
+    .filter((other) => isBeside(other, node) && overlap(voidAndStonesUp(other), up))
     .map((other) => upToMiddleOfGap(own, voidAlong(other, node)))
 }
 
@@ -135,7 +134,7 @@ function stoneOfPart(
   if (isBlockedByNeighbor(node, plain, site.neighbors)) return []
 
   const halfLength = node.width / 2 + size.extension
-  const stretches = stretchesBesideNeighbors(node, { part, up: plain }, site.neighbors)
+  const stretches = stretchesBesideNeighbors(node, plain, site.neighbors)
   const along = [site.reach, ...stretches].reduce(sharedExtent, {
     min: -halfLength,
     max: halfLength,
