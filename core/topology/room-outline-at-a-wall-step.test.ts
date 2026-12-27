@@ -16,6 +16,7 @@ import {
   BENT_OUTER_CORNER,
   hasPoint,
   inARow,
+  startingAt,
   stepWalls,
 } from './room-at-a-wall-step-test-support'
 import { deriveRooms, type Room } from './rooms'
@@ -63,6 +64,17 @@ function onlyRoom(walls: readonly Wall[]): Room {
   return room
 }
 
+function outerSideOf(room: Room, wallId: string): Point[] {
+  const side = room.outlineWalls?.find((wall) => wall.wallId === wallId)?.outerSide
+  return side ? [side.from, side.to] : []
+}
+
+const OTHER_DRAWINGS = [
+  { drawing: 'mirrored in y', mirrored: true },
+  { drawing: 'drawn end to start', reversed: true },
+  { drawing: 'mirrored and drawn end to start', mirrored: true, reversed: true },
+]
+
 describe('the room of walls that step from 610 to 114 mm at a bend', () => {
   it('has a clear outline that steps along the end of the thick wall', () => {
     const room = onlyRoom(stepWalls())
@@ -71,25 +83,102 @@ describe('the room of walls that step from 610 to 114 mm at a bend', () => {
     expect(Math.abs(room.area - STEP_AREA_MM2)).toBeLessThan(AREA_TOLERANCE_MM2)
   })
 
-  it.each([
-    { drawing: 'mirrored in y', mirrored: true },
-    { drawing: 'drawn end to start', reversed: true },
-    { drawing: 'mirrored and drawn end to start', mirrored: true, reversed: true },
-  ])('has the same area with the walls $drawing', (drawing) => {
+  it.each(OTHER_DRAWINGS)('has the same area with the walls $drawing', (drawing) => {
     const room = onlyRoom(stepWalls(drawing))
 
     expect(Math.abs(room.area - STEP_AREA_MM2)).toBeLessThan(AREA_TOLERANCE_MM2)
   })
 
   it('names the side of the outer outline that runs along the outer face of each wall', () => {
-    const outlineWalls = onlyRoom(stepWalls()).outlineWalls ?? []
-    const sideOf = (wallId: string): readonly [Point, Point] | undefined => {
-      const side = outlineWalls.find((wall) => wall.wallId === wallId)?.outerSide
-      return side && [side.from, side.to]
-    }
+    const room = onlyRoom(stepWalls())
+    const faces = [
+      [at(-57, -305), at(3000, -305)],
+      [at(3000, -BENT_FACE_MM), BENT_OUTER_CORNER],
+    ]
+    const sides = ['step-0', 'step-1'].map((wallId) => outerSideOf(room, wallId))
 
-    expect(inARow(sideOf('step-0') ?? [], [at(-57, -305), at(3000, -305)])).toBe(true)
-    expect(inARow(sideOf('step-1') ?? [], [at(3000, -BENT_FACE_MM), BENT_OUTER_CORNER])).toBe(true)
+    expect(snapped(sides, faces)).toEqual(faces)
+  })
+
+  it.each(OTHER_DRAWINGS)('has the same outer faces with the walls $drawing', (drawing) => {
+    const y = drawing.mirrored ? -1 : 1
+    const room = onlyRoom(stepWalls(drawing))
+    const thickFace = [at(-57, -305 * y), at(3000, -305 * y)]
+    const bentFace = [at(3000, -BENT_FACE_MM * y), at(BENT_OUTER_CORNER.x, BENT_OUTER_CORNER.y * y)]
+    // The outline goes around a mirrored room the other way, so its sides run backward.
+    const faces = drawing.mirrored
+      ? [thickFace.reverse(), bentFace.reverse()]
+      : [thickFace, bentFace]
+    const sides = ['step-0', 'step-1'].map((wallId) => outerSideOf(room, wallId))
+    const step = [at(3000, -305 * y), at(3000, -BENT_FACE_MM * y)] as const
+
+    expect(inARow(room.outerPolygon, step)).toBe(true)
+    expect(snapped(sides, faces)).toEqual(faces)
+  })
+})
+
+/** The step room, with a partition from the step to the north wall. */
+function twoRoomsAtAStep(): Wall[] {
+  const [south, bent, east, , west] = stepWalls()
+  const northEast = east!.end
+  const middle = at(3000, northEast.y)
+  return [
+    south!,
+    bent!,
+    east!,
+    wallOf('north-east', [northEast, middle]),
+    wallOf('north-west', [middle, west!.start]),
+    west!,
+    wallOf('mid', [at(3000, 0), middle]),
+  ]
+}
+
+describe('the rooms on both sides of a partition at a step from 610 to 114 mm', () => {
+  const rooms = deriveRooms(twoRoomsAtAStep())
+  const roomWith = (wallId: string): Room => rooms.find((room) => room.wallIds.includes(wallId))!
+
+  it.each([
+    { room: 'thick', wallId: 'step-0', area: 10_499_268, stepY: -305 },
+    { room: 'thin', wallId: 'step-1', area: 9_731_420, stepY: -BENT_FACE_MM },
+  ])('give the $room side its area and share the center line', ({ wallId, area, stepY }) => {
+    const room = roomWith(wallId)
+    const partition = room.outlineWalls?.find((wall) => wall.wallId === 'mid')
+
+    expect(rooms).toHaveLength(2)
+    expect(Math.abs(room.area - area)).toBeLessThan(AREA_TOLERANCE_MM2)
+    expect(inARow(room.outerPolygon, [at(3000, stepY), at(3000, 4057)])).toBe(true)
+    expect(partition).toMatchObject({ outsetMm: 0 })
+    expect(partition?.outerSide).toBeUndefined()
+  })
+})
+
+/** A 300 mm wall meets a 114 mm one at a bend, where another 300 mm wall leaves the room. */
+function wallsWithCrossingFaces(): Wall[] {
+  const corners = [at(0, 0), at(2000, 0), at(3500, 2000), at(3500, 3500), at(0, 3500)]
+  return [
+    ...corners.map((start, side) =>
+      wallOf(
+        `cross-${side}`,
+        [start, corners[(side + 1) % corners.length]!],
+        side === 0 ? 300 : 114,
+      ),
+    ),
+    wallOf('outward', [at(2000, 0), at(2000, -1000)], 300),
+  ]
+}
+
+describe('a room where the drawn faces at a corner cross on both of them', () => {
+  it('has the crossing as the only point of its outlines there', () => {
+    const room = onlyRoom(wallsWithCrossingFaces())
+    const clear = [at(57, 150), at(2041.3, 150), at(3443, 2019), at(3443, 3443), at(57, 3443)]
+    const outer = [at(-57, -150), at(1958.8, -150), at(3557, 1981), at(3557, 3557), at(-57, 3557)]
+    const actual = [
+      startingAt(room.clearPolygon, clear[0]!),
+      startingAt(room.outerPolygon, outer[0]!),
+    ]
+
+    expect(snapped(actual, [clear, outer])).toEqual([clear, outer])
+    expect(Math.abs(room.area - 9_840_163)).toBeLessThan(AREA_TOLERANCE_MM2)
   })
 })
 

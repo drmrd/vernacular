@@ -165,6 +165,31 @@ const RULES: Rule[] = [
       [at(-217.3, 58.2), at(217.3, -58.2)],
     ],
   },
+  {
+    rule: 'keeps square ends at a slight bend where a third wall joins',
+    arms: [
+      [610, 180],
+      [114, 15],
+      [114, 90],
+    ],
+    corners: [
+      [at(0, -305), at(-57, 305)],
+      [at(57, 74.3), at(14.8, -55.1)],
+      [at(-57, 305), at(57, 74.3)],
+    ],
+    fill: [at(57, 74.3), at(-57, 305), at(-23, -58.6), at(14.8, -55.1)],
+  },
+  {
+    rule: 'keeps square ends past the miter limit where the walls do not bend slightly',
+    arms: [
+      [114, 0],
+      [114, 10],
+    ],
+    corners: [
+      [at(0, 57), at(0, -57)],
+      [at(-9.9, 56.1), at(9.9, -56.1)],
+    ],
+  },
 ]
 
 describe('a junction of walls of mixed thickness', () => {
