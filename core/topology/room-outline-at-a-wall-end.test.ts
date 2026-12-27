@@ -147,6 +147,12 @@ describe.each<OpenCorner>([
     room: { headings: [145, 235], downThickness: 300 },
     faces: [at(-222, 225), at(340.7, 225)],
   },
+  {
+    corner: 'at 200 and 240, short of the end of a 300 mm wall',
+    thickWalls: [{ thickness: 300 }],
+    room: { headings: [200, 240], farSideX: -4000 },
+    faces: [at(-245.5, -150), at(-152.4, -150)],
+  },
 ])('a room $corner', ({ thickWalls, room, faces }) => {
   const walls = [...thickWalls.map(thickWall), ...roomAtTheOrigin(room)]
 
