@@ -1,6 +1,6 @@
 import type { Floor, RoomRecord } from '../../model/types'
 import { deriveFloorPlanGeometry } from '../../topology/floor-plan-geometry'
-import { freeIdFrom } from './free-id'
+import { takeFreeIdFrom } from './free-id'
 import type { CopiedId } from './painted-ids'
 
 /** A floor that got a new id, with the first floor of the id that both had. */
@@ -33,7 +33,7 @@ export function roomRecordsOnEachFloor(
   paintedRecordIds: readonly string[],
 ): PlacedRoomRecords {
   const storiesById = storiesBySharedId(records, repeated)
-  const taken = new Set([...records.map(({ id }) => id), ...paintedRecordIds])
+  const taken = new Set<string | undefined>([...records.map(({ id }) => id), ...paintedRecordIds])
   const placed: RoomRecord[] = []
   const copies: CopiedId[] = []
   for (const record of records) {
@@ -41,8 +41,7 @@ export function roomRecordsOnEachFloor(
     const [first, ...others] = stories === undefined ? [] : floorsNamedBy(record, stories)
     placed.push(first === undefined ? record : { ...record, floorId: first.id })
     for (const floor of others) {
-      const copyId = freeIdFrom(record.id, taken)
-      taken.add(copyId)
+      const copyId = takeFreeIdFrom(record.id, taken)
       copies.push({ originalId: record.id, copyId })
       placed.push({ ...record, id: copyId, floorId: floor.id })
     }

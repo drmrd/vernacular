@@ -1,7 +1,7 @@
 import type { Floor, Project } from '../../model/types'
 import { finishRegionsOnEachFloor, type CopiedOwners } from './finish-regions-on-each-floor'
 import { floorIdsInUse } from './floor-ids-in-use'
-import { freeIdFrom } from './free-id'
+import { takeFreeIdFrom } from './free-id'
 import {
   FLOOR_PAINT_KEYS,
   REGION_PAINT_KEYS,
@@ -87,8 +87,7 @@ function separateFloors(project: Project): {
       firstById.set(floor.id, floor)
       return floor
     }
-    const later = { ...floor, id: freeIdFrom(floor.id, taken) }
-    taken.add(later.id)
+    const later = { ...floor, id: takeFreeIdFrom(floor.id, taken) }
     repeated.push({ first, later })
     return later
   })

@@ -1,5 +1,5 @@
 import type { FinishRegion, FinishRegionScope } from '../../model/finish-regions'
-import { freeIdFrom } from './free-id'
+import { takeFreeIdFrom } from './free-id'
 import type { CopiedId } from './painted-ids'
 
 /** The new ids of the floors and of the room records that a region can belong to. */
@@ -23,14 +23,13 @@ export function finishRegionsOnEachFloor(
   regions: readonly FinishRegion[],
   owners: CopiedOwners,
 ): PlacedFinishRegions {
-  const taken = new Set(regions.map(({ id }) => id))
+  const taken = new Set<string | undefined>(regions.map(({ id }) => id))
   const placed: FinishRegion[] = []
   const copies: CopiedId[] = []
   for (const region of regions) {
     placed.push(region)
     for (const scope of scopesOfCopies(region.scope, owners)) {
-      const copyId = freeIdFrom(region.id, taken)
-      taken.add(copyId)
+      const copyId = takeFreeIdFrom(region.id, taken)
       copies.push({ originalId: region.id, copyId })
       placed.push({ ...region, id: copyId, scope })
     }
