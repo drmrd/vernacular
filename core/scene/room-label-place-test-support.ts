@@ -34,6 +34,22 @@ export const SHALLOW_ROOMS_AND_A_PASSAGE: readonly Point[] = [
   { x: 0, y: 800 },
 ]
 
+/** Two square rooms of 3000 mm side by side, joined by a passage of 3000 by 800 mm. */
+export const TWO_SQUARES_AND_A_SHALLOW_PASSAGE: readonly Point[] = [
+  { x: 0, y: 0 },
+  { x: 3000, y: 0 },
+  { x: 3000, y: 1100 },
+  { x: 6000, y: 1100 },
+  { x: 6000, y: 0 },
+  { x: 9000, y: 0 },
+  { x: 9000, y: 3000 },
+  { x: 6000, y: 3000 },
+  { x: 6000, y: 1900 },
+  { x: 3000, y: 1900 },
+  { x: 3000, y: 3000 },
+  { x: 0, y: 3000 },
+]
+
 /** An L of 6000 by 6000 mm with arms of 1200 mm. */
 export const L_SHAPE: readonly Point[] = [
   { x: 0, y: 0 },

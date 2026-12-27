@@ -8,6 +8,7 @@ import {
   onlyRoom,
   rectangleOutline,
   SHALLOW_ROOMS_AND_A_PASSAGE,
+  TWO_SQUARES_AND_A_SHALLOW_PASSAGE,
   TWO_SQUARES_AND_A_PASSAGE,
   type OneRoom,
 } from '../../scene/room-label-place-test-support'
@@ -105,6 +106,12 @@ describe('the room label of an SVG plan export', () => {
     expect(others).toEqual([])
     expect(name).toEqual(lineAt(NAME, besideTheStack, 2000))
     expect(area?.at).toEqual(lineAt(NAME, besideTheStack, 2000 - LINE_ADVANCE_MM).at)
+  })
+
+  it('leaves an anchor that holds only the name for a place that holds both lines', () => {
+    const joined = { outline: TWO_SQUARES_AND_A_SHALLOW_PASSAGE, name: NAME }
+
+    expect(exportedRoomLines(joined)).toEqual(namedLinesAt(joined, 1500, 607))
   })
 
   it('goes where the name fits when no place holds both lines', () => {
