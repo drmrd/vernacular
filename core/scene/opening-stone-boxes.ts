@@ -1,5 +1,6 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import { dot, subtract } from '../geometry/vector'
+import { dot, shift, subtract } from '../geometry/vector'
+import type { Point } from '../model/types'
 import type { SillOrLintelPart } from '../registries/sills-and-lintels'
 import type { OpeningFillExtent } from './opening-fill'
 import { openingStoneChoice, type OpeningStoneChoice, type StoneSize } from './opening-stone-choice'
@@ -154,4 +155,21 @@ export function openingStoneBoxes(
     const size = choice[part]
     return size === undefined ? [] : stoneOfPart(node, { part, size }, site)
   })
+}
+
+/**
+ * The outline of a stone on the plan, as four points: at the face of the wall at one end, out
+ * by the projection, along to the other end, and back to the face. It is open at the face.
+ */
+export function openingStoneOutline(node: OpeningSceneNode, stone: OpeningStone): Point[] {
+  const { along, across } = stone
+  const [face, front] = across.min > 0 ? [across.min, across.max] : [across.max, across.min]
+  const cornerAt = (alongMm: number, acrossMm: number): Point =>
+    shift(shift(node.center, node.along, alongMm), node.normal, acrossMm)
+  return [
+    cornerAt(along.min, face),
+    cornerAt(along.min, front),
+    cornerAt(along.max, front),
+    cornerAt(along.max, face),
+  ]
 }

@@ -21,6 +21,8 @@ export interface DrawableOpening {
   selected: boolean
   /** The element type's head shape (`scene3D.voidContour`); an absent or rectangular head draws no curved arc. */
   head?: VoidContourKind | undefined
+  /** The outline of the stone sill outside the wall face, when the opening has one. */
+  sill?: readonly Point[]
 }
 
 // The jamb caps close the wall's cut, so they share its cut weight.
@@ -331,9 +333,8 @@ function drawHead(painter: OpeningPainter, opening: DrawableOpening): void {
   }
 }
 
-/** Stroke the box a projecting window stands out in, outside the outer face of its wall. */
-function drawProjectionBox(painter: OpeningPainter, node: OpeningSceneNode): void {
-  const outline = openingProjectionBox(node)
+/** Stroke what stands out from a face of the wall, as a line that is open at the face. */
+function drawOutline(painter: OpeningPainter, outline: readonly Point[]): void {
   if (outline.length === 0) return
   setInk(painter)
   strokePolyline(painter, ...outline)
@@ -365,7 +366,8 @@ export function drawOpening(
     routine(painter, opening)
   }
   drawHead(painter, opening)
-  drawProjectionBox(painter, opening.node)
+  drawOutline(painter, openingProjectionBox(opening.node))
+  drawOutline(painter, opening.sill ?? [])
   if (opening.selected) {
     drawSelectionHighlight(painter, opening.node)
   }
