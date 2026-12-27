@@ -41,6 +41,10 @@ describe('utcOffsetMinutesFor', () => {
     expect(utcOffsetMinutesFor('UTC', '2026-07-03')).toBe(0)
   })
 
+  it('resolves UTC to a zero offset where the longitude would give a solar-time estimate', () => {
+    expect(utcOffsetMinutesFor('UTC', '2026-07-03', EAST_OF_NEW_YORK_LONGITUDE)).toBe(0)
+  })
+
   it('falls back to UTC when the timezone is missing', () => {
     expect(utcOffsetMinutesFor(undefined, '2026-07-03')).toBe(0)
   })
