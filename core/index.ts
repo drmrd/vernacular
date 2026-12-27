@@ -1398,6 +1398,7 @@ export type {
   OpeningLintel,
   OpeningSill,
   SillOrLintelSetting,
+  StoneSetting,
 } from './model/opening-sill-and-lintel'
 export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'

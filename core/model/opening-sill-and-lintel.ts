@@ -23,6 +23,8 @@ export type SillOrLintelSetting =
       extension?: number
     }
 
+export type StoneSetting = Extract<SillOrLintelSetting, { kind: 'stone' }>
+
 /**
  * The sill and the lintel of an opening. `Opening.sill` and `Opening.lintel` name the shared type
  * itself, because the schema generator refuses a field that names an alias of another type.

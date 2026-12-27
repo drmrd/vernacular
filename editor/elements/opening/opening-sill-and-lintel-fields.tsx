@@ -9,6 +9,7 @@ import {
   type ProjectCommand,
   type SillOrLintelPart,
   type SillOrLintelSetting,
+  type StoneSetting,
   type StoneSize,
   type UnitSystem,
 } from '../../../core'
@@ -45,8 +46,6 @@ const SIZE_LABELS: Record<SillOrLintelPart, Record<SizeName, string>> = {
 }
 
 const SIZE_NAMES: readonly SizeName[] = ['height', 'projection', 'extension']
-
-type StoneSetting = Extract<SillOrLintelSetting, { kind: 'stone' }>
 
 function withoutSize(stone: StoneSetting, size: SizeName): StoneSetting {
   const remaining = { ...stone }

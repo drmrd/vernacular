@@ -1,10 +1,8 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { assertNonNegativeLength, assertPositiveLength } from '../units/length-bounds'
-import type { SillOrLintelSetting } from './opening-sill-and-lintel'
+import type { StoneSetting } from './opening-sill-and-lintel'
 import { requireRule } from './require-rule'
 import type { Opening } from './types'
-
-type StoneSetting = Extract<SillOrLintelSetting, { kind: 'stone' }>
 
 export function requireOpeningHeights({
   height,
