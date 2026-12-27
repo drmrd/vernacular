@@ -4,11 +4,14 @@ import {
   bayForm,
   bayFromTypedMeasure,
   bowSegmentCount,
+  leftSideEnd,
   MAX_BOW_SEGMENTS,
   MIN_BOW_SEGMENTS,
+  rightSideEnd,
   type Bay,
   type BayChanges,
   type BayFace,
+  type BaySideEnd,
   type TypedBayMeasure,
   type UnitPreferences,
 } from '../../../core'
@@ -18,7 +21,6 @@ import { DEG_TO_RAD, storedDegrees } from '../../plan/angles'
 import { LengthField, type LengthFieldProps } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
 import type { PressOptions } from '../use-press-refusal'
-import { leftSideEnd, rightSideEnd, type BaySideEnd } from './bay-facet-names'
 import { BaySidePair } from './bay-side-lock'
 import { sizeChanges } from './bay-size-changes'
 import { angleOf, useBaySideLock, type BaySideLock } from './use-bay-side-lock'

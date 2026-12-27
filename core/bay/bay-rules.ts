@@ -12,8 +12,15 @@ import {
   sideAngles,
 } from './bay-facets'
 import { BAY_MESSAGES, type BayMessage } from './bay-messages'
+import { leftSideEnd, type BaySideEnd } from './bay-side-ends'
 import { checkBaySpan } from './bay-span'
-import { BAY_VALUE_RULES, isPositive, valueRule, type BayRule } from './bay-value-rules'
+import {
+  BAY_VALUE_RULES,
+  isPositive,
+  messageOfRule,
+  valueRule,
+  type BayRule,
+} from './bay-value-rules'
 
 const MIN_WIDTH_MM = 600
 const MIN_DEPTH_MM = 150
@@ -25,17 +32,31 @@ const MIN_FRONT_CORNER_TURN_DEGREES = 15
 export const MIN_BOW_SEGMENTS = 3
 export const MAX_BOW_SEGMENTS = 9
 
-function depthRule(side: 'start' | 'end'): BayRule {
+function depthShortfall(bay: Bay, side: BaySideEnd): number {
+  const depth = centerlineDepths(bay)[side]
+  return Number.isFinite(depth) ? MIN_DEPTH_MM - LENGTH_TOLERANCE_MM - depth : Infinity
+}
+
+/**
+ * A depth typed for the whole bay moves both sides, so it can be deep enough and still leave one
+ * side too shallow. The bay is then told which side that is.
+ */
+function shallowSideMessage(bay: Bay, side: BaySideEnd): BayMessage {
+  const otherSide = side === 'start' ? 'end' : 'start'
+  if (depthShortfall(bay, otherSide) > 0) return BAY_MESSAGES.depthTooSmall
+  return side === leftSideEnd(bay)
+    ? BAY_MESSAGES.leftSideTooShallow
+    : BAY_MESSAGES.rightSideTooShallow
+}
+
+function depthRule(side: BaySideEnd): BayRule {
   return {
-    message: BAY_MESSAGES.depthTooSmall,
-    shortfall: (bay) => {
-      const depth = centerlineDepths(bay)[side]
-      return Number.isFinite(depth) ? MIN_DEPTH_MM - LENGTH_TOLERANCE_MM - depth : Infinity
-    },
+    message: (bay) => shallowSideMessage(bay, side),
+    shortfall: (bay) => depthShortfall(bay, side),
   }
 }
 
-function sideAngleRule(side: 'start' | 'end'): BayRule {
+function sideAngleRule(side: BaySideEnd): BayRule {
   return {
     message: BAY_MESSAGES.sideAngleOutOfRange,
     shortfall: (bay) => {
@@ -116,7 +137,8 @@ function liesOnWall(bay: Bay, hostWall: HostWall): boolean {
 export const BAY_RULES: readonly BayRule[] = [...BAY_SIZE_RULES, ...BAY_VALUE_RULES]
 
 function firstBroken(rules: readonly BayRule[], bay: Bay): BayMessage | undefined {
-  return rules.find(({ shortfall }) => !(shortfall(bay) <= 0))?.message
+  const broken = rules.find(({ shortfall }) => !(shortfall(bay) <= 0))
+  return broken === undefined ? undefined : messageOfRule(broken, bay)
 }
 
 /** The message of the first size rule that the bay breaks on its wall, or undefined for none. */

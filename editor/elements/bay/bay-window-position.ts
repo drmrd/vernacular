@@ -3,6 +3,7 @@ import {
   facetFaceSpans,
   facetLengths,
   fittedWindow,
+  leftSideEnd,
   LENGTH_TOLERANCE_MM,
   type Bay,
   type BayFace,
@@ -10,7 +11,6 @@ import {
   type FacetClearSpan,
   type FacetFaceSpan,
 } from '../../../core'
-import { leftSideEnd } from './bay-facet-names'
 
 /** One facet of a bay, read along one face of its walls. */
 export interface FacetAtFace {

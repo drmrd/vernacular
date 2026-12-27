@@ -8,6 +8,8 @@ const RULE_OF_MESSAGE: { readonly [Message in BayMessage]: BayRuleName } = {
   [BAY_MESSAGES.notOnTheWall]: 'bay/on-the-wall',
   [BAY_MESSAGES.widthTooSmall]: 'bay/width',
   [BAY_MESSAGES.depthTooSmall]: 'bay/depth',
+  [BAY_MESSAGES.leftSideTooShallow]: 'bay/depth',
+  [BAY_MESSAGES.rightSideTooShallow]: 'bay/depth',
   [BAY_MESSAGES.sideAngleOutOfRange]: 'bay/side-angle',
   [BAY_MESSAGES.frontTooShort]: 'bay/front',
   [BAY_MESSAGES.frontTooSkewed]: 'bay/front',
