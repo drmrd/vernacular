@@ -335,6 +335,8 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * porch and a small stoop on the south wall of that room, with the site grade below the floor.
  * `porch-mixed-materials` is that stoop in masonry with a flight of wood steps on its east side, and
  * `porch-roof-join` puts a porch whose roof stands above the eave under the hip roof of the room.
+ * `porch-stone-steps` gives that room a stone deck with a flight of stone steps between sloped cheek
+ * walls on its south side and one between level cheek walls on its east side.
  * `porch-l-shaped` wraps a porch with no roof round the south-west corner of that room, so its deck
  * shows as one surface round the corner, and `porch-wrap-around` gives that porch a hip roof that
  * turns the corner below the eave of the hip roof over the room. `porch-inside-corner` puts a porch

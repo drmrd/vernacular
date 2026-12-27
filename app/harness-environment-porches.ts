@@ -5,6 +5,7 @@ export const PORCH_SCENE_KEYS: readonly HarnessScene[] = [
   'porch',
   'porch-stoop',
   'porch-mixed-materials',
+  'porch-stone-steps',
   'porch-roof-join',
   'porch-l-shaped',
   'porch-wrap-around',
