@@ -165,6 +165,37 @@ describe.each(WAYS_TO_DRAW)(
   },
 )
 
+/** The two partitions of each pair end on the face of the thick wall and overlap there. */
+const OVERLAPPING_PARTITIONS = [
+  { thickness: 200, first: 30, second: 50 },
+  { thickness: 114, first: 40, second: 60 },
+]
+const PARTITION_ARMS = [1, 2]
+const DOOR_FROM_MM = 100
+
+describe.each(
+  OVERLAPPING_PARTITIONS.flatMap((pair) => WAYS_TO_DRAW.map((way) => ({ ...pair, ...way }))),
+)(
+  'a door on one of two $thickness mm partitions at $first and $second degrees, drawn $drawn',
+  ({ thickness, first, second, draw, startOf }) => {
+    const walls = armWalls([
+      [THICK, 0],
+      [thickness, first],
+      [thickness, second],
+    ]).map(draw)
+
+    // A corner of each partition lies behind the square end of the thick wall, door or not.
+    it.each(PARTITION_ARMS)('opens no more of the other walls with the door on arm %s', (arm) => {
+      const others = walls.filter((_, index) => index !== arm)
+
+      const solid = solidOf(walls, [door(walls[arm]!, startOf(DOOR_FROM_MM))])
+
+      const bareWithoutIt = uncoveredArea(others, solidOf(walls))
+      expect(uncoveredArea(others, solid)).toBeCloseTo(bareWithoutIt, AREA_DIGITS)
+    })
+  },
+)
+
 describe('a door on one of three thick walls that a partition ends on', () => {
   /** The other thick walls reach into the doorway, so some of it is covered in any case. */
   function coveredAreaOfDoorBeside(arms: readonly Arm[]): number {
