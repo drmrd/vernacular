@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Bay } from '../model/bay'
 import { createOpening } from '../model/factories'
 import type { Floor, Opening, Point, Wall } from '../model/types'
-import { expandBays } from './bay-expansion'
+import { expandBays, wallsWithFacets } from './bay-expansion'
 import { HOUSE_WALL_THICKNESS_MM, houseFloor, houseWall, southBay } from './bay-house-test-support'
 import { sampleBoxBay } from './bay-test-support'
 
@@ -216,5 +216,25 @@ describe('expandBays with no bay', () => {
     expect(empty).toMatchObject({ walls: [], windows: [], setAsideBayIds: [] })
     expect(empty.openStretches.size).toBe(0)
     expect(expandBays(houseFloor([], { bays: [] }))).toBe(empty)
+  })
+})
+
+describe('wallsWithFacets', () => {
+  it.each<[string, readonly Bay[]]>([
+    ['has no bay', []],
+    ['has one bay, which is set aside', [southBay({ depth: 0 })]],
+  ])('gives the walls of the floor itself when the floor %s', (_, bays) => {
+    const floor = houseFloor(bays)
+
+    expect(wallsWithFacets(floor)).toBe(floor.walls)
+  })
+
+  it('gives the drawn walls and then the facets of a bay', () => {
+    const ids = wallsWithFacets(houseFloor([southBay()])).map(({ id }) => id)
+
+    expect(ids).toEqual([
+      ...['south', 'east', 'north', 'west'],
+      ...[0, 1, 2].map((facet) => `bay:bay-1:facet:${facet}`),
+    ])
   })
 })
