@@ -7,6 +7,8 @@ import {
   type Arm,
   areaCoveredTwice,
   drawArms,
+  fillPoints,
+  inPositionOrder,
   junctionCorners,
   snapped,
 } from './mixed-junction-test-support'
@@ -192,6 +194,32 @@ describe('two partitions whose ends overlap on the face of a thick end', () => {
     const triangles = drawArms(arms).fills.map((fill) => byX(fill.polygon))
     expect(snapped(triangles, [byX(onFace)])).toContainEqual(byX(onFace))
     expect(areaCoveredTwice(drawArms(arms).rings)).toBeLessThan(WHOLE_BELOW_MM2)
+  })
+})
+
+describe('three partitions in a row that overlap on one face of a thick end', () => {
+  const arms: Arm[] = [
+    [610, 0],
+    [610, 90],
+    [THIN, 165],
+    [THIN, 180],
+    [THIN, 195],
+  ]
+  const onFace = [at(-305, 140.7), at(-433, 57), at(-433, -57), at(-305, -140.7)]
+
+  it('share a point with each neighbor, and one fill closes the whole row to the face', () => {
+    expectCorners({
+      arms,
+      corners: [
+        [at(305, 305), at(-305, -305)],
+        [at(-305, -305), at(305, 305)],
+        [at(-433, 57), at(-305, 140.7)],
+        [at(-433, -57), at(-433, 57)],
+        [at(-305, -140.7), at(-433, -57)],
+      ],
+    })
+    expect(fillPoints(arms, onFace)).toEqual([inPositionOrder(onFace)])
+    expect(uncoveredBy(arms)).toBeLessThan(WHOLE_BELOW_MM2)
   })
 })
 
