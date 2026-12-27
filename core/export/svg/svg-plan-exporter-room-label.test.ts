@@ -1,40 +1,115 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import type { Point } from '../../model/types'
-import { floorWithWalls, GROUND, projectOf, wallsAround } from '../../scene/room-cut-test-support'
+import { boundsInsidePolygon } from '../../geometry/plan-hit'
+import { STACK_SIZE_MM, stackAt } from '../../scene/room-cut-test-support'
+import {
+  L_SHAPE,
+  oneRoomProject,
+  onlyRoom,
+  rectangleOutline,
+  SHALLOW_ROOMS_AND_A_PASSAGE,
+  TWO_SQUARES_AND_A_PASSAGE,
+  type OneRoom,
+} from '../../scene/room-label-place-test-support'
+import { deriveSceneGraph } from '../../scene/scene-graph'
+import { DEFAULT_METRIC_PREFERENCES, formatArea } from '../../units'
 import { SvgPlanExporter } from './svg-plan-exporter'
+import { svgPlanLabelBounds, svgPlanLabels } from './svg-plan-labels'
 
-const L_OUTLINE: Point[] = [
-  { x: 0, y: 0 },
-  { x: 6000, y: 0 },
-  { x: 6000, y: 1200 },
-  { x: 1200, y: 1200 },
-  { x: 1200, y: 6000 },
-  { x: 0, y: 6000 },
-]
-const ANCHOR_IN_THE_LONG_ARM: Point = { x: 600, y: 3543 }
+const LINE_ADVANCE_MM = 320
+const NAME = 'Parlor'
 
-function numberAttribute(element: Element | null, name: string): number {
-  return Number(element?.getAttribute(name) ?? Number.NaN)
+/** The text of each room label line of the export, at its place of the plan. */
+function exportedRoomLines(room: OneRoom) {
+  const { content } = new SvgPlanExporter().export(oneRoomProject(room))
+  const document = new DOMParser().parseFromString(content, 'image/svg+xml')
+  // The first wall starts at the plan origin; the SVG y axis points down.
+  const originWall = document.querySelector('line[data-node-id="wall:room-0"]')
+  const originX = Number(originWall?.getAttribute('x1'))
+  const originY = Number(originWall?.getAttribute('y1'))
+  return [...document.querySelectorAll('[data-layer="room-labels"] text')].map((element) => ({
+    text: element.textContent,
+    at: {
+      x: Number(element.getAttribute('x')) - originX,
+      y: originY - Number(element.getAttribute('y')),
+    },
+  }))
 }
 
-describe('the SVG label of an L-shaped room', () => {
-  it('is written inside the long arm, not in the notch', () => {
-    const walls = wallsAround('ell', L_OUTLINE)
-    const project = projectOf([floorWithWalls(GROUND, 0, walls)])
+/** A line of this text centered at this place of the plan. */
+function lineAt(text: unknown, x: number, y: number) {
+  return { text, at: { x: expect.closeTo(x), y: expect.closeTo(y) } }
+}
 
-    const { content } = new SvgPlanExporter().export(project)
+function areaTextOf(room: OneRoom): string {
+  return formatArea(onlyRoom(room).area, DEFAULT_METRIC_PREFERENCES)
+}
 
-    const document = new DOMParser().parseFromString(content, 'image/svg+xml')
-    // The first wall starts at the plan origin; the SVG y axis points down.
-    const originWall = document.querySelector('line[data-node-id="wall:ell-0"]')
-    const [label, ...others] = document.querySelectorAll('[data-layer="room-labels"] text')
+/** The name of the room at this place, and its area below it. */
+function namedLinesAt(room: OneRoom, x: number, y: number) {
+  return [lineAt(NAME, x, y), lineAt(areaTextOf(room), x, y - LINE_ADVANCE_MM)]
+}
+
+describe('the room label of an SVG plan export', () => {
+  const passage = { outline: TWO_SQUARES_AND_A_PASSAGE, name: NAME }
+  const ell = { outline: L_SHAPE, name: NAME }
+
+  it('leaves a passage too narrow for the name and stands in a square room', () => {
+    expect(exportedRoomLines(passage)).toEqual(namedLinesAt(passage, 1500, 1500))
+  })
+
+  it('is written inside the arm of an L-shaped room that is wide enough', () => {
+    expect(exportedRoomLines(ell)).toEqual(namedLinesAt(ell, 3000, 600))
+  })
+
+  it('puts the area of an unnamed L-shaped room inside the arm that holds it', () => {
+    const unnamed = { outline: L_SHAPE }
+
+    expect(exportedRoomLines(unnamed)).toEqual([lineAt(areaTextOf(unnamed), 3000, 600)])
+  })
+
+  it.each([
+    { shape: 'two rooms joined by a passage', room: passage },
+    { shape: 'a named L-shaped room', room: ell },
+    { shape: 'an unnamed L-shaped room', room: { outline: L_SHAPE } },
+  ])('keeps the box of each line on the floor of $shape', ({ room }) => {
+    const { clearPolygon } = onlyRoom(room)
+    const graph = deriveSceneGraph(oneRoomProject(room))
+
+    const off = svgPlanLabels(graph, DEFAULT_METRIC_PREFERENCES).filter(
+      (label) => !boundsInsidePolygon(svgPlanLabelBounds(label), clearPolygon),
+    )
+
+    expect(off).toEqual([])
+  })
+
+  it('writes both lines at the anchor when no place holds the name', () => {
+    const closet = { outline: rectangleOutline(1200, 3000), name: NAME }
+
+    expect(exportedRoomLines(closet)).toEqual(namedLinesAt(closet, 600, 1500))
+  })
+
+  it('stands at the label anchor when both lines fit there', () => {
+    const wide = { outline: rectangleOutline(5000, 4000), name: NAME }
+
+    expect(exportedRoomLines(wide)).toEqual(namedLinesAt(wide, 2500, 2000))
+  })
+
+  it('stands beside a chimney stack in the middle of the room', () => {
+    const stack = stackAt({ x: 2500, y: 2000 })
+    const stacked = { outline: rectangleOutline(5000, 4000), name: NAME, stacks: [stack] }
+    const besideTheStack = (57 + 2500 - STACK_SIZE_MM / 2) / 2
+
+    const [name, area, ...others] = exportedRoomLines(stacked)
+
     expect(others).toEqual([])
-    expect(numberAttribute(label ?? null, 'x')).toBeCloseTo(
-      numberAttribute(originWall, 'x1') + ANCHOR_IN_THE_LONG_ARM.x,
-    )
-    expect(numberAttribute(label ?? null, 'y')).toBeCloseTo(
-      numberAttribute(originWall, 'y1') - ANCHOR_IN_THE_LONG_ARM.y,
-    )
+    expect(name).toEqual(lineAt(NAME, besideTheStack, 2000))
+    expect(area?.at).toEqual(lineAt(NAME, besideTheStack, 2000 - LINE_ADVANCE_MM).at)
+  })
+
+  it('goes where the name fits when no place holds both lines', () => {
+    const shallow = { outline: SHALLOW_ROOMS_AND_A_PASSAGE, name: NAME }
+
+    expect(exportedRoomLines(shallow)).toEqual(namedLinesAt(shallow, 1500, 400))
   })
 })
