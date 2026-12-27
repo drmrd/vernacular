@@ -287,6 +287,21 @@ test.describe('The stoop of mixed materials', () => {
   })
 })
 
+test.describe('The porch with stone steps', () => {
+  // A stone deck with a flight between sloped cheek walls on its front and one between level cheek
+  // walls on the side that the camera sees. The nosings and the walls cover few pixels, so the
+  // capture takes the strict tolerance.
+  test('renders a stone deck with two stone flights and their cheek walls to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(
+      page,
+      '&scene=porch-stone-steps',
+      snapshotOfPieces('scene-porch-stone-steps-webgl.png'),
+    )
+  })
+})
+
 test.describe('The building with every roof shape', () => {
   // The invented building that holds every roof, porch, chimney, and bay window together, from its
   // front: the gambrel roof with its box gutters and a cross gable, the canted bay roof, the garden
