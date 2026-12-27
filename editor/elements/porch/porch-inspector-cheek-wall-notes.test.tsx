@@ -10,6 +10,10 @@ const NARROWED_NOTE = 'Each wall takes at most a quarter of the width of the ste
 const CAPPED_NOTE = 'A level wall stands no higher than the deck'
 /** Puts the ground 191 below the deck of the sample porch, so its two risers are 95.5 each. */
 const GRADE_WITH_LOW_RISERS_MM = -641
+/** Level with the floor, above the deck of the sample porch, so its flight has no riser. */
+const GRADE_WITH_NO_RISER_MM = 0
+/** Puts the ground 150 below the deck of the sample porch: one riser, and so no tread. */
+const GRADE_WITH_ONE_RISER_MM = -600
 
 function renderStoneFlight(
   walls: Partial<PorchCheekWalls>,
@@ -56,6 +60,15 @@ describe('Porch inspector note on "Cheek wall height"', () => {
     ['a sloped wall of 200', { top: 'sloped', height: 200 }],
   ])('is absent for %s over risers of 187.5', (_case, walls) => {
     renderStoneFlight(walls)
+
+    expect(field('Cheek wall height')).not.toHaveAccessibleDescription()
+  })
+
+  it.each([
+    ['no riser', GRADE_WITH_NO_RISER_MM],
+    ['one riser and no tread', GRADE_WITH_ONE_RISER_MM],
+  ])('is absent on a flight with %s, which draws no walls', (_case, gradeElevation) => {
+    renderStoneFlight({ top: 'level', height: 200 }, {}, gradeElevation)
 
     expect(field('Cheek wall height')).not.toHaveAccessibleDescription()
   })
