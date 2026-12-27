@@ -9,8 +9,6 @@ import {
   dimensionGeometry,
   effectiveWallThickness,
   formatArea,
-  formatLength,
-  lengthFormatOptions,
   polygonCentroid,
 } from '../../'
 import {
@@ -311,14 +309,13 @@ describe('SvgPlanExporter emitting dimensions', () => {
   })
 
   it('labels the dimension with its formatted length at the line midpoint', () => {
-    const { node, group, view, geometry } = exportSingleDimension()
+    const { group, view, geometry } = exportSingleDimension()
     const midpoint = view.project({
       x: (geometry.lineStart.x + geometry.lineEnd.x) / 2,
       y: (geometry.lineStart.y + geometry.lineEnd.y) / 2,
     })
-    const expectedText = formatLength(node.length, lengthFormatOptions(DEFAULT_METRIC_PREFERENCES))
     const labels = group ? [...group.querySelectorAll('text')] : []
-    const label = labels.find((text) => text.textContent === expectedText) ?? null
+    const label = labels.find((text) => text.textContent === '4.00 m') ?? null
 
     expect(label).not.toBeNull()
     expect(Number(label?.getAttribute('x'))).toBeCloseTo(midpoint.x, 2)
