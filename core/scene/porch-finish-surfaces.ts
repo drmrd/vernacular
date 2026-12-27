@@ -1,6 +1,5 @@
 import { isPorchSurface, type PorchSurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
-import { porchGutterSides } from '../porch/porch-gutters'
 import { woundStoredPorch } from '../porch/porch-winding'
 import { porchBaseFallback } from './porch-base-fallback'
 import type { PorchSceneNode } from './porch-scene-node'
@@ -72,7 +71,7 @@ export function porchFinishSurfaces(
   const parts = drawnParts(node, hasFinish)
   if (node.roof === undefined) return { parts, roofParts: [] }
   const wholeRoof: PorchSurfaceRef = { kind: 'porch-roof', porchId: porch.id }
-  const hasGutter = porchGutterSides(porch).some((side) => side.gutter !== undefined)
+  const hasGutter = Object.keys(node.roof.gutterLiners).length > 0
   const lining: PorchSurfaceRef[] = hasGutter ? [{ kind: 'porch-gutter', porchId: porch.id }] : []
   const planes = planesInOutlineOrder(node.roof.planes, porch).map((plane) => plane.surface)
   return {
