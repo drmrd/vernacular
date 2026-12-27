@@ -39,8 +39,13 @@ function drawsTrim(node: PorchSceneNode, hasFinish: HasFinish): boolean {
   return porchBaseFallback(node) !== undefined && !hasFinish(node.surfaces.base)
 }
 
-function drawnStepsParts({ porchId, flights, surfaces }: PorchSceneNode): PorchSurfaceRef[] {
-  const drawn = flights.filter((flight) => flight.treads.length > 0)
+function drawnFlights({ flights }: PorchSceneNode): PorchSceneNode['flights'] {
+  return flights.filter((flight) => flight.treads.length > 0)
+}
+
+function drawnStepsParts(node: PorchSceneNode): PorchSurfaceRef[] {
+  const { porchId, surfaces } = node
+  const drawn = drawnFlights(node)
   if (drawn.length === 0) return []
   return [surfaces.steps, ...drawn.map(({ stepsId }) => porchFlightSurface(porchId, stepsId))]
 }
@@ -48,10 +53,9 @@ function drawnStepsParts({ porchId, flights, surfaces }: PorchSceneNode): PorchS
 function drawnParts(node: PorchSceneNode, hasFinish: HasFinish): PorchSurfaceRef[] {
   const { surfaces } = node
   const hasDeck = node.deck !== undefined
-  const hasTreads = node.flights.some((flight) => flight.treads.length > 0)
   return [
     ...(hasDeck ? [surfaces.floor, surfaces.base] : []),
-    ...(hasTreads ? [surfaces.steps] : []),
+    ...(drawnFlights(node).length > 0 ? [surfaces.steps] : []),
     ...(node.columns.length > 0 ? [surfaces.columns] : []),
     ...(node.piers.length > 0 ? [surfaces.piers] : []),
     ...(node.railings.length > 0 ? [surfaces.railing] : []),
