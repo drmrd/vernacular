@@ -5,6 +5,7 @@ import {
   ROOF_NODE_PREFIX,
   WALL_NODE_PREFIX,
   createFloor,
+  porchFlightSurface,
   roofSceneNode,
   roomSurfaceRef,
   type PorchPart,
@@ -290,7 +291,7 @@ describe('paintTargetForSelection with a selected porch', () => {
     paintTargetForSelection(new Set([`${PORCH_NODE_PREFIX}${porchId}`]), active, sceneOfRooms())
   const deckOf = (porchId: string): SurfaceRef => ({ kind: 'porch-floor', porchId })
   const roofOfP1 = { kind: 'porch-roof', porchId: 'p1' } as const
-  const parts: PorchPart[] = ['columns', 'piers', 'steps', 'railing', 'trim']
+  const parts: PorchPart[] = ['base', 'columns', 'piers', 'steps', 'railing', 'trim']
   const surfacesOfP1: [string, SurfaceRef][] = [
     ['the whole roof', roofOfP1],
     ['one roof plane', { ...roofOfP1, edgeId: 'e2' }],
@@ -298,6 +299,8 @@ describe('paintTargetForSelection with a selected porch', () => {
     ['the roof deck', { kind: 'porch-roof-deck', porchId: 'p1' }],
     ['the ceiling', { kind: 'porch-ceiling', porchId: 'p1' }],
     ['the deck', deckOf('p1')],
+    ['one flight of steps', porchFlightSurface('p1', 's1')],
+    ['the gutter lining', { kind: 'porch-gutter', porchId: 'p1' }],
     ...parts.map((part): [string, SurfaceRef] => [
       `the ${part}`,
       { kind: 'porch-part', porchId: 'p1', part },
