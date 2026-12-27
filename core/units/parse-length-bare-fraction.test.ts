@@ -15,6 +15,7 @@ describe('parseLength of a fraction with no unit, with inches assumed', () => {
     ['1.5 1/2', 50.8],
     ['1.25 1/2', 44.45],
     ['11/16', 17.4625],
+    ['15/16', 23.8125],
   ])('reads "%s" as %d mm', (text, millimeters) => {
     expect(inInches(text)).toBeCloseTo(millimeters, 6)
   })
@@ -40,6 +41,8 @@ describe('parseLength of a fraction with no unit, with inches assumed', () => {
     '4--1/2',
     '1/-2',
     '1/2/3',
+    '1.. 1/2',
+    '1.x 1/2',
     `6'-8`,
     `5' 6`,
     `6'-8 1/2`,
@@ -62,7 +65,15 @@ describe('parseLength of a fraction with no unit, without inches assumed', () =>
     expect(() => parseLength(text)).toThrow()
   })
 
-  it('reads a fraction with an inch mark as inches, whatever unit is assumed', () => {
-    expect(parseLength('4 1/2"', { assumeUnit: 'm' })).toBeCloseTo(114.3, 6)
+  it.each([
+    ['4 1/2"', 114.3],
+    ['1.25 1/2"', 44.45],
+    ['15/16"', 23.8125],
+  ])('reads %s as inches, whatever unit is assumed', (text, millimeters) => {
+    expect(parseLength(text, { assumeUnit: 'm' })).toBeCloseTo(millimeters, 6)
+  })
+
+  it('refuses an inch mark after a whole part with no digit behind its point', () => {
+    expect(() => parseLength('1.. 1/2"')).toThrow(/Unrecognized inch value/)
   })
 })
