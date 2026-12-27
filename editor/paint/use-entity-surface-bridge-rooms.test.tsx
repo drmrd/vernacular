@@ -89,7 +89,7 @@ describe('useEntitySurfaceBridge when the selected room stays or returns', () =>
   it.each([
     ['the selection was cleared', clearSelection],
     ['both rooms were selected', selectBothRooms],
-  ])("makes the room's own ceiling the target when it is selected after %s", (_, leave) => {
+  ])("makes the room's own floor the target when it is selected after %s", (_, leave) => {
     const bridge = mountBridge()
     bridge.selectRoom(LEFT_POINT)
     bridge.choose(storyCeiling)
@@ -97,7 +97,7 @@ describe('useEntitySurfaceBridge when the selected room stays or returns', () =>
 
     bridge.selectRoom(LEFT_POINT)
 
-    expect(bridge.active()).toEqual(bridge.surfaceAt('room-ceiling', LEFT_POINT))
+    expect(bridge.active()).toEqual(bridge.surfaceAt('room-floor', LEFT_POINT))
   })
 })
 
