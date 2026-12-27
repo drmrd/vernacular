@@ -57,6 +57,7 @@ describe('the plan list when the wall with the focus goes', () => {
 
     expect(planElements()).toHaveFocus()
     expectTheOnlyTabStop(4000)
+    expect(screen.queryByText(entry(4000).getAttribute('aria-label')!)).toBeNull()
   })
 
   it('leaves the focus on the neighbor when the lost wall comes back', async () => {
