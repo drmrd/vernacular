@@ -1,10 +1,14 @@
-import type { ReactElement } from 'react'
+import { useMemo, type ReactElement } from 'react'
 import {
   openingProjection,
+  openingStoneStatesOfGraph,
   preferencesForUnits,
+  sceneGraphForFloor,
   setOpeningProjection,
   type Opening,
+  type Project,
   type ProjectCommand,
+  type SceneGraph,
   type UnitSystem,
 } from '../../../core'
 import { Stack } from '../../design-system'
@@ -21,6 +25,7 @@ import {
 } from '../../plan/opening-inspector-context'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
+import { OpeningSillAndLintelFields } from './opening-sill-and-lintel-fields'
 
 interface ProjectionFieldProps {
   floorId: string
@@ -45,6 +50,35 @@ function ProjectionField({
       valueMm={projection}
       preferences={preferencesForUnits(units)}
       onCommitMm={(value) => dispatch(setOpeningProjection(floorId, opening.id, value))}
+    />
+  )
+}
+
+interface StoneFieldsProps {
+  floorId: string
+  opening: Opening
+  /** The id of the scene node of the opening, by which its sill and lintel are found. */
+  nodeId: string
+  project: Readonly<Project>
+  graph: SceneGraph
+  dispatch: (command: ProjectCommand) => CommitOutcome
+}
+
+/** The sill and lintel fields of an opening, as its outdoor face draws the two parts. */
+function StoneFields({ floorId, opening, nodeId, project, graph, dispatch }: StoneFieldsProps) {
+  const { paint, meta } = project
+  // An opening on another floor can have the same id.
+  const states = useMemo(
+    () => openingStoneStatesOfGraph(sceneGraphForFloor(graph, floorId), paint),
+    [graph, floorId, paint],
+  )
+  return (
+    <OpeningSillAndLintelFields
+      floorId={floorId}
+      opening={opening}
+      units={meta.units}
+      state={states.get(nodeId)}
+      dispatch={dispatch}
     />
   )
 }
@@ -76,10 +110,12 @@ export function OpeningInspector({
         wallHeightMm={floorWallHeight(project, selectedOpening.floorId)}
         dispatch={dispatch}
       />
-      <ProjectionField
-        floorId={selectedOpening.floorId}
-        opening={opening}
-        units={project.meta.units}
+      <ProjectionField {...selectedOpening} units={project.meta.units} dispatch={dispatch} />
+      <StoneFields
+        {...selectedOpening}
+        nodeId={node.id}
+        project={project}
+        graph={graph}
         dispatch={dispatch}
       />
     </Stack>
