@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Point, Wall } from '../model/types'
 import { snapped } from './mixed-junction-test-support'
 import { at, deriveDrawing, wallOf } from './partition-end-test-support'
-import { startingAt } from './room-at-a-wall-step-test-support'
+import { spikesAndRepeats, startingAt } from './room-at-a-wall-step-test-support'
 import { deriveRooms, type Room } from './rooms'
 import { isPointFootprint } from './wall-footprint'
 
@@ -88,3 +88,40 @@ describe.each(LAYOUTS)(
     })
   },
 )
+
+/** Two rooms under a 610 mm wall, split by walls that two short buried pieces join to it. */
+function wallsWithASideOfBuriedPieces(): Wall[] {
+  const corners = [
+    at(-4000, -3000),
+    at(0, -3000),
+    at(4000, -3000),
+    at(4000, 0),
+    at(0, 0),
+    at(-4000, 0),
+  ]
+  const low = at(0, -200)
+  const middle = at(0, -100)
+  return [
+    ...corners.map((start, side) =>
+      wallOf(`side-${side}`, [start, corners[(side + 1) % corners.length]!], 610),
+    ),
+    wallOf('tip', [middle, at(0, 0)]),
+    wallOf('tip-low', [low, middle]),
+    wallOf('left', [low, at(-4000, -3000)], 610),
+    wallOf('right', [low, at(4000, -3000)], 610),
+  ]
+}
+
+describe('the rooms with a side that is made of buried pieces only', () => {
+  it('have outlines with no spike and no repeated point', () => {
+    const walls = wallsWithASideOfBuriedPieces()
+    const rooms = deriveRooms(walls)
+
+    expect(deriveDrawing(walls).footprints.filter(isPointFootprint)).toHaveLength(2)
+    expect(rooms).toHaveLength(3)
+    for (const room of rooms) {
+      expect(spikesAndRepeats(room.clearPolygon)).toEqual([])
+      expect(spikesAndRepeats(room.outerPolygon)).toEqual([])
+    }
+  })
+})
