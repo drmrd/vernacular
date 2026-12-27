@@ -1,8 +1,13 @@
-import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
+import {
+  clipConvexPolygon,
+  clipToHalfPlanes,
+  halfPlaneLeftOf,
+  insideHalfPlanes,
+} from '../geometry/convex-clip'
 import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { distance } from '../geometry/point'
 import { pointOnSegment } from '../geometry/segment'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM, WALL_FACE_DEGENERATE_LENGTH_MM } from '../geometry/tolerance'
 import { leftPerp, shift, subtract, unit } from '../geometry/vector'
 import { normalizedGaps, type WallFaceGap } from '../geometry/wall-face'
 import type { Point } from '../model/types'
@@ -106,10 +111,23 @@ function standingBodiesBeside(core: Core, edgeIndex: number): Point[][] {
   return standingEdges(core)
     .filter((index) => index !== edgeIndex)
     .flatMap((index) => {
-      const { length } = edgeAxis(core.graph, index)
       const openings = clearSpans(core, index).map((span) => bodyOver(core, index, span))
-      return subtractConvexPolygons(bodyOver(core, index, { from: 0, to: length }), openings)
+      return subtractConvexPolygons(standingBody(core, index), openings)
     })
+}
+
+/**
+ * The rectangle of an edge from the junction on. A wall that ends on the face of a thicker one
+ * starts at that face instead: inside the thicker wall it draws nothing.
+ */
+function standingBody(core: Core, edgeIndex: number): Point[] {
+  const { length } = edgeAxis(core.graph, edgeIndex)
+  const body = bodyOver(core, edgeIndex, { from: 0, to: length })
+  if (!core.fill.edgesOnFaces?.includes(edgeIndex)) return body
+  const { aPlus, aMinus, bPlus, bMinus } = core.footprints[edgeIndex] as WallFootprint
+  const startsHere = (core.graph.edges[edgeIndex] as GraphEdge).a === core.junction
+  const outward = startsHere ? halfPlaneLeftOf(aPlus, aMinus) : halfPlaneLeftOf(bMinus, bPlus)
+  return clipConvexPolygon(body, outward)
 }
 
 interface OpeningBody {
@@ -118,7 +136,10 @@ interface OpeningBody {
   readonly body: Point[]
 }
 
-/** The openings of an edge that come nearer to the junction than the farthest corner of the fill. */
+/**
+ * The openings of an edge that come nearer to the junction than the farthest corner of the fill. An
+ * opening on another edge of the same wall has no length here and is left out.
+ */
 function openingsReaching(core: Core, edgeIndex: number): OpeningBody[] {
   const { graph, fill, junction } = core
   const { length } = edgeAxis(graph, edgeIndex)
@@ -127,6 +148,7 @@ function openingsReaching(core: Core, edgeIndex: number): OpeningBody[] {
   const reach = Math.max(...fill.polygon.map((corner) => distance(center, corner)))
   return clearSpans(core, edgeIndex)
     .map((span, gapIndex) => ({ span, gapIndex }))
+    .filter(({ span }) => span.to - span.from > WALL_FACE_DEGENERATE_LENGTH_MM)
     .filter(({ span }) => (startsHere ? span.from : length - span.to) < reach)
     .map(({ span, gapIndex }) => ({ gapIndex, body: bodyOver(core, edgeIndex, span) }))
 }

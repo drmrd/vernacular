@@ -31,6 +31,8 @@ export interface JunctionFill {
    * joined in order, and the near-wall fade matches that key against its own groups.
    */
   edgeIndexes: number[]
+  /** The edges whose walls end on the face of a thicker wall there. Absent where none does. */
+  edgesOnFaces?: number[]
 }
 
 /** A junction gets a fill only where this many or more walls meet. */
@@ -62,14 +64,16 @@ export function fillsOf(
   fans: JunctionFans,
   endsAt: ReadonlyMap<number, JunctionEnds>,
 ): JunctionFill[] {
-  return [...endsAt].flatMap(([junction, { corner, faceFills }]) => {
+  return [...endsAt].flatMap(([junction, { corner, onFaces, faceFills }]) => {
     const cores = corner.length < MIN_FILL_INCIDENCE ? [] : simpleLoops(coreRing(corner))
     const edgeIndexes = fans.get(junction) as readonly number[]
+    const edgesOnFaces = onFaces.map(({ spoke }) => spoke.edgeIndex)
     return [...cores, ...faceFills]
       .filter((ring) => !isDegenerateFace(Math.abs(signedArea(ring)), polygonPerimeter(ring)))
       .map((ring) => ({
         polygon: canonicalOuterLoop(ring),
         edgeIndexes: [...edgeIndexes].sort((left, right) => left - right),
+        ...(edgesOnFaces.length > 0 && { edgesOnFaces }),
       }))
   })
 }
