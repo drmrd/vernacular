@@ -133,3 +133,32 @@ describe('useTextureApply with an outdoor face active', () => {
     expect(hook.result.current.activeTexture).toEqual(GRASS.reference)
   })
 })
+
+describe('useTextureApply with the story of the selected wall or bay active', () => {
+  it.each([
+    ['a wall', 'wall:south', houseFloor()],
+    ['a bay', 'bay:bay-1', houseFloor([southBay()])],
+  ])('stores the image on the story, for %s', (_, selected, floor) => {
+    const choice = { project: houseProject(floor), surface: STORY, selected }
+    const { session, hook } = mountFace(paintOf([STORY, STORY_GRASS]), choice)
+
+    expect(hook.result.current.canApply).toBe(true)
+    expect(hook.result.current.activeTexture).toEqual(GRASS.reference)
+
+    act(() => hook.result.current.apply(BRICK))
+
+    const image = tiledImageTreatment(BRICK.reference, { tint: MAROON, rotation: 90 })
+    expect(session.getProject().paint).toEqual(paintOf([STORY, image]))
+  })
+
+  it('stores the first image of a bare story on the story', () => {
+    const { session, hook } = mountFace(undefined, { surface: STORY })
+
+    expect(hook.result.current.canApply).toBe(true)
+
+    act(() => hook.result.current.apply(BRICK))
+
+    expect(Object.keys(session.getProject().paint ?? {})).toEqual([surfaceKey(STORY)])
+    expect(hook.result.current.activeTexture).toEqual(BRICK.reference)
+  })
+})

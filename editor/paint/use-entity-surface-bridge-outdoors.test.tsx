@@ -81,7 +81,7 @@ describe('the outdoor paint target over a live session', () => {
   })
 
   it('starts a wall chosen again after a chair on its outdoor side', () => {
-    const bridge = mountBridge()
+    const bridge = mountBridge(CLAD_STORY)
     bridge.select('wall:south')
     bridge.choose({ kind: 'wall-face', wallId: 'south', side: 'left' })
     bridge.select('furniture:chair-1')

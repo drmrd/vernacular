@@ -58,6 +58,9 @@ const whole = (wallId: string, side: Side): SurfaceRef => ({ kind: 'wall-face', 
 const facet = (index: number): string => `bay:bay-1:facet:${index}`
 
 const BRICK_RED = solidTreatment(colorFromHex('#8a3b2b'), 'matte')
+// A story with its own entry counts as clad, so a selection targets a face and not the story.
+const STORY: SurfaceRef = { kind: 'story-exterior', floorId: 'ground' }
+const UPPER_STORY: SurfaceRef = { kind: 'story-exterior', floorId: 'upper' }
 
 function paintOn(...surfaces: SurfaceRef[]): Project['paint'] {
   return Object.fromEntries(surfaces.map((surface) => [surfaceKey(surface), BRICK_RED]))
@@ -80,7 +83,9 @@ describe('the paint target of a selected wall with an outdoor face', () => {
     ['no surface', null],
     ['a face of another wall', exteriorRegionRef('east', 'right')],
   ])('is its outdoor face when the active surface is %s', (_, active) => {
-    expect(targetOf('wall:south', { active })).toEqual(select(exteriorRegionRef('south', 'right')))
+    const target = targetOf('wall:south', { active, paint: paintOn(STORY) })
+
+    expect(target).toEqual(select(exteriorRegionRef('south', 'right')))
   })
 
   it.each([
@@ -92,7 +97,7 @@ describe('the paint target of a selected wall with an outdoor face', () => {
   })
 
   it.each<[string, Side, SurfaceRef[]]>([
-    ['nothing is painted', 'left', []],
+    ['no wall of it is painted', 'left', []],
     ['its right side has its own cladding', 'right', [exteriorRegionRef('garden', 'right')]],
     ['its right side holds only a whole-side entry', 'left', [whole('garden', 'right')]],
     [
@@ -101,7 +106,7 @@ describe('the paint target of a selected wall with an outdoor face', () => {
       [exteriorRegionRef('garden', 'right'), exteriorRegionRef('garden', 'left')],
     ],
   ])('for a wall with two outdoor sides, when %s, is the %s one', (_, side, painted) => {
-    const paint = paintOn(...painted)
+    const paint = paintOn(STORY, ...painted)
 
     expect(targetOf('wall:garden', { paint })).toEqual(select(exteriorRegionRef('garden', side)))
   })
@@ -109,7 +114,9 @@ describe('the paint target of a selected wall with an outdoor face', () => {
 
 describe('the paint target of a selected wall on an upper story', () => {
   it('is its outdoor face on that story', () => {
-    const target = targetOf('wall:upper-south', { graph: upperStory })
+    const paint = paintOn(UPPER_STORY)
+
+    const target = targetOf('wall:upper-south', { graph: upperStory, paint })
 
     expect(target).toEqual(select(exteriorRegionRef('upper-south', 'right')))
   })
@@ -138,22 +145,24 @@ describe('the paint target of a selected wall with no outdoor face', () => {
 
 describe('the paint target of a selected bay on a story with outdoor faces', () => {
   it.each<[string, number, SurfaceRef[]]>([
-    ['nothing is painted', 0, []],
+    ['no facet is painted', 0, []],
     ['facet 2 has its own cladding', 2, [exteriorRegionRef(facet(2), 'right')]],
   ])('when %s, is the outdoor face of facet %i', (_, index, painted) => {
-    const target = targetOf('bay:bay-1', { graph: bayStory, paint: paintOn(...painted) })
+    const paint = paintOn(STORY, ...painted)
+
+    const target = targetOf('bay:bay-1', { graph: bayStory, paint })
 
     expect(target).toEqual(select(exteriorRegionRef(facet(index), 'right')))
   })
 
   it('is the outdoor face of a later facet when facet 0 is indoors', () => {
-    const target = targetOf('bay:bay-1', { graph: bayStoryWithLeanTo })
+    const target = targetOf('bay:bay-1', { graph: bayStoryWithLeanTo, paint: paintOn(STORY) })
 
     expect(target).toEqual(select(exteriorRegionRef(facet(1), 'right')))
   })
 
   it('is not taken from a facet of another bay whose id starts the same', () => {
-    const paint = paintOn(exteriorRegionRef('bay:bay-10:facet:1', 'right'))
+    const paint = paintOn(STORY, exteriorRegionRef('bay:bay-10:facet:1', 'right'))
 
     const target = targetOf('bay:bay-1', { graph: twoBayStory, paint })
 
