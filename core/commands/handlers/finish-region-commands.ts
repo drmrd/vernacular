@@ -11,6 +11,7 @@ import { enteredNameOf } from '../../model/room-name'
 import type { Project } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
+import { requirePatternSize } from './paint-commands'
 import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
 import { roomTarget, type RoomTarget } from './room-commands'
@@ -116,6 +117,7 @@ function withoutEmptyName({ name, ...region }: FinishRegion): FinishRegion {
 
 const addFinishRegionHandler: CommandHandler<Project, AddFinishRegionParams> = {
   apply(state, { region, room, treatment }) {
+    if (treatment !== undefined) requirePatternSize(treatment, state.paint)
     const existing = state.finishRegions ?? []
     if (region.scope.kind === 'story-exterior') requireFloor(state, region.scope.floorId)
     if (existing.some(({ id }) => id === region.id)) {

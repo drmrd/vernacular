@@ -62,7 +62,7 @@ export function assignSurfacePaint(
  * pattern at that size, so an old file can still be edited: a surface that shows an inherited
  * pattern gets its own copy when one value changes. `stored` is the paint before the command.
  */
-function requirePatternSize(treatment: SurfaceTreatment, stored: Project['paint']): void {
+export function requirePatternSize(treatment: SurfaceTreatment, stored: Project['paint']): void {
   if (treatment.kind !== 'pattern') return
   const { patternId, scale } = treatment
   const isStored = Object.values(stored ?? {}).some(
