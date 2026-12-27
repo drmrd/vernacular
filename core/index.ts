@@ -468,6 +468,7 @@ export {
   setBay,
   setBayFacetWindows,
   setBayType,
+  setBayTypeAtFace,
 } from './commands/handlers/bay-commands'
 export { registerBayCommands } from './commands/handlers/bay-command-handlers'
 export type {

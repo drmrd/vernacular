@@ -1,5 +1,6 @@
-import { facetsLosingPaint, setBayType, type BaySceneNode, type Project } from '../../../core'
+import { facetsLosingPaint, setBayTypeAtFace, type BaySceneNode, type Project } from '../../../core'
 import type { PressRefusal } from '../use-press-refusal'
+import { useBayMeasureFace } from './bay-measure-face-store'
 import { useMessageOfOneChange } from './use-message-of-one-change'
 
 function removedPaintMessage(facets: number): string {
@@ -12,6 +13,7 @@ export function useBayTypeChange(
   press: PressRefusal['press'],
 ) {
   const { values: bay, floorId } = node
+  const face = useBayMeasureFace()
   const { message, say } = useMessageOfOneChange([bay])
   const choose = (type: string) => {
     // Counted before the command, because the project can be the live document.
@@ -19,7 +21,7 @@ export function useBayTypeChange(
     const onApplied = () => {
       if (facets > 0) say(removedPaintMessage(facets))
     }
-    press(setBayType(floorId, bay.id, type), { onApplied })
+    press(setBayTypeAtFace(floorId, bay.id, { type, face }), { onApplied })
   }
   return { notice: message, choose }
 }

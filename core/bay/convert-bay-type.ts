@@ -1,4 +1,6 @@
 import type { Bay } from '../model/bay'
+import { withSideDepthsAtFace } from './bay-depth-solve'
+import { bayFaceMeasures, type BayFace } from './bay-face-measures'
 import { withDefaultFacetWindows } from './bay-facet-windows'
 import { bayForm, centerlineDepths, withOneDepth } from './bay-facets'
 import { bayTypeNamed } from './bay-type-named'
@@ -22,4 +24,26 @@ export function convertedToBayType(bay: Bay, typeId: string): Bay {
   if (!isToOrFromBow) return converted
   const { start, end } = centerlineDepths(bay)
   return withDefaultFacetWindows(withOneDepth({ ...converted, depth: Math.max(start, end) }))
+}
+
+/** Where the depths of a bay are read. */
+export interface DepthReading {
+  readonly hostThickness: number
+  readonly face: BayFace
+}
+
+/**
+ * {@link convertedToBayType}, where each side of a bay with two depths reads as deep at the face as
+ * before (ADR-0300). That reading depends on the angle of the side, which the type sets, so the
+ * stored depths move. The reading of a bay with one depth does not depend on it.
+ */
+export function convertedAtFace(
+  bay: Bay,
+  typeId: string,
+  { hostThickness, face }: DepthReading,
+): Bay {
+  const converted = convertedToBayType(bay, typeId)
+  if (converted.endDepth === undefined) return converted
+  const { sideDepths } = bayFaceMeasures(bay, hostThickness, face)
+  return withSideDepthsAtFace(converted, hostThickness, { face, sideDepths })
 }
