@@ -24,7 +24,7 @@ import type {
   WallSceneNode,
 } from './scene-graph'
 import { sceneGraphOf } from './scene-graph-of'
-import type { WallCoverOnFloor, WallOnFloor } from './wall-top-cut'
+import { wallsOnFloor, type WallCoverOnFloor, type WallOnFloor } from './wall-top-cut'
 
 /** What the room nodes of one floor are derived from. */
 export interface FloorRoomSource {
@@ -174,9 +174,9 @@ export function assembleSceneGraph(
   return sceneGraphOf({
     nodes: project.floors.map((floor) => derive.floorNode(floor)),
     walls: project.floors.flatMap((floor) =>
-      derive
-        .wallNodes(floor)
-        .map((node) => derive.cutWallNode({ node, elevation: floor.elevation }, wallCovers)),
+      wallsOnFloor(floor, derive.wallNodes(floor)).map((wall) =>
+        derive.cutWallNode(wall, wallCovers),
+      ),
     ),
     rooms: roomsByFloor.flat(),
     underlays: project.floors.flatMap((floor) => derive.underlayNodes(floor)),

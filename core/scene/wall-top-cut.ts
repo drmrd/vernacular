@@ -7,18 +7,29 @@ import {
 import { midpoint } from '../geometry/point'
 import { rectangleOutline } from '../geometry/turned-outlines'
 import { pathEnd, pathLength, pathStart, tangentAlong } from '../geometry/wall-path'
-import type { Point } from '../model/types'
+import type { Floor, Point } from '../model/types'
 import { raisedCover, type WallCover } from '../roof/wall-cover'
-import { MITER_LIMIT } from '../topology/wall-footprint'
+import { longestMiter } from '../topology/wall-footprint'
 import { effectiveWallThickness } from './construction-profile'
 import type { WallSceneNode } from './scene-graph'
 import { wallHeight } from './wall-height'
 import { wallTopOver } from './wall-top'
 
-/** A wall node with the elevation of its floor, which the node does not carry. */
+/** A wall node with what the cut reads from its floor, which the node does not carry. */
 export interface WallOnFloor {
   node: WallSceneNode
   elevation: number
+  /** The thickness of the thickest wall of the floor, which can meet this one at a corner. */
+  thickestWall: number
+}
+
+/** The wall nodes of a floor, each with what its cut reads from the floor. */
+export function wallsOnFloor(
+  { elevation }: Pick<Floor, 'elevation'>,
+  nodes: readonly WallSceneNode[],
+): WallOnFloor[] {
+  const thickestWall = Math.max(0, ...nodes.map((node) => effectiveWallThickness(node)))
+  return nodes.map((node) => ({ node, elevation, thickestWall }))
 }
 
 /** The surface that a roof puts over walls, with the elevation of the floor that hosts the roof. */
@@ -28,12 +39,11 @@ export interface WallCoverOnFloor {
 }
 
 /** The ground that the wall can stand on: its rectangle, as long as the longest miters make it. */
-function groundUnder(node: WallSceneNode): Point[] {
+function groundUnder({ node, thickestWall }: WallOnFloor): Point[] {
   const { path } = node
   const across = effectiveWallThickness(node)
-  const longestMiter = (MITER_LIMIT * across) / 2
   return rectangleOutline(midpoint(pathStart(path), pathEnd(path)), tangentAlong(path, 0), {
-    along: pathLength(path) + 2 * longestMiter,
+    along: pathLength(path) + 2 * longestMiter(thickestWall),
     across,
   })
 }
@@ -57,11 +67,12 @@ function piecesNear(ground: PlanBounds, elevation: number, cover: WallCoverOnFlo
  * Undefined where no roof cuts it.
  */
 export function wallTopCut(
-  { node, elevation }: WallOnFloor,
+  wall: WallOnFloor,
   covers: readonly WallCoverOnFloor[],
 ): WallSceneNode['topCut'] {
+  const { node, elevation } = wall
   const flatHeight = wallHeight(node)
-  const ground = groundUnder(node)
+  const ground = groundUnder(wall)
   const groundBounds = requiredPlanBounds(ground)
   const pieces = covers
     .filter((cover) => cover.elevation >= elevation)

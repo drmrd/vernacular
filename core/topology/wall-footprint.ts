@@ -81,6 +81,14 @@ export interface FanContext extends FanGraph {
  */
 export const MITER_LIMIT = 4
 
+/**
+ * How far from a junction the corner of a wall can lie, where no wall there is thicker than
+ * `thickest`. The wall itself can be thinner, because the thick one sets the miter limit for both.
+ */
+export function longestMiter(thickest: number): number {
+  return (MITER_LIMIT * thickest) / 2
+}
+
 /** From this many pieces on, one can stick out of the corner of the others. */
 const MIN_PIECES_PAST_A_CORNER = 3
 
