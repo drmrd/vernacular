@@ -1,5 +1,6 @@
+import type { BayGrounds } from '../bay/bay-ground'
 import type { Porch } from '../model/porch'
-import type { Floor, Point } from '../model/types'
+import type { Floor } from '../model/types'
 import type { HouseSolid } from './house-solids'
 import { PORCH_DECK_THICKNESS_MM, porchPlateHeight } from './porch-dimensions'
 
@@ -11,8 +12,8 @@ export interface PorchContext {
   overStory?: boolean
   /** What stands around the porch. Left out: nothing does. */
   solids?: readonly HouseSolid[]
-  /** The ground of each bay window near the porch, convex. Left out means none. */
-  bayGrounds?: readonly (readonly Point[])[]
+  /** The ground of each bay window near the porch. Left out means none. */
+  bayGrounds?: BayGrounds
 }
 
 /** Heights above the finished floor of the host floor. */

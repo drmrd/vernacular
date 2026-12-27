@@ -1,10 +1,10 @@
+import type { BayGrounds } from '../bay/bay-ground'
 import { cornersOf } from '../geometry/convex-loop-rules'
-import { convexParts } from '../geometry/convex-parts'
-import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { beamBottomUnder } from './porch-dimensions'
 import type { PorchLevels } from './porch-levels'
+import { partsOutsideBays } from './porch-parts-outside-bays'
 import { porchEdgeStations } from './porch-stations'
 
 /** The beam along one open edge, carrying the roof plate above the columns. */
@@ -45,10 +45,10 @@ export function porchBeams(porch: Porch, levels: PorchLevels): PorchBeam[] {
 export function porchCeiling(
   porch: Porch,
   levels: PorchLevels,
-  bayGrounds: readonly (readonly Point[])[] = [],
+  bayGrounds: BayGrounds = [],
 ): PorchCeiling | undefined {
   if (porch.roof === undefined) return undefined
   const outline = cornersOf(porch.outline)
-  const parts = convexParts(outline).flatMap((part) => subtractConvexPolygons(part, bayGrounds))
+  const parts = partsOutsideBays(outline, bayGrounds)
   return { outline, parts, height: levels.plateHeight }
 }

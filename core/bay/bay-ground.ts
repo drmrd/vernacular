@@ -31,10 +31,10 @@ function groundOf({ bay, hostWall }: PlacedBay): Point[] {
   return convexHull([...outerCorners, ...innerCorners])
 }
 
-/**
- * The ground of each drawn bay of a floor: convex, counterclockwise, from the inner face of its host
- * wall to the outer faces of its facets.
- */
-export function bayGrounds(floor: BayFloor): readonly (readonly Point[])[] {
+/** The grounds of bays, each one a convex, counterclockwise polygon. */
+export type BayGrounds = readonly (readonly Point[])[]
+
+/** The ground of each drawn bay of a floor, from the inner face of its host wall to its facets. */
+export function bayGrounds(floor: BayFloor): BayGrounds {
   return expandBays(floor).placed.map(groundOf)
 }
