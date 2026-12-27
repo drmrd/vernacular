@@ -191,6 +191,16 @@ describe('the tab stop of a roving list', () => {
     expectTheOnlyTabStop('Wall 2')
   })
 
+  it('goes to the successor when another entry arrives in the same update', () => {
+    const show = renderEntries('stop')
+    focusOn('Wall 2')
+    act(() => entry('Wall 2').blur())
+
+    show(['Wall 1', 'Wall 3', 'Wall 4'])
+
+    expectTheOnlyTabStop('Wall 3')
+  })
+
   it('has the place 0 when the list is emptied, and starts at the first of new entries', () => {
     const show = renderEntries('stop')
     focusOn('Wall 3')
