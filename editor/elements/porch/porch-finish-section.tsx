@@ -132,7 +132,7 @@ export function PorchFinishSection({
       <SurfaceChoice {...part} />
       {piece !== undefined && <SurfaceChoice {...piece} />}
       {chosen === undefined ? (
-        <p className="finish-section__hint">
+        <p role="status" className="finish-section__hint">
           The part you chose is not drawn now. Choose another one.
         </p>
       ) : (
