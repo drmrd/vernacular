@@ -142,6 +142,25 @@ export const positionsOf = (mesh: THREE.Mesh): number[] =>
 /** The plan direction a vertical face with this world normal looks toward. */
 export const planFacing = (normal: THREE.Vector3): Point => ({ x: normal.x, y: 0 - normal.z })
 
+/**
+ * The area of the upright triangles that reach above `height`, summed by the plan y they face. On
+ * the south edge of the sample porch a climber looks toward the porch from a smaller y.
+ */
+export const areaByFacingAbove = (mesh: THREE.Mesh, height: number) => {
+  const normals = triangleNormals(mesh)
+  const areas = { towardClimber: 0, towardPorch: 0 }
+  triangleIndicesOf(mesh).forEach((corners, triangle) => {
+    const points = corners.map((vertex) => vertexOf(mesh, vertex))
+    if (points.every(({ y }) => y <= height + UPRIGHT_TOLERANCE)) return
+    const facing = planFacing(normals[triangle]!)
+    expect(facing.x).toBeCloseTo(0, PORCH_PRECISION)
+    expect(Math.abs(facing.y)).toBeCloseTo(1, PORCH_PRECISION)
+    const side = facing.y < 0 ? 'towardClimber' : 'towardPorch'
+    areas[side] += new THREE.Triangle(...points).getArea()
+  })
+  return areas
+}
+
 /** The texture coordinates of one vertex of a mesh. */
 export const uvOfVertex = (mesh: THREE.Mesh, vertex: number): [number, number] => {
   const uvs = uvsOf(mesh)
