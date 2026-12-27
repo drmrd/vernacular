@@ -128,8 +128,9 @@ No correction changes the plan file.
    boxes still carry, because a room can pass exactly over its own copy. The step runs inside the
    command, before the faces are matched again, so one undo takes everything back. The binding
    itself stays a function of the document alone, as ADR-0203 requires. Moving one wall of a room
-   leaves the anchor where it is. A record whose anchor moved keeps its stored faces in that
-   command. An arrow key moves a room in many small steps, and each step is a command of its own. If
+   leaves the anchor where it is. A record whose anchor moved is not matched again in that command.
+   It keeps its stored faces, unless the second try below is what moved the anchor.
+   An arrow key moves a room in many small steps, and each step is a command of its own. If
    each one matched the faces again while the room still lies across its copy, the record would take
    over the faces of the copy and lose the name. A command that moves a room, and adds and removes
    no wall on the floor, also leaves as stored every record there none of whose walls it changed. A
@@ -147,8 +148,11 @@ No correction changes the plan file.
    longer describe the half. The anchor therefore gets a second try. When the stored faces give no
    motion, and the command changed at least two of the walls that they name, the anchor tries the
    faces of the room that the record was bound to on the floor from before the command. After such a
-   move, those are the faces of the half. The stored faces stay as they are. A room that only passes
-   by changes none of the named walls, so it cannot take the name this way.
+   move, those are the faces of the half. When this second try moves the anchor, the record takes
+   those faces in place of the stored ones. The stored faces still name the rest of the old room. A
+   half that then crossed that rest in several commands would be matched with it, and the next second
+   try would follow the wrong walls and lose the name. A room that only passes by changes none of the
+   named walls, so it cannot take the name this way.
 
 7. **The name stays with the original and not with the copy.** After a paste, the room that keeps the
    name is the one whose walls the record named before the paste.
