@@ -47,18 +47,23 @@ function withRecordsOnEachFloor(
   project: Project,
   repeated: readonly RepeatedFloor[],
 ): { readonly project: Project; readonly recordCopies: readonly CopiedId[] } {
-  const { paint, roomRecords } = project
+  const { paint, roomRecords, finishRegions = [] } = project
   if (roomRecords === undefined) return { project, recordCopies: [] }
-  const paintedRecordIds = paintedIds(paint, ROOM_PAINT_KEYS)
-  const { records, copies } = roomRecordsOnEachFloor(roomRecords, repeated, paintedRecordIds)
+  const namedRecordIds = [
+    ...paintedIds(paint, ROOM_PAINT_KEYS),
+    ...finishRegions.flatMap(({ scope }) => (scope.kind === 'room' ? [scope.roomRecordId] : [])),
+  ]
+  const { records, copies } = roomRecordsOnEachFloor(roomRecords, repeated, namedRecordIds)
   const placed = { ...project, roomRecords: records }
   return { project: withPaintOfCopies(placed, copies, ROOM_PAINT_KEYS), recordCopies: copies }
 }
 
 /** The project with a copy of each finish region for each copy of its owner, and its finish with it. */
 function withRegionsOnEachFloor(project: Project, owners: CopiedOwners): Project {
-  if (project.finishRegions === undefined) return project
-  const { regions, copies } = finishRegionsOnEachFloor(project.finishRegions, owners)
+  const { paint, finishRegions } = project
+  if (finishRegions === undefined) return project
+  const paintedRegionIds = paintedIds(paint, REGION_PAINT_KEYS)
+  const { regions, copies } = finishRegionsOnEachFloor(finishRegions, owners, paintedRegionIds)
   return withPaintOfCopies({ ...project, finishRegions: regions }, copies, REGION_PAINT_KEYS)
 }
 

@@ -24,16 +24,16 @@ export interface PlacedRoomRecords {
 /**
  * The records of floors that shared an id, each on every floor that it belongs to. The first of
  * those floors keeps the record, and each other one gets a copy under a new id, which follows from
- * the document and is none that a finish still names. A copy stands beside its original, because the
- * order decides between two records of one room.
+ * the document and is none that a finish or a finish region still names. A copy stands beside its
+ * original, because the order decides between two records of one room.
  */
 export function roomRecordsOnEachFloor(
   records: readonly RoomRecord[],
   repeated: readonly RepeatedFloor[],
-  paintedRecordIds: readonly string[],
+  namedRecordIds: readonly string[],
 ): PlacedRoomRecords {
   const storiesById = storiesBySharedId(records, repeated)
-  const taken = new Set<string | undefined>([...records.map(({ id }) => id), ...paintedRecordIds])
+  const taken = new Set<string | undefined>([...records.map(({ id }) => id), ...namedRecordIds])
   const placed: RoomRecord[] = []
   const copies: CopiedId[] = []
   for (const record of records) {

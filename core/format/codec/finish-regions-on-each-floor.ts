@@ -16,14 +16,15 @@ export interface PlacedFinishRegions {
 
 /**
  * The regions, with a copy for each copy of the floor or the room record that a region belongs to.
- * A copy gets a new id, which follows from the document. It stands beside its original, because the
- * order of the list decides which region lies on top.
+ * A copy gets a new id, which follows from the document and is none that a finish still names. It
+ * stands beside its original, because the order of the list decides which region lies on top.
  */
 export function finishRegionsOnEachFloor(
   regions: readonly FinishRegion[],
   owners: CopiedOwners,
+  paintedRegionIds: readonly string[],
 ): PlacedFinishRegions {
-  const taken = new Set<string | undefined>(regions.map(({ id }) => id))
+  const taken = new Set<string | undefined>([...regions.map(({ id }) => id), ...paintedRegionIds])
   const placed: FinishRegion[] = []
   const copies: CopiedId[] = []
   for (const region of regions) {
