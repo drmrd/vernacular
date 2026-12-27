@@ -17,6 +17,7 @@ tags:
   ]
 related:
   [
+    decisions/ADR-0062-three-dimensional-floor-slabs-and-ceilings,
     decisions/ADR-0082-three-dimensional-wall-junction-fill,
     decisions/ADR-0102-depth-bias-for-coincident-surfaces,
     decisions/ADR-0133-ordered-depth-bias-ladder-for-stacked-coincident-surfaces,
@@ -297,9 +298,15 @@ it answers for one point where a wall top needs areas.
 
 14. **The cut belongs to the building.** It does not depend on "Show roof" or on the one-floor
     view, so with the roof hidden a cut wall shows its sloped top. The notice for a
-    plate below the wall height stays, because the flat room ceiling still stands above the roof
-    there. Its text changes to "The plate height is below the wall height, so the room ceilings
-    show through the roof."
+    plate below the wall height stays, because the roof then cuts walls off below their full
+    height. Its text changes to "The plate height is below the wall height, so the roof cuts the
+    walls off below their full height." The notice does not mention ceilings. A room ceiling is
+    one plane that faces down and is drawn from that side only
+    ([[ADR-0062-three-dimensional-floor-slabs-and-ceilings]]), so from above it does not show
+    through the roof, apart from its lines when the edge overlay is on. The effect on a ceiling is
+    seen from inside the room, where the roofing, drawn on both sides, hangs below the flat
+    ceiling near the eaves. A room can also set its own ceiling height, which neither the walls
+    nor the notice read.
 
 ## What stays the same
 

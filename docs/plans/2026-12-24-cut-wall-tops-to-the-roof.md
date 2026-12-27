@@ -148,13 +148,13 @@ Tests in this part build wall nodes by hand with a `topCut`. The scene graph doe
 - **Fixtures to update:** none.
 - [ ] RED, GREEN, BLUE
 
-### Task 11: The low-plate notice names the ceilings, and the spec follows
+### Task 11: The low-plate notice names the cut walls, and the spec follows
 
-- **Behavior:** the notice for a plate below the wall height reads "The plate height is below the wall height, so the room ceilings show through the roof." (decision 14).
+- **Behavior:** the notice for a plate below the wall height reads "The plate height is below the wall height, so the roof cuts the walls off below their full height." (decision 14). It does not mention ceilings: a room ceiling is one plane that faces down, so it is not drawn from above, and a room can set its own ceiling height, which the check does not read.
 - **Test file:** `editor/elements/roof/roof-inspector-plate-height.test.tsx` (the expected text at line 30).
 - **Implementer may touch:** `editor/elements/roof/roof-plate-height.tsx`, the comment at `core/roof/roof-body.ts:63`.
 - **Fixtures to update (RED step):** the play assertion in `editor/elements/roof/roof-inspector.stories.tsx:82`.
-- **Then one `docs:` commit (coordinator, after a `humanizer` pass):** `docs/specs/2026-12-04-roofs-and-porches.md` section 7.2. Replace "Walls keep their flat top at the floor's wall height ... the wall height profile that would fix it is future work (section 16)" with the rule of ADR-0297: a wall ends under the roof surface over it; with a low plate the flat room ceilings show through and the inspector says so; the wall height profile of section 16 stays later work for knee walls and sloped ceilings.
+- **Then one `docs:` commit (coordinator, after a `humanizer` pass):** `docs/specs/2026-12-04-roofs-and-porches.md` section 7.2. Replace "Walls keep their flat top at the floor's wall height ... the wall height profile that would fix it is future work (section 16)" with the rule of ADR-0297: a wall ends under the roof surface over it; with a low plate the roof cuts the walls off below their full height and the inspector says so; the wall height profile of section 16 stays later work for knee walls and sloped ceilings.
 - [ ] RED, GREEN, BLUE, spec commit
 
 ## Part D: screenshot baselines
