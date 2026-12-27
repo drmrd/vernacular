@@ -1,7 +1,8 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { surfaceKey, type SurfaceRef } from '../../core'
+import type { SurfaceRef } from '../../core'
 import { useEditorSession, useHighlightedSurface, useSurfaceSelection } from '../../bridge'
 import type { DrawPlanOptions } from './draw-plan'
+import { wallFaceFinish, type StoryOutdoorFaces } from './wall-face-finish'
 
 /**
  * The active surface when it is a wall face, the only active surface the plan marks. Another kind
@@ -17,21 +18,19 @@ function useActiveWallFace(): SurfaceRef | null {
 
 /**
  * The per-face treatment lookup plus the active wall face the plan renders as finish
- * strips and highlights. Memoized on the project paint and the active wall face so the
- * redraw re-runs exactly when either changes; the lookup closes over the current
- * paint record, so a paint dispatch (which replaces the record) shows up at once.
+ * strips and highlights. The lookup closes over the current paint record, so a paint dispatch
+ * (which replaces the record) shows up at once. It has a memo of its own, so a hover makes no
+ * new lookup.
  */
-export function useSurfacePaintLayer(): NonNullable<DrawPlanOptions['surfacePaint']> {
+export function useSurfacePaintLayer(
+  outdoor: StoryOutdoorFaces | null,
+): NonNullable<DrawPlanOptions['surfacePaint']> {
   const { paint } = useEditorSession().getProject()
   const activeSurface = useActiveWallFace()
   const highlightedSurface = useHighlightedSurface()
+  const treatmentForFace = useMemo(() => wallFaceFinish(paint, outdoor), [paint, outdoor])
   return useMemo(
-    () => ({
-      treatmentForFace: (wallId: string, side: 'left' | 'right') =>
-        paint?.[surfaceKey({ kind: 'wall-face', wallId, side })],
-      activeSurface,
-      highlightedSurface,
-    }),
-    [paint, activeSurface, highlightedSurface],
+    () => ({ treatmentForFace, activeSurface, highlightedSurface }),
+    [treatmentForFace, activeSurface, highlightedSurface],
   )
 }

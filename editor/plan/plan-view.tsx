@@ -64,7 +64,9 @@ import { usePlanSelection, type PlanSelection } from './use-plan-selection'
 import { hiddenPlanNodeIds } from './hidden-plan-nodes'
 import { nodeIdsOfKeys } from './node-ids-of-keys'
 import { useElementPrimitives } from './use-element-primitives'
+import { useStoryOutdoorFaces } from './use-story-outdoor-faces'
 import { useSurfacePaintLayer } from './use-surface-paint-layer'
+import type { StoryOutdoorFaces } from './wall-face-finish'
 import { useRoomFillColors } from './use-room-fill-colors'
 import { useSelectionKeyboard } from './use-selection-keyboard'
 import { usePlanAuthoring, type PlanAuthoringResult } from './use-plan-authoring'
@@ -109,6 +111,8 @@ interface PlanLayers {
   overlayGraph: SceneGraph
   // The whole building's graph, which numbers each element's overlay label.
   buildingGraph: SceneGraph
+  // From the same graph as the walls, so a face always belongs to a drawn wall.
+  outdoor: StoryOutdoorFaces | null
   tool: ToolId
   layer: EditLayer
   selectedIds: ReadonlySet<string>
@@ -239,6 +243,7 @@ function useActiveFloorGraph(): SceneGraph {
 function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers {
   const session = useEditorSession()
   const graph = useActiveFloorGraph()
+  const outdoor = useStoryOutdoorFaces(graph.planGeometry?.[0])
   const buildingGraph = useSceneGraph()
   const activeFloorId = useActiveFloorId()
   const selection = useSelection()
@@ -406,6 +411,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     graph,
     overlayGraph: scopeSceneToShownAnnotations(graph, viewOverlay),
     buildingGraph,
+    outdoor,
     tool,
     layer,
     selectedIds,
@@ -503,7 +509,7 @@ function usePlanController(canvasRef: CanvasRef, handlersRef: ToolHandlersRef): 
   const prefs = useSnapPreferences()
   const traceEnabled = prefs.enabled && isSnapKindEnabled(prefs, 'trace')
   const layers = usePlanLayers(canvasRef, traceEnabled)
-  const surfacePaint = useSurfacePaintLayer()
+  const surfacePaint = useSurfacePaintLayer(layers.outdoor)
   const roomFillColors = useRoomFillColors(layers.graph.rooms)
   const palette = usePlanPalette(canvasRef)
   const toolRegistry = useToolRegistry()
