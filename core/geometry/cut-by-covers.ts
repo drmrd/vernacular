@@ -2,7 +2,7 @@ import type { Point } from '../model/types'
 import type { HalfPlane } from './convex-clip'
 import { halfPlaneLeftOf, signedDistance } from './convex-clip'
 import { nextOf, previousOf } from './convex-loop-rules'
-import { expandBounds, planBoundsOf, planBoundsOverlap, requiredPlanBounds } from './plan-bounds'
+import { expandBounds, planBoundsOf, planBoundsOverlap } from './plan-bounds'
 import { meanOfCorners, pointInPolygon } from './polygon'
 import { LENGTH_TOLERANCE_MM, snappedPointBetween } from './tolerance'
 
@@ -41,7 +41,10 @@ function piecesOnFace(
   const face = planBoundsOf(triangles.flat())
   if (face === null) return []
   const inside = expandBounds(face, -LENGTH_TOLERANCE_MM)
-  return covers.flat().filter((piece) => planBoundsOverlap(inside, requiredPlanBounds(piece)))
+  return covers.flat().filter((piece) => {
+    const bounds = planBoundsOf(piece)
+    return bounds !== null && planBoundsOverlap(inside, bounds)
+  })
 }
 
 /** The lines along the sides of the polygons, each line once. */
