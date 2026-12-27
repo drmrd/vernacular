@@ -1,12 +1,13 @@
 import type { Bay } from '../model/bay'
 import { bayFaceMeasures, type BayFace } from './bay-face-measures'
 import { bayForm, sideAngles, withOneDepth, withSideAngles } from './bay-facets'
+import type { BaySideEnd } from './bay-side-ends'
 
 /** What {@link bayWithEqualSides} reads the shared angle and depth from. */
 export interface EqualSidesFrom {
   readonly face: BayFace
   /** The side whose angle and depth both sides take. */
-  readonly side: 'start' | 'end'
+  readonly side: BaySideEnd
 }
 
 /**
