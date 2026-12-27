@@ -22,7 +22,7 @@ function accepted(command: ProjectCommand): ProjectCommand {
 describe('the paint commands', () => {
   it('register by the types of the project map', () => {
     expect(typesRegisteredBy(paint.registerPaintCommands)).toEqual(
-      [paint.ASSIGN_SURFACE_TREATMENT, paint.CLEAR_SURFACE_PAINT].sort(),
+      [paint.ASSIGN_SURFACE_TREATMENT, paint.CLEAR_SURFACE_PAINT, paint.SET_SURFACE_ENTRIES].sort(),
     )
   })
 
@@ -30,6 +30,7 @@ describe('the paint commands', () => {
     interface Returned {
       [paint.ASSIGN_SURFACE_TREATMENT]: ReturnType<typeof paint.assignSurfaceTreatment>
       [paint.CLEAR_SURFACE_PAINT]: ReturnType<typeof paint.clearSurfacePaint>
+      [paint.SET_SURFACE_ENTRIES]: ReturnType<typeof paint.setSurfaceEntries>
     }
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
     expectTypeOf(paint.assignSurfacePaint).returns.toEqualTypeOf<

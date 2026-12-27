@@ -155,6 +155,17 @@ const PAINT_AND_SITE_SAMPLES: CommandSamples<paint.PaintCommands & sites.SiteCom
       solidTreatment(colorFromHex(FIXTURE_COLOR_HEX), FIXTURE_FINISH_ID),
     ).params,
   [paint.CLEAR_SURFACE_PAINT]: () => paint.clearSurfacePaint(PAINTED_SURFACE).params,
+  [paint.SET_SURFACE_ENTRIES]: () =>
+    paint.setSurfaceEntries(
+      [
+        {
+          surface: { kind: 'story-exterior', floorId: ids.groundFloor },
+          treatment: solidTreatment(colorFromHex(FIXTURE_COLOR_HEX), FIXTURE_FINISH_ID),
+        },
+        { surface: PAINTED_SURFACE },
+      ],
+      'Paint surfaces',
+    ).params,
   [sites.SET_SITE_LOCATION]: () =>
     sites.setSiteLocation({ latitude: SITE_LATITUDE, longitude: SITE_LONGITUDE }).params,
   [sites.SET_SITE_NORTH_BEARING]: () => sites.setSiteNorthBearing(NORTH_BEARING_RADIANS).params,
