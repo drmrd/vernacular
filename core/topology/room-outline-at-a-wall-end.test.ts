@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Point, Wall } from '../model/types'
-import { snapped, towards } from './mixed-junction-test-support'
-import { at, deriveDrawing, drawnRings, wallOf } from './partition-end-test-support'
+import { snapped } from './mixed-junction-test-support'
+import { at, deriveDrawing, wallOf } from './partition-end-test-support'
 import {
   inARow,
   onlyRoom,
@@ -10,59 +10,22 @@ import {
   startingAt,
   stepWalls,
 } from './room-at-a-wall-step-test-support'
+import {
+  AREA_TOLERANCE_MM2,
+  freeFloorArea,
+  roomAtTheOrigin,
+  runsThrough,
+  thickWall,
+  type RoomAtTheOrigin,
+  type WallAtTheOrigin,
+} from './room-outline-at-a-wall-end-test-support'
 import type { Room } from './rooms'
-import { areaClearOf } from './wall-cover-test-support'
 import { isPointFootprint } from './wall-footprint'
-
-const AREA_TOLERANCE_MM2 = 10
-/** The wall that closes a room lies on this line unless the room says otherwise. */
-const FAR_SIDE_X_MM = 3000
-
-/** The area of the room polygon that no footprint and no fill of the drawing covers. */
-const freeFloorArea = (walls: readonly Wall[]): number =>
-  areaClearOf(onlyRoom(walls).polygon, drawnRings(walls))
 
 const DRAWN = [
   { drawn: 'from the junction', towardTheJunction: false },
   { drawn: 'toward the junction', towardTheJunction: true },
 ]
-
-interface WallAtTheOrigin {
-  readonly thickness: number
-  /** In degrees; a wall that says nothing leaves the origin westward. */
-  readonly heading?: number
-  readonly length?: number
-  readonly towardTheJunction?: boolean
-}
-
-function thickWall({ thickness, heading = 180, length, towardTheJunction }: WallAtTheOrigin): Wall {
-  const ends: [Point, Point] = [at(0, 0), towards(heading, length)]
-  if (towardTheJunction) ends.reverse()
-  return wallOf(`thick-${heading}`, ends, thickness)
-}
-
-interface RoomAtTheOrigin {
-  /** The headings of the two walls of the room that leave the origin. */
-  readonly headings: readonly [number, number]
-  readonly farSideX?: number
-  /** The thickness of the second of those two walls, if it is not 114 mm. */
-  readonly downThickness?: number
-}
-
-/** A room of 114 mm walls with a corner at the origin, closed on a far side. */
-function roomAtTheOrigin(room: RoomAtTheOrigin): Wall[] {
-  const { headings, farSideX = FAR_SIDE_X_MM, downThickness } = room
-  const [up, down] = [towards(headings[0]), towards(headings[1])]
-  const upCorner = at(farSideX, up.y)
-  const downCorner = at(farSideX, down.y)
-  return [
-    wallOf('up', [at(0, 0), up]),
-    wallOf('top', [up, upCorner]),
-    wallOf('far', [upCorner, downCorner]),
-    wallOf('bottom', [downCorner, down]),
-    wallOf('down', [down, at(0, 0)], downThickness),
-  ]
-}
 
 type ThinWallsOnAThickOne = WallAtTheOrigin & RoomAtTheOrigin
 
@@ -99,10 +62,6 @@ describe.each(DRAWN)(
     })
   },
 )
-
-/** True when the ring goes through the points one after the other, in either direction. */
-const runsThrough = (ring: readonly Point[], points: readonly Point[]): boolean =>
-  points.slice(1).every((point, index) => inARow(ring, [points[index]!, point]))
 
 describe.each(DRAWN)(
   'a room with a thick wall inside it, drawn $drawn',
@@ -147,6 +106,15 @@ const besideASplitWall = (headings: [number, number], faces: readonly Point[]): 
   room: { headings, farSideX: 4000, downThickness: 200 },
   faces,
 })
+
+/** The heading at which a wall from the origin has a face that goes through `point`. */
+function headingWithFaceThrough({ x, y }: Point, thickness: number): number {
+  const radians = Math.atan2(y, x) + Math.asin(thickness / 2 / Math.hypot(x, y))
+  return (radians * 180) / Math.PI
+}
+
+/** Where the face of the room wall at 0 ends, on a face of the 610 mm wall at 30. */
+const SHARED_FACE_END = at(610 - 57 * Math.sqrt(3), -57)
 
 /** A room with one wall on a face of a thick wall and one that leaves its square end. */
 const atASquareEnd = (
@@ -194,6 +162,15 @@ describe.each<OpenCorner>([
     [0, 225],
     [at(511.3, -57), at(152.5, -264.1), at(29.5, -51.1)],
   ),
+  {
+    corner: 'at 0 and 225, where a 150 and a 610 mm wall both hold one face end',
+    thickWalls: [
+      { thickness: 150, heading: headingWithFaceThrough(SHARED_FACE_END, 150) },
+      { thickness: 610, heading: 30 },
+    ],
+    room: { headings: [0, 225], farSideX: 4000 },
+    faces: [SHARED_FACE_END, at(152.5, -264.1), at(29.5, -51.1)],
+  },
 ])('a room $corner', ({ thickWalls, room, faces }) => {
   const walls = [...thickWalls.map(thickWall), ...roomAtTheOrigin(room)]
 
@@ -216,82 +193,6 @@ describe.each<OpenCorner>([
   })
 })
 
-interface AcrossFromAPartition {
-  readonly thickness: number
-  /** The heading of a 114 mm partition on the other side of the thick wall from the room. */
-  readonly partition: number
-  readonly headings: readonly [number, number]
-  readonly faces: readonly Point[]
-}
-
-// The floor that the walls leave free is no measure for a partition at 270 or 300: the drawing
-// has a sliver open beside the slanted end that such a partition gives the thick wall.
-describe.each<AcrossFromAPartition>([
-  {
-    thickness: 610,
-    partition: 270,
-    headings: [135, 0],
-    faces: [at(-224.4, 305), at(0, 305), at(0, 57)],
-  },
-  {
-    thickness: 610,
-    partition: 300,
-    headings: [135, 0],
-    faces: [at(-224.4, 305), at(0, 305), at(0, 57)],
-  },
-  {
-    thickness: 450,
-    partition: 270,
-    headings: [150, 0],
-    faces: [at(-275.7, 225), at(0, 225), at(0, 57)],
-  },
-  {
-    thickness: 610,
-    partition: 345,
-    headings: [135, 30],
-    faces: [at(-224.4, 305), at(0, 305), at(0, 65.8)],
-  },
-  {
-    thickness: 610,
-    partition: 15,
-    headings: [330, 225],
-    faces: [at(-224.4, -305), at(0, -305), at(0, -65.8)],
-  },
-  {
-    thickness: 610,
-    partition: 330,
-    headings: [135, 30],
-    faces: [at(-224.4, 305), at(0, 305), at(0, 65.8)],
-  },
-  {
-    thickness: 450,
-    partition: 270,
-    headings: [135, 30],
-    faces: [at(-144.4, 225), at(0, 225), at(0, 65.8)],
-  },
-])(
-  'a room at $headings on the end of a $thickness mm wall with a partition at $partition',
-  ({ thickness, partition, headings, faces }) => {
-    const walls = [
-      thickWall({ thickness }),
-      wallOf('partition', [at(0, 0), towards(partition)]),
-      ...roomAtTheOrigin({ headings, farSideX: 4000 }),
-    ]
-
-    it('has a clear outline that goes along the face of the thick wall to its square end', () => {
-      const { clearPolygon } = onlyRoom(walls)
-
-      expect(runsThrough(clearPolygon, faces)).toBe(true)
-    })
-
-    it('has a clear outline without a spike or a repeated point', () => {
-      const { clearPolygon } = onlyRoom(walls)
-
-      expect(spikesAndRepeats(clearPolygon)).toEqual([])
-    })
-  },
-)
-
 describe('a room beside a 610 mm wall that goes on in line as a 450 mm wall', () => {
   it('has a clear outline that goes straight from the one face to the other', () => {
     const walls = [
@@ -305,27 +206,6 @@ describe('a room beside a 610 mm wall that goes on in line as a 450 mm wall', ()
     expect(inARow(clearPolygon, [at(-224.4, 305), at(275.7, 225)])).toBe(true)
   })
 })
-
-describe.each<{ partition: number; headings: [number, number] }>([
-  { partition: 345, headings: [135, 30] },
-  { partition: 15, headings: [330, 225] },
-  { partition: 330, headings: [135, 30] },
-])(
-  'a room at $headings whose wall leaves the end of a 610 mm wall, partition at $partition',
-  ({ partition, headings }) => {
-    it('has the floor that the walls leave free', () => {
-      const walls = [
-        thickWall({ thickness: 610 }),
-        wallOf('partition', [at(0, 0), towards(partition)]),
-        ...roomAtTheOrigin({ headings, farSideX: 4000 }),
-      ]
-
-      const { area } = onlyRoom(walls)
-
-      expect(Math.abs(area - freeFloorArea(walls))).toBeLessThan(AREA_TOLERANCE_MM2)
-    })
-  },
-)
 
 const outerSidesAtTheStep = (room: Room): Point[][] =>
   ['step-0', 'step-1'].map((wallId) => {
