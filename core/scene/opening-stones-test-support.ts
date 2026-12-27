@@ -18,9 +18,13 @@ import {
 import type { OpeningStoneState, SceneGraph, SurfaceRef, SurfaceTreatment } from '../index'
 import type { Floor, Opening, Project, Wall } from '../model/types'
 import { expectedStones, type Extent } from './opening-stone-boxes-test-support'
+import type { OpeningStoneInput } from './opening-stones'
 import { HOUSE_WALLS } from './outdoor-faces-test-support'
 
 export const GROUND = 'ground'
+
+/** Where the stones of the sample window lie along the wall when nothing shortens them. */
+export const PLAIN = { sill: [-550, 550], lintel: [-600, 600] } as const
 
 export function cladding(patternId: string): SurfaceTreatment {
   const pattern = getEntry(builtinCladdingPatterns, patternId)
@@ -39,7 +43,7 @@ export function storyPaint(treatment: SurfaceTreatment, floorId = GROUND) {
 }
 
 /** The story of the ground floor in coursed stone. */
-export function brickStory() {
+export function stoneStory() {
   return storyPaint(cladding('coursed-stone'))
 }
 
@@ -109,18 +113,23 @@ export function stateOf(
   return state
 }
 
-/** The states of the ground floor from its parts, without the scene graph around them. */
-export function statesFromParts(project: Project) {
+/** What the stones of the ground floor are found from, as the scene graph of a project has it. */
+export function storyInputOf(project: Project): OpeningStoneInput {
   const graph = graphOf(project)
   const [geometry] = graph.planGeometry ?? []
   if (!geometry) throw new Error('The house has plan geometry')
-  return openingStoneStates({
+  return {
     floorId: GROUND,
     walls: graph.walls,
     openings: graph.openings,
     faces: outdoorFaces(geometry),
     paint: project.paint,
-  })
+  }
+}
+
+/** The states of the ground floor from its parts, without the scene graph around them. */
+export function statesFromParts(project: Project) {
+  return openingStoneStates(storyInputOf(project))
 }
 
 interface ExpectedState {

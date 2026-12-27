@@ -9,19 +9,18 @@ import {
 } from '../index'
 import type { OpeningSceneNode } from './scene-graph'
 import {
-  GROUND,
-  brickStory,
+  PLAIN,
+  stoneStory,
   doorWith,
   expectedState,
   graphOf,
   projectOf,
   stateOf,
   statesOf,
+  storyInputOf,
   windowWith,
 } from './opening-stones-test-support'
 import { HOUSE_WALLS, wall } from './outdoor-faces-test-support'
-
-const PLAIN = { sill: [-550, 550], lintel: [-600, 600] } as const
 
 /** A room against the east wall of the house, from 1000 to 3000 along it. */
 const HOUSE_AND_NEIGHBOR = [
@@ -38,7 +37,7 @@ describe('the stones of an opening at the ends of its outdoor face', () => {
       windowWith({ hostWallId: 'east', position: 500, width: 900 }),
     ]
 
-    const states = statesOf({ openings, walls: HOUSE_AND_NEIGHBOR, paint: brickStory() })
+    const states = statesOf({ openings, walls: HOUSE_AND_NEIGHBOR, paint: stoneStory() })
 
     expect([...states.keys()]).toEqual(['opening:w'])
     expect(stateOf(states)).toEqual(expectedState({ sill: [-500, 500], lintel: [-500, 500] }))
@@ -49,7 +48,7 @@ describe('the stones of an opening at the ends of its outdoor face', () => {
     ['stored past the end of the wall', 7000, { sill: [-550, 500], lintel: [-600, 500] }],
     ['stored before the start of the wall', -500, { sill: [-500, 550], lintel: [-500, 600] }],
   ] as const)('stop at the corner for a window %s', (_, position, expected) => {
-    const states = statesOf({ openings: [windowWith({ position })], paint: brickStory() })
+    const states = statesOf({ openings: [windowWith({ position })], paint: stoneStory() })
 
     expect(stateOf(states)).toEqual(expectedState(expected))
   })
@@ -62,7 +61,7 @@ const SIDE_BY_SIDE = [
 
 describe('the stones of openings that share a wall', () => {
   it('end at the middle of the gap between two windows', () => {
-    const states = statesOf({ openings: SIDE_BY_SIDE, paint: brickStory() })
+    const states = statesOf({ openings: SIDE_BY_SIDE, paint: stoneStory() })
 
     expect(stateOf(states, 'first')).toEqual(
       expectedState({ sill: [-550, 530], lintel: [-600, 530] }),
@@ -78,7 +77,7 @@ describe('the stones of openings that share a wall', () => {
       windowWith({ position: 2810, width: 600, sillHeight: 2250, height: 150 }),
     ]
 
-    const states = statesOf({ openings, paint: brickStory() })
+    const states = statesOf({ openings, paint: stoneStory() })
 
     expect(stateOf(states, 'door')).toEqual(
       expectedState({
@@ -95,7 +94,7 @@ describe('the stones of openings that share a wall', () => {
   it('are both kept by each of two windows drawn at one place', () => {
     const openings = [windowWith({ id: 'first' }), windowWith({ id: 'second' })]
 
-    const states = statesOf({ openings, paint: brickStory() })
+    const states = statesOf({ openings, paint: stoneStory() })
 
     for (const id of ['first', 'second']) {
       expect(stateOf(states, id).stones.map((stone) => stone.part)).toEqual(['sill', 'lintel'])
@@ -103,22 +102,14 @@ describe('the stones of openings that share a wall', () => {
   })
 
   it('are the same in any order of the openings', () => {
-    const project = projectOf({ openings: SIDE_BY_SIDE, paint: brickStory() })
-    const graph = graphOf(project)
-    const [geometry] = graph.planGeometry ?? []
+    const input = storyInputOf(projectOf({ openings: SIDE_BY_SIDE, paint: stoneStory() }))
     const statesInOrder = (openings: readonly OpeningSceneNode[]) =>
-      openingStoneStates({
-        floorId: GROUND,
-        walls: graph.walls,
-        openings,
-        faces: geometry ? outdoorFaces(geometry) : [],
-        paint: project.paint,
-      })
+      openingStoneStates({ ...input, openings })
 
-    const states = statesInOrder(graph.openings)
+    const states = statesInOrder(input.openings)
 
     expect(states.size).toBe(2)
-    expect(statesInOrder([...graph.openings].reverse())).toEqual(states)
+    expect(statesInOrder([...input.openings].reverse())).toEqual(states)
   })
 })
 
@@ -128,7 +119,7 @@ describe('the stones of an opening under the top of its wall', () => {
     ['1500, so that the top cuts it', 1500, { sill: [-550, 550], up: { sill: [1365, 1500] } }],
     ['the height of the wall', 2438, {}],
   ] as const)('have no lintel for a window with its bottom at %s', (_, sillHeight, expected) => {
-    const states = statesOf({ openings: [windowWith({ sillHeight })], paint: brickStory() })
+    const states = statesOf({ openings: [windowWith({ sillHeight })], paint: stoneStory() })
 
     expect(stateOf(states)).toEqual(expectedState(expected))
   })
@@ -141,7 +132,7 @@ describe('the stones of an opening under the top of its wall', () => {
       sill: { kind: 'stone', height: 250 },
     })
 
-    const states = statesOf({ openings: [windowWith(), above], paint: brickStory() })
+    const states = statesOf({ openings: [windowWith(), above], paint: stoneStory() })
 
     expect(stateOf(states)).toEqual(expectedState(PLAIN))
   })
@@ -173,19 +164,15 @@ describe('the stones of an opening in a wall that stands free', () => {
   })
 
   it('go on the side away from the room side, whatever the facing is', () => {
-    const graph = graphOf(project())
-    const [geometry] = graph.planGeometry ?? []
+    const input = storyInputOf(project())
 
     const states = openingStoneStates({
-      floorId: GROUND,
-      walls: graph.walls,
-      openings: graph.openings.map((node) => ({
+      ...input,
+      openings: input.openings.map((node) => ({
         ...node,
         roomSide: 'positive',
         orientation: { hinge: 'start', facing: 'negative' },
       })),
-      faces: geometry ? outdoorFaces(geometry) : [],
-      paint: undefined,
     })
 
     expect(stateOf(states).side).toBe('right')
@@ -194,7 +181,7 @@ describe('the stones of an opening in a wall that stands free', () => {
 
 describe('the stones of the facet windows of a bay', () => {
   it('lie on the right side of each facet, within the ends of its face', () => {
-    const house = { ...houseProject(houseFloor([southBay()])), paint: brickStory() }
+    const house = { ...houseProject(houseFloor([southBay()])), paint: stoneStory() }
     const graph = graphOf(house)
     const faces = (graph.planGeometry ?? []).flatMap(outdoorFaces)
 
@@ -219,7 +206,7 @@ describe('the stones of the facet windows of a bay', () => {
 
 describe('a scene graph with no plan geometry', () => {
   it('has no stone states', () => {
-    const project = projectOf({ paint: brickStory() })
+    const project = projectOf({ paint: stoneStory() })
     const bare = { ...graphOf(project) }
     delete bare.planGeometry
 

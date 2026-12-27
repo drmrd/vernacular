@@ -10,7 +10,8 @@ import {
 import type { SurfaceRef } from '../index'
 import {
   GROUND,
-  brickStory,
+  PLAIN,
+  stoneStory,
   cladding,
   doorWith,
   expectedState,
@@ -34,8 +35,6 @@ const OWN_CLADDING: SurfaceRef = {
 }
 const WHOLE_SIDE: SurfaceRef = { kind: 'wall-face', wallId: 'south', side: 'right' }
 const STORY: SurfaceRef = { kind: 'story-exterior', floorId: GROUND }
-
-const PLAIN = { sill: [-550, 550], lintel: [-600, 600] } as const
 const IMAGE = { scope: 'project', contentHash: 'abc123' } as const
 const STONE = { kind: 'stone' } as const
 const NONE = { kind: 'none' } as const
@@ -53,7 +52,7 @@ describe('isMasonryMaterial', () => {
 
 describe('the stones of an opening by the cladding of its outdoor face', () => {
   it('are a sill and a lintel under a story in coursed stone', () => {
-    const project = projectOf({ paint: brickStory() })
+    const project = projectOf({ paint: stoneStory() })
 
     const states = openingStoneStatesOfGraph(graphOf(project), project.paint)
 
@@ -116,7 +115,7 @@ describe('the stones of an opening by the cladding of its outdoor face', () => {
 
 describe('the stones of an opening with a stored part or of a door', () => {
   it('leave out a sill that is stored as none under stone', () => {
-    const states = statesOf({ openings: [windowWith({ sill: NONE })], paint: brickStory() })
+    const states = statesOf({ openings: [windowWith({ sill: NONE })], paint: stoneStory() })
 
     expect(stateOf(states)).toEqual(expectedState({ stored: { sill: NONE }, lintel: [-600, 600] }))
   })
@@ -130,7 +129,7 @@ describe('the stones of an opening with a stored part or of a door', () => {
   })
 
   it('are a lintel only over a door under stone', () => {
-    const states = statesOf({ openings: [doorWith({ width: 1000 })], paint: brickStory() })
+    const states = statesOf({ openings: [doorWith({ width: 1000 })], paint: stoneStory() })
 
     expect(stateOf(states, 'door')).toEqual(
       expectedState({
@@ -145,7 +144,7 @@ describe('the stones of an opening with a stored part or of a door', () => {
 describe('the side of the wall that takes the stones', () => {
   it('is the left side of a wall that is drawn the other way', () => {
     const turned = wall('south', { x: 6000, y: 0 }, { x: 0, y: 0 })
-    const project = projectOf({ walls: [turned, ...HOUSE_WALLS.slice(1)], paint: brickStory() })
+    const project = projectOf({ walls: [turned, ...HOUSE_WALLS.slice(1)], paint: stoneStory() })
 
     const states = openingStoneStatesOfGraph(graphOf(project), project.paint)
 
@@ -163,7 +162,7 @@ describe('the side of the wall that takes the stones', () => {
       doorWith({ hostWallId: 'partition', position: 2000, ...stored }),
     ]
 
-    const states = statesOf({ openings, walls: [...HOUSE_WALLS, partition], paint: brickStory() })
+    const states = statesOf({ openings, walls: [...HOUSE_WALLS, partition], paint: stoneStory() })
 
     expect([...states.keys()]).toEqual(['opening:w'])
   })
