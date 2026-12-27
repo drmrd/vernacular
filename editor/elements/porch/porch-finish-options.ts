@@ -13,6 +13,7 @@ import {
   wholeSurfaceOf,
   woundStoredPorch,
 } from '../../../core'
+import { isSurfaceOfPorch } from '../../paint/entity-surface'
 import { porchFlightNames } from './porch-flight-names'
 import { porchRoofPlaneNames } from './porch-roof-side-names'
 
@@ -162,9 +163,7 @@ export function finishChoices(request: FinishChoicesRequest): FinishChoices | un
   const surfaces = porchFinishSurfaces(porch, node, hasFinish)
   const [firstPart] = surfaces.parts
   if (firstPart === undefined) return undefined
-  const activeIsOwn =
-    activeSurface !== null && 'porchId' in activeSurface && activeSurface.porchId === porch.id
-  const target = activeIsOwn ? activeSurface : firstPart
+  const target = isSurfaceOfPorch(activeSurface, porch.id) ? activeSurface : firstPart
   const part = finishChoice('Applies to', surfaces.parts.map(partOption), partSurfaceOf(target))
   const piece = part.chosen && pieceChoice(part.chosen.surface, surfaces, { ...request, target })
   return { part, piece }
