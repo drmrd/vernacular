@@ -50,6 +50,8 @@ export interface PorchNodeContext {
   gradeElevation: number
   /** Whether the host floor stands over another story. Left out means no. */
   overStory?: boolean
+  /** The ground of each bay window near the porch, convex. Left out means none. */
+  bayGrounds?: readonly (readonly Point[])[]
   /** The floor next above the host floor, which draws the porch roof seen from above. */
   floorAboveId?: string
   /**

@@ -1,5 +1,6 @@
 import { cornersOf } from '../geometry/convex-loop-rules'
 import { convexParts } from '../geometry/convex-parts'
+import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { beamBottomUnder } from './porch-dimensions'
@@ -20,7 +21,7 @@ export interface PorchBeam {
 /** The underside of the porch roof, flat at the plate height. */
 export interface PorchCeiling {
   outline: Point[]
-  /** Convex, counterclockwise parts that tile the outline once. */
+  /** Convex, counterclockwise parts that tile the outline once, less the bays that reach it. */
   parts: Point[][]
   height: number
 }
@@ -40,9 +41,14 @@ export function porchBeams(porch: Porch, levels: PorchLevels): PorchBeam[] {
   }))
 }
 
-/** The ceiling under the roof of a porch. Absent without a roof. */
-export function porchCeiling(porch: Porch, levels: PorchLevels): PorchCeiling | undefined {
+/** The ceiling under the roof of a porch, less the ground of the given bays. Absent without a roof. */
+export function porchCeiling(
+  porch: Porch,
+  levels: PorchLevels,
+  bayGrounds: readonly (readonly Point[])[] = [],
+): PorchCeiling | undefined {
   if (porch.roof === undefined) return undefined
   const outline = cornersOf(porch.outline)
-  return { outline, parts: convexParts(outline), height: levels.plateHeight }
+  const parts = convexParts(outline).flatMap((part) => subtractConvexPolygons(part, bayGrounds))
+  return { outline, parts, height: levels.plateHeight }
 }
