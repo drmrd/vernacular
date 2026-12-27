@@ -27,8 +27,7 @@ export interface DrawableOpening {
 
 // The jamb caps close the wall's cut, so they share its cut weight.
 const OPENING_INK_WIDTH = PLAN_INK_WIDTH.cut
-// The door leaf, its swing arc, and a curved head read as drafting motion
-// annotation, lighter than the cut plane the jamb caps sit in.
+// The parts of an opening lighter than the cut.
 const OPENING_SYMBOL_INK_WIDTH = PLAN_INK_WIDTH.annotation
 // Defined relative to the cut weight, not a literal, so a future retune of the
 // cut role keeps the selection highlight reading heavier than the ink it marks.
@@ -155,7 +154,7 @@ function drawJambCaps(painter: OpeningPainter, node: OpeningSceneNode): void {
   }
 }
 
-/** Sets the ink for a door/window symbol stroke: the leaf, its swing arc, or a curved head. */
+/** Sets the ink for the parts of an opening lighter than the cut. */
 function setInk(painter: OpeningPainter): void {
   painter.ctx.strokeStyle = painter.ink
   painter.ctx.lineWidth = OPENING_SYMBOL_INK_WIDTH
