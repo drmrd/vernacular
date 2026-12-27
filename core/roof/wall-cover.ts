@@ -22,6 +22,11 @@ import { clipBelow, eaveHeightPlane, type HeightPlane } from './roof-hidden-regi
 /** Convex pieces of either winding, heights in millimeters above the host floor. */
 export type WallCover = readonly (readonly RoofPoint[])[]
 
+/** The cover with each of its heights raised by `rise` millimeters; a negative rise lowers it. */
+export function raisedCover(cover: WallCover, rise: number): WallCover {
+  return cover.map((piece) => piece.map((corner) => atHeight(corner, corner.height + rise)))
+}
+
 /** The ground on the roof's side of the walls that it ends against along one side. */
 export interface WallCoverLimit extends HalfPlane {
   /** The offset of the line of the side, which can lie inside those walls. */

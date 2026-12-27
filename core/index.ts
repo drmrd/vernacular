@@ -719,7 +719,7 @@ export { signedArea, loopWorldNormal, canonicalOuterLoop, canonicalHoleLoop } fr
 export { wallVerticalSpan, floorSlabVerticalSpan } from './scene/vertical-datum'
 export { wallHeight } from './scene/wall-height'
 export { wallTopOver } from './scene/wall-top'
-export type { WallCover } from './roof/wall-cover'
+export { raisedCover, type WallCover } from './roof/wall-cover'
 export { ceilingHeight } from './scene/ceiling-height'
 export { DEFAULT_FLOOR_SLAB_THICKNESS_MM, floorStructureDepth } from './model/floor-rules'
 export { floorSlabThickness, roomSlabThickness } from './scene/floor-slab'

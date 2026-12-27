@@ -8,8 +8,7 @@ import { midpoint } from '../geometry/point'
 import { rectangleOutline } from '../geometry/turned-outlines'
 import { pathEnd, pathLength, pathStart, tangentAlong } from '../geometry/wall-path'
 import type { Point } from '../model/types'
-import { atHeight } from '../roof/roof-body'
-import type { WallCover } from '../roof/wall-cover'
+import { raisedCover, type WallCover } from '../roof/wall-cover'
 import { MITER_LIMIT } from '../topology/wall-footprint'
 import { effectiveWallThickness } from './construction-profile'
 import type { WallSceneNode } from './scene-graph'
@@ -45,13 +44,11 @@ function groundUnder(node: WallSceneNode): Point[] {
  * each piece that it gets.
  */
 function piecesNear(ground: PlanBounds, elevation: number, cover: WallCoverOnFloor): WallCover {
-  const rise = cover.elevation - elevation
-  return cover.pieces
-    .filter((piece) => {
-      const bounds = planBoundsOf(piece)
-      return bounds !== null && planBoundsOverlap(bounds, ground)
-    })
-    .map((piece) => piece.map((corner) => atHeight(corner, corner.height + rise)))
+  const near = cover.pieces.filter((piece) => {
+    const bounds = planBoundsOf(piece)
+    return bounds !== null && planBoundsOverlap(bounds, ground)
+  })
+  return raisedCover(near, cover.elevation - elevation)
 }
 
 /**

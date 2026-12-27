@@ -11,12 +11,12 @@ import {
   pathEnd,
   pathStart,
   pointAlong,
+  raisedCover,
   shift,
   wallHeight,
   type GraphEdge,
   type PlanarGraph,
   type Point,
-  type WallCover,
   type WallFootprint,
   type WallSceneNode,
 } from '../../core'
@@ -50,8 +50,9 @@ interface EndCorners {
  * Adds to `group` the bands of host wall over the open stretches of `input.walls` that have a
  * head below the top of the wall: each stands across its stretch from the head height to the
  * top of the wall, carries the wall's id, and records its stretch as an open one so the
- * near-wall fade gives it to a run beside it. Each end of a band follows the miter of the host piece it meets, so the band and
- * that piece share no face. Where a roof cuts the wall, the band ends at the cut (ADR-0297).
+ * near-wall fade gives it to a run beside it. Each end of a band follows the miter of the host
+ * piece it meets, so the band and that piece share no face. Where a roof cuts the wall, the band
+ * ends at the cut (ADR-0297).
  */
 export function addHeadBands(group: THREE.Group, input: HeadBandInput): void {
   for (const wall of input.walls) {
@@ -78,7 +79,8 @@ function headBand(
     ...wall,
     path: linePath(pointAlong(wall.path, from), pointAlong(wall.path, to)),
     height: wallHeight(wall) - headHeight,
-    topCut: cutAboveHead(wall.topCut ?? [], headHeight),
+    // The band stands at the head, so its cut is measured from there, not from the floor.
+    topCut: raisedCover(wall.topCut ?? [], -headHeight),
   }
   const mesh = buildWallPrism(band, bandFootprint(wall, band, input), input.materials)
   mesh.geometry.translate(0, headHeight, 0)
@@ -87,13 +89,6 @@ function headBand(
     end: pathEnd(band.path),
   })
   return mesh
-}
-
-/** The cut of a wall with its heights above the head, where the band stands, not above the floor. */
-function cutAboveHead(topCut: WallCover, headHeight: number): WallCover {
-  return topCut.map((piece) =>
-    piece.map((corner) => ({ ...corner, height: corner.height - headHeight })),
-  )
 }
 
 /** The footprint of `band`: at each end, the corners of the host piece it meets there. */
