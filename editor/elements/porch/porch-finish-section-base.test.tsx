@@ -13,10 +13,12 @@ import { chosenSwatches, distinctSwatches } from '../chimney/chimney-inspector-t
 import { exactTreatments } from '../roof/roof-finish-section-two-plane-test-support'
 import {
   activeStore,
+  clearButton,
   expectOneCommand,
   partButton,
   pressedParts,
   renderSection,
+  swatch,
 } from './porch-finish-section-test-support'
 
 afterEach(cleanup)
@@ -30,14 +32,6 @@ const PAINTED_TRIM: [SurfaceRef, ReturnType<typeof solidTreatment>] = [
   TRIM,
   solidTreatment(TRIM_COLOR.color, 'satin'),
 ]
-
-function swatch(of: typeof TRIM_COLOR): HTMLElement {
-  return screen.getByRole('button', { name: of.name })
-}
-
-function clearButton(): HTMLElement | null {
-  return screen.queryByRole('button', { name: /^Same as/ })
-}
 
 describe('the base of a porch deck in the Finish section', () => {
   it('is the chosen part, with no deck pattern, when it is the active surface', () => {

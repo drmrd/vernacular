@@ -30,6 +30,7 @@ import {
   pressedParts,
   pressedPlanes,
   renderSection,
+  swatch,
 } from './porch-finish-section-test-support'
 
 afterEach(cleanup)
@@ -55,10 +56,6 @@ function withEaves(porch: Porch, ...edgeIds: string[]): Porch {
     edgeIds.includes(edge.id) ? { ...edge, roofEdge: 'eave' as const } : edge,
   )
   return checkedPorch({ ...porch, outline })
-}
-
-function swatch(of: typeof ROOF_COLOR): HTMLElement {
-  return screen.getByRole('button', { name: of.name })
 }
 
 function sameAsTheRoof(): HTMLElement | null {
