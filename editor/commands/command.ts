@@ -1,4 +1,4 @@
-import type { ElementKindRegistry, SceneGraph } from '../../core'
+import type { ElementKindRegistry, ElementRef, SceneGraph } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import { parseKeybinding, eventToKeystroke, keystrokesMatch, type KeyEventLike } from './keybinding'
 
@@ -11,6 +11,8 @@ export interface CommandContext {
   /** True while the armed tool works on the selected element. */
   armedToolKeepsSelection: boolean
   openPalette: () => void
+  /** Speaks which elements were deleted. Called after the delete, with labels read before it. */
+  announceDeleted?: (elements: readonly ElementRef[]) => void
 }
 
 export interface EditorCommand {
