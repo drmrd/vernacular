@@ -4,8 +4,10 @@ import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../
 import {
   builtinPalettes,
   createFloor,
+  porchFlightSurface,
   porchSceneNode,
   solidTreatment,
+  surfaceKey,
   type Porch,
   type SurfaceRef,
 } from '../../../core'
@@ -15,6 +17,7 @@ import {
 } from '../../../core/porch/porch-gutter-samples-test-support'
 import {
   SAMPLE_PORCH_CONTEXT,
+  porchWithFlightsOnTwoSides,
   samplePorch,
   stoop,
 } from '../../../core/porch/porch-samples-test-support'
@@ -24,6 +27,7 @@ const FLOOR = createFloor('Ground', { id: 'floor-1', ...SAMPLE_PORCH_CONTEXT.flo
 const COLUMNS: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'columns' }
 const BASE: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'base' }
 const LINING: SurfaceRef = { kind: 'porch-gutter', porchId: 'porch-sample' }
+const EAST_FLIGHT = porchFlightSurface('porch-sample', 'side-steps')
 const SHOWN_COLOR = Object.values(builtinPalettes.entries)[0]!.colors[0]!
 
 function porchArgs(porch: Porch) {
@@ -155,5 +159,31 @@ export const GutterLining: Story = {
       'aria-pressed',
       'true',
     )
+  },
+}
+
+export const OneFlight: Story = {
+  args: {
+    ...porchArgs(porchWithFlightsOnTwoSides()),
+    treatmentFor: (ref) =>
+      surfaceKey(ref) === surfaceKey(EAST_FLIGHT)
+        ? solidTreatment(SHOWN_COLOR.color, 'satin')
+        : undefined,
+  },
+  decorators: [chosen(EAST_FLIGHT)],
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const parts = screen.getByRole('group', { name: 'Applies to' })
+    const flights = screen.getByRole('group', { name: 'Flight' })
+
+    await expect(within(parts).getByRole('button', { name: 'Steps' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(within(flights).getByRole('button', { name: 'East steps' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(screen.getByRole('button', { name: 'Same as the steps' })).toBeVisible()
   },
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isPorchSceneNode, porchFinishSurfaces, surfaceKey, type PorchSurfaceRef } from '../index'
+import { isPorchSceneNode } from '../index'
 import { createFloor } from '../model/factories'
 import type { Porch } from '../model/porch'
 import type { RoofProfile } from '../model/roof'
@@ -22,7 +22,8 @@ import {
   stoop,
 } from '../porch/porch-samples-test-support'
 import { porchRoofNode } from './porch-roof-node'
-import { porchSceneNode, type PorchSceneNode } from './porch-scene-node'
+import { finishOn, keysOf, nodeOf } from './porch-finish-surfaces-test-support'
+import type { PorchSceneNode } from './porch-scene-node'
 
 const GRADE_AT_DECK_MM = -450
 const STEEP_PITCH = 3
@@ -41,22 +42,9 @@ const CEILING = 'porch-ceiling:porch-sample'
 const ROOF = 'porch-roof:porch-sample'
 const EVERY_PART = [DECK, BASE, STEPS, COLUMNS, PIERS, RAILING, TRIM, CEILING, ROOF]
 const LOWER_PLANES = [`${ROOF}:south`, `${ROOF}:east`, `${ROOF}:west`]
+const FRONT_FLIGHT_STEPS = [STEPS, `${STEPS}:front-steps`]
 
 const floor = createFloor('Ground', { id: 'floor-1', ...SAMPLE_PORCH_CONTEXT.floor })
-
-function nodeOf(porch: Porch, gradeElevation = SAMPLE_PORCH_CONTEXT.gradeElevation) {
-  return porchSceneNode(porch, { floor, gradeElevation })
-}
-
-/** Says of the surfaces with these keys, and of no other, that they have a finish of their own. */
-function finishOn(...keys: string[]) {
-  return (surface: PorchSurfaceRef) => keys.includes(surfaceKey(surface))
-}
-
-function keysOf(porch: Porch, node: PorchSceneNode = nodeOf(porch), hasFinish = finishOn()) {
-  const { parts, roofParts } = porchFinishSurfaces(porch, node, hasFinish)
-  return { parts: parts.map(surfaceKey), roofParts: roofParts.map(surfaceKey) }
-}
 
 function withPlanesReversed(node: PorchSceneNode): PorchSceneNode {
   const roof = node.roof!
@@ -98,6 +86,7 @@ describe('the parts of a porch that can take a finish', () => {
     expect(keysOf(porchWithoutRoof())).toStrictEqual({
       parts: partsWithout(CEILING, ROOF),
       roofParts: [],
+      stepsParts: FRONT_FLIGHT_STEPS,
     })
   })
 
@@ -117,7 +106,7 @@ describe('the parts of a porch that can take a finish', () => {
     const porch = samplePorch()
     const broken = { ...porch, railing: { ...porch.railing, height: 0 } }
 
-    expect(keysOf(broken)).toStrictEqual({ parts: [], roofParts: [] })
+    expect(keysOf(broken)).toStrictEqual({ parts: [], roofParts: [], stepsParts: [] })
   })
 })
 
@@ -211,6 +200,7 @@ describe('the gutter lining among the parts of a porch', () => {
     expect(keysOf(gutteredOn(samplePorch(), 'south'))).toStrictEqual({
       parts: [...EVERY_PART, 'porch-gutter:porch-sample'],
       roofParts: [ROOF, ...LOWER_PLANES],
+      stepsParts: FRONT_FLIGHT_STEPS,
     })
   })
 
@@ -240,6 +230,7 @@ describe('the roof parts of a porch', () => {
     expect(keysOf(clockwiseForm(samplePorch()))).toStrictEqual({
       parts: EVERY_PART,
       roofParts: [ROOF, ...LOWER_PLANES],
+      stepsParts: FRONT_FLIGHT_STEPS,
     })
   })
 
