@@ -9,6 +9,7 @@ related:
     decisions/ADR-0179-domain-rules-in-command-handlers,
     decisions/ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings,
     decisions/ADR-0286-an-edge-courtyard-leaves-its-garden-walls-bare-and-the-roof-tool-draws-an-outline-by-its-corners,
+    decisions/ADR-0306-paint-keeps-its-place-on-a-bay-when-the-bay-type-changes,
   ]
 sourceFiles:
   [
@@ -18,7 +19,10 @@ sourceFiles:
     core/model/bay.ts,
     core/bay/bay-facets.ts,
     core/bay/bay-face-measures.ts,
+    core/bay/bay-depth-solve.ts,
     core/bay/bay-from-face-measure.ts,
+    core/bay/bay-from-typed-measure.ts,
+    core/bay/bay-with-equal-sides.ts,
     core/bay/bay-rules.ts,
     core/bay/convert-bay-type.ts,
     core/commands/handlers/bay-commands.ts,
@@ -26,7 +30,7 @@ sourceFiles:
     editor/elements/bay/use-bay-side-lock.ts,
   ]
 status: current
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # ADR-0300: A canted or box bay stores a second depth, and its front stands at the angle the two depths give
@@ -128,7 +132,12 @@ head band in the engine. A design that needs no engine change does not collide w
 
 8. **The command and the type change carry the field.** `floor/set-bay` takes `endDepth`, and
    `null` removes it, like the other optional values. A change between a canted bay and a box bay
-   keeps both depths. A change to a bow keeps one depth, the greater of the two, because that is
+   keeps both depths as they read at the chosen face, the way decision 5 keeps them for a typed
+   measure. The reading at a side depends on its angle, which the type sets, so on thick walls the
+   stored depths move by a few millimeters. The command carries the face. A command that names no
+   face keeps the readings at the outer face, and a bay whose wall is gone keeps its stored depths.
+   A bay with one depth keeps its stored depth, which reads the same at every side angle. A change
+   to a bow keeps one depth, the greater of the two, because that is
    the number the `Depth` field showed. A bow can carry an `endDepth` that it ignores, from a file
    or from the command. A change from a bow, to any type, keeps its `depth` and drops that field
    without reading it. A box or canted bay made from such a bow would otherwise get a skew that
@@ -136,9 +145,10 @@ head band in the engine. A design that needs no engine change does not collide w
 
 9. **The schema change is a revision.** `endDepth` is an optional field with no default, so it is
    revision 13 of schema version 19 by ADR-0178, with no migration. A file saved without the field
-   opens unchanged and is saved without it. The number 7 is the next free one on the branch on the
-   day of writing. If another branch lands a revision first, this one takes the next number, and
-   the number is named in few places for that reason.
+   opens unchanged and is saved without it. The same revision adds the materials of a porch deck
+   and of its flights (ADR-0302), the box gutter of a porch edge (ADR-0307), and the cheek walls of
+   a flight (ADR-0311). The number is named in few places, because it changes if another revision
+   is released first.
 
 ## Defaults taken without a ruling
 
@@ -178,11 +188,8 @@ head band in the engine. A design that needs no engine change does not collide w
 - The specification of bays (sections 4.1, 4.3, 9.2, 16, and 18) and the file format
   specification (section 4.1 and the bay entry) change with the code, in the plan's last step.
 - The engine, the roof code, and the facet paint code are not touched.
-- The inspector part meets another change in progress (#1730), which keeps paint on the facets of
-  a bay through a type change. That change moves a hook out of the lock module, which this design
-  also edits, and adds a status line under the Type field. Under this design a box bay has the
-  status line of the lock as well, so it can show two. The plan says how the two changes are
-  joined.
+- The inspector of a box bay has two status lines: the one of the lock, and the one under the Type
+  field that says how many facets lost their paint (ADR-0306).
 
 ## Known limits and follow-ups
 

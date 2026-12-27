@@ -147,8 +147,9 @@ Changing the type of a placed bay keeps its host, position, side, width, depths,
 window, and resets the values that define the type (the angles or the facet count) to the defaults
 of the new type. Openings convert the same way (ADR-0121). A change between the canted form and
 the box form keeps the facet windows, since both forms have three facets. A change to or from a
-bow gives every facet the default window. A change to a bow keeps one depth, the greater of the
-two. A change from a bow keeps its `depth` and drops an `endDepth` that it carries.
+bow gives every facet the default window. A bay with two depths that changes between the canted
+form and the box form keeps what both depths read at the face of "Measure at" (section 9.2). A
+change to a bow keeps one depth, the greater of the two. A change from a bow keeps its `depth` and drops an `endDepth` that it carries.
 
 Paint keeps its place on the bay (ADR-0306). The paint of the two end facets stays on the end facets,
 and each facet of the new front takes the paint that was at its place on the old front. Paint that has
