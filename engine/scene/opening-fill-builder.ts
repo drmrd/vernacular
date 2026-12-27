@@ -103,8 +103,7 @@ function cornerToWorld(
   return planToWorld(planPoint, up)
 }
 
-/** One box face: its four corners in winding order. Winding is irrelevant here:
- *  leaf and glass materials render DoubleSide. */
+/** One box face: its four corners in order around the face. */
 type Quad = readonly [CornerBits, CornerBits, CornerBits, CornerBits]
 
 /** A corner from its three axis bits, for the named face tables below. */
@@ -112,9 +111,8 @@ function cornerBits(along: 0 | 1, up: 0 | 1, across: 0 | 1): CornerBits {
   return { along, up, across }
 }
 
-// The six faces of the box, each named for the axis and polarity it lies on. A
-// face lists its four corners; winding is irrelevant (leaf and glass render
-// DoubleSide), so the corner order only has to enclose the face.
+// The six faces of the box, each named for the axis and polarity it lies on. The
+// corner order only has to enclose the face.
 const ALONG_MIN_FACE: Quad = [
   cornerBits(0, 0, 0),
   cornerBits(0, 0, 1),
