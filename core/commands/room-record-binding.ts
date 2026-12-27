@@ -1,6 +1,10 @@
 import type { Project, RoomRecord, Wall } from '../model/types'
 import { carriedAnchor } from '../topology/carried-anchor'
-import { anchorUnanchoredRecords, rebindRoomRecords } from '../topology/room-records-rebind'
+import {
+  anchorUnanchoredRecords,
+  rebindRoomRecords,
+  returnAnchorsToTheirRooms,
+} from '../topology/room-records-rebind'
 import { derivePlanRooms } from '../topology/wall-network'
 import { floorNetworkFor } from '../topology/wall-network-memo'
 import type { CommandHandler } from './command'
@@ -96,21 +100,20 @@ function changedWallsEncloseRoom(
 }
 
 /**
- * The ids of the records that the rebind does not match again: the carried records, with the faces
- * that carryAnchorsWithWalls left in them, and, on each floor where the command moved a room and
- * added and removed no wall, the records none of whose walls it changed.
+ * On each floor where the command moved a room and added and removed no wall, the ids of the records
+ * none of whose walls it changed. The rebind does not match these records again.
  * A room moved when the command carried a record of the floor, or when the walls it changed enclose
  * a room by themselves. So a room moved across its copy in many commands does not take the faces of
  * the copy, and a room that moves across another does not take its name, also when the moving room
  * has no record. A partition that moves into a room is no room, so the record of that room takes
  * the faces of its new half.
  */
-function recordIdsLeftAsStored(
+function idsOfRecordsThatStoodStill(
   state: Project,
   wallsBefore: WallsByFloor,
   carriedRecordIds: ReadonlySet<string>,
 ): ReadonlySet<string> {
-  const stillRecords = state.floors.flatMap((floor) => {
+  const recordsThatStoodStill = state.floors.flatMap((floor) => {
     const floorWallsBefore = new Set(wallsBefore.get(floor.id))
     if (!haveSameWallIds(floorWallsBefore, new Set(floor.walls))) return []
     const records = (state.roomRecords ?? []).filter(({ floorId }) => floorId === floor.id)
@@ -125,7 +128,7 @@ function recordIdsLeftAsStored(
       changedWallsEncloseRoom(floor, floorWallsBefore)
     return roomMoved ? unchangedRecords : []
   })
-  return new Set([...carriedRecordIds, ...stillRecords.map(({ id }) => id)])
+  return new Set(recordsThatStoodStill.map(({ id }) => id))
 }
 
 /** Anchors the unanchored records of the changed floors against the floors from before the edit. */
@@ -147,8 +150,9 @@ function anchorRecordsAgainstFloorsBefore(
  * all inside the same command, so one undo reverts the wall change and the rebound records
  * together. When the handler leaves roomRecords alone, three steps come before the rebind: the
  * unanchored records of the edited floors are anchored against the walls from before the edit, the
- * anchor of each room that moved whole moves with its walls, and recordIdsLeftAsStored picks the
- * records that the rebind does not match again. Other floors keep their records untouched.
+ * anchor of each room that moved whole moves with its walls, and the anchor of each room that stood
+ * still while another room was moved onto it returns to its room. The rebind does not match the
+ * records of these last two steps again. Other floors keep their records untouched.
  */
 export function withRoomRecordBinding<P>(
   handler: CommandHandler<Project, P>,
@@ -161,14 +165,21 @@ export function withRoomRecordBinding<P>(
       handler.apply(state, params)
       const changedFloorIds = idsOfFloorsWithReplacedWalls(state.floors, wallsBefore)
       if (changedFloorIds.length === 0) return
+      let withAnchorsReturned: Project = state
       let idsLeftAsStored: ReadonlySet<string> | undefined
       const handlerLeftRecords = state.roomRecords === recordsBefore
       if (handlerLeftRecords) {
         anchorRecordsAgainstFloorsBefore(state, floorsBefore, changedFloorIds)
-        const carriedRecordIds = carryAnchorsWithWalls(state, floorsBefore, changedFloorIds)
-        idsLeftAsStored = recordIdsLeftAsStored(state, wallsBefore, carriedRecordIds)
+        const carriedIds = carryAnchorsWithWalls(state, floorsBefore, changedFloorIds)
+        const stillIds = idsOfRecordsThatStoodStill(state, wallsBefore, carriedIds)
+        withAnchorsReturned = returnAnchorsToTheirRooms(state, changedFloorIds, stillIds)
+        idsLeftAsStored = new Set([...carriedIds, ...stillIds])
       }
-      const { roomRecords } = rebindRoomRecords(state, changedFloorIds, idsLeftAsStored)
+      const { roomRecords } = rebindRoomRecords(
+        withAnchorsReturned,
+        changedFloorIds,
+        idsLeftAsStored,
+      )
       if (roomRecords !== undefined && roomRecords !== state.roomRecords) {
         state.roomRecords = roomRecords
       }

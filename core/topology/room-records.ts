@@ -122,6 +122,18 @@ function byPriority(first: Candidate, second: Candidate): number {
   )
 }
 
+export function bearsEveryFace(room: PlanRoom, record: RoomRecord): boolean {
+  return faceScore(room, record) === 1
+}
+
+/**
+ * Whether the anchor of the record lies in the room or under its walls, and the room bears enough
+ * faces of the record to bind it there.
+ */
+export function bindsAtAnchor(room: PlanRoom, record: RoomRecord): boolean {
+  return faceScore(room, record) >= MINIMUM_SCORE_WITH_ANCHOR && anchorUnderWalls(room, record)
+}
+
 type BindingKey = Exclude<keyof RoomRecord, keyof RoomOverride>
 
 const BINDING_KEYS: ReadonlySet<string> = new Set<BindingKey>([
