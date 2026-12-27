@@ -228,6 +228,19 @@ export interface PorchSteps {
   position: number
   width: number
   treadDepth: number
+  /** Registry id of what the flight is made of. Absent: wood (ADR-0302). */
+  material?: string
+  /** The low walls at both sides of the flight. Absent means none (ADR-0311). */
+  cheekWalls?: PorchCheekWalls
+}
+
+export interface PorchCheekWalls {
+  /** `sloped` goes down with the treads. `level` keeps its height out to the foot. */
+  top: 'sloped' | 'level'
+  /** Millimeters above the front edges of the treads, or above the top tread for a level wall. */
+  height: number
+  /** Millimeters across a wall, inside the width of the flight. */
+  thickness: number
 }
 
 export type PorchWallTie = 'column' | 'ledger'
@@ -320,7 +333,8 @@ The command handlers hold the rules (ADR-0179). A handler throws on a command th
   width long, so a porch too small for its piers is refused. Every porch corner lies within the
   supported extent, with a roof or without one (ADR-0259).
 - Porch steps name an `open` edge of the same porch and fit inside it. A flight's `width` and
-  `treadDepth` are above 0, and two flights on one edge do not overlap.
+  `treadDepth` are above 0, and two flights on one edge do not overlap. In `cheekWalls`, `height` is
+  0 or more and `thickness` is above 0, whatever the material of the flight (ADR-0311).
 - A command that adds a porch or sets its parameters refuses a pier top at or above the bottom of
   the beam. An outline edit that leaves a flight outside its edge, or on an edge that is no
   longer open, is refused too (ADR-0259).
@@ -769,7 +783,10 @@ All heights come from the host floor and the site grade (`resolveGradeElevation`
   rise divided by a largest riser of 190 mm, rounded up, and each riser is the rise divided by
   that number. The deck is the top tread, so the flight has one tread fewer than it has risers,
   each as deep as `treadDepth` and solid down to grade. The flight runs outward from the deck
-  edge as a solid stepped block. When the deck is at or below grade there are no steps.
+  edge as a solid stepped block. When the deck is at or below grade there are no steps. In stone,
+  each tread is a slab 75 mm thick over a solid base, with a nosing of 30 mm inside its
+  `treadDepth`. A masonry or stone flight with `cheekWalls` has a low wall at each side, inside its
+  `width` and never above the deck (ADR-0311).
 
 The porch has a name and a derived area, shown in its inspector.
 
