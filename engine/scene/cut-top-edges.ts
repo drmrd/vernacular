@@ -36,8 +36,10 @@ function runsAlong(edge: THREE.Line3, others: readonly THREE.Line3[]): boolean {
 /**
  * Makes the edge overlay draw no line along the cut parts of the top, which lie just under the
  * roofing (ADR-0297): a line takes its depth from its edge and would show through. That includes the
- * edge of a flat part where the roof meets it. An edge of the full height beyond the end of a roof
- * keeps its line. A top that is flat at `flatHeight` changes nothing.
+ * edge of a flat part where the roof meets it, and the edges inside the thin upright face between the
+ * two parts, whose triangles can differ in their normals by the rounding of a mesh corner. An edge of
+ * the full height beyond the end of a roof keeps its line. A top that is flat at `flatHeight` changes
+ * nothing.
  */
 export function omitCutTopEdges(
   mesh: THREE.Mesh,
@@ -51,7 +53,9 @@ export function omitCutTopEdges(
     Math.max(start.y, end.y) < flatHeight - LENGTH_TOLERANCE_MM
   const cutEdges = edges.filter(isCut)
   if (cutEdges.length === 0) return
-  const underTheRoof = edges.filter((edge) => isCut(edge) || runsAlong(edge, cutEdges))
+  const underTheRoof = sections
+    .flatMap(({ positions }) => triangleEdges(positions))
+    .filter((edge) => runsAlong(edge, cutEdges))
   // Either of the two faces at an edge can give the line its direction.
   const lines = underTheRoof.flatMap(({ start, end }) => [start, end, end, start])
   omitFromEdgeOverlay(
