@@ -144,19 +144,38 @@ describe('doors at a sharp junction of thick walls', () => {
 
 describe('a door on a thick wall that thinner walls end on', () => {
   it.each([
-    [45, 20],
-    [70, 35],
-  ])('is open beside partitions at %s and %s degrees', (first, second) => {
+    [100, 45, 20],
+    [100, 70, 35],
+    [0, 40, 60],
+    [100, 40, 60],
+  ])('is open from %s mm on beside partitions at %s and %s degrees', (from, first, second) => {
     const walls = armWalls([
       [THICK, 0],
       [114, first],
       [114, second],
     ])
-    const opening = door(walls[0]!, 100)
+    const opening = door(walls[0]!, from)
 
     const solid = solidOf(walls, [opening])
 
     expect(coveredAreaOf(opening, solid)).toBeCloseTo(0, AREA_DIGITS)
+  })
+})
+
+describe('a door on one of three thick walls that a partition ends on', () => {
+  /** The other thick walls reach into the doorway, so some of it is covered in any case. */
+  function coveredAreaOfDoorBeside(arms: readonly Arm[]): number {
+    const walls = armWalls(arms)
+    const opening = door(walls[0]!, 100)
+    return coveredAreaOf(opening, solidOf(walls, [opening]))
+  }
+
+  it('is covered no more than without the partition', () => {
+    const thick = thickArms(0, 120, 240)
+
+    const covered = coveredAreaOfDoorBeside([...thick, [114, 30]])
+
+    expect(covered).toBeCloseTo(coveredAreaOfDoorBeside(thick), AREA_DIGITS)
   })
 })
 
