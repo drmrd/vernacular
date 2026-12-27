@@ -17,9 +17,10 @@ import { isSurfaceOfSelection, paintTargetForSelection } from './entity-surface'
  * holds the rule for each kind of selection. A surface that already belongs to the selected
  * entity (for example the face a 3D click picked just before selecting the wall) is kept. The
  * floor or ceiling of a whole story is kept only while the same room stays selected, also when
- * that room gets another id. The effect fires only when the selection changes, so a surface picked
- * from the panel afterward is not overridden, and the scene graph is read from the session inside
- * the effect so a scene-graph change does not re-run it.
+ * that room gets another id. An empty or multiple selection clears the surface. The effect fires only
+ * when the selection changes, so a surface picked from the panel afterward is not overridden, and the
+ * scene graph and the paint are read from the session inside the effect so a change of them does not
+ * re-run it.
  */
 export function useEntitySurfaceBridge(): void {
   const selectedIds = useSelectionIds()
@@ -37,7 +38,10 @@ export function useEntitySurfaceBridge(): void {
     if (isSameSelection && active !== null && isSurfaceOfSelection(active, selectedIds, graph)) {
       return
     }
-    const change = paintTargetForSelection(selectedIds, active, graph.rooms)
+    const change = paintTargetForSelection(selectedIds, active, {
+      graph,
+      paint: session.getProject().paint,
+    })
     if (change.kind === 'select') {
       surfaceSelection.select(change.surface)
     } else if (change.kind === 'clear') {

@@ -14,6 +14,9 @@ import {
   type SurfaceRef,
   type WallSceneNode,
 } from '../../core'
+import { outdoorPaintTarget, type PaintTargetScene } from './outdoor-paint-target'
+
+export type { PaintTargetScene }
 
 /** The start of the node id of a bay, `bay:<bayId>`. */
 const BAY_NODE_PREFIX = `${BAY_KIND_ID}:`
@@ -25,30 +28,31 @@ export type PaintTargetChange =
   | { kind: 'clear' }
 
 /**
- * The paint target a selection implies. One selected wall targets a face of that wall,
- * one selected room targets its own floor, or its own ceiling when a ceiling of its story is
- * already the target, one selected roof targets the whole roof unless a plane, the deck, or the
- * gutter lining of it is already the target, one selected chimney stack targets its one surface,
- * one selected bay targets the first face of its first facet unless a face of one of its facets is
- * already the target, and any other single entity has no paintable face, so the target is cleared.
- * An empty or multiple selection, and a room that the scene graph does not hold, leave the active
+ * The paint target a selection implies. One selected wall targets its outdoor face, or its left
+ * face when no side of it stands outdoors, one selected room targets its own floor, or its own
+ * ceiling when a ceiling of its story is already the target, one selected roof targets the whole
+ * roof unless a plane, the deck, or the gutter lining of it is already the target, one selected
+ * chimney stack targets its one surface, one selected bay targets an outdoor face of its facets
+ * unless a face of one of its facets is already the target, and any other single entity has no
+ * paintable face, so the target is cleared. An empty or multiple selection clears the target too,
+ * because no inspector then shows it. A room that the scene graph does not hold leaves the active
  * surface as it is. A surface that already belongs to the selected entity is kept.
  */
 export function paintTargetForSelection(
   selectedIds: ReadonlySet<string>,
   active: SurfaceRef | null,
-  rooms: readonly RoomSceneNode[],
+  scene: PaintTargetScene,
 ): PaintTargetChange {
   const [entityId] = selectedIds
   if (selectedIds.size !== 1 || entityId === undefined) {
-    return { kind: 'keep' }
+    return { kind: 'clear' }
   }
-  const wallFace = wallFaceForSelection(selectedIds)
-  if (wallFace !== null) {
-    return wallPaintTarget(wallFace, entityId, active)
+  const wallId = wallIdOf(entityId)
+  if (wallId !== null) {
+    return wallPaintTarget(wallId, active, scene)
   }
   if (entityId.startsWith(ROOM_ID_PREFIX)) {
-    return roomPaintTarget(entityId, active, rooms)
+    return roomPaintTarget(entityId, active, scene.graph.rooms)
   }
   if (entityId.startsWith(ROOF_NODE_PREFIX)) {
     return roofPaintTarget(entityId.slice(ROOF_NODE_PREFIX.length), active)
@@ -57,7 +61,7 @@ export function paintTargetForSelection(
     return chimneyPaintTarget(entityId.slice(CHIMNEY_NODE_PREFIX.length), active)
   }
   if (entityId.startsWith(BAY_NODE_PREFIX)) {
-    return bayPaintTarget(entityId.slice(BAY_NODE_PREFIX.length), active)
+    return bayPaintTarget(entityId.slice(BAY_NODE_PREFIX.length), active, scene)
   }
   return { kind: 'clear' }
 }
@@ -79,14 +83,19 @@ function chimneyPaintTarget(chimneyId: string, active: SurfaceRef | null): Paint
   return keepOwnOrSelect(activeIsOwn, { kind: 'chimney', chimneyId })
 }
 
-/** A selected bay keeps a face of any of its facets, as picked in 3D, or else targets the left face of
- *  its first facet. */
-function bayPaintTarget(bayId: string, active: SurfaceRef | null): PaintTargetChange {
-  return keepOwnOrSelect(active !== null && isFacetFaceOfBay(active, bayId), {
-    kind: 'wall-face',
-    wallId: facetWallId(bayId, 0),
-    side: 'left',
-  })
+/** A selected bay keeps a face of any of its facets, as picked in 3D, or else targets an outdoor
+ *  face of a facet, or the left face of its first facet when it has none outdoors. */
+function bayPaintTarget(
+  bayId: string,
+  active: SurfaceRef | null,
+  scene: PaintTargetScene,
+): PaintTargetChange {
+  const facetNodeIdPrefix = `${WALL_NODE_PREFIX}${facetWallIdPrefix(bayId)}`
+  const facets = scene.graph.walls.filter((wall) => wall.id.startsWith(facetNodeIdPrefix))
+  return keepOwnOrSelect(
+    active !== null && isFacetFaceOfBay(active, bayId),
+    outdoorPaintTarget(facets, scene) ?? leftFaceOf(facetWallId(bayId, 0)),
+  )
 }
 
 /** Whether a surface is a face of a facet of the bay `bayId`. */
@@ -94,12 +103,23 @@ function isFacetFaceOfBay(surface: SurfaceRef, bayId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId.startsWith(facetWallIdPrefix(bayId))
 }
 
+/** A selected wall keeps either of its faces, or else targets an outdoor face, or its left face when
+ *  it has none outdoors. */
 function wallPaintTarget(
-  wallFace: SurfaceRef,
-  wallEntityId: string,
+  wallId: string,
   active: SurfaceRef | null,
+  scene: PaintTargetScene,
 ): PaintTargetChange {
-  return keepOwnOrSelect(active !== null && isSurfaceOfEntity(active, wallEntityId), wallFace)
+  const wallNodeId = `${WALL_NODE_PREFIX}${wallId}`
+  const walls = scene.graph.walls.filter((wall) => wall.id === wallNodeId)
+  return keepOwnOrSelect(
+    active !== null && isSurfaceOfEntity(active, wallNodeId),
+    outdoorPaintTarget(walls, scene) ?? leftFaceOf(wallId),
+  )
+}
+
+function leftFaceOf(wallId: string): SurfaceRef {
+  return { kind: 'wall-face', wallId, side: 'left' }
 }
 
 function roomPaintTarget(
@@ -175,21 +195,6 @@ function holdsWallOf(walls: readonly WallSceneNode[], surface: SurfaceRef): bool
     surface.kind === 'wall-face' &&
     walls.some((wall) => wall.id === `${WALL_NODE_PREFIX}${surface.wallId}`)
   )
-}
-
-/**
- * The first paintable face of the one selected wall, or null when the selection is
- * not a single wall. Selecting one wall on the plan defaults the active paint
- * surface to that wall's left face; a multi-select or a non-wall selection leaves
- * the active surface untouched.
- */
-export function wallFaceForSelection(selectedIds: ReadonlySet<string>): SurfaceRef | null {
-  if (selectedIds.size !== 1) {
-    return null
-  }
-  const [id] = selectedIds
-  const wallId = id === undefined ? null : wallIdOf(id)
-  return wallId === null ? null : { kind: 'wall-face', wallId, side: 'left' }
 }
 
 /** The wall id inside a `wall:` entity id, or null when the entity is not a wall. */

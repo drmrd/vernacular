@@ -42,14 +42,6 @@ interface PointerSelectionDeps {
   perceivedColor?: PerceivedColorStore | null
 }
 
-// No control may store a paint entry for an outdoor face until the plan file format
-// describes its key (ADR-0296), so a click on one targets the whole side. The color sample
-// must name that same surface, or the readout hides.
-function wholeSideOfOutdoorFace(surface: SurfaceRef): SurfaceRef {
-  if (surface.kind !== 'wall-face' || surface.region !== 'exterior') return surface
-  return { kind: 'wall-face', wallId: surface.wallId, side: surface.side }
-}
-
 // The first click on a roof paints the whole roof; a click on the already selected roof
 // keeps the picked plane.
 function paintTargetFor(
@@ -73,12 +65,11 @@ export function commitSelectionAt(event: PointerEvent, deps: PointerSelectionDep
   if (surface === null) {
     perceivedColor?.clear()
   } else {
-    const target = wholeSideOfOutdoorFace(surface)
-    surfaceSelection.select(paintTargetFor(target, element, selection))
+    surfaceSelection.select(paintTargetFor(surface, element, selection))
     // The readout is an optional enhancement to click-to-select, not a required
     // dependency of it, so selection must keep working when no store is mounted
     // (isolated tests and any host that skips the perceived-color provider).
-    perceivedColor?.requestSample(target, ndc)
+    perceivedColor?.requestSample(surface, ndc)
   }
   const additive = event.shiftKey || event.metaKey || event.ctrlKey
   if (element === null) {
