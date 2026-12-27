@@ -10,6 +10,13 @@ import type { PorchLevels } from './porch-levels'
 /** The largest part of the width of a flight that one of its two walls takes. */
 const LARGEST_WALL_SHARE = 0.25
 
+/** The cheek walls a flight takes when they are turned on. */
+export const DEFAULT_PORCH_CHEEK_WALLS: PorchCheekWalls = {
+  top: 'sloped',
+  height: 200,
+  thickness: 200,
+}
+
 /** One low wall along a side of a flight, solid from the bottom of the flight up to its top. */
 export interface PorchCheekWall {
   /** The top line of the face nearer the start of the edge, from the solid deck out to the foot. */

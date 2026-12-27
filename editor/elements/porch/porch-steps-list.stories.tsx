@@ -18,6 +18,7 @@ const meta: Meta<typeof PorchStepsList> = {
     porch: samplePorch(),
     units: 'imperial',
     northBearing: undefined,
+    riserHeight: 187.5,
     canAdd: true,
     onCommitSteps: fn(),
     onRemove: fn(),
@@ -49,6 +50,27 @@ export const MasonryFlight: Story = {
   play: async ({ canvasElement }) => {
     const south = within(within(canvasElement).getByRole('group', { name: 'South steps' }))
     await expect(south.getByRole('combobox', { name: 'Material' })).toHaveDisplayValue('Masonry')
+  },
+}
+
+export const StoneFlightWithLevelCheekWalls: Story = {
+  args: {
+    porch: samplePorch({
+      steps: samplePorch().steps.map((flight) => ({
+        ...flight,
+        material: 'stone',
+        cheekWalls: { top: 'level', height: 200, thickness: 200 },
+      })),
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const south = within(within(canvasElement).getByRole('group', { name: 'South steps' }))
+    await expect(south.getByRole('checkbox', { name: 'Cheek walls' })).toBeChecked()
+    await expect(south.getByRole('button', { name: 'Level' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(south.getByText('A level wall stands no higher than the deck')).toBeVisible()
   },
 }
 
