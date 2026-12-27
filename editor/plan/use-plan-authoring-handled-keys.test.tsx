@@ -18,6 +18,7 @@ afterEach(cleanup)
 const FLOOR_ID = 'g'
 const WALL_ID = 'w1'
 const WALL_KEY = `wall:${WALL_ID}`
+const PLAN_ENTRY_IDS = [WALL_KEY]
 const WALL_LABEL = 'Wall 1, 1000 mm'
 const DOOR_TYPE = 'single-swing-door'
 // A wall straddling the seeded origin candidate of the keyboard run, so a drop
@@ -82,7 +83,7 @@ function Plan({ session, tool, onSelect }: PlanProps) {
     rotation: 0,
   })
   const { placementRefusal } = useOpeningTool()
-  const keyboard = useOverlayKeyboard(1, selection)
+  const keyboard = useOverlayKeyboard(PLAN_ENTRY_IDS, selection)
   return (
     <>
       <div role="listbox" ref={keyboard.containerRef} onKeyDown={keyboard.onKeyDown}>
