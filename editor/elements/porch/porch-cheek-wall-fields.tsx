@@ -20,8 +20,11 @@ export interface PorchCheekWallFieldsProps {
   porchId: string
   flight: PorchSteps
   units: UnitSystem
-  /** The height of one riser, which is all the room a level wall has below the deck. */
-  riserHeight: number
+  /**
+   * The height of one riser, which is all the room a level wall has below the deck. Absent when
+   * the flights have no tread and so draw no walls.
+   */
+  riserHeight: number | undefined
   /** A value of a field, sent through `apply`, the live edit of that field. */
   onCommitFlight: (flight: PorchSteps, apply: ApplyCommand) => CommitOutcome
   /** A press of the checkbox or of a choice. Never throws. */
@@ -48,7 +51,9 @@ const WALL_LENGTH_FIELDS: WallLengthField[] = [
     key: 'height',
     label: 'Cheek wall height',
     drawnSmaller: ({ walls, riserHeight }) =>
-      walls.top === 'level' && walls.height - riserHeight > LENGTH_TOLERANCE_MM,
+      riserHeight !== undefined &&
+      walls.top === 'level' &&
+      walls.height - riserHeight > LENGTH_TOLERANCE_MM,
     notice: 'A level wall stands no higher than the deck',
   },
   {

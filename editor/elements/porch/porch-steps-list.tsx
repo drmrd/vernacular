@@ -13,8 +13,11 @@ export interface PorchStepsListProps {
   porch: Porch
   units: UnitSystem
   northBearing: number | undefined
-  /** The height of one riser, the same for every flight of a porch. 0 with no riser. */
-  riserHeight: number
+  /**
+   * The height of one riser, the same for every flight of a porch. Absent when the flights have
+   * no tread and so draw no walls.
+   */
+  riserHeight: number | undefined
   /** False when no open side has room for a flight, as `startingFlightPlace` finds. */
   canAdd: boolean
   /**

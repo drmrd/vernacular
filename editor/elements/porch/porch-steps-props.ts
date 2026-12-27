@@ -34,9 +34,9 @@ export interface PorchStepsWiring {
   placement?: StepsPlacement
 }
 
-function riserHeightOf(porch: Porch, floor: Floor, site: Project['site']): number {
+function riserHeightOf(porch: Porch, floor: Floor, site: Project['site']): number | undefined {
   const levels = porchLevels(porch, { floor, gradeElevation: resolveGradeElevation(site) })
-  return porchFlights(porch, levels)[0]?.riserHeight ?? 0
+  return porchFlights(porch, levels).find((flight) => flight.treads.length > 0)?.riserHeight
 }
 
 export function porchStepsListProps({
