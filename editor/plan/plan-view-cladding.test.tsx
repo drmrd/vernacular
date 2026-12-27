@@ -17,8 +17,10 @@ import {
   houseProject,
   houseWithUpperFloor,
 } from '../../core/bay/bay-house-test-support'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import {
   FINISHES,
+  HALF_WALL_MM,
   INDOORS,
   MID,
   OUTDOORS,
@@ -87,15 +89,18 @@ describe('the cladding on the live plan', () => {
 })
 
 describe('the work of the live clad plan', () => {
-  it('looks for the outdoor faces again for a change of rooms, not for a pan, hover, or paint', () => {
+  it('looks for the outdoor faces again for a change of rooms, not for a zoom, hover, or paint', () => {
     const floor = houseFloor()
     const room = deriveFloorPlanGeometry(floor).rooms[0]!
     const paint = { [surfaceKey(GROUND_STORY)]: FINISHES.stucco }
     const plan = mountCladPlan({ ...houseProject(floor), paint })
+    act(() => plan.selection.setSelection([elementRefOf('wall:south')]))
     vi.mocked(outdoorFaces).mockClear()
 
     plan.zoomTo(0.1)
-    plan.moveTo({ x: 4000, y: 3000 })
+    const drawingsBeforeHover = plan.drawings()
+    plan.moveTo({ x: 4000, y: HALF_WALL_MM })
+    expect(plan.drawings()).toBeGreaterThan(drawingsBeforeHover)
     plan.paint(GROUND_STORY, FINISHES.clapboard)
 
     expect(plan.finishesAt(OUTDOORS)).toEqual(onEveryWall('clapboard'))

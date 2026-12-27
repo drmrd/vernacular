@@ -43,6 +43,8 @@ export function mountCladPlan(project: Project, activeFloorId = 'ground') {
       act(() => {
         plan.session.undo()
       }),
+    /** How many times the plan has drawn itself since it was mounted. */
+    drawings: (): number => recorder.ops.filter((op) => op === 'clearRect').length,
     finishesAt: (places: Record<string, Point>) =>
       finishesAt(lastDrawingOf(recorder), places, viewport()),
     /** Every strip of any finish of `FINISHES` in the last drawing. */
