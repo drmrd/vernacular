@@ -1,6 +1,7 @@
 import { distance } from '../geometry/point'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
+import { deriveRooms, type Room } from './rooms'
 
 /** The expected points are written to one decimal place or worked out in full. */
 const POINT_TOLERANCE_MM = 0.1
@@ -53,6 +54,13 @@ export function stepWalls({ mirrored = false, reversed = false }: Drawing = {}):
 
 const isAt = (point: Point | undefined, wanted: Point): boolean =>
   point !== undefined && distance(point, wanted) < POINT_TOLERANCE_MM
+
+/** The room of walls that enclose exactly one. */
+export function onlyRoom(walls: readonly Wall[]): Room {
+  const [room, ...others] = deriveRooms(walls)
+  if (room === undefined || others.length > 0) throw new Error('expected one room')
+  return room
+}
 
 /** True when the ring goes straight from one of the two points to the other. */
 export function inARow(ring: readonly Point[], [first, second]: readonly [Point, Point]): boolean {

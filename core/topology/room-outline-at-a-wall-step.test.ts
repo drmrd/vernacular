@@ -10,17 +10,17 @@ import {
   junctionCorners,
   snapped,
 } from './mixed-junction-test-support'
-import { at, deriveDrawing, outlineOf, wallOf } from './partition-end-test-support'
+import { at, drawnRings, wallOf } from './partition-end-test-support'
 import {
   BENT_FACE_MM,
   BENT_OUTER_CORNER,
   hasPoint,
   inARow,
+  onlyRoom,
   startingAt,
   stepWalls,
 } from './room-at-a-wall-step-test-support'
 import { deriveRooms, type Room } from './rooms'
-import { isPointFootprint } from './wall-footprint'
 
 const STEP_AREA_MM2 = 20_659_006
 const AREA_TOLERANCE_MM2 = 10
@@ -57,12 +57,6 @@ describe('a thick and a thin wall at a slight bend', () => {
     expect(snapped(junctionCorners(arms), expected)).toEqual(expected)
   })
 })
-
-function onlyRoom(walls: readonly Wall[]): Room {
-  const [room, ...others] = deriveRooms(walls)
-  if (room === undefined || others.length > 0) throw new Error('expected one room')
-  return room
-}
 
 function outerSideOf(room: Room, wallId: string): Point[] {
   const side = room.outlineWalls?.find((wall) => wall.wallId === wallId)?.outerSide
@@ -219,14 +213,9 @@ describe('the rooms around a corner of thick walls that a partition goes on from
   })
 
   it('cover, with the walls, the area inside the outside outline', () => {
-    const { footprints, fills } = deriveDrawing(walls)
-    const ink = [
-      ...footprints.filter((footprint) => !isPointFootprint(footprint)).map(outlineOf),
-      ...fills.map((fill) => fill.polygon),
-    ]
     const covered =
       rooms.reduce((sum, room) => sum + room.area, 0) +
-      ink.reduce((sum, ring) => sum + Math.abs(polygonArea(ring)), 0)
+      drawnRings(walls).reduce((sum, ring) => sum + Math.abs(polygonArea(ring)), 0)
 
     expect(rooms).toHaveLength(3)
     expect(Math.abs(covered - OUTSIDE_AREA_MM2)).toBeLessThan(100)
