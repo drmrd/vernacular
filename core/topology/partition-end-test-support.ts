@@ -2,7 +2,7 @@ import { rotatePoint } from '../geometry/point'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
 import { junctionFills } from './junction-fill'
-import { wallFootprints, type WallFootprint } from './wall-footprint'
+import { isPointFootprint, wallFootprints, type WallFootprint } from './wall-footprint'
 import { buildWallGraph } from './wall-graph'
 
 export const THROUGH_MM = 300
@@ -61,6 +61,15 @@ export const outlineOf = ({ aPlus, bPlus, bMinus, aMinus }: WallFootprint): Poin
   bMinus,
   aMinus,
 ]
+
+/** What the walls draw as rings: every footprint that is not a point, and every fill. */
+export function drawnRings(walls: readonly Wall[]) {
+  const { footprints, fills } = deriveDrawing(walls)
+  return [
+    ...footprints.filter((footprint) => !isPointFootprint(footprint)).map(outlineOf),
+    ...fills.map((fill) => fill.polygon),
+  ]
+}
 
 const rounded = (value: number): number => Math.round(value * KEY_STEPS_PER_MM) / KEY_STEPS_PER_MM
 

@@ -3,8 +3,7 @@ import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { distance } from '../geometry/point'
 import { polygonArea } from '../geometry/polygon'
 import type { Point, Wall } from '../model/types'
-import { deriveDrawing, outlineOf, wallOf } from './partition-end-test-support'
-import { isPointFootprint } from './wall-footprint'
+import { deriveDrawing, drawnRings, wallOf } from './partition-end-test-support'
 
 /** A wall that leaves the origin: its thickness, its heading in degrees, and its length. */
 export type Arm = readonly [thickness: number, degrees: number, length?: number]
@@ -32,11 +31,7 @@ export function drawArms(arms: readonly Arm[]) {
   const { graph, footprints, fills } = deriveDrawing(walls)
   const footprintOf = (arm: number) =>
     footprints[graph.edges.findIndex((edge) => edge.wallId === `arm-${arm}`)]!
-  const rings = [
-    ...footprints.filter((footprint) => !isPointFootprint(footprint)).map(outlineOf),
-    ...fills.map((fill) => fill.polygon),
-  ]
-  return { walls, fills, rings, footprintOf }
+  return { walls, fills, rings: drawnRings(walls), footprintOf }
 }
 
 /**
