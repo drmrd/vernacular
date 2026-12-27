@@ -39,7 +39,7 @@ function bayAt20Degrees(depth: number, endDepth: number): Bay {
 
 describe('the least depth at the second side of a bay', () => {
   it.each([149, 149.99, NaN, Infinity])('refuses an end depth of %s as too shallow', (endDepth) => {
-    expect(refusal(box(600, endDepth))).toBe(BAY_MESSAGES.depthTooSmall)
+    expect(refusal(box(600, endDepth))).toBe(BAY_MESSAGES.leftSideTooShallow)
   })
 
   it('accepts an end depth of 150', () => {
@@ -230,7 +230,7 @@ describe('a stored bay that already breaks a rule of its second depth', () => {
       stored: SHALLOW_BOX,
       change: { endDepth: 90 },
       rule: 'bay/depth',
-      message: BAY_MESSAGES.depthTooSmall,
+      message: BAY_MESSAGES.rightSideTooShallow,
     },
   ])('with $broken may not break it further', ({ stored, change, rule, message }) => {
     const { project, dispatcher } = dispatcherWith(stored)

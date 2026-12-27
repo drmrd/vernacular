@@ -141,7 +141,7 @@ describe('a depth typed for one side of a released canted bay', () => {
     await enter(LEFT, '0.1')
 
     const field = screen.getByLabelText(LEFT)
-    expect(field).toHaveAccessibleDescription(BAY_MESSAGES.depthTooSmall)
+    expect(field).toHaveAccessibleDescription(BAY_MESSAGES.leftSideTooShallow)
     expect(field).toHaveAttribute('aria-invalid', 'true')
     expect(storedBay(session)).toEqual(southBay())
     expect(session.canUndo()).toBe(false)
