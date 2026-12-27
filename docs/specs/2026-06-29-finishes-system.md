@@ -1871,8 +1871,9 @@ Some examples, step by step:
 - `finish-region/remove` removes a region and its paint entry.
 - `finish-region/reorder` moves a region in the list.
 - The finish of a region is set with `paint/assign` and removed with `paint/clear` on its ref.
-  Assigning to a region that does not exist changes nothing, so a choice made after an undo cannot
-  leave an entry that belongs to nothing.
+  Assigning to a region that does not exist changes nothing, and `paint/set-entries` skips such an
+  entry and stores the others. A choice made after an undo therefore cannot leave an entry that
+  belongs to nothing.
   `surfaceKeyOwnerId` gives the id of the region for its key as it stands, and
   `paintableSurfaces` does not change. A selected wall or room owns the regions of its scope, so
   the paint target survives a change of selection.

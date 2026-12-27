@@ -50,7 +50,7 @@ sourceFiles:
     editor/plan/wall-finish-section.tsx,
   ]
 status: current
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 # ADR-0326: A finish region is a record with anchored parts that lies over the finishes of a room or of the outside of a story

@@ -16,12 +16,14 @@ related:
     decisions/ADR-0214-a-save-keeps-a-newer-stored-file-and-writes-beside-it,
     decisions/ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story,
     decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
+    decisions/ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story,
   ]
 sourceFiles:
   [
     core/format/codec/decode-document.ts,
     core/format/codec/own-floor-ids.ts,
     core/format/codec/room-records-on-each-floor.ts,
+    core/format/codec/finish-regions-on-each-floor.ts,
     core/format/codec/floor-ids-in-use.ts,
     core/format/codec/painted-ids.ts,
     storage/documents/open-decoded.ts,
@@ -33,7 +35,7 @@ sourceFiles:
     session/handle/read-for-open.ts,
   ]
 status: current
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # ADR-0190: A document that fails the strict check does not open, and repairs come in two classes
@@ -196,3 +198,20 @@ ADR-0298 stores the finishes of one room under the id of its record (`room-floor
 A finish can stay in the file after its floor or room record is gone. The new ids pass over the ids
 in such entries, or a copied room could show the finish of a room that was removed. A finish whose
 record is missing is not copied, because no floor shows it.
+
+## Update, 2026-12-27: finish regions also follow a repeated floor id
+
+ADR-0326 stores the areas of a wall or a ceiling as records in `finishRegions`. Each one names a room
+record or, for the outside of a story, a floor id. The repair of a repeated floor id covers both:
+
+- A region of a room goes where the record of the room goes. A record that goes to one floor keeps
+  its id, so its regions do not change. When a record is copied, each copy gets a copy of each of its
+  regions.
+- A region outside a story is copied to each later floor, as the cladding is. That includes a region
+  whose parts name walls of one floor only. A part draws nothing on a floor without its walls, so the
+  house looks as it did, and no region is lost.
+
+A copy has a new region id and the finish of its original. It stands right after its original in the
+list, so the regions of each room and each story lie over each other in the same order as before. The
+new floor, record, and region ids pass over the ids that a region, or the finish of a removed region,
+still names. A region whose room record is missing is not copied, because no floor shows it.
