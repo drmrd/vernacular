@@ -55,8 +55,10 @@ interface Core extends JunctionOpeningInput {
 export function openingGroundAt(input: JunctionOpeningInput): OpeningGround[] {
   const core = { ...input, junction: junctionOf(input.graph, input.fill) }
   return core.fill.edgeIndexes.flatMap((edgeIndex) => {
+    const openings = openingsReaching(core, edgeIndex)
+    if (openings.length === 0) return []
     const others = runsOn(core, edgeIndex) ? [] : standingBodiesBeside(core, edgeIndex)
-    return openingsReaching(core, edgeIndex).map(({ gapIndex, body }) => ({
+    return openings.map(({ gapIndex, body }) => ({
       edgeIndex,
       gapIndex,
       parts: subtractConvexPolygons(body, others),
@@ -104,7 +106,7 @@ function standingBodiesBeside(core: Core, edgeIndex: number): Point[][] {
   return standingEdges(core)
     .filter((index) => index !== edgeIndex)
     .flatMap((index) => {
-      const { length } = edgeRun(core.graph, index)
+      const { length } = edgeAxis(core.graph, index)
       const openings = clearSpans(core, index).map((span) => bodyOver(core, index, span))
       return subtractConvexPolygons(bodyOver(core, index, { from: 0, to: length }), openings)
     })
@@ -119,7 +121,7 @@ interface OpeningBody {
 /** The openings of an edge that come nearer to the junction than the farthest corner of the fill. */
 function openingsReaching(core: Core, edgeIndex: number): OpeningBody[] {
   const { graph, fill, junction } = core
-  const { length } = edgeRun(graph, edgeIndex)
+  const { length } = edgeAxis(graph, edgeIndex)
   const startsHere = (graph.edges[edgeIndex] as GraphEdge).a === junction
   const center = graph.vertices[junction] as Point
   const reach = Math.max(...fill.polygon.map((corner) => distance(center, corner)))
@@ -131,7 +133,7 @@ function openingsReaching(core: Core, edgeIndex: number): OpeningBody[] {
 
 /** The gaps of an edge in their order, each held inside the edge. */
 function clearSpans({ graph, gapsByEdge }: Core, edgeIndex: number): WallFaceGap[] {
-  const { length } = edgeRun(graph, edgeIndex)
+  const { length } = edgeAxis(graph, edgeIndex)
   const gaps = gapsByEdge[edgeIndex] as readonly WallFaceGap[]
   return gaps.flatMap((gap) => normalizedGaps(length, [gap]))
 }
@@ -142,19 +144,19 @@ function bodyOver(
   edgeIndex: number,
   { from, to }: WallFaceGap,
 ): Point[] {
-  const { start, along } = edgeRun(graph, edgeIndex)
+  const { start, along } = edgeAxis(graph, edgeIndex)
   const middle = shift(start, along, (from + to) / 2)
   const thickness = thicknessByEdge[edgeIndex] as number
   return openingFootprint(middle, along, leftPerp(along), to - from, thickness)
 }
 
-interface EdgeRun {
+interface EdgeAxis {
   readonly start: Point
   readonly along: Point
   readonly length: number
 }
 
-function edgeRun({ vertices, edges }: PlanarGraph, edgeIndex: number): EdgeRun {
+function edgeAxis({ vertices, edges }: PlanarGraph, edgeIndex: number): EdgeAxis {
   const { a, b } = edges[edgeIndex] as GraphEdge
   const start = vertices[a] as Point
   const end = vertices[b] as Point
