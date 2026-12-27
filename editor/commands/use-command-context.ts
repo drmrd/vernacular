@@ -1,5 +1,11 @@
-import { useActiveFloorId, useEditorSession, useSceneGraph, useSelection } from '../../bridge'
-import { useElementLabels } from '../elements/use-element-labels'
+import {
+  useActiveFloorId,
+  useCatalogNames,
+  useEditorSession,
+  useSceneGraph,
+  useSelection,
+} from '../../bridge'
+import { elementLabels } from '../../core'
 import { useElementKinds } from '../plan/element-kinds-context'
 import { useToolFeedback } from '../tools/tool-feedback-context'
 import { useArmedToolKeepsSelection } from '../tools/use-armed-tool-keeps-selection'
@@ -14,7 +20,7 @@ export function useCommandContext(openPalette: () => void): CommandContext {
   const graph = useSceneGraph()
   const kinds = useElementKinds()
   const armedToolKeepsSelection = useArmedToolKeepsSelection()
-  const labels = useElementLabels(graph)
+  const assetNames = useCatalogNames()
   const { show } = useToolFeedback()
   return {
     session,
@@ -24,6 +30,10 @@ export function useCommandContext(openPalette: () => void): CommandContext {
     activeFloorId,
     armedToolKeepsSelection,
     openPalette,
-    announceDeleted: (elements) => show({ announcement: deletedSentence(elements, labels) }),
+    // Labeled only on a delete, from the graph that still holds the deleted elements.
+    announceDeleted: (elements) => {
+      const labels = elementLabels(graph, kinds, { assetNames })
+      show({ announcement: deletedSentence(elements, labels) })
+    },
   }
 }
