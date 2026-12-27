@@ -10,6 +10,7 @@ import {
   isRoomSurface,
   roomSurfaceRef,
   surfaceKey,
+  type PorchSurfaceRef,
   type RoomSceneNode,
   type RoomSurfaceKind,
   type SceneGraph,
@@ -119,8 +120,7 @@ function chimneyPaintTarget(chimneyId: string, active: SurfaceRef | null): Paint
 }
 
 function porchPaintTarget(porchId: string, active: SurfaceRef | null): PaintTargetChange {
-  const activeIsOwn = active !== null && 'porchId' in active && active.porchId === porchId
-  return keepOwnOrSelect(activeIsOwn, { kind: 'porch-floor', porchId })
+  return keepOwnOrSelect(isSurfaceOfPorch(active, porchId), { kind: 'porch-floor', porchId })
 }
 
 /** A selected bay keeps a face of any of its facets, as picked in 3D, or else has the target of its
@@ -349,4 +349,12 @@ function wallIdOf(entityId: string): string | null {
  */
 export function isSurfaceOfEntity(surface: SurfaceRef, entityId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId === wallIdOf(entityId)
+}
+
+/** Whether a paint surface is one of the surfaces of the porch `porchId`. */
+export function isSurfaceOfPorch(
+  surface: SurfaceRef | null,
+  porchId: string,
+): surface is PorchSurfaceRef {
+  return surface !== null && 'porchId' in surface && surface.porchId === porchId
 }
