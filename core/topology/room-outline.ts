@@ -96,7 +96,7 @@ export function drawnOutlines(
 function sidesWithoutBuriedPieces(
   pieces: readonly OutlinePiece[],
   { fans, footprints }: DrawnWalls,
-): { standing: OutlinePiece[]; corners: OutlineCorner[] } {
+): { standing: readonly OutlinePiece[]; corners: OutlineCorner[] } {
   const isBuried = ({ edgeIndex }: OutlinePiece): boolean =>
     isPointFootprint(footprints[edgeIndex] as WallFootprint)
   const corners = pieces.flatMap((leaving, index) => {
@@ -110,9 +110,11 @@ function sidesWithoutBuriedPieces(
       isOpenOutside: isNextInFan(fan, arriving, leaving),
     }
   })
+  if (corners.length === pieces.length) return { standing: pieces, corners }
+  const twoLaps = [...pieces, ...pieces]
   const standing = corners.map(({ index }, place) => {
     const afterLast = pieces.length + (corners[0] as OutlineCorner).index
-    const run = [...pieces, ...pieces].slice(index, corners[place + 1]?.index ?? afterLast)
+    const run = twoLaps.slice(index, corners[place + 1]?.index ?? afterLast)
     return run.find((piece) => !isBuried(piece)) ?? (run[0] as OutlinePiece)
   })
   return { standing, corners }
