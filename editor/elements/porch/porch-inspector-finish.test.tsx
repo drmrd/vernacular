@@ -2,9 +2,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { solidTreatment } from '../../../core'
-import { samplePorch } from '../../../core/porch/porch-samples-test-support'
+import {
+  porchWithFlightsOnTwoSides,
+  samplePorch,
+} from '../../../core/porch/porch-samples-test-support'
 import { distinctSwatches } from '../chimney/chimney-inspector-test-support'
 import {
+  clearButton,
+  flightButton,
   partButton,
   partLabels,
   planeLabels,
@@ -18,6 +23,8 @@ const QUARTER_TURN_RADIANS = Math.PI / 2
 const [CHOSEN] = distinctSwatches()
 const COLUMNS_KEY = 'porch-part:porch-sample:columns'
 const COLUMNS_PAINT = { [COLUMNS_KEY]: solidTreatment(CHOSEN.color, 'matte') }
+const EAST_FLIGHT_KEY = 'porch-part:porch-sample:steps:side-steps'
+const EAST_FLIGHT_PAINT = { [EAST_FLIGHT_KEY]: solidTreatment(CHOSEN.color, 'matte') }
 
 function swatch(): HTMLElement {
   return screen.getByRole('button', { name: CHOSEN.name })
@@ -79,5 +86,38 @@ describe('Porch inspector Finish section', () => {
     expect(partLabels()).toEqual(['Deck', 'Base', 'Steps', 'Railing', 'Trim', 'Ceiling', 'Roof'])
     expect(pressedParts()).toEqual(['Deck'])
     expect(session.getProject().paint).toEqual(COLUMNS_PAINT)
+  })
+})
+
+describe('Porch inspector finish of one flight', () => {
+  async function paintTheEastSteps() {
+    const user = userEvent.setup()
+    await user.click(partButton('Steps'))
+    await user.click(flightButton('East steps'))
+    await user.click(swatch())
+  }
+
+  it('stores a color under the paint entry of that flight and takes it back in one undo step', async () => {
+    const { session } = renderPorch(porchWithFlightsOnTwoSides())
+
+    await paintTheEastSteps()
+
+    expect(session.getProject().paint).toEqual(EAST_FLIGHT_PAINT)
+    act(() => session.undo())
+    expect(session.getProject().paint?.[EAST_FLIGHT_KEY]).toBeUndefined()
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('removes the stored finish with "Same as the steps", and one undo brings it back', async () => {
+    const user = userEvent.setup()
+    const { session } = renderPorch(porchWithFlightsOnTwoSides())
+    await paintTheEastSteps()
+
+    await user.click(screen.getByRole('button', { name: 'Same as the steps' }))
+
+    expect(session.getProject().paint?.[EAST_FLIGHT_KEY]).toBeUndefined()
+    expect(clearButton()).not.toBeInTheDocument()
+    act(() => session.undo())
+    expect(session.getProject().paint).toEqual(EAST_FLIGHT_PAINT)
   })
 })

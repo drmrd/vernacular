@@ -54,7 +54,7 @@ export function renderSection({
   )
 }
 
-type ChoiceGroup = 'Applies to' | 'Roof plane'
+type ChoiceGroup = 'Applies to' | 'Roof plane' | 'Flight'
 
 function buttonsOf(group: ChoiceGroup): HTMLElement[] {
   return within(screen.getByRole('group', { name: group })).getAllByRole('button')
@@ -103,6 +103,22 @@ export function pressedPlanes(): (string | null)[] {
 
 export function planeButton(name: string): HTMLElement {
   return buttonOf('Roof plane', name)
+}
+
+export function flightLabels(): (string | null)[] {
+  return labelsOf('Flight')
+}
+
+export function pressedFlights(): (string | null)[] {
+  return pressedOf('Flight')
+}
+
+export function flightButton(name: string): HTMLElement {
+  return buttonOf('Flight', name)
+}
+
+export function flightGroup(): HTMLElement | null {
+  return screen.queryByRole('group', { name: 'Flight' })
 }
 
 export function swatch(of: { name: string }): HTMLElement {
