@@ -1,0 +1,169 @@
+/* eslint-disable no-magic-numbers -- the places and sizes of the sample openings */
+import { houseProject } from '../bay/bay-house-test-support'
+import {
+  BUILTIN_ELEMENT_KINDS,
+  OPENING_NODE_PREFIX,
+  builtinCladdingPatterns,
+  createFloor,
+  createOpening,
+  deriveSceneGraph,
+  getEntry,
+  openingStoneChoice,
+  openingStoneStates,
+  openingStoneStatesOfGraph,
+  outdoorFaces,
+  surfaceKey,
+  treatmentForPattern,
+} from '../index'
+import type { OpeningStoneState, SceneGraph, SurfaceRef, SurfaceTreatment } from '../index'
+import type { Floor, Opening, Project, Wall } from '../model/types'
+import { expectedStones, type Extent } from './opening-stone-boxes-test-support'
+import { HOUSE_WALLS } from './outdoor-faces-test-support'
+
+export const GROUND = 'ground'
+
+export function cladding(patternId: string): SurfaceTreatment {
+  const pattern = getEntry(builtinCladdingPatterns, patternId)
+  if (!pattern) throw new Error(`No cladding named ${patternId}`)
+  return treatmentForPattern(pattern)
+}
+
+export function paintOf(
+  ...entries: readonly (readonly [SurfaceRef, SurfaceTreatment])[]
+): NonNullable<Project['paint']> {
+  return Object.fromEntries(entries.map(([ref, treatment]) => [surfaceKey(ref), treatment]))
+}
+
+export function storyPaint(treatment: SurfaceTreatment, floorId = GROUND) {
+  return paintOf([{ kind: 'story-exterior', floorId }, treatment])
+}
+
+/** The story of the ground floor in coursed stone. */
+export function brickStory() {
+  return storyPaint(cladding('coursed-stone'))
+}
+
+/** A window 1000 by 1200 with its bottom 900 above the floor, on the south wall at 3000. */
+export function windowWith(changes: Partial<Opening> = {}): Opening {
+  const window = createOpening({
+    id: 'w',
+    type: 'double-hung-window',
+    hostWallId: 'south',
+    position: 3000,
+    width: 1000,
+    height: 1200,
+    sillHeight: 900,
+  })
+  return { ...window, ...changes }
+}
+
+export function doorWith(changes: Partial<Opening> = {}): Opening {
+  return windowWith({
+    id: 'door',
+    type: 'single-swing-door',
+    width: 900,
+    height: 2032,
+    sillHeight: 0,
+    ...changes,
+  })
+}
+
+export function storyOf(
+  openings: readonly Opening[],
+  walls: readonly Wall[] = HOUSE_WALLS,
+  floorId = GROUND,
+): Floor {
+  const floor = createFloor(floorId, { id: floorId, walls: [...walls] })
+  return { ...floor, openings: [...openings] }
+}
+
+export function graphOf(project: Project): SceneGraph {
+  return deriveSceneGraph(project, BUILTIN_ELEMENT_KINDS)
+}
+
+export interface StoryCase {
+  openings?: readonly Opening[]
+  walls?: readonly Wall[]
+  paint?: Project['paint']
+}
+
+export function projectOf({
+  openings = [windowWith()],
+  walls = HOUSE_WALLS,
+  paint,
+}: StoryCase): Project {
+  return { ...houseProject(storyOf(openings, walls)), paint }
+}
+
+export function statesOf(story: StoryCase) {
+  const project = projectOf(story)
+  return openingStoneStatesOfGraph(graphOf(project), project.paint)
+}
+
+export function stateOf(
+  states: ReadonlyMap<string, OpeningStoneState>,
+  openingId = 'w',
+): OpeningStoneState {
+  const state = states.get(`${OPENING_NODE_PREFIX}${openingId}`)
+  if (!state) throw new Error(`No stone state for the opening ${openingId}`)
+  return state
+}
+
+/** The states of the ground floor from its parts, without the scene graph around them. */
+export function statesFromParts(project: Project) {
+  const graph = graphOf(project)
+  const [geometry] = graph.planGeometry ?? []
+  if (!geometry) throw new Error('The house has plan geometry')
+  return openingStoneStates({
+    floorId: GROUND,
+    walls: graph.walls,
+    openings: graph.openings,
+    faces: outdoorFaces(geometry),
+    paint: project.paint,
+  })
+}
+
+interface ExpectedState {
+  side?: 'left' | 'right'
+  masonry?: boolean
+  type?: string
+  stored?: Pick<Opening, 'sill' | 'lintel'>
+  /** Where each expected stone lies along the wall; a part that is absent here has no stone. */
+  sill?: Extent
+  lintel?: Extent
+  /** The heights of the stones, where the opening is not the window. */
+  up?: { sill?: Extent; lintel?: Extent }
+}
+
+const ACROSS = {
+  sill: { right: [-90, -50], left: [50, 90] },
+  lintel: { right: [-70, -50], left: [50, 70] },
+} as const
+
+const WINDOW_UP = { sill: [765, 900], lintel: [2100, 2303] } as const
+
+/** The state of an opening with the registry stones on a wall 100 thick. */
+export function expectedState({
+  side = 'right',
+  masonry = true,
+  type = 'double-hung-window',
+  stored = {},
+  sill,
+  lintel,
+  up,
+}: ExpectedState): OpeningStoneState {
+  const boxOf = (part: 'sill' | 'lintel', along: Extent) => ({
+    along,
+    up: up?.[part] ?? WINDOW_UP[part],
+    across: ACROSS[part][side],
+  })
+  return {
+    side,
+    masonry,
+    choice: openingStoneChoice({ type, ...stored }, masonry),
+    stones: expectedStones({
+      ...(sill ? { sill: boxOf('sill', sill) } : {}),
+      ...(lintel ? { lintel: boxOf('lintel', lintel) } : {}),
+    }),
+  }
+}

@@ -81,7 +81,7 @@ function closeStone(part: SillOrLintelPart, box: Box): OpeningStone {
 }
 
 /** The stones a case expects, the sill first. */
-function expectedStones({ sill, lintel }: Case): OpeningStone[] {
+export function expectedStones({ sill, lintel }: Pick<Case, 'sill' | 'lintel'>): OpeningStone[] {
   return [
     ...(sill ? [closeStone('sill', sill)] : []),
     ...(lintel ? [closeStone('lintel', lintel)] : []),
