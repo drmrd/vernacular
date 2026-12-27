@@ -1,6 +1,8 @@
 import type { Project, RoomFaceRef, RoomRecord } from '../model/types'
 import {
+  bearsEveryFace,
   bindRoomRecords,
+  bindsAtAnchor,
   facetHostsOf,
   holdsAnchor,
   roomAnchor,
@@ -16,6 +18,11 @@ const NO_RECORDS: ReadonlySet<string> = new Set()
 export interface RoomBesideFacets {
   readonly room: PlanRoom
   readonly facetHosts: FacetHosts
+}
+
+/** The room that a record is bound to, with every room of its floor. */
+interface BoundRoom extends RoomBesideFacets {
+  readonly roomsOfFloor: readonly PlanRoom[]
 }
 
 /**
@@ -47,8 +54,8 @@ function sameBoundary(first: readonly RoomFaceRef[], second: readonly RoomFaceRe
 function roomsOfBoundRecords(
   project: Project,
   floorIds: readonly string[],
-): Map<string, RoomBesideFacets> {
-  const roomByRecord = new Map<string, RoomBesideFacets>()
+): Map<string, BoundRoom> {
+  const roomByRecord = new Map<string, BoundRoom>()
   for (const floor of project.floors.filter((candidate) => floorIds.includes(candidate.id))) {
     const network = floorNetworkFor(floor)
     const rooms = derivePlanRooms(network)
@@ -56,7 +63,7 @@ function roomsOfBoundRecords(
     const records = (project.roomRecords ?? []).filter((record) => record.floorId === floor.id)
     bindRoomRecords(rooms, records, facetHosts).recordByRoom.forEach((recordId, roomIndex) => {
       const room = rooms[roomIndex]
-      if (room !== undefined) roomByRecord.set(recordId, { room, facetHosts })
+      if (room !== undefined) roomByRecord.set(recordId, { room, facetHosts, roomsOfFloor: rooms })
     })
   }
   return roomByRecord
@@ -66,7 +73,7 @@ function roomsOfBoundRecords(
 function updateBoundRecords(
   project: Project,
   floorIds: readonly string[],
-  update: (record: RoomRecord, bound: RoomBesideFacets) => RoomRecord,
+  update: (record: RoomRecord, bound: BoundRoom) => RoomRecord,
 ): Project {
   const roomByRecord = roomsOfBoundRecords(project, floorIds)
   let changed = false
@@ -102,6 +109,34 @@ export function rebindRoomRecords(
 ): Project {
   return updateBoundRecords(project, floorIds, (record, bound) =>
     recordIdsLeftAsStored.has(record.id) ? record : rebindRecord(record, bound),
+  )
+}
+
+/**
+ * Whether the room that a record is bound to is one part of its old room, and the anchor is in or
+ * under a wall of another part. A room that passes across cuts the old room in parts for a while.
+ */
+function isCutAtAnchor({ room, roomsOfFloor }: BoundRoom, record: RoomRecord): boolean {
+  return (
+    !bearsEveryFace(room, record) ||
+    roomsOfFloor.some((other) => other !== room && bindsAtAnchor(other, record))
+  )
+}
+
+/**
+ * Moves the anchor of each of these records into the room that the record is bound to, and keeps
+ * its faces. The anchor can lie elsewhere because another room was moved onto it. It stays where it
+ * is while the old room is cut in parts.
+ */
+export function returnAnchorsToTheirRooms(
+  project: Project,
+  floorIds: readonly string[],
+  recordIds: ReadonlySet<string>,
+): Project {
+  return updateBoundRecords(project, floorIds, (record, bound) =>
+    !recordIds.has(record.id) || holdsAnchor(bound.room, record) || isCutAtAnchor(bound, record)
+      ? record
+      : { ...record, ...bindingOfRoom(bound), boundary: record.boundary },
   )
 }
 
