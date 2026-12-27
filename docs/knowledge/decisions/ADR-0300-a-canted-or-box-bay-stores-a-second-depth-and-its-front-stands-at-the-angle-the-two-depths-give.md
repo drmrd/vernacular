@@ -26,7 +26,7 @@ sourceFiles:
     editor/elements/bay/use-bay-side-lock.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # ADR-0300: A canted or box bay stores a second depth, and its front stands at the angle the two depths give
