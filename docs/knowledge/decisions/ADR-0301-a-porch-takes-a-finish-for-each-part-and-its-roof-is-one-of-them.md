@@ -124,7 +124,8 @@ porch that is no longer drawn, for example the railing after it is turned off, n
 at that level, the color controls are gone, and a hint asks for another choice. An undo that brings
 the part back also brings back the choice. Before this change the section moved to the deck, or from
 a plane to the whole roof, and the next color went there. With no target, or with a target outside
-the porch, the section still starts at the deck.
+the porch, the section still starts at the deck. A porch that breaks a rule draws nothing and has no
+Finish section, even while one of its surfaces is the target.
 
 ## Alternatives considered
 
