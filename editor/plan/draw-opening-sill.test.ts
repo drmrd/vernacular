@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { WINDOW } from '../../core/scene/opening-stone-boxes-test-support'
 import { drawOpening, type DrawableOpening } from './draw-opening'
 import { recordingContext } from './draw-plan-test-fixtures'
-import { SILL_OUTLINE, strokedPaths, strokesThrough } from './opening-sill-test-support'
+import { SILL_OUTLINE, strokesThrough } from './opening-sill-test-support'
 import { PLAN_INK_EMPHASIS, PLAN_INK_WIDTH } from './plan-ink'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
+import { strokedPaths } from './stroked-paths-test-support'
 import { worldToScreen, type Viewport } from './viewport'
 
 const VIEWPORT: Viewport = { scale: 0.05, offset: { x: 31, y: 47 } }

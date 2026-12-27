@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { OPENING_KIND_ID, setOpeningType } from '../../../core'
 import {
   GROUND,
+  UPPER,
   doorWith,
-  projectOf,
   stoneStory,
-  storyOf,
+  twoStoriesWithOneOpeningId,
   windowWith,
 } from '../../../core/scene/opening-stones-test-support'
 import { HOUSE_WALLS, wall } from '../../../core/scene/outdoor-faces-test-support'
@@ -29,14 +29,6 @@ afterEach(cleanup)
 
 const PARTITION = wall('partition', { x: 3000, y: 0 }, { x: 3000, y: 4000 })
 const STORED_SILL = { kind: 'stone', height: 150 } as const
-const UPPER = 'upper'
-
-/** The sample window on a ground story in stone paint and, under the same id, on a bare one above. */
-function twoStoriesWithOneOpeningId() {
-  const project = projectOf({ paint: stoneStory() })
-  const upper = storyOf([windowWith()], HOUSE_WALLS, UPPER)
-  return { ...project, floors: [...project.floors, upper] }
-}
 
 describe('the sill and lintel lists of the opening inspector', () => {
   it.each(['Sill', 'Lintel'] as const)('offers three settings in the %s list', (label) => {

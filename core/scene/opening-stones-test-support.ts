@@ -22,6 +22,7 @@ import type { OpeningStoneInput } from './opening-stones'
 import { HOUSE_WALLS } from './outdoor-faces-test-support'
 
 export const GROUND = 'ground'
+export const UPPER = 'upper'
 
 /** Where the stones of the sample window lie along the wall when nothing shortens them. */
 export const PLAIN = { sill: [-550, 550], lintel: [-600, 600] } as const
@@ -99,6 +100,13 @@ export function projectOf({
   roomRecords = [],
 }: StoryCase): Project {
   return { ...houseProject(storyOf(openings, walls)), paint, roomRecords }
+}
+
+/** The sample window on a ground story in stone paint and, under the same id, on a bare one above. */
+export function twoStoriesWithOneOpeningId(): Project {
+  const project = projectOf({ paint: stoneStory() })
+  const upper = storyOf([windowWith()], HOUSE_WALLS, UPPER)
+  return { ...project, floors: [...project.floors, upper] }
 }
 
 export function statesOf(story: StoryCase) {
