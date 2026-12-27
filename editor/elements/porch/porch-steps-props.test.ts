@@ -61,10 +61,10 @@ describe('porchStepsListProps riser height', () => {
     expect(props.riserHeight).toBe(187.5)
   })
 
-  it('is 0 for a porch with no flight', () => {
+  it('is absent for a porch with no flight', () => {
     const { props } = propsFor(samplePorch({ steps: [] }), WITH_RISERS)
 
-    expect(props.riserHeight).toBe(0)
+    expect(props.riserHeight).toBeUndefined()
   })
 })
 
