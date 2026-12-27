@@ -88,6 +88,12 @@ describe('cutting the triangles of a face by no cover or by one that changes not
     expect(trianglesOf(cells, undefined)).toEqual(trianglesOf(alone, undefined))
   })
 
+  it('cuts as if an empty piece of a cover were not there', () => {
+    const cells = cutTrianglesByCovers(FACE, [[[], WAINSCOT]])
+
+    expect(cells).toEqual(cutTrianglesByCovers(FACE, [[WAINSCOT]]))
+  })
+
   it('cuts along a cover side also the triangles that the cover itself does not reach', () => {
     const middle = at(2000, 900)
     const fan: Triangle[] = [
