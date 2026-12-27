@@ -1,3 +1,4 @@
+import { greatestCommonDivisor, positiveModulo } from '../arithmetic/remainders'
 import type {
   BondCourse,
   BondStep,
@@ -43,10 +44,6 @@ function courseParts({ units }: BondCourse, headersPerStretcher: number): number
   return units.reduce((sum, unit) => sum + unitParts(unit, headersPerStretcher), 0)
 }
 
-function greatestCommonDivisor(a: number, b: number): number {
-  return b === 0 ? a : greatestCommonDivisor(b, a % b)
-}
-
 /** The least width that every course fills with whole repeats of its unit list. */
 function cellParts({ courses, headersPerStretcher }: BondMotif): number {
   return courses
@@ -64,13 +61,12 @@ export function bondCourseBricks(motif: BondMotif, courseIndex: number): readonl
   const course = motif.courses[courseIndex]!
   const width = cellParts(motif)
   const shift = course.shift.reduce((sum, step) => sum + stepParts(step, headersPerStretcher), 0)
-  const firstStart = shift % courseParts(course, headersPerStretcher)
   const bricks: BondBrick[] = []
   let laid = 0
   while (laid < width) {
     for (const kind of course.units) {
       const parts = unitParts(kind, headersPerStretcher)
-      const start = partsToMm((firstStart + laid) % width, motif)
+      const start = partsToMm((shift + laid) % width, motif)
       bricks.push({ kind, start, length: partsToMm(parts, motif) })
       laid += parts
     }
@@ -84,10 +80,6 @@ export function bondCellSize(motif: BondMotif): PatternCell {
     width: partsToMm(cellParts(motif), motif),
     height: motif.courses.length * motif.courseHeight,
   }
-}
-
-function positiveModulo(value: number, divisor: number): number {
-  return ((value % divisor) + divisor) % divisor
 }
 
 /** The test for a joint, drawn at least `leastLine` (millimeters) high or wide. It repeats with the cell. */

@@ -1,3 +1,4 @@
+import { positiveModulo } from '../arithmetic/remainders'
 import type { CellLineTest, LeastLine, PatternCell, PatternMotif } from './pattern-motif'
 
 export type CoursesMotif = Extract<PatternMotif, { kind: 'courses' }>
@@ -18,8 +19,7 @@ export function coursesLineTest(motif: CoursesMotif, leastLine: LeastLine): Cell
     const heightInCourse = yMm - course * motif.courseHeight
     if (heightInCourse < courseJointHeight) return true
     const offset = course * motif.stagger * motif.unitWidth
-    const distanceFromJoint =
-      (((xMm - offset) % motif.unitWidth) + motif.unitWidth) % motif.unitWidth
+    const distanceFromJoint = positiveModulo(xMm - offset, motif.unitWidth)
     return distanceFromJoint < endJointWidth
   }
 }
