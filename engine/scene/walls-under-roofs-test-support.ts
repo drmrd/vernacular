@@ -19,7 +19,7 @@ import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { readPositions } from '../testing'
 
 import { buildFloorWalls } from './wall-builder'
-import { drawnTriangles } from './wall-top-cut-test-support'
+import { drawnTriangles, UNDER_THE_ROOF } from './wall-top-cut-test-support'
 
 /**
  * Mesh corners are 32-bit numbers, so a height is compared to a hundredth of a millimeter. A point
@@ -28,7 +28,7 @@ import { drawnTriangles } from './wall-top-cut-test-support'
 const NEAR_MM = 0.01
 const HUNDREDTHS = 100
 const TOP_ROLE = 'top'
-const FILL_NAME = 'junction fill'
+export const FILL_NAME = 'junction fill'
 
 /** A convex flat piece of roof surface or of wall mesh: plan corners with their heights. */
 type Piece = readonly RoofPoint[]
@@ -175,10 +175,11 @@ function riseAbove(roof: RoofPiece, triangle: Piece): number {
   return Math.max(...alongEdges, ...riseAboveCorners(roof, triangle))
 }
 
-function trianglesOf(mesh: THREE.Mesh): Piece[] {
-  return drawnTriangles(mesh).map(({ corners }) =>
-    corners.map((corner) => ({ ...worldToPlan(corner), height: corner.y })),
-  )
+/** The triangles that a mesh draws, or only those of one surface role. */
+function trianglesOf(mesh: THREE.Mesh, role?: string): Piece[] {
+  return drawnTriangles(mesh)
+    .filter((triangle) => role === undefined || triangle.role === role)
+    .map(({ corners }) => corners.map((corner) => ({ ...worldToPlan(corner), height: corner.y })))
 }
 
 function mostAboveTheRoof(mesh: THREE.Mesh, cover: readonly RoofPiece[]): number {
@@ -210,13 +211,43 @@ export function meshesAboveTheRoof(graph: SceneGraph): MeshAboveTheRoof[] {
   )
 }
 
-function lowestTopCorner(meshes: readonly THREE.Mesh[]): number {
-  const heights = meshes.flatMap((mesh) =>
-    drawnTriangles(mesh)
-      .filter(({ role }) => role === TOP_ROLE)
-      .flatMap(({ corners }) => corners.map((corner) => corner.y)),
+function centroidOf(triangle: Piece): RoofPoint {
+  const mean = (pick: (corner: RoofPoint) => number): number =>
+    triangle.reduce((sum, corner) => sum + pick(corner), 0) / triangle.length
+  return { x: mean(({ x }) => x), y: mean(({ y }) => y), height: mean(({ height }) => height) }
+}
+
+/** The height of a top over a point: the flat height, or just under a roof that is lower. */
+function topOver(point: Point, flat: number, cover: readonly RoofPiece[]): number {
+  const over = cover.filter(({ corners }) =>
+    depthsInside(corners, point).every((depth) => depth > -NEAR_MM),
   )
-  return Math.min(...heights)
+  const lowest = Math.min(flat, ...over.map((roof) => roof.heightOver(point)))
+  return flat - lowest > NEAR_MM ? lowest - UNDER_THE_ROOF : flat
+}
+
+/**
+ * The meshes with a top triangle that is too high or too low, by name. A triangle is compared at
+ * its centroid, because a corner at a step has two right heights. A junction fill and a head band
+ * that names no wall take the height of the tallest wall of their floor.
+ */
+export function meshesWithAWrongTop(graph: SceneGraph): string[] {
+  return builtFloors(graph).flatMap(({ walls, meshes, cover }) => {
+    const tallest = Math.max(...walls.map(wallHeight))
+    return meshes.flatMap((mesh) => {
+      const own = walls.find((wall) => wall.id === wallIdOf(mesh))
+      const flat = own === undefined ? tallest : wallHeight(own)
+      const wrong = trianglesOf(mesh, TOP_ROLE)
+        .map(centroidOf)
+        .some((middle) => Math.abs(middle.height - topOver(middle, flat, cover)) > NEAR_MM)
+      return wrong ? [wallIdOf(mesh) ?? FILL_NAME] : []
+    })
+  })
+}
+
+function lowestTopCorner(meshes: readonly THREE.Mesh[]): number {
+  const corners = meshes.flatMap((mesh) => trianglesOf(mesh, TOP_ROLE).flat())
+  return Math.min(...corners.map((corner) => corner.height))
 }
 
 /**

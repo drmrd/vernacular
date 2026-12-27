@@ -9,8 +9,10 @@ import {
 import { UNDER_THE_ROOF } from '../../engine/scene/wall-top-cut-test-support'
 import {
   cutWallTops,
+  FILL_NAME,
   hasRoof,
   meshesAboveTheRoof,
+  meshesWithAWrongTop,
   wallMeshCorners,
   withFlatWallTops,
 } from '../../engine/scene/walls-under-roofs-test-support'
@@ -90,6 +92,9 @@ const CUT_WALLS: readonly (readonly [string, Record<string, number>])[] = [
   ['story-joint-painted', NO_WALL],
 ]
 
+/** A roof cuts the junction fill beside `wing-back-0` of these. */
+const ROOF_CUTS_A_FILL = ['every-roof-building', 'every-roof-building-rear']
+
 /** No roof surface comes near a wall of these, not even past the end of one. */
 const OUT_OF_REACH_OF_EVERY_ROOF = ['story-joint', 'story-joint-interior', 'story-joint-painted']
 
@@ -114,6 +119,22 @@ describe('the walls of the harness fixtures with a roof', () => {
     '%s: no wall, junction fill, or head band stands above the roof over it',
     (_name, graph) => {
       expect(meshesAboveTheRoof(graph)).toEqual([])
+    },
+  )
+
+  it.each(ROOFED)(
+    '%s: the top of each wall, junction fill, and head band is flat or just under the roof',
+    (_name, graph) => {
+      expect(meshesWithAWrongTop(graph)).toEqual([])
+    },
+  )
+
+  it.each(ROOFED.filter(([name]) => !ROOF_CUTS_A_FILL.includes(name)))(
+    '%s: the junction fills are built as without a roof',
+    (_name, graph) => {
+      const fillsOf = (walls: SceneGraph) => wallMeshCorners(walls).get(FILL_NAME)
+
+      expect(fillsOf(graph)).toEqual(fillsOf(withFlatWallTops(graph)))
     },
   )
 
