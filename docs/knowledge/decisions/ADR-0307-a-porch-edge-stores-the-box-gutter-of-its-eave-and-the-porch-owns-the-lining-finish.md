@@ -132,12 +132,13 @@ then cuts a trough along the house wall, which no roof side names.
    (ADR-0282).
 
 8. **The change is additive.** `schemaRevision` of version 19 goes up by one, with no migration
-   (ADR-0178). On the branch that builds this, that is revision 13. A plan file written before it
-   has no `gutter` on a porch edge and opens unchanged. The schema refuses in a porch gutter what
-   it refuses in a roof gutter.
+   (ADR-0178). The field is part of revision 13, which also adds the materials of the deck and of
+   each flight (ADR-0302) and the cheek walls (ADR-0311). A plan file written before it has no
+   `gutter` on a porch edge and opens unchanged. The schema refuses in a porch gutter what it
+   refuses in a roof gutter.
 
 9. **The porch inspector gets the "Gutters" group of the roof inspector.** It follows Overhang in
-   the Roof group and shows while the porch has a roof. It has the same hint, the same
+   the Roof group and shows while the porch has a roof with an open eave. It has the same hint, the same
    "Box gutters on all eaves" checkbox, the same Gutter width, Gutter depth, and Liner fields,
    the same "By side" list, and the same two notices. Both inspectors render one shared group.
    The rows of "By side" carry the names that the roof sides of a porch already have, such as
@@ -148,8 +149,9 @@ then cuts a trough along the house wall, which no roof side names.
     #1615. It gains a "Gutter lining" target while the porch has a gutter on an eave, with the
     "Same as the liner" button of the roof's section. A first click on a trough in the 3D view
     targets the whole porch roof, as a first click on a house trough targets the whole roof, and
-    a second click targets the lining. This step waits for that section and is not part of the
-    cycles of the plan.
+    a second click targets the lining. The clicks work now that the section is built. The "Gutter
+    lining" target still waits and is not part of the cycles of the plan. Until it is there, the
+    section shows the whole roof as chosen while the lining is the target.
 
 11. **New porches start without a gutter.** The Porch tool makes none, as the Roof tool makes none
     (decision 14 of ADR-0291).
