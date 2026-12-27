@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { HOUSE_FLOOR_ID, houseFloor, houseProject, houseWalls } from '../bay/bay-house-test-support'
+import {
+  HOUSE_FLOOR_ID,
+  HOUSE_WALL_THICKNESS_MM,
+  houseFloor,
+  houseProject,
+  houseWalls,
+} from '../bay/bay-house-test-support'
 import { sampleBoxBay } from '../bay/bay-test-support'
 import { SKEWED_BOX } from '../bay/bay-two-depths-face-test-support'
 import { setBay } from '../commands/handlers/bay-commands'
@@ -111,7 +117,7 @@ describe('a roof that stands over a bay when one side of the bay is made deeper'
 })
 
 describe('the gable of a roof over a skewed bay', () => {
-  it('stands along the slanted front, its two faces parallel to it', () => {
+  it('stands on the slanted front, with its outside in the plane of the front', () => {
     const project = houseWith(SKEWED_BOX.bay, 'gable')
     const [, westFront, eastFront] = outerCornersOf(project)
     const slope = (eastFront.y - westFront.y) / (eastFront.x - westFront.x)
@@ -125,17 +131,17 @@ describe('the gable of a roof over a skewed bay', () => {
       expect.closeTo(0, NEAR_DIGITS),
       expect.closeTo(0, NEAR_DIGITS),
     ])
-    const strip = Math.hypot(1, slope) * (gable!.thickness / 2)
+    const strip = Math.hypot(1, slope) * HOUSE_WALL_THICKNESS_MM
     const corners = gable!.parts.flatMap((part) => part.corners.map(({ point }) => point))
     const distances = corners.map(outFromTheFront)
     const onTheOutside = gable!.parts.flatMap(({ corners: around, sides }) =>
       around.flatMap(({ point }, index) => (sides[index] === 'outside' ? [point] : [])),
     )
-    expect(Math.max(...distances)).toBeCloseTo(strip, NEAR_DIGITS)
+    expect(Math.max(...distances)).toBeCloseTo(0, NEAR_DIGITS)
     expect(Math.min(...distances)).toBeCloseTo(-strip, NEAR_DIGITS)
     expect(onTheOutside.length).toBeGreaterThan(0)
     for (const point of onTheOutside) {
-      expect(outFromTheFront(point)).toBeCloseTo(strip, NEAR_DIGITS)
+      expect(outFromTheFront(point)).toBeCloseTo(0, NEAR_DIGITS)
     }
   })
 })
