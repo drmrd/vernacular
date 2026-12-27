@@ -1,18 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { elementRefOf } from '../elements/element-ref-test-support'
 import { pointInPolygon } from '../geometry/polygon'
-import { createFloor, createWall } from '../model/factories'
-import type { Floor, Point, Project, RoomRecord, Wall } from '../model/types'
-import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
-import type { PlanRoom } from '../topology/wall-face-records'
-import { translateElements } from './handlers/element-commands'
+import { createWall } from '../model/factories'
+import type { Project, Wall } from '../model/types'
 import { addWall } from './handlers/wall-commands'
+import {
+  BLOCK,
+  floorOf,
+  move,
+  namedRecord,
+  PARLOR,
+  PARLOR_LABEL,
+  projectOf,
+  roomNamedOn,
+  STUDY,
+  STUDY_LABEL,
+  WEST_OF_DIVIDER,
+  WIDE_L,
+} from './testing/room-name-fixtures'
 import {
   closedWalls,
   dispatcherFor,
   GROUND_FLOOR_ID,
   rectangleCorners,
-  twoLoopsWithoutRecords,
 } from './testing/room-record-fixtures'
 
 const HOUSE = closedWalls('house', rectangleCorners({ x: 0, y: 0 }, { x: 12000, y: 8000 }))
@@ -30,49 +39,8 @@ const HOUSE_LABEL = { name: 'Parlor', anchor: { x: 1500, y: 1500 } }
 /** In the notch of the L: within the ground that the closet walls span, and outside the closet. */
 const IN_THE_NOTCH = { x: 7500, y: 4500 }
 
-const PARLOR = closedWalls('parlor', rectangleCorners({ x: 0, y: 0 }, { x: 4000, y: 3000 }))
-const PARLOR_LABEL = { name: 'Parlor', anchor: { x: 2000, y: 1500 } }
-const STUDY = closedWalls('study', rectangleCorners({ x: 6000, y: 0 }, { x: 10000, y: 3000 }))
-const STUDY_LABEL = { name: 'Study', anchor: { x: 8000, y: 1500 } }
 /** Carries the parlor across the study and out on its far side. */
 const PAST_THE_STUDY = 14000
-
-function floorOf(walls: readonly Wall[]): Floor {
-  return createFloor(GROUND_FLOOR_ID, { id: GROUND_FLOOR_ID, walls: [...walls] })
-}
-
-function roomOn(rooms: readonly PlanRoom[], wallId: string): PlanRoom {
-  const room = rooms.find((candidate) => candidate.faces.some((face) => face.wallId === wallId))
-  if (room === undefined) throw new Error(`expected a room on wall ${wallId}`)
-  return room
-}
-
-/** A named record of the room on this wall, bound as the floor is drawn now. */
-function namedRecord(
-  floor: Floor,
-  wallId: string,
-  label: { name: string; anchor: Point },
-): RoomRecord {
-  const { faces } = roomOn(deriveFloorPlanGeometry(floor).rooms, wallId)
-  const boundary = faces.map((face) => ({ wallId: face.wallId, side: face.side }))
-  return { id: label.name, floorId: floor.id, boundary, ...label }
-}
-
-function projectOf(floor: Floor, records: RoomRecord[]): Project {
-  return { ...twoLoopsWithoutRecords(), floors: [floor], roomRecords: records }
-}
-
-function roomNamedOn(project: Project, wallId: string) {
-  const records = project.roomRecords ?? []
-  const { rooms } = deriveFloorPlanGeometry(project.floors[0]!, { records })
-  const room = roomOn(rooms, wallId)
-  return { room, name: records.find((record) => record.id === room.recordId)?.name }
-}
-
-function move(walls: readonly Wall[], delta: Point) {
-  const refs = walls.map((wall) => elementRefOf(`wall:${wall.id}`))
-  return translateElements(refs, delta)
-}
 
 describe('the name of a room around a closet that stands free inside it', () => {
   it.each([
@@ -188,24 +156,10 @@ describe('a named room that stands still while a room with no name moves across 
   })
 })
 
-/** An L-shaped room with arms of 3000 mm. */
-const WIDE_L = closedWalls('l', [
-  { x: 0, y: 0 },
-  { x: 6000, y: 0 },
-  { x: 6000, y: 3000 },
-  { x: 3000, y: 3000 },
-  { x: 3000, y: 6000 },
-  { x: 0, y: 6000 },
-])
 /** Drawn apart from the L, to the south of it. */
 const LOOSE_PARTITION = createWall({ x: 3000, y: -9000 }, { x: 3000, y: -6000 }, { id: 'd' })
 
-/** Two rooms side by side with a divider between them, each with three walls of its own. */
-const WEST_OF_DIVIDER = [
-  createWall({ x: 0, y: 3000 }, { x: 0, y: 0 }, { id: 'aw' }),
-  createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { id: 'as' }),
-  createWall({ x: 4000, y: 3000 }, { x: 0, y: 3000 }, { id: 'an' }),
-]
+/** With the west part and the divider, two rooms side by side, each with three walls of its own. */
 const EAST_OF_DIVIDER = [
   createWall({ x: 8000, y: 0 }, { x: 8000, y: 3000 }, { id: 'be' }),
   createWall({ x: 4000, y: 0 }, { x: 8000, y: 0 }, { id: 'bs' }),
@@ -269,8 +223,6 @@ const CLOSET_BUILT_ON = [
   createWall({ x: 4000, y: -8000 }, { x: 4000, y: -7000 }, { id: 'c1' }),
   createWall({ x: 4000, y: -7000 }, { x: 3000, y: -7000 }, { id: 'c2' }),
 ]
-const BLOCK = closedWalls('block', rectangleCorners({ x: 2800, y: -9000 }, { x: 3000, y: -6000 }))
-
 describe('a named room that walls enclosing something are moved into', () => {
   it.each([
     { what: 'a partition and a free closet', group: [LOOSE_PARTITION, ...CLOSET_BESIDE], x: 4500 },
