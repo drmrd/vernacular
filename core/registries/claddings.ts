@@ -1,5 +1,6 @@
 import { colorFromHex } from '../color/color'
 import { shadowColor } from '../color/operations'
+import { BRICK_BONDS } from './brick-bonds'
 import { createRegistry, type Registry } from './registry'
 import { surfacePattern, type SurfacePatternOptions } from './surface-pattern-builder'
 import type { SurfacePattern } from './surface-patterns'
@@ -69,5 +70,6 @@ export const builtinCladdingPatterns: Registry<CladdingPattern> = createRegistry
       }),
       material: 'stone',
     },
+    ...BRICK_BONDS,
   ],
 )
