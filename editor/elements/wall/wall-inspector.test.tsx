@@ -75,6 +75,8 @@ describe('Wall editor inspector section', () => {
     })
 
     expect(screen.getByText('Finish')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Outside A' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Outside B' })).toBeInTheDocument()
   })
 
   it('reads the wall on the active floor when two floors hold the id', () => {

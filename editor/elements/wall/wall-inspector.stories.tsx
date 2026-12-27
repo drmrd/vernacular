@@ -63,5 +63,7 @@ export const Default: Story = {
     const screen = within(canvasElement)
     await expect(screen.getByLabelText('Thickness')).toBeInTheDocument()
     await expect(screen.getByText('Finish')).toBeInTheDocument()
+    await expect(screen.getByRole('button', { name: 'Outside A' })).toBeInTheDocument()
+    await expect(screen.getByRole('button', { name: 'Outside B' })).toBeInTheDocument()
   },
 }

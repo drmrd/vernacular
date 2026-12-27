@@ -1,6 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../bridge'
+import {
+  EditorSessionProvider,
+  SurfaceSelectionProvider,
+  createSurfaceSelectionStore,
+} from '../../bridge'
+import {
+  DEFAULT_METRIC_PREFERENCES,
+  colorFromHex,
+  createEmptyProject,
+  exteriorRegionRef,
+  patternTreatment,
+  surfaceKey,
+  type OutdoorExtent,
+} from '../../core'
+import { createEditorSession } from '../../session/testing'
+import type { OutdoorWall } from './outdoor-wall'
 import { WallFinishSection } from './wall-finish-section'
 
 const meta: Meta<typeof WallFinishSection> = {
@@ -73,5 +88,76 @@ export const PlanHighlightedFace: Story = {
     await expect(faceB).toHaveClass('is-preview')
     await expect(faceB).toHaveAttribute('aria-pressed', 'false')
     await expect(screen.getByRole('button', { name: 'A' })).toHaveAttribute('aria-pressed', 'true')
+  },
+}
+
+// The values of a cladding edit a live session, so the stories of an outdoor wall hold one.
+const session = createEditorSession(
+  createEmptyProject({
+    name: 'Sample plan',
+    units: 'metric',
+    period: 'victorian',
+    appVersion: '0.0.0',
+  }),
+)
+
+const withSession: NonNullable<Story['decorators']> = [
+  (story) => <EditorSessionProvider session={session}>{story()}</EditorSessionProvider>,
+]
+
+function outdoorWall(left: OutdoorExtent, right: OutdoorExtent): OutdoorWall {
+  return { floorId: 'ground', extents: { left, right }, preferences: DEFAULT_METRIC_PREFERENCES }
+}
+
+const STONE_FACE_KEY = surfaceKey(exteriorRegionRef('w1', 'right'))
+const STONE = patternTreatment('coursed-stone', 200, [
+  colorFromHex('#9a948a'),
+  colorFromHex('#d8d2c4'),
+])
+
+// A wall of a house: its right side is in the weather and its left side is toward a room.
+export const OutsideWall: Story = {
+  args: {
+    wallId: 'w1',
+    treatmentFor: () => undefined,
+    recent: [],
+    dispatch: fn(),
+    outdoor: outdoorWall('none', 'whole'),
+  },
+  decorators: withSession,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('button', { name: 'Outside' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(screen.getByRole('button', { name: 'A' })).toHaveAttribute('aria-pressed', 'false')
+    await expect(screen.getByRole('group', { name: 'Cladding' })).toBeInTheDocument()
+  },
+}
+
+export const OutsideWallInStone: Story = {
+  args: {
+    ...OutsideWall.args,
+    treatmentFor: (ref) => (surfaceKey(ref) === STONE_FACE_KEY ? STONE : undefined),
+  },
+  decorators: withSession,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('radio', { name: 'Coursed stone' })).toBeChecked()
+    await expect(screen.getByRole('group', { name: 'Mortar' })).toBeInTheDocument()
+  },
+}
+
+export const GardenWall: Story = {
+  args: { ...OutsideWall.args, outdoor: outdoorWall('whole', 'whole') },
+  decorators: withSession,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('button', { name: 'Outside A' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(screen.getByRole('button', { name: 'Outside B' })).toBeInTheDocument()
   },
 }
