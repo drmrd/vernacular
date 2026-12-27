@@ -64,6 +64,7 @@ sourceFiles:
     engine/scene/wall-head-band.ts,
     engine/scene/wall-aperture-union.ts,
     engine/scene/wall-cut-top.ts,
+    engine/scene/cut-top-edges.ts,
     engine/scene/wall-opening-cut-top.ts,
     engine/scene/wall-opening-outline.ts,
     engine/scene/void-prism.ts,
@@ -214,6 +215,13 @@ it answers for one point where a wall top needs areas.
    role `top` already has (`engine/materials/role-appearance.ts:190`), which lets the roofing win.
    The cut adds no surface role and no bias value.
 
+   The bias does not help the lines of the edge overlay. A line has no depth bias and takes its
+   depth from its edge, so an edge 0.1 mm under the roofing shows through it as a thin dark line.
+   The overlay therefore leaves out the edges of a cut top (`engine/scene/cut-top-edges.ts`): every
+   edge of a cut part, and the edge of a flat part where the roof meets it. Prisms, walls with
+   openings, junction fills, and head bands all do this. Where the top steps up past the end of a
+   roof, the edge at the full height keeps its line.
+
 5. **A roof cuts the walls of its own story and of the stories below it.** It never cuts a wall of
    a story above its host floor, compared by floor elevation. An upper wall that stands over the
    roof of a lower wing keeps its flat top.
@@ -327,8 +335,9 @@ it answers for one point where a wall top needs areas.
   count as a wall the roof ends against.
 - Texture coordinates of a wall face come from the world position of each corner
   (`engine/scene/surface-uvs.ts:41`), so a finish does not shift when the top line moves.
-- Shadows, the selection outline, the edge overlay, and the fade of near walls work on the meshes
-  and follow the new shape. No setting changes.
+- Shadows, the selection outline, and the fade of near walls work on the meshes and follow the new
+  shape. The edge overlay does too, apart from the edges that decision 4 leaves out. No setting
+  changes.
 - The plan view, plan hit tests, walk collision, and the SVG export read the path and the thickness
   of a wall and never its height.
 - Nothing new is stored. The file format does not change.
@@ -362,6 +371,11 @@ it answers for one point where a wall top needs areas.
   input next to the nodes, and the rule that a build is reused while its nodes are the same objects
   would need a second condition.
 
+- **Draw the edges of a cut top a few millimeters lower (`limitEdgeOverlay`).** The outline of the
+  wall would then stay when the roof is hidden. But a line covers whole pixels, and with a house in
+  view one pixel spans ten millimeters or more, so a line that little under a roof seen at an angle
+  could still show through.
+
 ## Consequences
 
 - A house whose roof edges lie on outer wall faces, with the plate at the wall height and no
@@ -377,6 +391,10 @@ it answers for one point where a wall top needs areas.
   and 6 lower no wall that they leave alone. A wall under two roofs, such as the wall of a house
   that a porch roof ends against, is cut by the roof of the house only.
 - A roof edit now reaches the walls under that roof, so those walls are rebuilt with it.
+- With the edge overlay on, as in the drafting view style, the cut part of a wall top has no lines.
+  Under a drawn roof nobody can see that part. With the roof hidden, it shows as a plain face: the
+  line along its outer edge is missing, and so are the lines between its pieces and at the foot of
+  a step. The upright corners of the wall, its foot, and the flat part of its top keep their lines.
 - A cut wall has more triangles: one top piece for each roof plane over it, and a face strip under
   each.
 
@@ -387,9 +405,10 @@ it answers for one point where a wall top needs areas.
   edge kind shows the fault as a notch in the wall.
 - The step of decision 7 leaves a wall face that rises from the edge of the roof. That is right
   for a wall taller than the eave, though it looks odd on a garden wall.
-- With the roof hidden and the edge overlay on, the top of a cut wall can show a line where two of
-  its pieces meet in one plane. `omitFromEdgeOverlay` (`engine/scene/edge-overlay.ts:45`) can take
-  such lines out if they turn up.
+- A wall with its outer face on the plate line is not cut, and the outer edge of its flat top lies
+  in the roofing. The edge overlay draws that edge, as it did before this record, so a line can show
+  on the roofing along the plate line. The top edges of a gable wall (decision 12) show through the
+  roofing beside the rake in the same way.
 - A chimney stack leaves a hole in the roof. A wall under that hole keeps its flat top there, and
   the stack hides it.
 
