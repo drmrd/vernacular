@@ -164,8 +164,9 @@ A selected porch shows:
 - on a masonry or stone flight, the cheek walls: on or off, their top (Sloped or Level), their
   height, and their thickness;
 - the porch area, read only;
-- the Finish section, with a list of the parts the porch draws and, for the roof, a list of its
-  planes (ADR-0301).
+- the Finish section, with a list of the parts the porch draws, for the roof a list of its planes,
+  and for the steps a list of the flights when there is more than one or one has been picked or
+  finished (ADR-0301).
 
 The two material fields are "Deck material" and, on each flight, "Material". A choice is one undo
 step. A file can hold a material that the build does not know. The select then shows it first, as
