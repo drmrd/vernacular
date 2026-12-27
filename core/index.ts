@@ -1289,7 +1289,7 @@ export {
 } from './paint/brick-size'
 export type { LatLong, Obstruction, Site } from './model/site'
 export { DEFAULT_GRADE_ELEVATION_MM, resolveGradeElevation } from './model/site'
-export { isSiteLocation, SITE_LOCATION_MESSAGE, SITE_TIMEZONE_MESSAGE } from './model/site-rules'
+export { isSiteLocation, SITE_LOCATION_MESSAGE } from './model/site-rules'
 export type { SiteTimezone } from './model/site-timezone'
 export { timezoneOf } from './model/site-timezone'
 export type {
