@@ -29,6 +29,8 @@ export const ROOFING_COLOR = 0x5f5a55
 export const TRIM_COLOR = 0xece8df
 /** A muted brick red so chimney masonry reads as brick. */
 export const MASONRY_COLOR = 0x8f5a48
+/** A light warm gray so a stone sill or lintel reads as cut stone against the wall around it. */
+export const STONE_TRIM_COLOR = 0xd9d2c0
 /** A weathered gray-tan so a porch deck and its steps read as bare boards before a finish is chosen. */
 export const DECKING_COLOR = 0x9a8f80
 function depthBiasParameters(bias: {
@@ -155,10 +157,10 @@ export function gutterFloorRole(liner: GutterLiner): SurfaceRole {
 /**
  * The standard-material parameters for each surface role that departs from the neutral default.
  * Glass is transparent and writes no depth so it blends without occluding the room behind it; the
- * fill parts are thin boxes whose face orientation depends on the opening normal sign, so leaf and
- * glass render double-sided rather than pinning a per-opening winding. The 'top', 'slabBase',
- * 'reveal', and gutter floor roles spread in their depth-bias offsets so the coincident faces they
- * sit behind win the depth contest.
+ * fill parts and the stones of an opening are boxes whose face orientation depends on the opening
+ * normal sign, so leaf, glass, and stone trim render double-sided rather than pinning a per-opening
+ * winding. The 'top', 'slabBase', 'reveal', and gutter floor roles spread in their depth-bias
+ * offsets so the coincident faces they sit behind win the depth contest.
  * The depth-bias helpers are pure and constant-derived, so this table is evaluated once at load.
  */
 const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMaterialParameters>> =
@@ -199,6 +201,7 @@ const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMa
     roofing: { color: ROOFING_COLOR, name: 'roofing', side: THREE.DoubleSide },
     trim: { color: TRIM_COLOR, name: 'trim' },
     masonry: { color: MASONRY_COLOR, name: 'masonry' },
+    stoneTrim: { color: STONE_TRIM_COLOR, name: 'stoneTrim', side: THREE.DoubleSide },
     decking: { color: DECKING_COLOR, name: 'decking' },
     top: {
       color: NEUTRAL_COLOR,
