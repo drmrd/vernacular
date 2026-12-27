@@ -60,7 +60,7 @@ export function roofPlateHeight(roof: Roof, floor: Pick<Floor, 'defaultCeilingHe
   return roof.plateHeight ?? floor.defaultCeilingHeight
 }
 
-/** Whether the roof's plate sits below the walls of its floor, so the room ceilings show through the roof. */
+/** Whether the roof's plate sits below the walls of its floor. */
 export function roofPlateBelowWalls(
   roof: Roof,
   floor: Pick<Floor, 'defaultCeilingHeight'>,
