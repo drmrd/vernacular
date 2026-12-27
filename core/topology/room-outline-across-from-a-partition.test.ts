@@ -20,8 +20,8 @@ interface AcrossFromAPartition {
   readonly faces: readonly Point[]
 }
 
-// The floor that the walls leave free is no measure for a partition at 270 or 300: the drawing
-// has a sliver open beside the slanted end that such a partition gives the thick wall.
+// The floor that the walls leave free is no measure for a partition at 90, 270, or 300: the
+// drawing has a sliver open beside the slanted end that such a partition gives the thick wall.
 describe.each<AcrossFromAPartition>([
   {
     thickness: 610,
@@ -64,6 +64,24 @@ describe.each<AcrossFromAPartition>([
     partition: 270,
     headings: [135, 30],
     faces: [at(-144.4, 225), at(0, 225), at(0, 65.8)],
+  },
+  {
+    thickness: 610,
+    partition: 270,
+    headings: [135, -30],
+    faces: [at(-224.4, 305), at(0, 305), at(0, 65.8)],
+  },
+  {
+    thickness: 610,
+    partition: 300,
+    headings: [135, -15],
+    faces: [at(-224.4, 305), at(0, 305), at(0, 59)],
+  },
+  {
+    thickness: 610,
+    partition: 90,
+    headings: [30, 225],
+    faces: [at(0, -65.8), at(0, -305), at(-224.4, -305)],
   },
 ])(
   'a room at $headings on the end of a $thickness mm wall with a partition at $partition',
