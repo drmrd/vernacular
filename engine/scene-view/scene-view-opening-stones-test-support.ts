@@ -1,34 +1,24 @@
 import type * as THREE from 'three'
 
-import {
-  createOpening,
-  createSceneGraphDeriver,
-  type Floor,
-  type Opening,
-  type Project,
-} from '../../core'
+import { createSceneGraphDeriver, type Floor, type Opening, type Project } from '../../core'
 import { houseFloor, houseProject } from '../../core/bay/bay-house-test-support'
 import { projectDispatcher } from '../../core/commands/testing/sample-results'
-import { cladding, storyPaint } from '../../core/scene/opening-stones-test-support'
+import {
+  cladding,
+  stoneStory,
+  storyPaint,
+  windowWith as sampleWindow,
+} from '../../core/scene/opening-stones-test-support'
 import { meshesOf } from '../scene/opening-motion-test-support'
 import { OPENING_STONE_PART_KEY } from '../scene/opening-stone-builder'
 import { builtObjectFor, inputOf, viewWith } from './scene-view-test-support'
 
-export const STONE_STORY = storyPaint(cladding('coursed-stone'))
+export const STONE_STORY = stoneStory()
 export const CLAPBOARD_STORY = storyPaint(cladding('clapboard'))
 
 /** A window 1000 by 1200 with its bottom 900 above the floor, on the south wall at 4000. */
 export function windowWith(changes: Partial<Opening> = {}): Opening {
-  const window = createOpening({
-    id: 'w',
-    type: 'double-hung-window',
-    hostWallId: 'south',
-    position: 4000,
-    width: 1000,
-    height: 1200,
-    sillHeight: 900,
-  })
-  return { ...window, ...changes }
+  return sampleWindow({ position: 4000, ...changes })
 }
 
 /** The invented house of 8000 by 6000 mm with these openings. */
