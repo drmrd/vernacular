@@ -9,10 +9,11 @@ import {
 } from '../../core'
 import type { PlanDrawingContext } from './draw-plan'
 import { tracePath } from './draw-plan-primitives'
+import { markOf, type FaceMark } from './marked-faces'
 import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './plan-ink'
 import { strippedWallId } from './plan-wall-graph'
 import type { Viewport } from './viewport'
-import type { WallFaceFinish } from './wall-face-finish'
+import type { StoryOutdoorFaces, WallFaceFinish } from './wall-face-finish'
 import { wallFaceStrips, type StripReach, type StripWalls } from './wall-face-strips'
 
 // The brass accent of the active surface and the highlighted face. Distinct from any treatment color.
@@ -21,8 +22,9 @@ const ACTIVE_HIGHLIGHT_WIDTH = PLAN_INK_OVERLAY_WIDTH
 // How much of a finish shows past the face line, which covers the start of the strip with half its ink.
 const FINISH_PAST_INK_PX = 3
 const FINISH_REACH_PX = PLAN_INK_WIDTH.cut / 2 + FINISH_PAST_INK_PX
-// The highlight stands against the outer edge of the finish, so the finish stays in view.
-const HIGHLIGHT_REACH_PX = FINISH_REACH_PX + PLAN_INK_OVERLAY_WIDTH + PLAN_INK_EMPHASIS
+// The marks stand against the outer edge of the finish, so the finish stays in view.
+const ACTIVE_REACH_PX = FINISH_REACH_PX + PLAN_INK_OVERLAY_WIDTH
+const HIGHLIGHT_REACH_PX = ACTIVE_REACH_PX + PLAN_INK_EMPHASIS
 
 /** The walls to paint plus the lookups that resolve each face treatment and the active surface. */
 export interface SurfacePaintLayer {
@@ -41,6 +43,11 @@ export interface SurfacePaintLayer {
    * finish-chip link, not a deliberate API asymmetry; callers without a highlight omit the field.
    */
   highlightedSurface?: SurfaceRef | null
+  /**
+   * The outdoor faces that the marks follow. Without them an exterior region or a story has no
+   * mark.
+   */
+  outdoor?: StoryOutdoorFaces | null
   viewport: Viewport
 }
 
@@ -85,12 +92,12 @@ function drawFinishes(painter: SurfacePainter, layer: SurfacePaintLayer): void {
 }
 
 /**
- * Stroke the brass accent centerline over the runs owned by the active wall,
- * including its openings.
+ * Stroke the brass accent centerline over the runs owned by the wall of an active whole side,
+ * including its openings. A region of a side has a strip in its place.
  */
-function drawActiveHighlight(painter: SurfacePainter, layer: SurfacePaintLayer): void {
+function drawActiveCenterline(painter: SurfacePainter, layer: SurfacePaintLayer): void {
   const active = layer.activeSurface
-  if (active?.kind !== 'wall-face') return
+  if (active?.kind !== 'wall-face' || active.region !== undefined) return
   for (const wall of layer.walls) {
     if (strippedWallId(wall) !== active.wallId) continue
     painter.ctx.strokeStyle = ACTIVE_HIGHLIGHT_COLOR
@@ -100,22 +107,37 @@ function drawActiveHighlight(painter: SurfacePainter, layer: SurfacePaintLayer):
   }
 }
 
-/** Mark the highlighted wall face with a brass strip, even when that face is unpainted. */
-function drawHighlightedFace(painter: SurfacePainter, layer: SurfacePaintLayer): void {
-  const highlighted = layer.highlightedSurface
-  if (highlighted?.kind !== 'wall-face') return
-  const strips = wallFaceStrips(
-    layer.stripWalls,
-    reachInPlan(painter, FINISH_REACH_PX, HIGHLIGHT_REACH_PX),
-    ({ wallId, side }) => wallId === highlighted.wallId && side === highlighted.side,
-  )
+/** Fill a brass strip past the finish, out to `reachPx`, along each marked face, painted or not. */
+function fillMark(
+  painter: SurfacePainter,
+  stripWalls: StripWalls,
+  { mark, reachPx }: { mark: FaceMark | null; reachPx: number },
+): void {
+  if (mark === null) return
+  const strips = wallFaceStrips(stripWalls, reachInPlan(painter, FINISH_REACH_PX, reachPx), mark)
   for (const { ring } of strips) fillRing(painter, ring, ACTIVE_HIGHLIGHT_COLOR)
 }
 
-/** Paint each finished wall face as a strip beside it, then mark the active and highlighted faces. */
+/** Mark the faces that the active surface reaches, then the highlighted face with a heavier mark. */
+function drawMarks(painter: SurfacePainter, layer: SurfacePaintLayer): void {
+  const { stripWalls, activeSurface, highlightedSurface, outdoor = null } = layer
+  fillMark(painter, stripWalls, {
+    mark: markOf(activeSurface, outdoor, 'active'),
+    reachPx: ACTIVE_REACH_PX,
+  })
+  fillMark(painter, stripWalls, {
+    mark: markOf(highlightedSurface, outdoor, 'highlighted'),
+    reachPx: HIGHLIGHT_REACH_PX,
+  })
+}
+
+/**
+ * Paint each finished wall face as a strip beside it, then mark the active surface and the
+ * highlighted face.
+ */
 export function drawSurfacePaint(ctx: PlanDrawingContext, layer: SurfacePaintLayer): void {
   const painter: SurfacePainter = { ctx, viewport: layer.viewport }
   drawFinishes(painter, layer)
-  drawActiveHighlight(painter, layer)
-  drawHighlightedFace(painter, layer)
+  drawActiveCenterline(painter, layer)
+  drawMarks(painter, layer)
 }

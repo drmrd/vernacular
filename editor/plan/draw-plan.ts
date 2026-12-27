@@ -134,7 +134,7 @@ export interface DrawPlanOptions {
   ghost?: readonly PreviewSegment[]
   surfacePaint?: Pick<
     SurfacePaintLayer,
-    'treatmentForFace' | 'activeSurface' | 'highlightedSurface'
+    'treatmentForFace' | 'activeSurface' | 'highlightedSurface' | 'outdoor'
   >
   /** The floor finish color of each room, by room id; a room with no entry gets the default fill. */
   roomFillColors?: ReadonlyMap<string, string>
