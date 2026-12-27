@@ -171,8 +171,29 @@ const CORNER_SHAPES = [20, 25, 30, 35, 60, 90, 134, 136, 150, 165, 170].flatMap(
   ].map(([first, second]) => ({ degrees, first: first!, second: second! })),
 )
 
+// Past the miter limit of a slight bend the thin plan wall ends on the line of the thick wall's end
+// (ADR-0331, decision 4), so one of its corners lies past the corner point. The gable wall over it
+// keeps its square end at that point.
+const THIN_WALLS_ON_A_THICK_END = [
+  { degrees: 136, first: 114, second: 610 },
+  { degrees: 150, first: 114, second: 610 },
+  { degrees: 165, first: 114, second: 610 },
+  { degrees: 170, first: 114, second: 200 },
+  { degrees: 170, first: 114, second: 610 },
+]
+
+const SHARED_END_SHAPES = CORNER_SHAPES.filter(
+  (shape) =>
+    !THIN_WALLS_ON_A_THICK_END.some(
+      (thin) =>
+        thin.degrees === shape.degrees &&
+        thin.first === shape.first &&
+        thin.second === shape.second,
+    ),
+)
+
 describe('a gable wall over a plan wall that meets another one at a corner', () => {
-  it.each(CORNER_SHAPES)(
+  it.each(SHARED_END_SHAPES)(
     'ends where the plan wall ends, at $degrees degrees, $first mm to $second mm',
     ({ degrees, first, second }) => {
       const shape: CornerShape = { degrees, thickness: [first, second] }
@@ -181,6 +202,20 @@ describe('a gable wall over a plan wall that meets another one at a corner', () 
       const reach = gableWallMiter(walls[0], 'to', walls)?.reachMm ?? SIDE_MM
 
       expect(reach).toBeCloseTo(reachBelow(shape), 6)
+    },
+  )
+
+  it.each(THIN_WALLS_ON_A_THICK_END)(
+    'ends square at the corner point over a thin plan wall that ends on the line of a thick end, at $degrees degrees, $first mm to $second mm',
+    ({ degrees, first, second }) => {
+      const shape: CornerShape = { degrees, thickness: [first, second] }
+      const walls = cornerOf(shape)
+      const pastTheCornerPoint = (first / 2) * Math.tan(((180 - degrees) * Math.PI) / 180)
+
+      const reach = gableWallMiter(walls[0], 'to', walls)?.reachMm ?? SIDE_MM
+
+      expect(reach).toBeCloseTo(SIDE_MM, 6)
+      expect(reachBelow(shape)).toBeCloseTo(SIDE_MM + pastTheCornerPoint, 6)
     },
   )
 })
