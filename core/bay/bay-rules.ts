@@ -22,7 +22,6 @@ const MIN_SIDE_ANGLE_DEGREES = 15
 const MAX_SIDE_ANGLE_DEGREES = 89
 const MAX_FRONT_SKEW_DEGREES = 30
 const MIN_FRONT_CORNER_TURN_DEGREES = 15
-const ANGLE_TOLERANCE_DEGREES = toDegrees(ANGLE_TOLERANCE_RAD)
 export const MIN_BOW_SEGMENTS = 3
 export const MAX_BOW_SEGMENTS = 9
 
@@ -62,10 +61,13 @@ function sidedBayRule(message: BayMessage, shortfall: (bay: Bay) => number): Bay
 /**
  * A rule on the angle of the front. While the sides cross, no such angle tells how close the bay is
  * to a repair, so the shortfall is Infinity: a change to a bay that was crossed already is never
- * worse, and a bay that newly crosses is told first that its front is too short.
+ * worse, and a bay that newly crosses is told first that its front is too short. A bay at the limit
+ * is not refused for the rounding noise of its angles.
  */
 function frontAngleRule(message: BayMessage, shortfall: (bay: Bay) => number): BayRule {
-  return sidedBayRule(message, (bay) => (frontLength(bay) < 0 ? Infinity : shortfall(bay)))
+  return sidedBayRule(message, (bay) =>
+    frontLength(bay) < 0 ? Infinity : shortfall(bay) - toDegrees(ANGLE_TOLERANCE_RAD),
+  )
 }
 
 /**
@@ -84,11 +86,11 @@ const BAY_SIZE_RULES: readonly BayRule[] = [
   ),
   frontAngleRule(
     BAY_MESSAGES.frontTooSkewed,
-    (bay) => Math.abs(frontSkew(bay)) - MAX_FRONT_SKEW_DEGREES - ANGLE_TOLERANCE_DEGREES,
+    (bay) => Math.abs(frontSkew(bay)) - MAX_FRONT_SKEW_DEGREES,
   ),
   frontAngleRule(BAY_MESSAGES.frontCornerTooFlat, (bay) => {
     const { start, end } = frontCornerTurns(bay)
-    return MIN_FRONT_CORNER_TURN_DEGREES - ANGLE_TOLERANCE_DEGREES - Math.min(start, end)
+    return MIN_FRONT_CORNER_TURN_DEGREES - Math.min(start, end)
   }),
   bowRule(BAY_MESSAGES.segmentsOutOfRange, ({ segments }) =>
     segments === undefined
