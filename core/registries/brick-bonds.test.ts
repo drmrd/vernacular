@@ -72,6 +72,14 @@ function startGaps(motif: BondMotif): number[][] {
   })
 }
 
+/** By stretcher course of a bond with one header course, the start gaps to a stretcher course over it. */
+function gapsAmongStretcherCourses(motif: BondMotif): number[][] {
+  const units = unitsOf(motif)
+  const header = units.indexOf('header')
+  const below = (header + units.length - 1) % units.length
+  return startGaps(motif).filter((_, index) => index !== header && index !== below)
+}
+
 const otherThan = (gaps: number[], expected: number): number[] =>
   gaps.filter((gap) => Math.abs(gap - expected) > TOLERANCE_MM)
 
@@ -140,7 +148,7 @@ describe('the size of a new brick bond', () => {
 })
 
 describe('the layout of each brick bond', () => {
-  it('lays running bond in stretchers, moved by half (BIA Technical Note 30)', () => {
+  it('lays running bond in stretchers, moved by half (BIA Technical Notes 10 and 30)', () => {
     const motif = bondOf(RUNNING)
 
     expect(unitsOf(motif)).toEqual(['stretcher', 'stretcher'])
@@ -183,9 +191,7 @@ describe('the layout of common and Flemish bond', () => {
     const units = unitsOf(motif)
     const header = units.indexOf('header')
     const below = (header + units.length - 1) % units.length
-    const amongStretchers = startGaps(motif).filter(
-      (_, index) => index !== header && index !== below,
-    )
+    const amongStretchers = gapsAmongStretcherCourses(motif)
     const headers = headersOver(motif, header, below)
 
     expect(units.filter((unit) => unit === 'stretcher')).toHaveLength(6)
@@ -226,7 +232,7 @@ describe('the brick bonds at every listed size', () => {
   )
 
   it.each(SIZE_IDS)(
-    'keeps the half and the third of the two running bonds at %s (BIA Technical Note 30)',
+    'keeps the half and the third of the two running bonds at %s (BIA Technical Notes 10 and 30)',
     (sizeId) => {
       const half = laidIn(RUNNING, sizeId)
       const third = laidIn(THIRD, sizeId)
@@ -248,6 +254,8 @@ describe('the brick bonds in a brick three headers long', () => {
     expectCell(motif, 406.4, 135.4)
   })
 
+  // The notes draw English and common bond in bricks two headers long. For three headers the rest
+  // follows from allowing no joint over a joint.
   it('centers one English header in three on a joint, none on a middle (BIA Technical Note 30)', () => {
     const motif = norman(ENGLISH)
     const units = unitsOf(motif)
@@ -258,14 +266,10 @@ describe('the brick bonds in a brick three headers long', () => {
     expect(headers.filter(({ middle }) => middle)).toEqual([])
   })
 
+  // As above: half a long brick would put a joint of the header course over the joint below it.
   it('moves the stretcher courses of common bond by one header (BIA Technical Note 30)', () => {
     const motif = norman(COMMON)
-    const units = unitsOf(motif)
-    const header = units.indexOf('header')
-    const below = (header + units.length - 1) % units.length
-    const amongStretchers = startGaps(motif).filter(
-      (_, index) => index !== header && index !== below,
-    )
+    const amongStretchers = gapsAmongStretcherCourses(motif)
 
     expect(amongStretchers).toHaveLength(5)
     expect(otherThan(amongStretchers.flat(), 101.6)).toEqual([])
@@ -274,7 +278,7 @@ describe('the brick bonds in a brick three headers long', () => {
   it.each([
     { bond: 'running bond', id: RUNNING, gap: 152.4 },
     { bond: 'one-third running bond', id: THIRD, gap: 101.6 },
-  ])('starts the courses of $bond $gap mm apart (BIA Technical Note 30)', ({ id, gap }) => {
+  ])('starts the courses of $bond $gap mm apart (BIA Technical Notes 10 and 30)', ({ id, gap }) => {
     expect(otherThan(startGaps(norman(id)).flat(), gap)).toEqual([])
   })
 })
