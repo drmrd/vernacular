@@ -19,6 +19,7 @@ import {
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
+import { omitCutTopEdges } from './cut-top-edges'
 import { thicknessSpanningQuad, type GeometrySection } from './geometry-utils'
 import { opposingFaceNormals, withWallFaceUvs } from './surface-uvs'
 import { cutSolidOver, type CutSolid, type CutSolidSide } from './wall-cut-top'
@@ -91,7 +92,9 @@ export function buildWallSectionMesh(
   materials: MaterialProvider,
 ): THREE.Mesh {
   const normals = opposingFaceNormals(leftNormal(pathStart(node.path), pathEnd(node.path)))
-  return buildSectionMesh(withWallFaceUvs(sections, normals, materials), materials, node.id)
+  const mesh = buildSectionMesh(withWallFaceUvs(sections, normals, materials), materials, node.id)
+  omitCutTopEdges(mesh, sections, wallHeight(node))
+  return mesh
 }
 
 /** The square footprint of a free-standing wall: its centerline offset half the

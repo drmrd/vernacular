@@ -46,6 +46,18 @@ export function omitFromEdgeOverlay(mesh: THREE.Mesh, linePositions: readonly nu
   mesh.userData[OVERLAY_OMITTED_LINE_POSITIONS] = linePositions
 }
 
+/** Raises the geometry of the mesh and, with it, the lines that the overlay leaves out. */
+export function raiseWithOverlay(mesh: THREE.Mesh, height: number): void {
+  mesh.geometry.translate(0, height, 0)
+  const omitted = mesh.userData[OVERLAY_OMITTED_LINE_POSITIONS] as number[] | undefined
+  if (omitted === undefined) return
+  // The same steps at the same precision, so that the raised lines still equal the raised edges.
+  const lines = new THREE.BufferGeometry()
+  lines.setAttribute('position', new THREE.Float32BufferAttribute(omitted, COMPONENTS_PER_VERTEX))
+  lines.translate(0, height, 0)
+  omitFromEdgeOverlay(mesh, [...lines.getAttribute('position').array])
+}
+
 /** The positions cut into one group for each line. */
 function lineGroups(positions: Float32Array): Float32Array[] {
   const lineCount = positions.length / COMPONENTS_PER_LINE

@@ -22,6 +22,7 @@ import {
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
+import { raiseWithOverlay } from './edge-overlay'
 import { markOpenStretchSpan } from './wall-span'
 import { buildWallPrism } from './wall-prism'
 
@@ -83,7 +84,7 @@ function headBand(
     topCut: raisedCover(wall.topCut ?? [], -headHeight),
   }
   const mesh = buildWallPrism(band, bandFootprint(wall, band, input), input.materials)
-  mesh.geometry.translate(0, headHeight, 0)
+  raiseWithOverlay(mesh, headHeight)
   markOpenStretchSpan(mesh, pathStart(wall.path), {
     start: pathStart(band.path),
     end: pathEnd(band.path),

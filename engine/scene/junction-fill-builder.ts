@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { type JunctionFill, type Point, type WallCover, planToWorld } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
+import { omitCutTopEdges } from './cut-top-edges'
 import {
   geometryFromSections,
   reverseTriangleWinding,
@@ -103,6 +104,7 @@ export function buildJunctionFill(
   const geometry = geometryFromSections(sections)
   const fillMaterials = sections.map((section) => materials.material(section.role))
   const mesh = new THREE.Mesh(geometry, fillMaterials)
+  omitCutTopEdges(mesh, sections, height)
   mesh.userData.junctionKey = fill.edgeIndexes.join(':')
   return mesh
 }
