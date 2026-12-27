@@ -154,7 +154,7 @@ const atASquareEnd = (
   headings: [number, number],
   faces: readonly Point[],
 ): OpenCorner => ({
-  corner: `at ${headings.join(' and ')} on the end of a ${thick.thickness} mm wall`,
+  corner: `at ${headings.join(' and ')} on the end of a ${thick.thickness} mm wall headed ${thick.heading ?? 180}`,
   thickWalls: [thick],
   room: { headings, farSideX: 4000 },
   faces,
@@ -189,6 +189,11 @@ describe.each<OpenCorner>([
   atASquareEnd({ thickness: 450 }, [150, 0], [at(-275.7, 225), at(0, 225), at(0, 57)]),
   atASquareEnd({ thickness: 610, heading: 90 }, [45, -90], [at(305, 224.4), at(305, 0), at(57, 0)]),
   atASquareEnd({ thickness: 610 }, [0, 225], [at(-224.4, -305), at(0, -305), at(0, -57)]),
+  atASquareEnd(
+    { thickness: 610, heading: 30 },
+    [0, 225],
+    [at(511.3, -57), at(152.5, -264.1), at(29.5, -51.1)],
+  ),
 ])('a room $corner', ({ thickWalls, room, faces }) => {
   const walls = [...thickWalls.map(thickWall), ...roomAtTheOrigin(room)]
 
@@ -262,6 +267,20 @@ describe.each<AcrossFromAPartition>([
     })
   },
 )
+
+describe('a room beside a 610 mm wall that goes on in line as a 450 mm wall', () => {
+  it('has a clear outline that goes straight from the one face to the other', () => {
+    const walls = [
+      thickWall({ thickness: 610 }),
+      thickWall({ thickness: 450, heading: 0 }),
+      ...roomAtTheOrigin({ headings: [135, 30], farSideX: 4000 }),
+    ]
+
+    const { clearPolygon } = onlyRoom(walls)
+
+    expect(inARow(clearPolygon, [at(-224.4, 305), at(275.7, 225)])).toBe(true)
+  })
+})
 
 const outerSidesAtTheStep = (room: Room): Point[][] =>
   ['step-0', 'step-1'].map((wallId) => {
