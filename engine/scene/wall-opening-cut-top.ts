@@ -61,12 +61,34 @@ export interface EdgeFrame {
 }
 
 /**
- * The distance of the point along the edge, set to an end of the edge that it misses only by rounding.
- * A void is cut off at exactly that end, and a sliver between them would count as wall.
+ * The distance of the point along the edge, set to an end of the edge or to a corner of the wall that
+ * it misses only by rounding. A void ends exactly there, and a sliver between them would count as wall.
  */
 function distanceAlongEdge(frame: EdgeFrame, point: Point): number {
-  const along = dot(subtract(point, frame.a), frame.along)
-  return [0, frame.length].find((end) => Math.abs(along - end) <= LENGTH_TOLERANCE_MM) ?? along
+  const { aPlus, bPlus, bMinus, aMinus } = frame.footprint
+  const [along, ...corners] = [point, aPlus, bPlus, bMinus, aMinus].map((at) =>
+    dot(subtract(at, frame.a), frame.along),
+  ) as [number, ...number[]]
+  const ends = [0, frame.length, ...corners]
+  return ends.find((end) => Math.abs(along - end) <= LENGTH_TOLERANCE_MM) ?? along
+}
+
+/**
+ * The loop of each void. A void that reaches an end of the edge runs on there to the farther of the
+ * two corners of the wall, and the mitered end cuts it off.
+ */
+function voidLoops(frame: EdgeFrame, openings: EdgeOpening[]): THREE.Vector2[][] {
+  const { aPlus, bPlus, bMinus, aMinus } = frame.footprint
+  const [start, startAcross, end, endAcross] = [aPlus, aMinus, bPlus, bMinus].map((corner) =>
+    distanceAlongEdge(frame, corner),
+  ) as [number, number, number, number]
+  const runOn = new Map([
+    [0, Math.min(start, startAcross)],
+    [frame.length, Math.max(end, endAcross)],
+  ])
+  return matchedHoleLoops(frame, openings).map((loop) =>
+    loop.map(({ x, y }) => new THREE.Vector2(runOn.get(x) ?? x, y)),
+  )
 }
 
 /** The upright face of the cut solid as a counterclockwise loop from the base to its top line. */
@@ -188,7 +210,7 @@ function endAndStepPositions(
   panels: CutSolidSide[],
   openings: EdgeOpening[],
 ): number[] {
-  const prisms = matchedHoleLoops(frame, openings).map((loop) => voidPrism(frame, loop))
+  const prisms = voidLoops(frame, openings).map((loop) => voidPrism(frame, loop))
   const { aPlus, bPlus, bMinus, aMinus } = frame.footprint
   const spansAtStart = voidSpansAt(frame, 0, openings)
   const spansAtFarEnd = voidSpansAt(frame, frame.length, openings)
@@ -269,7 +291,7 @@ export function cutOpeningWallSections(
   const cut = cutSolidOver([aPlus, bPlus, bMinus, aMinus], frame.height, wall.topCut ?? [])
   if (cut === undefined) return undefined
   const wallId = wall.id.slice(WALL_NODE_PREFIX.length)
-  const voids = matchedHoleLoops(frame, openings)
+  const voids = voidLoops(frame, openings)
   const prisms = voids.map((loop) => voidPrism(frame, loop))
   const left = cut.sides.filter((panel) => standsOn(panel, [aPlus, bPlus]))
   const right = cut.sides.filter((panel) => standsOn(panel, [bMinus, aMinus]))
