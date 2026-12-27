@@ -62,7 +62,7 @@ export function isDegeneratePolygon(points: readonly Point[]): boolean {
 }
 
 /** Arithmetic mean of the polygon vertices; the empty polygon yields the origin. */
-function meanOfCorners(polygon: readonly Point[]): Point {
+export function meanOfCorners(polygon: readonly Point[]): Point {
   if (polygon.length === 0) {
     return { x: 0, y: 0 }
   }

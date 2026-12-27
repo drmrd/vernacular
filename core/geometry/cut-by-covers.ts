@@ -2,7 +2,7 @@ import type { Point } from '../model/types'
 import type { HalfPlane } from './convex-clip'
 import { halfPlaneLeftOf, signedDistance } from './convex-clip'
 import { nextOf, previousOf } from './convex-loop-rules'
-import { pointInPolygon } from './polygon'
+import { meanOfCorners, pointInPolygon } from './polygon'
 import { LENGTH_TOLERANCE_MM, snappedPointBetween } from './tolerance'
 
 export type Triangle = readonly [Point, Point, Point]
@@ -78,15 +78,8 @@ function splitAlong(cell: readonly Point[], line: HalfPlane): (readonly Point[])
   return [points.slice(start, end + 1), [...points.slice(end), ...points.slice(0, start + 1)]]
 }
 
-function centerOf(cell: readonly Point[]): Point {
-  return {
-    x: cell.reduce((sum, corner) => sum + corner.x, 0) / cell.length,
-    y: cell.reduce((sum, corner) => sum + corner.y, 0) / cell.length,
-  }
-}
-
 function coverOf(cell: readonly Point[], covers: readonly Cover[]): number | undefined {
-  const center = centerOf(cell)
+  const center = meanOfCorners(cell)
   const index = covers.findIndex((cover) =>
     cover.some((polygon) => pointInPolygon(center, polygon)),
   )
