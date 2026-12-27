@@ -74,7 +74,7 @@ function SolidFinish({ surface, treatment, dispatch }: SolidFinishProps) {
 type FaceCladdingProps = Pick<AppliesToSwitchProps, 'story' | 'region'> &
   Pick<OutsideFinishControlsProps, 'treatmentFor' | 'dispatch'>
 
-/** What a face says about the cladding of its story, and the way back to it. */
+/** What a face says about the cladding of its story, or the button that gives up its own. */
 function FaceCladding({ story, region, treatmentFor, dispatch }: FaceCladdingProps) {
   const storyTreatment = treatmentFor(story)
   if (treatmentFor(region) !== undefined) {
