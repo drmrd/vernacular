@@ -4,11 +4,11 @@
 
 **Goal:** Correct five small faults in the joined work on finishes, claddings, and stone sills: fractions of an inch with no mark, a color refused over an old pattern size, a pattern list that moves, two button names, and the undo steps of a repeated press.
 
-**Architecture:** Four cycles with product code and one test commit that pins what holds already. The length parser reads a bare fraction as inches when inches are assumed. The paint commands look for a stored entry with the same pattern and size in the whole paint map, not under one key. The room and roof sections put the pattern list first. The two cladding buttons choose their name by whether the story has a cladding. No new command, no schema step, no new record.
+**Architecture:** Four cycles with product code and one test commit that pins what holds already. The length parser reads a bare fraction as inches when inches are assumed. The paint commands look for a stored entry with the same pattern and size in the whole paint map, not under one key. The room and roof sections put the pattern list first, and the line of text above it in the room section keeps one height. The two cladding buttons choose their name by whether the story has a cladding. No new command, no schema step, no new record.
 
 **Tech Stack:** TypeScript, React, Vitest with Testing Library and user-event, Storybook and Playwright (after the cycles).
 
-**Design:** The dated notes of 2026-12-27 in ADR-0319 (cycle 1) and in ADR-0296 (cycles 2 and 4), and "How the user applies a cladding" in `docs/specs/2026-06-29-finishes-system.md`. All of them are committed with this plan, so no cycle edits a document.
+**Design:** The dated notes of 2026-12-27 in ADR-0319 (cycle 1), ADR-0296 (cycles 2 and 4), and ADR-0308 (cycle 3), and "How the user applies a cladding" in `docs/specs/2026-06-29-finishes-system.md`. All of them are committed with this plan, so no cycle edits a document.
 
 ## Global Constraints
 
@@ -29,6 +29,7 @@
 4. The existing case "cannot be a bad size that only another surface holds" in `paint-pattern-size.test.ts` states the rule that cycle 2 replaces.
 5. "Reset them" has the fault of "Use the story's cladding" too: on a story with no entry, the walls end bare. `wall-inspector-story.test.tsx` has such a case ("reset the cladding of a face that has since come to face a room").
 6. In the roof section no finish group stands above the list, but the color picker does. It shows the matches of its search, and a row of recent colors when it is given any, so it changes height and pushes the list down. The section of the lettered wall faces has no pattern list.
+7. In the room section the line of text under "Applies to" also moves the list. In the docked inspector (224 px of text width) "This room uses the finish of all rooms on this floor." takes two lines, and the other sentences take one. Measured in the built app of `ee9109ecd` at 1280 by 720, in Chromium, Firefox, and WebKit: the first pattern of a room moves the list up 14 px, "Same as all rooms" moves it down 14 px, and a change of scope moves it 14 px too when the number of lines changes. With the list only moved to its new place these 14 px stay. With `min-height: 2lh` on the line as well, the list does not move at a first pattern, "Plain color", "Same as all rooms", or a change of scope. The browser hides the movement at some scroll positions, so look at it with the line of text in view.
 
 ## Defaults taken
 
@@ -39,6 +40,7 @@
 5. The roof section gets the pattern list first too, by fact 6, and so that all three sections with a pattern list have one order.
 6. On a story with no cladding, the reset button reads "Remove the walls' own cladding".
 7. The descriptions of the undo steps stay. No control shows them.
+8. The line of text in the room section always has the height of two lines, so a one-line sentence has an empty line under it, also where the section is wide enough for one line. The hints of the wall section keep their own height.
 
 ## Review Focus
 
@@ -114,20 +116,22 @@
 - **Commits:** `test: keep the size of an inherited pattern when a surface gets its own copy`, `fix: accept a pattern size that the project already holds for the same pattern`.
 - [ ] RED, GREEN, BLUE
 
-### Cycle 3: the pattern list stands before the controls that come and go
+### Cycle 3: the pattern list stays in place when a finish changes
 
-- **Behavior:** in the Finish section of a room and of a roof, the pattern list is the first picker, as under Outside of a wall. Choosing a color or a pattern moves no choice of the list.
+- **Behavior:** in the Finish section of a room and of a roof, the pattern list is the first picker, as under Outside of a wall. In the room section the line of text above the list keeps the height of two lines. Choosing a color or a pattern, "Same as all rooms", and a change of scope move no choice of the list.
 - **Kind:** red-green-blue.
-- **Test files:** `editor/plan/room-finish-section-order.test.tsx` (new), `editor/elements/roof/roof-finish-section-order.test.tsx` (new).
-- **Public signatures** (exist, unchanged): `renderSection({ room?, paint?, active?, sampled? })` in `editor/plan/room-finish-section-test-support.tsx`; `<RoofFinishSection roof treatmentFor recent dispatch />` inside a `SurfaceSelectionProvider`, as in `roof-finish-section.test.tsx`. Names on screen: groups "Applies to", "Surface", "Floor pattern", "Roofing", "Finish", "Image texture"; fields "Search colors"; radio buttons "Satin", "Plain color"; the text of the perceived color sample.
+- **Test files:** `editor/plan/room-finish-section-order.test.tsx` (new), `editor/elements/roof/roof-finish-section-order.test.tsx` (new), `editor/plan/finish-section.css.test.ts` (new).
+- **Public signatures** (exist, unchanged): `renderSection({ room?, paint?, active?, sampled? })` in `editor/plan/room-finish-section-test-support.tsx`; `<RoofFinishSection roof treatmentFor recent dispatch />` inside a `SurfaceSelectionProvider`, as in `roof-finish-section.test.tsx`. Names on screen: groups "Applies to", "Surface", "Floor pattern", "Roofing", "Finish", "Image texture"; fields "Search colors"; radio buttons "Satin", "Plain color"; the text of the perceived color sample. New class name: `finish-section__hint--two-lines`, set beside `finish-section__hint`.
 - **RED cases:**
   1. Room floor in a solid color, with a sample on the floor: "Surface", "Floor pattern", "Search colors", the sample, "Finish", "Image texture", in this order.
   2. Room floor in a pattern: the same order without "Finish". Also for "All rooms on this floor".
   3. Room ceiling in a solid color: no "Floor pattern", and "Surface", "Search colors", "Finish", "Image texture" in this order.
   4. Roof, whole roof in a pattern: "Applies to", "Roofing", "Search colors". One plane with its own finish: the same, with the button "Same as the roof" last.
+  5. `finish-section.css.test.ts`, which reads the style file as `editor/plan/opening-inspector.css.test.ts` does: the rule `.finish-section__hint--two-lines` exists and sets `min-height: 2lh`, and the rule `.finish-section__hint` sets no `min-height`. jsdom has no line heights, so this and case 6 stand in for a measurement.
+  6. In `room-finish-section-order.test.tsx`, the line of text has both classes in each state: a room that follows its story, a room with its own floor finish, one with its own ceiling finish, and "All rooms on this floor".
 - **Sweeps and fixtures in the same step:** `expectInOrder(elements: Element[]): void` is written twice, in `wall-finish-section-applies-to.test.tsx` and `wall-finish-section-outside-controls.test.tsx`. Move it to `editor/plan/document-order-test-support.ts` (new) and use it in all four files. "puts the label, ..." in `room-finish-section-scope.test.tsx` stays green. No journey reads the order of the pickers.
-- **Implementer may touch:** `editor/plan/room-finish-section.tsx`, `editor/elements/roof/roof-finish-section.tsx`.
-- **GREEN approach:** in `RoomFinishPickers`, move `PatternPicker` before `ColorPicker`; `PerceivedColorAndFinish` and `InstalledTexturePicker` follow as now. In `RoofFinishSection`, move `PatternPicker` before `ColorPicker`. `WholeSideControls` has no pattern list and stays.
+- **Implementer may touch:** `editor/plan/room-finish-section.tsx`, `editor/plan/finish-section.css`, `editor/elements/roof/roof-finish-section.tsx`.
+- **GREEN approach:** in `RoomFinishPickers`, move `PatternPicker` before `ColorPicker`; `PerceivedColorAndFinish` and `InstalledTexturePicker` follow as now. In `RoofFinishSection`, move `PatternPicker` before `ColorPicker`. `WholeSideControls` has no pattern list and stays. Give the paragraph of `scopeHint` the second class, and add its rule to `finish-section.css` with a comment that says why: the longest sentence wraps in the docked inspector and the others do not. The hints of the wall section stay as they are, and the roof section has none. Correct the comment at `scopeHint`: a line for every state is not enough, its height must stay too.
 - **Commits:** `test: put the pattern list first in the finish of a room and of a roof`, `fix: keep the pattern list in place when a finish changes between a color and a pattern`.
 - [ ] RED, GREEN, BLUE
 
@@ -181,9 +185,9 @@
 ## After the cycles (coordinator)
 
 - [ ] The check chain on the branch, `rgb:audit`, and `schema:check` (no schema change is expected).
-- [ ] Story baselines, linux only, from `refresh-story-baselines.yml`. Expected to move: `editor-roomfinishsection--*` and `editor-elements-roominspector--default` (cycle 3), `editor-elements-rooffinishsection--*` and `editor-elements-roofinspector--*` where a roofing list shows (cycle 3), and, among the new pictures of `Editor/WallFinishSection`, `outside-wall-in-stone` (cycle 4). Not expected to move: `editor-wallfinishsection--default`, `--plan-highlighted-face`, `editor-elements-wallinspector--default`, and every scene picture.
+- [ ] Story baselines, linux only, from `refresh-story-baselines.yml`. Expected to move: `editor-roomfinishsection--*` and `editor-elements-roominspector--default` (cycle 3; also the stories of a ceiling, which get the empty line), `editor-elements-rooffinishsection--*` and `editor-elements-roofinspector--*` where a roofing list shows (cycle 3), and, among the new pictures of `Editor/WallFinishSection`, `outside-wall-in-stone` (cycle 4). Not expected to move: `editor-wallfinishsection--default`, `--plan-highlighted-face`, `editor-elements-wallinspector--default`, and every scene picture.
 - [ ] Journeys to run again: `finish-a-roof`, `finish-a-floor-in-strip-wood`, `edit-color`, `texture-swatches`, `image-texture-finish`, `perceived-color-readout`. The new `clad-a-story-and-a-wall` must use the names of cycle 4. The plan `docs/plans/2026-12-24-clad-an-exterior-wall.md` still has the old ones.
-- [ ] In the running app, once: `4 1/2` in the Exposure field of a wall in clapboard, and a change between a pattern and "Plain color" on a room floor.
+- [ ] In the running app, once: `4 1/2` in the Exposure field of a wall in clapboard, and a change between a pattern and "Plain color" on a room floor. Then a room that follows its story, with the line under "Applies to" in view: the first pattern, then "Same as all rooms". The list does not move.
 
 ## Left out
 

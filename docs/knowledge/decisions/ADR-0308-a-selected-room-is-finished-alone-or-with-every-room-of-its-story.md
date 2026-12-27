@@ -38,13 +38,14 @@ sourceFiles:
     editor/paint/use-entity-surface-bridge.ts,
     editor/plan/room-fill-colors.ts,
     editor/plan/room-finish-section.tsx,
+    editor/plan/finish-section.css,
     editor/plan/use-room-finish-target.ts,
     editor/elements/same-element-after-change.ts,
     editor/elements/use-inspector-key.ts,
     editor/shell/inspector.tsx,
   ]
 status: current
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # ADR-0308: A selected room is finished alone or with every room of its story
@@ -118,6 +119,17 @@ before the click lands, and the color is not stored.
 - If a wall edit changes the walls around a room while the scope is the whole story, and the room
   then gets or loses its record, the scope goes back to the room. The edit that follows is then too
   narrow and not too wide.
+
+## Update (2026-12-27): the line of text keeps the height of two lines
+
+Decision 6 relies on a line of text in every state to keep the controls below it in place. That was
+not enough. In the docked inspector, "This room uses the finish of all rooms on this floor." wraps to
+two lines and the other sentences take one, so the first finish of a room moved everything below up by
+14 px. The line now always has the height of two lines. A short sentence leaves the second one empty.
+
+The pattern list now comes first among the pickers, before the colors. The choice between matte and
+gloss shows only for a solid color, and above the list it pushed the patterns down each time it came
+back.
 
 ## Alternatives considered
 
