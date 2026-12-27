@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EditorSessionProvider, type EditorSession } from '../../bridge'
 import { useProjectSite } from '../../bridge/react/use-project-site'
-import { createEmptyProject, type Site } from '../../core'
+import { createEmptyProject, setSiteTimezone, type Site } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import { SiteEditor } from './site-editor'
 
@@ -81,6 +81,39 @@ describe('a timezone that no computer knows, typed in the Site panel', () => {
 
     await user.click(field)
     await user.keyboard('{Escape}')
+
+    expectAccepted(field, 'America/New_York')
+  })
+
+  it('stays in its field while the stored timezone changes elsewhere, until Escape', async () => {
+    const { session, user, field } = renderLiveSite(NEW_YORK)
+    await user.clear(field)
+    await user.type(field, 'Eastern{Enter}')
+
+    act(() => {
+      session.dispatch(setSiteTimezone('Europe/Paris'))
+    })
+    expectRefused(field, 'Eastern')
+
+    await user.click(field)
+    await user.keyboard('{Escape}')
+
+    expectAccepted(field, 'Europe/Paris')
+  })
+})
+
+describe('a new timezone typed with spaces around it', () => {
+  it('shows without them once it is stored, and an undo then shows the old name', async () => {
+    const { session, user, field } = renderLiveSite(NEW_YORK)
+
+    await user.clear(field)
+    await user.type(field, ' Europe/London {Enter}')
+    expectAccepted(field, 'Europe/London')
+    expect(session.getProject().site?.timezone).toBe('Europe/London')
+
+    act(() => {
+      session.undo()
+    })
 
     expectAccepted(field, 'America/New_York')
   })
