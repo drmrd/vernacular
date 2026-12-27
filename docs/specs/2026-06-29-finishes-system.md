@@ -1055,9 +1055,10 @@ the way `exteriorWalls` assigns an opening to a run. What the face draws is the 
 brick story cladding counts and a wall with its own clapboard on that story does not. Siding,
 stucco, and an image texture give no default.
 
-Two rules depend on the type of the opening. A door gets the lintel by default and no sill; a
-stored `stone` on its sill is drawn as a threshold stone. An opening with a curved head gets no
-lintel, stored or default, until arches exist.
+Two rules depend on the type of the opening. A door gets the lintel by default and no sill; a stored
+`stone` on its sill is drawn as a threshold stone. An opening with a curved head gets no lintel,
+stored or default, until arches exist. A change of type between a door and a window clears the
+stored setting of the sill and keeps that of the lintel.
 
 The stones are drawn on that one outdoor face. An opening with no outdoor face at its center
 draws none and keeps what is stored. A facet window of a bay follows the cladding of its facet

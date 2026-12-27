@@ -35,7 +35,7 @@ sourceFiles:
     editor/plan/drawable-openings.ts,
   ]
 status: current
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # ADR-0310: An opening has a sill setting and a lintel setting, and masonry cladding makes them stone
@@ -141,6 +141,13 @@ Two rules depend on the type of the opening:
 - An opening with a curved head (round, arched, or lancet) gets no lintel, stored or default. A
   flat stone across the spring of an arch is wrong, and the arch that belongs there is not built
   yet. The stored value stays in the plan and takes effect if the type changes.
+- A change of type between a door and a window clears the stored setting of the sill, in both
+  directions, together with the sill height and the height that the change resets. The sill of a
+  window and the threshold stone of a door are different things, and a sill that was chosen for a
+  window would otherwise show as a stone below the floor line of the new door. The opening then
+  follows the cladding again, and one choice in the inspector brings the stone back. The stored
+  lintel stays, because a lintel is the same thing over a door and over a window. A change from one
+  door type to another, or from one window type to another, keeps both settings.
 
 A type that the registry does not know counts as a window with a flat head, which is how its
 void is cut.
@@ -169,14 +176,19 @@ The box is then cut to what the wall allows:
 
 - It stops at the ends of the outdoor face, so it never runs past a corner or onto a part of the
   wall that a neighbor room covers.
-- Beside another opening of the same wall whose void is level with the stone, it stops halfway
-  across the gap between the two. Two windows that stand close together therefore get stones
-  that meet and read as one. The neighbor also counts when its own stone of the same part
-  would be level, with its stored or registry height: a lintel above its head, or a sill below
-  its bottom. A part that follows the cladding counts as stone here. Without this, the lintels
-  of a door and a window with slightly different heads would run into each other.
-- A part is left out when the void of another opening lies directly above or below within the
-  band of the stone, as with a transom over a door.
+- Beside another opening of the same wall that is level with the stone, it stops halfway across the
+  gap between the two voids. The neighbor is level when its void, its own sill below its bottom, or
+  its own lintel above its head overlaps the band of the stone in height. Its stones count with
+  their stored or registry height, and a part that follows the cladding counts as stone. A part that
+  is stored as `none`, or that the type of the neighbor never gets, does not count. The test gives
+  the same answer from both openings, so two stones that would share space both stop at the middle
+  of the gap. Two windows that stand close together get stones that meet and read as one. The
+  lintels of a door and a window with slightly different heads do not run into each other, and the
+  lintel of a door stops short of the sill of a small high window beside it.
+- A part is left out when the void of another opening lies directly above or below within the band
+  of the stone, as with a transom over a door. Only the void counts here, and not the stones of the
+  other opening. Two openings cannot share a stretch of a wall, so this happens only where a wall
+  has no room left and one opening is drawn over another (ADR-0320).
 - A lintel stops at the top of the wall above it, the cut top of ADR-0297 included. It is left
   out when less than half of its height remains.
 
