@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import {
   addWall,
   exteriorRegionRef,
-  surfaceKey,
   type Project,
   type SurfaceRef,
   type SurfaceTreatment,
@@ -17,7 +16,7 @@ import {
   houseWithUpperFloor,
 } from '../../../core/bay/bay-house-test-support'
 import { GABLE_KINDS, sampleRoof } from '../../../core/roof/roof-samples-test-support'
-import { claddingOf } from '../../paint/cladding-values-fixtures-test-support'
+import { claddingOf, paintOf } from '../../paint/cladding-values-fixtures-test-support'
 import {
   pressedScope,
   scopeOption,
@@ -34,9 +33,6 @@ const STORY = story(HOUSE_FLOOR_ID)
 const SOUTH_FACE = exteriorRegionRef('south', 'right')
 const NORTH_FACE = exteriorRegionRef('north', 'right')
 const GARDEN_FACE = exteriorRegionRef('garden', 'left')
-
-const paintOf = (...entries: [SurfaceRef, SurfaceTreatment][]) =>
-  Object.fromEntries(entries.map(([ref, treatment]) => [surfaceKey(ref), treatment]))
 
 const withPaint = (project: Project, ...entries: [SurfaceRef, SurfaceTreatment][]) => ({
   ...project,

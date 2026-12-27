@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { colorFromHex, exteriorRegionRef, type OutdoorExtent, type SurfaceRef } from '../../core'
 import type { OutdoorWall } from './outdoor-wall'
-import { outdoorWall as buildOutdoorWall } from './outdoor-wall-test-support'
+import { outdoorWall } from './outdoor-wall-test-support'
 
 export const WALL_ID = 'w1'
 export const FLOOR_ID = 'ground'
@@ -14,8 +14,8 @@ export const WHOLE_RIGHT: SurfaceRef = { kind: 'wall-face', wallId: WALL_ID, sid
 export const STORY: SurfaceRef = { kind: 'story-exterior', floorId: FLOOR_ID }
 
 /** A wall on a story that counts as clad, so that Outside stands for the face of the wall. */
-export function outdoorWall(left: OutdoorExtent, right: OutdoorExtent): OutdoorWall {
-  return buildOutdoorWall({
+export function wallOnACladStory(left: OutdoorExtent, right: OutdoorExtent): OutdoorWall {
+  return outdoorWall({
     floorId: FLOOR_ID,
     extents: { left, right },
     story: { hasCladding: true },

@@ -28,6 +28,7 @@ import {
 } from '../../core/bay/bay-house-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { createEditorSession } from '../../session/testing'
+import { paintOf } from '../paint/cladding-values-fixtures-test-support'
 import { BRICK, GRASS } from '../paint/texture-picker-test-support'
 import { useTextureApply } from './use-texture-apply'
 
@@ -40,9 +41,6 @@ const WHOLE: SurfaceRef = { kind: 'wall-face', wallId: 'south', side: 'right' }
 const story = (floorId: string): SurfaceRef => ({ kind: 'story-exterior', floorId })
 const STORY = story(HOUSE_FLOOR_ID)
 const STORY_GRASS = tiledImageTreatment(GRASS.reference, { tint: MAROON, rotation: 90 })
-
-const paintOf = (...entries: [SurfaceRef, SurfaceTreatment][]) =>
-  Object.fromEntries(entries.map(([ref, treatment]) => [surfaceKey(ref), treatment]))
 
 interface Choice {
   readonly project?: Project

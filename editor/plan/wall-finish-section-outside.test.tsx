@@ -16,7 +16,7 @@ import {
   WHOLE_RIGHT,
   option,
   optionNames,
-  outdoorWall,
+  wallOnACladStory,
   pressedNames,
   previewedNames,
 } from './wall-finish-section-outside-fixtures-test-support'
@@ -52,7 +52,7 @@ describe('the options of the "Wall face" switch', () => {
     { extents: ['whole', 'none'], names: ['Outside', 'B'], line: OUTSIDE_LINE },
     { extents: ['part', 'none'], names: ['Outside', 'A', 'B'], line: OUTSIDE_LINE },
   ])('for sides outdoors $extents are $names', ({ extents, names, line }) => {
-    renderOutsideSection({ outdoor: outdoorWall(...extents) })
+    renderOutsideSection({ outdoor: wallOnACladStory(...extents) })
 
     expect(optionNames()).toEqual(names)
     expect(screen.getByText(line)).toBeInTheDocument()
@@ -138,7 +138,7 @@ describe('the shown option and the surface that its controls write', () => {
     async ({ extents, active, pressed, written }) => {
       const user = userEvent.setup()
       const { surfaces, dispatch } = renderOutsideSection({
-        outdoor: outdoorWall(...extents),
+        outdoor: wallOnACladStory(...extents),
         active,
       })
 
@@ -159,7 +159,7 @@ describe('the shown option and the surface that its controls write', () => {
     ['B', WHOLE_RIGHT],
   ])('makes the surface of %s active on a click', async (name, surface) => {
     const user = userEvent.setup()
-    const { surfaces } = renderOutsideSection({ outdoor: outdoorWall('part', 'part') })
+    const { surfaces } = renderOutsideSection({ outdoor: wallOnACladStory('part', 'part') })
 
     await user.click(option(name))
 
@@ -224,7 +224,7 @@ describe('an active surface that has no option now', () => {
   ])(
     'moves from the $from to $pressed with sides outdoors $extents',
     ({ active, extents, pressed, next }) => {
-      const outdoor = extents === null ? {} : { outdoor: outdoorWall(...extents) }
+      const outdoor = extents === null ? {} : { outdoor: wallOnACladStory(...extents) }
 
       const { surfaces } = renderOutsideSection({ ...outdoor, active })
 
@@ -244,7 +244,7 @@ interface PreviewCase {
 describe('the plan highlight of a wall with an outdoor face', () => {
   it('is the whole side for Outside, on mount and under the pointer', async () => {
     const user = userEvent.setup()
-    const { surfaces } = renderOutsideSection({ outdoor: outdoorWall('none', 'whole') })
+    const { surfaces } = renderOutsideSection({ outdoor: wallOnACladStory('none', 'whole') })
     expect(surfaces.getHighlightedSurface()).toEqual(WHOLE_RIGHT)
 
     await user.hover(option('A'))
@@ -256,7 +256,7 @@ describe('the plan highlight of a wall with an outdoor face', () => {
 
   it('outlines the chip under the pointer, and none when that chip is the shown one', async () => {
     const user = userEvent.setup()
-    const outdoor = outdoorWall('none', 'part')
+    const outdoor = wallOnACladStory('none', 'part')
     const { surfaces } = renderOutsideSection({ outdoor, active: WHOLE_LEFT })
     await user.hover(option('A'))
     expect(previewedNames()).toEqual([])
@@ -285,7 +285,7 @@ describe('the plan highlight of a wall with an outdoor face', () => {
   ])(
     'from the plan, on sides outdoors $extents, previews $previewed',
     ({ extents, active, highlighted, previewed }) => {
-      const { surfaces } = renderOutsideSection({ outdoor: outdoorWall(...extents), active })
+      const { surfaces } = renderOutsideSection({ outdoor: wallOnACladStory(...extents), active })
 
       act(() => surfaces.highlight(highlighted))
 

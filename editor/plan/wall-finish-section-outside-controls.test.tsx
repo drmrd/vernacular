@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { solidTreatment, surfaceKey, type SurfaceTreatment } from '../../core'
-import { DISTINCT_COLORS, claddingOf } from '../paint/cladding-values-fixtures-test-support'
+import { solidTreatment } from '../../core'
+import {
+  DISTINCT_COLORS,
+  claddingOf,
+  paintOf,
+} from '../paint/cladding-values-fixtures-test-support'
 import {
   OUTSIDE_RIGHT,
   SAMPLE,
@@ -10,7 +14,7 @@ import {
   WHOLE_LEFT,
   WHOLE_RIGHT,
   option,
-  outdoorWall,
+  wallOnACladStory,
 } from './wall-finish-section-outside-fixtures-test-support'
 import { renderOutsideSection } from './wall-finish-section-outside-test-support'
 
@@ -19,11 +23,8 @@ afterEach(cleanup)
 const CHIP = DISTINCT_COLORS[0]!
 const OLD = DISTINCT_COLORS[1]!
 const CLAPBOARD = claddingOf('clapboard')
-const HOUSE_WALL = outdoorWall('none', 'whole')
+const HOUSE_WALL = wallOnACladStory('none', 'whole')
 const OLD_COLOR = solidTreatment(OLD.color, 'matte')
-
-const paintOf = (...entries: [typeof STORY, SurfaceTreatment][]) =>
-  Object.fromEntries(entries.map(([ref, treatment]) => [surfaceKey(ref), treatment]))
 
 const cladding = () => screen.getByRole('group', { name: 'Cladding' })
 const colorChip = () => screen.getByRole('button', { name: CHIP.name })

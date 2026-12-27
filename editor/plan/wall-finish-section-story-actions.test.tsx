@@ -10,7 +10,7 @@ import {
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
-import { claddingOf } from '../paint/cladding-values-fixtures-test-support'
+import { claddingOf, paintOf } from '../paint/cladding-values-fixtures-test-support'
 import type { OutdoorWall } from './outdoor-wall'
 import { outdoorWall } from './outdoor-wall-test-support'
 import {
@@ -35,9 +35,6 @@ const OWN_SENTENCE = /its own cladding|their own cladding/
 const OTHER_WALL = exteriorRegionRef('w2', 'right')
 const UPPER_STORY: SurfaceRef = { kind: 'story-exterior', floorId: 'upper' }
 const ATTIC_STORY: SurfaceRef = { kind: 'story-exterior', floorId: 'attic' }
-
-const paintOf = (...entries: [SurfaceRef, SurfaceTreatment][]) =>
-  Object.fromEntries(entries.map(([ref, treatment]) => [surfaceKey(ref), treatment]))
 
 const query = (name: string) => screen.queryByRole('button', { name })
 const button = (name: string) => screen.getByRole('button', { name })

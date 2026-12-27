@@ -1,14 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { CLEAR_SURFACE_PAINT, solidTreatment, surfaceKey, type SurfaceRef } from '../../core'
 import {
-  CLEAR_SURFACE_PAINT,
-  solidTreatment,
-  surfaceKey,
-  type SurfaceRef,
-  type SurfaceTreatment,
-} from '../../core'
-import { DISTINCT_COLORS, claddingOf } from '../paint/cladding-values-fixtures-test-support'
+  DISTINCT_COLORS,
+  claddingOf,
+  paintOf,
+} from '../paint/cladding-values-fixtures-test-support'
 import { outdoorWall } from './outdoor-wall-test-support'
 import {
   OUTSIDE_RIGHT,
@@ -40,9 +38,6 @@ const BARE_GARDEN = outdoorWall({ extents: GARDEN_EXTENTS })
 
 const LINE = 'This side shows the cladding of its story.'
 const USE_STORY = "Use the story's cladding"
-
-const paintOf = (...entries: [SurfaceRef, SurfaceTreatment][]) =>
-  Object.fromEntries(entries.map(([ref, treatment]) => [surfaceKey(ref), treatment]))
 
 const group = (name: string) => screen.getByRole('group', { name })
 const scopeGroup = () => screen.queryByRole('group', { name: 'Applies to' })
@@ -131,6 +126,14 @@ describe('the surface that Outside stands for', () => {
     expect(pressedNames()).toEqual(['Outside'])
     expect(pressedScope()).toEqual(['This story'])
     expect(surfaces.getActiveSurface()).toEqual(STORY)
+  })
+
+  it.each(STORIES)('with the story of another floor active, on $what, is $scope', (row) => {
+    const active: SurfaceRef = { kind: 'story-exterior', floorId: 'upper' }
+    const { surfaces } = renderOutsideSection({ outdoor: row.outdoor, active })
+
+    expect(pressedScope()).toEqual([row.scope])
+    expect(surfaces.getActiveSurface()).toEqual(row.surface)
   })
 
   it('gives way to the whole left side on a wall that has no outdoor face', () => {

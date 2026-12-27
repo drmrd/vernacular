@@ -5,7 +5,9 @@ import {
   getEntry,
   motifUnitSize,
   patternTreatment,
+  surfaceKey,
   type Color,
+  type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
 
@@ -26,3 +28,7 @@ export function claddingOf(patternId: string, scale?: number, colors?: Color[]):
   const entry = getEntry(builtinCladdingPatterns, patternId)!
   return patternTreatment(patternId, scale ?? motifUnitSize(entry.motif), colors ?? entry.colors)
 }
+
+/** A paint map that holds each of these entries. */
+export const paintOf = (...entries: [SurfaceRef, SurfaceTreatment][]) =>
+  Object.fromEntries(entries.map(([ref, treatment]) => [surfaceKey(ref), treatment]))
