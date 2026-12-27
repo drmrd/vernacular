@@ -76,7 +76,7 @@ interface ShownFinishState {
 }
 
 // What the chosen scope means for the finish on screen. There is a line for every state, and it
-// keeps one height, so the lists below do not move when a finish or the scope changes.
+// keeps one height, so a change of its text moves nothing below it.
 function scopeHint({ scope, kind, hasOwnFinish }: ShownFinishState): string {
   if (scope === 'story') return 'Rooms with their own finish keep it.'
   if (!hasOwnFinish) return 'This room uses the finish of all rooms on this floor.'

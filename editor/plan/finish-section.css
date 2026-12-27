@@ -11,7 +11,7 @@
 }
 
 /* The longest sentence wraps in the docked inspector and the others do not, so the line always has
-   the height of two, and the lists below it stay in place. */
+   the height of two and a change of its text moves nothing below it. */
 .finish-section__hint--two-lines {
   min-height: 2lh;
 }
