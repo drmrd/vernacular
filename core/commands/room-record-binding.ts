@@ -172,8 +172,8 @@ export function withRoomRecordBinding<P>(
         anchorRecordsAgainstFloorsBefore(state, floorsBefore, changedFloorIds)
         const carriedIds = carryAnchorsWithWalls(state, floorsBefore, changedFloorIds)
         const stillIds = idsOfRecordsThatStoodStill(state, wallsBefore, carriedIds)
-        withAnchorsReturned = returnAnchorsToTheirRooms(state, changedFloorIds, stillIds)
         idsLeftAsStored = new Set([...carriedIds, ...stillIds])
+        withAnchorsReturned = returnAnchorsToTheirRooms(state, changedFloorIds, idsLeftAsStored)
       }
       const { roomRecords } = rebindRoomRecords(
         withAnchorsReturned,
