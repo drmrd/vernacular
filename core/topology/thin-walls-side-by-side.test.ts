@@ -221,3 +221,49 @@ describe('a thin wall between two thinner ones that lies inside neither', () => 
     expect(uncoveredBy(arms)).toBeLessThan(WHOLE_BELOW_MM2)
   })
 })
+
+describe('a thin wall past the face line of its neighbor but behind the end of that wall', () => {
+  it.each<{ arms: Arm[]; corners: Point[][]; fill: Point[] }>([
+    {
+      arms: [
+        [500, 0],
+        [500, 105],
+        [450, 130],
+        [450, 230],
+        [150, 290],
+      ],
+      corners: [
+        [at(191.8, 250), at(-191.8, -250)],
+        [at(-191.8, -250), at(191.8, 250)],
+        [at(-293.7, 0), at(-518, 967.4)],
+        [at(33.2, -310.5), at(-293.7, 0)],
+        [at(170.8, -250), at(33.2, -310.5)],
+      ],
+      fill: [at(-518, 967.4), at(-293.7, 0), at(33.2, -310.5), at(170.8, -250)],
+    },
+    {
+      arms: [
+        [500, 90],
+        [500, 345],
+        [450, 320],
+        [450, 220],
+        [150, 160],
+      ],
+      corners: [
+        [at(-250, -191.8), at(250, 191.8)],
+        [at(250, 191.8), at(-250, -191.8)],
+        [at(967.4, -518), at(0, -293.7)],
+        [at(0, -293.7), at(-310.5, 33.2)],
+        [at(-310.5, 33.2), at(-250, 170.8)],
+      ],
+      fill: [at(967.4, -518), at(0, -293.7), at(-310.5, 33.2), at(-250, 170.8)],
+    },
+  ])(
+    'stays in the corner and leaves no ground bare, at $arms.3.1 degrees',
+    ({ arms, corners, fill }) => {
+      expect(snapped(junctionCorners(arms), corners)).toEqual(corners)
+      expect(fillPoints(arms, fill)).toEqual([inPositionOrder(fill)])
+      expect(uncoveredBy(arms)).toBeLessThan(WHOLE_BELOW_MM2)
+    },
+  )
+})
