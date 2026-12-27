@@ -18,6 +18,7 @@ import {
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { readPositions } from '../testing'
 
+import { edgeOverlayLines, type OverlayLine } from './edge-overlay-lines-test-support'
 import { buildFloorWalls } from './wall-builder'
 import { drawnTriangles, UNDER_THE_ROOF } from './wall-top-cut-test-support'
 
@@ -27,6 +28,8 @@ import { drawnTriangles, UNDER_THE_ROOF } from './wall-top-cut-test-support'
  */
 const NEAR_MM = 0.01
 const HUNDREDTHS = 100
+/** A line that is under a piece of roof for less than this only touches the edge of the piece. */
+const SHORTEST_LINE_MM = 1
 const TOP_ROLE = 'top'
 export const FILL_NAME = 'junction fill'
 
@@ -227,22 +230,60 @@ function topOver(point: Point, flat: number, cover: readonly RoofPiece[]): numbe
 }
 
 /**
+ * The height of the top of a mesh that no roof cuts. A junction fill and a head band that names no
+ * wall take the height of the tallest wall of their floor.
+ */
+function flatHeightOf(mesh: THREE.Mesh, walls: readonly WallSceneNode[]): number {
+  const own = walls.find((wall) => wall.id === wallIdOf(mesh))
+  return own === undefined ? Math.max(...walls.map(wallHeight)) : wallHeight(own)
+}
+
+/**
  * The meshes with a top triangle that is too high or too low, by name. A triangle is compared at
- * its centroid, because a corner at a step has two right heights. A junction fill and a head band
- * that names no wall take the height of the tallest wall of their floor.
+ * its centroid, because a corner at a step has two right heights.
  */
 export function meshesWithAWrongTop(graph: SceneGraph): string[] {
-  return builtFloors(graph).flatMap(({ walls, meshes, cover }) => {
-    const tallest = Math.max(...walls.map(wallHeight))
-    return meshes.flatMap((mesh) => {
-      const own = walls.find((wall) => wall.id === wallIdOf(mesh))
-      const flat = own === undefined ? tallest : wallHeight(own)
+  return builtFloors(graph).flatMap(({ walls, meshes, cover }) =>
+    meshes.flatMap((mesh) => {
+      const flat = flatHeightOf(mesh, walls)
       const wrong = trianglesOf(mesh, TOP_ROLE)
         .map(centroidOf)
         .some((middle) => Math.abs(middle.height - topOver(middle, flat, cover)) > NEAR_MM)
       return wrong ? [wallIdOf(mesh) ?? FILL_NAME] : []
-    })
+    }),
+  )
+}
+
+/** Whether the line runs under a piece of roof with no more than the gap of a cut between them. */
+function runsAlongTheRoof({ from, to }: OverlayLine, cover: readonly RoofPiece[]): boolean {
+  const planLength = Math.hypot(to.x - from.x, to.y - from.y)
+  return cover.some((roof) => {
+    const [first, last] = partUnder(roof.corners, from, to) ?? [0, 0]
+    if ((last - first) * planLength < SHORTEST_LINE_MM) return false
+    return riseOfEdgeAbove(roof, from, to).every((rise) => rise > -UNDER_THE_ROOF - NEAR_MM)
   })
+}
+
+/**
+ * How many lines the edge overlay draws just under the roof along the lowered part of the tops, by
+ * the name of the mesh. A mesh without such a line is left out. A line at the full height of a wall
+ * can lie in the roof where the roof cuts nothing: along a plate line on the outer face of the wall.
+ */
+export function linesDrawnAlongTheRoof(graph: SceneGraph): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const { walls, meshes, cover } of builtFloors(graph)) {
+    for (const mesh of meshes) {
+      const flat = flatHeightOf(mesh, walls)
+      const isLowered = ({ from, to }: OverlayLine): boolean =>
+        Math.min(from.height, to.height) < flat - NEAR_MM
+      const drawn = edgeOverlayLines(mesh).filter(
+        (line) => isLowered(line) && runsAlongTheRoof(line, cover),
+      ).length
+      const name = wallIdOf(mesh) ?? FILL_NAME
+      if (drawn > 0) counts[name] = (counts[name] ?? 0) + drawn
+    }
+  }
+  return counts
 }
 
 function lowestTopCorner(meshes: readonly THREE.Mesh[]): number {

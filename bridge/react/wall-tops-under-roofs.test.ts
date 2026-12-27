@@ -11,6 +11,7 @@ import {
   cutWallTops,
   FILL_NAME,
   hasRoof,
+  linesDrawnAlongTheRoof,
   meshesAboveTheRoof,
   meshesWithAWrongTop,
   wallMeshCorners,
@@ -127,6 +128,13 @@ describe('the walls of the harness fixtures with a roof', () => {
     '%s: the top of each wall, junction fill, and head band is flat or just under the roof',
     (_name, graph) => {
       expect(meshesWithAWrongTop(graph)).toEqual([])
+    },
+  )
+
+  it.each(ROOFED)(
+    '%s: the edge overlay draws no line of a cut wall top just under the roof',
+    (_name, graph) => {
+      expect(linesDrawnAlongTheRoof(graph)).toEqual({})
     },
   )
 
