@@ -118,6 +118,22 @@ describe('the story actions of the wall inspector', () => {
     expect(session.canUndo()).toBe(false)
   })
 
+  it('leave one undo step when every story is clad a second time', async () => {
+    const project = withPaint(houseWithUpperFloor(), [STORY, CLAPBOARD])
+    const { session, paint } = inspect('south', project)
+
+    await userEvent.setup().click(scopeOption('This story'))
+    await press('Apply to every story')
+    await press('Apply to every story')
+
+    act(() => {
+      session.undo()
+    })
+
+    expect(paint()).toEqual(paintOf([STORY, CLAPBOARD]))
+    expect(session.canUndo()).toBe(false)
+  })
+
   it('reset the walls with their own cladding as one undo step', async () => {
     const own: [SurfaceRef, SurfaceTreatment][] = [
       [STORY, CLAPBOARD],

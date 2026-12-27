@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import * as core from '../../index'
-import {
-  registerPaintCommands,
-  SET_SURFACE_ENTRIES,
-  setSurfaceEntries,
-  type SurfaceEntryChange,
-} from './paint-commands'
+import { SET_SURFACE_ENTRIES, type SurfaceEntryChange } from './paint-commands'
+import { change, dispatcherFor, projectHolding } from './set-surface-entries-test-support'
 import { colorFromHex } from '../../color/color'
-import { createEmptyProject } from '../../model/factories'
 import {
   patternTreatment,
   roomSurfaceRef,
@@ -15,11 +10,7 @@ import {
   surfaceKey,
   type SurfaceRef,
 } from '../../model/paint'
-import type { Project } from '../../model/types'
 import { exteriorRegionRef } from '../../paint/outdoor-face-surfaces'
-import { CommandRegistry } from '../command-registry'
-import { Dispatcher } from '../dispatcher'
-import type { ProjectCommandMap } from '../project-command-map'
 import { rejectionOfOutcome } from '../testing/outcome-of'
 
 const STORY: SurfaceRef = { kind: 'story-exterior', floorId: 'floor-ground' }
@@ -35,26 +26,6 @@ const CREAM = solidTreatment(colorFromHex('#efe6d2'), 'matte')
 
 function stoneAt(scale: number, stone = '#9a968c') {
   return patternTreatment('coursed-stone', scale, [colorFromHex(stone), colorFromHex('#c9c4b6')])
-}
-
-function projectHolding(paint?: Project['paint']): Project {
-  const project = createEmptyProject({
-    name: 'House',
-    units: 'metric',
-    period: 'victorian',
-    appVersion: '0.1.0',
-  })
-  return paint === undefined ? project : { ...project, paint }
-}
-
-function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
-  const registry = new CommandRegistry<Project, ProjectCommandMap>()
-  registerPaintCommands(registry)
-  return new Dispatcher(project, registry)
-}
-
-function change(changes: readonly SurfaceEntryChange[]) {
-  return setSurfaceEntries(changes, 'Clad the walls')
 }
 
 /** A project with three entries, and a change that stores two surfaces and removes one. */
