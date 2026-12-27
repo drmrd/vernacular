@@ -163,11 +163,13 @@ describe('writing several surfaces with nothing to change', () => {
 
   it.each(nothingToDo)('is unchanged for %s on a project with no paint', (_name, changes) => {
     const project = projectHolding()
+    const dispatcher = dispatcherFor(project)
 
-    const outcome = dispatcherFor(project).dispatch(change(changes))
+    const outcome = dispatcher.dispatch(change(changes))
 
     expect(outcome).toEqual({ status: 'unchanged' })
-    expect(project.paint).toBeUndefined()
+    expect(dispatcher.history()).toEqual([])
+    expect(Object.hasOwn(project, 'paint')).toBe(false)
   })
 })
 

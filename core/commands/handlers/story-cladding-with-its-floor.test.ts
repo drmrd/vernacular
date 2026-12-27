@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addFloor, registerProjectCommands, removeFloor } from './project-commands'
 import { addChimney } from './chimney-commands'
 import { colorFromHex } from '../../color/color'
-import { createFloor } from '../../model/factories'
+import { createFloor, createWall } from '../../model/factories'
 import { patternTreatment, surfaceKey, type SurfaceTreatment } from '../../model/paint'
 import type { Project } from '../../model/types'
 import { exteriorRegionRef } from '../../paint/outdoor-face-surfaces'
@@ -145,9 +145,12 @@ describe('a new story that takes no cladding', () => {
   it('gets no paint in a plan that has none', () => {
     const project = projectWithStories([0])
 
-    addStoryAt(project, STORY_MM)
+    const dispatcher = addStoryAt(project, STORY_MM)
 
-    expect(project.paint).toBeUndefined()
+    const patched = dispatcher.history()[0]?.patch.map((slice) => slice.key)
+    expect(Object.hasOwn(project, 'paint')).toBe(false)
+    expect(patched).toContain('floors')
+    expect(patched).not.toContain('paint')
   })
 })
 
@@ -157,6 +160,10 @@ describe('the cladding of a deleted story', () => {
 
   it('goes with it, and the entries of walls and of other stories stay', () => {
     const project = projectWithStories([0, STORY_MM], { ...paint })
+    const wallOfThatStory = createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { id: 'wall-1' })
+    project.floors = project.floors.map((floor) =>
+      floor.id === floorIdAt(STORY_MM) ? { ...floor, walls: [wallOfThatStory] } : floor,
+    )
     const dispatcher = dispatcherFor(project)
 
     dispatcher.dispatch(removeFloor(floorIdAt(STORY_MM)))
