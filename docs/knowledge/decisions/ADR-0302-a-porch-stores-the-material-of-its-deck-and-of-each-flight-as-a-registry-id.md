@@ -18,7 +18,7 @@ sourceFiles:
     docs/specs/2026-06-10-vernacular-floor-plan-format.md,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-27
 ---
 
 # ADR-0302: A porch stores the material of its deck and of each flight as a registry id
@@ -215,6 +215,11 @@ This record leaves that section to it and says in decision 12 what the two branc
     or when the base of its deck takes the trim finish. The branch that lands second makes these
     changes before its pull request opens, and the plan lists the step.
 
+    Note of 27 December 2026: both branches are joined, and the plan
+    `docs/plans/2026-12-24-finish-each-part-of-a-porch.md` adds the three rows. They follow the text
+    above, with one point made exact: the base of a wood deck that has its own finish does not take
+    the trim finish, so it does not keep Trim in the list. ADR-0301 has the rules of the lists.
+
     Decision 8 describes a click as this branch alone leaves it. The other branch narrows the
     rule: a click picks the exact surface only while the target already belongs to the same
     whole. With both merged, a click picks a flight once the steps are the target.
@@ -241,10 +246,8 @@ This record leaves that section to it and says in decision 12 what the two branc
   file opens. The inspector lists it as an unknown material until a choice there replaces it.
 - Two values mean wood: an absent field and `wood`. A porch that nobody edits writes no key.
 - A click on the side of a deck or on an apron now picks the base, and a click on a flight of
-  the selected porch picks that flight. Until the Finish section lists them, it shows Steps for
-  a picked flight and Deck for a picked base, and a color chosen after a click on the side of
-  the deck would paint the deck top. The branch that lands second closes this before its pull
-  request opens (decision 12).
+  the selected porch picks that flight. The Finish section lists the base and the flights, so a
+  color goes to the part that was picked (decision 12 and its note).
 - A masonry deck drawn on a porch whose trim is painted no longer shows the trim color on its
   base. A wood deck is unchanged.
 - The spec sentences that describe `PORCH_PART_ROLES`, the "later choice" of section 3.1, and

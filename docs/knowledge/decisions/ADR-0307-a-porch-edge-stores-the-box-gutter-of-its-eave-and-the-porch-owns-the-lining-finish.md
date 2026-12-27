@@ -20,7 +20,7 @@ sourceFiles:
     docs/specs/2026-06-10-vernacular-floor-plan-format.md,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-27
 ---
 
 # ADR-0307: A porch edge stores the box gutter of its eave, and the porch owns the lining finish
@@ -150,9 +150,9 @@ then cuts a trough along the house wall, which no roof side names.
     #1615. It gains a "Gutter lining" target while the porch has a gutter on an eave, with the
     "Same as the liner" button of the roof's section. A first click on a trough in the 3D view
     targets the whole porch roof, as a first click on a house trough targets the whole roof, and
-    a second click targets the lining. The clicks work now that the section is built. The "Gutter
-    lining" target still waits and is not part of the cycles of the plan. Until it is there, the
-    section shows the whole roof as chosen while the lining is the target.
+    a second click targets the lining. The target stands under "Applies to", after Roof, as it does
+    on a house roof, and not in the "Roof plane" list. (Note of 27 December 2026: the row was not
+    part of the plan of this record. `docs/plans/2026-12-24-finish-each-part-of-a-porch.md` adds it.)
 
 11. **New porches start without a gutter.** The Porch tool makes none, as the Roof tool makes none
     (decision 14 of ADR-0291).

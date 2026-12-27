@@ -861,14 +861,15 @@ Finishes stay surface treatments in `Project.paint` (ADR-0237). `SurfaceRef` gai
 | `porch-roof`      | `porchId`, `edgeId?`, `tier?` | `porch-roof:<porchId>[:<edgeId>[:upper-<tier>]]` |
 | `porch-roof-deck` | `porchId`                     | `porch-roof-deck:<porchId>`                      |
 | `porch-gutter`    | `porchId`                     | `porch-gutter:<porchId>`                         |
-| `porch-part`      | `porchId`, `part`             | `porch-part:<porchId>:<part>`                    |
+| `porch-part`      | `porchId`, `part`, `stepsId?` | `porch-part:<porchId>:<part>[:<stepsId>]`        |
 | `chimney`         | `chimneyId`                   | `chimney:<chimneyId>`                            |
 
 `side` is `outside` or `inside`. `tier` counts the breaks below a plane of a roof with a profile,
 so it is 1 for the upper plane of a mansard or a gambrel, and it needs an `edgeId`. `roof-deck` is
 the level deck of a profile whose top pitch is 0 (ADR-0284). On a porch roof with a profile,
 `tier` on a `porch-roof` and the `porch-roof-deck` kind work as `tier` on a `roof-plane` and
-`roof-deck` do (ADR-0290). `part` is `columns`, `piers`, `steps`, `railing`, or `trim`.
+`roof-deck` do (ADR-0290). `part` is `columns`, `piers`, `steps`, `railing`, `trim`, or `base`, and a
+`steps` part with a `stepsId` is one flight (ADR-0302).
 
 Fallbacks, applied by the resolver:
 
@@ -883,6 +884,9 @@ Fallbacks, applied by the resolver:
   whole roof, and a click on a plane while the roof or one of its planes is the target picks that
   plane. The porch inspector's Finish section lists the parts under "Applies to" and the planes
   under "Roof plane" (ADR-0301).
+- One flight of porch steps falls back to the steps of the porch, and the section lists the flights
+  under "Flight". The base of a wood porch deck falls back to the trim of the porch. The base of a
+  masonry or stone deck gets its neutral material (ADR-0302).
 - The outside of a gable-end wall with no treatment takes the treatment of the exterior face of
   the wall under it, so the wall finish continues up the gable until the user picks another one.
 - A gutter lining with no treatment shows the color of its liner on each eave. It does not take
@@ -906,8 +910,8 @@ wall and the trim stay neutral until they have a treatment of their own.
 The lining of all the gutters of a porch is one surface too, `porch-gutter`, apart from the lining
 of the house roof even where the two troughs run on as one. It follows the same rules: with no
 treatment each trough shows its liner, roofing patterns do not apply, and the paint key goes with
-the porch and not with its last gutter. The click rule above holds for a porch trough. The "Gutter
-lining" row in the porch's Finish section is still to come (ADR-0307).
+the porch and not with its last gutter. The click rule above holds for a porch trough. The Finish
+section of the porch lists "Gutter lining" under "Applies to" too (ADR-0301, ADR-0307).
 
 Roofing materials get their own registry, as the finishes specification sets out for each surface
 family: wood shingles, slate, and standing-seam metal to start, built as `pattern` entries with a
