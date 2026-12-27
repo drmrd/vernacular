@@ -25,6 +25,7 @@ const [TRIM_COLOR, OTHER, OWN_COLOR] = distinctSwatches()
 const DECK: SurfaceRef = { kind: 'porch-floor', porchId: 'porch-sample' }
 const BASE: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'base' }
 const TRIM: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'trim' }
+const COLUMNS: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'columns' }
 const PAINTED_TRIM: [SurfaceRef, ReturnType<typeof solidTreatment>] = [
   TRIM,
   solidTreatment(TRIM_COLOR.color, 'satin'),
@@ -101,6 +102,45 @@ describe('the base of a wood porch deck', () => {
     expect(pressedParts()).toEqual(['Base'])
     expect(chosenSwatches()).toEqual([])
     expect(screen.queryByRole('group', { name: 'Finish' })).not.toBeInTheDocument()
+    expect(clearButton()).not.toBeInTheDocument()
+  })
+})
+
+describe('the finish of the trim on a wood porch', () => {
+  it.each([
+    ['steps', 'Steps'],
+    ['columns', 'Columns'],
+    ['piers', 'Piers'],
+    ['railing', 'Railing'],
+  ] as const)('is not borrowed by the %s', (part, label) => {
+    const active: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part }
+    const treatmentFor = exactTreatments([PAINTED_TRIM])
+
+    renderSection({ store: activeStore(active), treatmentFor })
+
+    expect(pressedParts()).toEqual([label])
+    expect(chosenSwatches()).toEqual([])
+    expect(clearButton()).not.toBeInTheDocument()
+  })
+
+  it.each([
+    { on: 'the trim itself', label: 'Trim', active: TRIM, shown: TRIM_COLOR },
+    {
+      on: 'columns with a finish of their own',
+      label: 'Columns',
+      active: COLUMNS,
+      shown: OWN_COLOR,
+    },
+  ])('is no way back that is offered on $on', ({ label, active, shown }) => {
+    const treatmentFor = exactTreatments([
+      PAINTED_TRIM,
+      [COLUMNS, solidTreatment(OWN_COLOR.color, 'matte')],
+    ])
+
+    renderSection({ store: activeStore(active), treatmentFor })
+
+    expect(pressedParts()).toEqual([label])
+    expect(chosenSwatches()).toEqual([shown.name])
     expect(clearButton()).not.toBeInTheDocument()
   })
 })
