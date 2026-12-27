@@ -1,3 +1,4 @@
+import type { BayGrounds } from '../bay/bay-ground'
 import { nextOf } from '../geometry/convex-loop-rules'
 import { subtract, unit } from '../geometry/vector'
 import type { ElementSceneNode } from '../elements/element-scene-node'
@@ -50,8 +51,8 @@ export interface PorchNodeContext {
   gradeElevation: number
   /** Whether the host floor stands over another story. Left out means no. */
   overStory?: boolean
-  /** The ground of each bay window near the porch, convex. Left out means none. */
-  bayGrounds?: readonly (readonly Point[])[]
+  /** The ground of each bay window near the porch. Left out means none. */
+  bayGrounds?: BayGrounds
   /** The floor next above the host floor, which draws the porch roof seen from above. */
   floorAboveId?: string
   /**

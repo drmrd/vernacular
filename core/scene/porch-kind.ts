@@ -1,11 +1,10 @@
-import { bayGrounds } from '../bay/bay-ground'
+import { bayGrounds, type BayGrounds } from '../bay/bay-ground'
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
 import { cornersOf } from '../geometry/convex-loop-rules'
 import { planBoundsOf, planBoundsOverlap } from '../geometry/plan-bounds'
 import type { Porch } from '../model/porch'
 import { resolveGradeElevation } from '../model/site'
 import { standsOverStory } from '../model/story-below'
-import type { Point } from '../model/types'
 import { acceptedPorch } from '../porch/porch-rules'
 import {
   placedBodiesOfContext,
@@ -23,8 +22,6 @@ import { sameItems } from './same-items'
 
 export const PORCH_KIND_ID = 'porch'
 
-type Grounds = readonly (readonly Point[])[]
-
 interface CachedPorchNode {
   porch: Porch
   floorId: string
@@ -35,7 +32,7 @@ interface CachedPorchNode {
   floorAboveId: string | undefined
   overlapping: readonly OverlappingBody[]
   roofLimits: string
-  bayGrounds: Grounds
+  bayGrounds: BayGrounds
   node: PorchSceneNode
 }
 
@@ -48,11 +45,11 @@ interface PorchAmongBodies extends PorchNodeContext {
    * walls, as a key.
    */
   roofLimits: string
-  bayGrounds: Grounds
+  bayGrounds: BayGrounds
 }
 
 /** The grounds whose box meets the box of the porch, the only ones that can lie in it. */
-function groundsNear(porch: Porch, grounds: Grounds): Grounds {
+function groundsNear(porch: Porch, grounds: BayGrounds): BayGrounds {
   const porchBounds = planBoundsOf(cornersOf(porch.outline))
   return grounds.filter((ground) => {
     const bounds = planBoundsOf(ground)
@@ -60,7 +57,7 @@ function groundsNear(porch: Porch, grounds: Grounds): Grounds {
   })
 }
 
-function sameGrounds(first: Grounds, second: Grounds): boolean {
+function sameGrounds(first: BayGrounds, second: BayGrounds): boolean {
   return JSON.stringify(first) === JSON.stringify(second)
 }
 
