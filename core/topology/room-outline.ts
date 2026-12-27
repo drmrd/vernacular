@@ -219,9 +219,10 @@ function cornersOf({ polygon, sides, othersIfOpen }: OffsetOutline): Point[][] {
 /**
  * The points between two drawn faces: the one that they share, or the end of one and the start of
  * the next where the walls step. If both ends lie on faces of other walls, or one lies on a face and
- * the other drawn face crosses the square end of the same wall, the outline follows those walls,
- * whatever the turn. Null where it turns back in any other place, and where another wall stands
- * between the two. `others` are the other walls at an open corner, and null at a closed one.
+ * the other drawn face, or the face line that it starts on, crosses the square end of the same wall,
+ * the outline follows those walls, whatever the turn. Null where it turns back in any other place,
+ * and where another wall stands between the two. `others` are the other walls at an open corner, and
+ * null at a closed one.
  */
 function drawnCorner(
   arriving: FaceAtCorner,
