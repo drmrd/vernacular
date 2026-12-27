@@ -91,29 +91,21 @@ function partSurfaceOf(surface: SurfaceRef): SurfaceRef {
   return surface.kind === 'porch-gutter' ? surface : wholeSurfaceOf(surface)
 }
 
-/** The option of the surface itself; else the first one. */
-function chosenOption(
-  options: readonly FinishOption[],
-  surface: SurfaceRef | null,
-): FinishOption | undefined {
-  const key = surface === null ? undefined : surfaceKey(surface)
-  return options.find((option) => option.value === key) ?? options[0]
-}
-
 /** One list of the section: its label, its options, and the one that is pressed. */
 export interface FinishChoice {
   label: string
   options: readonly FinishOption[]
-  chosen: FinishOption
+  /** Undefined while the porch does not draw the surface that was chosen. */
+  chosen: FinishOption | undefined
 }
 
 function finishChoice(
   label: string,
   options: readonly FinishOption[],
-  surface: SurfaceRef | null,
-): FinishChoice | undefined {
-  const chosen = chosenOption(options, surface)
-  return chosen && { label, options, chosen }
+  surface: SurfaceRef,
+): FinishChoice {
+  const key = surfaceKey(surface)
+  return { label, options, chosen: options.find((option) => option.value === key) }
 }
 
 interface FinishChoicesRequest {
@@ -124,15 +116,22 @@ interface FinishChoicesRequest {
   hasFinish: (surface: SurfaceRef) => boolean
 }
 
-/** One flight is the steps, so it is listed only while it is the target or has its own finish. */
+type PieceRequest = Pick<FinishChoicesRequest, 'porch' | 'northBearing' | 'hasFinish'> & {
+  target: PorchSurfaceRef
+}
+
+/**
+ * One flight is the steps, so it is listed only while a flight is the target, drawn or not, or
+ * while it has its own finish.
+ */
 function listsFlights(
   [, ...flights]: readonly PorchSurfaceRef[],
-  { activeSurface, hasFinish }: FinishChoicesRequest,
+  { target, hasFinish }: PieceRequest,
 ): boolean {
-  const activeKey = activeSurface === null ? undefined : surfaceKey(activeSurface)
   return (
     flights.length > 1 ||
-    flights.some((flight) => surfaceKey(flight) === activeKey || hasFinish(flight))
+    flightIdOf(target) !== undefined ||
+    flights.some((flight) => hasFinish(flight))
   )
 }
 
@@ -140,21 +139,20 @@ function listsFlights(
 function pieceChoice(
   part: PorchSurfaceRef,
   { roofParts, stepsParts }: PorchFinishSurfaces,
-  request: FinishChoicesRequest,
+  request: PieceRequest,
 ): FinishChoice | undefined {
-  const { porch, northBearing, activeSurface } = request
+  const { porch, northBearing, target } = request
   if (part.kind === 'porch-roof') {
-    const planes = roofPlaneOptions(porch, roofParts, northBearing)
-    return finishChoice('Roof plane', planes, activeSurface)
+    return finishChoice('Roof plane', roofPlaneOptions(porch, roofParts, northBearing), target)
   }
   const isSteps = part.kind === 'porch-part' && part.part === 'steps'
   if (!isSteps || !listsFlights(stepsParts, request)) return undefined
-  return finishChoice('Flight', flightOptions(porch, stepsParts, northBearing), activeSurface)
+  return finishChoice('Flight', flightOptions(porch, stepsParts, northBearing), target)
 }
 
 interface FinishChoices {
   part: FinishChoice
-  /** Undefined for a part that takes its finish only as a whole. */
+  /** Undefined for a part that takes its finish only as a whole, and while no part is chosen. */
   piece: FinishChoice | undefined
 }
 
@@ -162,9 +160,14 @@ interface FinishChoices {
 export function finishChoices(request: FinishChoicesRequest): FinishChoices | undefined {
   const { porch, node, activeSurface, hasFinish } = request
   const surfaces = porchFinishSurfaces(porch, node, hasFinish)
-  const activePart = activeSurface === null ? null : partSurfaceOf(activeSurface)
-  const part = finishChoice('Applies to', surfaces.parts.map(partOption), activePart)
-  return part && { part, piece: pieceChoice(part.chosen.surface, surfaces, request) }
+  const [firstPart] = surfaces.parts
+  if (firstPart === undefined) return undefined
+  const activeIsOwn =
+    activeSurface !== null && 'porchId' in activeSurface && activeSurface.porchId === porch.id
+  const target = activeIsOwn ? activeSurface : firstPart
+  const part = finishChoice('Applies to', surfaces.parts.map(partOption), partSurfaceOf(target))
+  const piece = part.chosen && pieceChoice(part.chosen.surface, surfaces, { ...request, target })
+  return { part, piece }
 }
 
 /** A plane of the roof or its deck, which draws with the roof's finish. The whole roof is none. */
