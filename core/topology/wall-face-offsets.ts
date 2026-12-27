@@ -7,8 +7,8 @@ import type { Point } from '../model/types'
 import { standingFan } from './buried-wall-ends'
 import { junctionFans } from './junction-fans'
 import { type JunctionFill, junctionFills } from './junction-fill'
+import { junctionOf } from './junction-openings'
 import type { Spoke } from './junction-wedges'
-import { junctionOf } from './wall-cut'
 import type { PlanarGraph } from './wall-graph'
 import {
   assignCorner,
