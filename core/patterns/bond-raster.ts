@@ -1,4 +1,5 @@
 import { greatestCommonDivisor, positiveModulo } from '../arithmetic/remainders'
+import type { BrickSize } from '../model/paint'
 import type {
   BondCourse,
   BondStep,
@@ -20,10 +21,35 @@ export interface BondBrick {
   readonly length: number
 }
 
+export interface LaidBrick {
+  readonly brick: BrickSize
+  /** One brick and one bed joint. */
+  readonly courseHeight: number
+}
+
+const MIN_HEADERS_PER_STRETCHER = 2
+/** More than any real brick has. It keeps a mistyped length from filling one cell with thousands of headers. */
+const MAX_HEADERS_PER_STRETCHER = 8
 const HALF_HEADER_PARTS = 3
 const THIRD_HEADER_PARTS = 2
 /** Lengths along a course are whole parts of a header, so that halves and thirds add up exactly. */
 const PARTS_PER_HEADER = 6
+
+/** The bond with its courses as they are, laid in bricks of another size. */
+export function bondAtSize(motif: BondMotif, { brick, courseHeight }: LaidBrick): BondMotif {
+  const stretcherModule = brick.length + brick.joint
+  const headers = Math.round(stretcherModule / (brick.width + brick.joint))
+  return {
+    ...motif,
+    stretcherModule,
+    headersPerStretcher: Math.min(
+      Math.max(headers, MIN_HEADERS_PER_STRETCHER),
+      MAX_HEADERS_PER_STRETCHER,
+    ),
+    courseHeight,
+    jointWidth: brick.joint,
+  }
+}
 
 function unitParts(unit: BondUnit, headersPerStretcher: number): number {
   return unit === 'stretcher' ? headersPerStretcher * PARTS_PER_HEADER : PARTS_PER_HEADER

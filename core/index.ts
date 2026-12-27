@@ -139,6 +139,8 @@ export type { FloorPattern } from './registries/floor-patterns'
 export { FLOOR_PATTERN_REGISTRY_VERSION, builtinFloorPatterns } from './registries/floor-patterns'
 export type { CladdingMaterial, CladdingPattern } from './registries/claddings'
 export { CLADDING_PATTERN_REGISTRY_VERSION, builtinCladdingPatterns } from './registries/claddings'
+export type { NamedBrickSize } from './registries/brick-sizes'
+export { DEFAULT_BRICK_SIZE, builtinBrickSizes } from './registries/brick-sizes'
 export type { SurfacePattern } from './registries/surface-patterns'
 export {
   builtinSurfacePatterns,
@@ -218,6 +220,8 @@ export {
   isOpenToSkyPurpose,
 } from './registries/room-purposes'
 export type { BondCourse, BondStep, BondUnit, PatternMotif } from './patterns/pattern-motif'
+export type { LaidBrick } from './patterns/bond-raster'
+export { bondAtSize } from './patterns/bond-raster'
 export type { PatternTiling } from './patterns/pattern-tiling'
 export { motifUnitSize, patternTiling } from './patterns/pattern-tiling'
 export type { PatternRaster } from './patterns/pattern-raster'
@@ -1152,6 +1156,7 @@ export type { Palette } from './registries/palettes'
 export { PALETTE_REGISTRY_VERSION, builtinPalettes } from './registries/palettes'
 export type { ProjectPalette } from './model/types'
 export type {
+  BrickSize,
   PorchPart,
   RoomSurfaceKind,
   RoomSurfaceRef,

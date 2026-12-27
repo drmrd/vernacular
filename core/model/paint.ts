@@ -44,6 +44,14 @@ export interface RoomSurfaceRef {
   roomRecordId?: string
 }
 
+/** A brick without its mortar, and the width of the joint between bricks. Millimeters. */
+export interface BrickSize {
+  length: number
+  /** The depth of the brick into the wall, which is the length of a header on the face. */
+  width: number
+  joint: number
+}
+
 /**
  * A surface treatment (ADR-0056). A `pattern` treatment names a surface-pattern registry
  * entry (floor, roofing, or cladding), the `scale` and the resolved colors the pattern is
