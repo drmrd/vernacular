@@ -63,7 +63,9 @@ function renderChosen(porch: Porch, missing: SurfaceRef, dispatch = vi.fn()) {
 }
 
 function expectHintInPlaceOfTheControls() {
-  expect(screen.queryByText(HINT)).toHaveClass('finish-section__hint')
+  const hint = screen.getByRole('status')
+  expect(hint).toHaveTextContent(HINT)
+  expect(hint).toHaveClass('finish-section__hint')
   for (const named of distinctSwatches()) {
     expect(screen.queryByRole('button', { name: named.name })).not.toBeInTheDocument()
   }
