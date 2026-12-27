@@ -4,6 +4,7 @@ import { surfaceKey, withoutPaintEntry } from '../../model/paint'
 import type { Chimney, Project } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
+import { replacePaint } from './replace-paint'
 
 export const ADD_CHIMNEY = 'project/add-chimney'
 export const REMOVE_CHIMNEY = 'project/remove-chimney'
@@ -82,13 +83,8 @@ const removeChimneyHandler: CommandHandler<Project, RemoveChimneyParams> = {
     } else {
       delete state.chimneys
     }
-    const paint = withoutPaintEntry(
-      state.paint,
-      surfaceKey({ kind: 'chimney', chimneyId: params.chimneyId }),
-    )
-    if (paint !== state.paint) {
-      state.paint = paint
-    }
+    const paintKey = surfaceKey({ kind: 'chimney', chimneyId: params.chimneyId })
+    replacePaint(state, withoutPaintEntry(state.paint, paintKey))
   },
 }
 

@@ -13,6 +13,7 @@ import type { Project } from '../../model/types'
 import { assertPositiveLength } from '../../units/length-bounds'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
+import { replacePaint } from './replace-paint'
 import { roomTarget, type RoomTarget } from './room-commands'
 import { dropUnusedRoomRecord, ensureRoomRecord } from './room-finish-record'
 
@@ -140,7 +141,7 @@ const setSurfaceEntriesHandler: CommandHandler<Project, SetSurfaceEntriesParams>
         paint = { ...paint, [key]: treatment }
       }
     }
-    if (paint !== state.paint) state.paint = paint
+    replacePaint(state, paint)
   },
 }
 

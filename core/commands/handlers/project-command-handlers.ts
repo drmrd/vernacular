@@ -7,6 +7,7 @@ import {
   requireStoryHeightOf,
 } from '../../model/floor-rules'
 import { requireName } from '../../model/name-rules'
+import { withoutPaintEntry } from '../../model/paint'
 import { floorsWithStoryShifted } from '../../model/story-height'
 import type { Floor, PeriodId, Project, ProjectMeta, StyleTag } from '../../model/types'
 import { storyExteriorKey, withCladdingOfNeighbor } from '../../paint/story-paint'
@@ -42,7 +43,7 @@ import {
   type SetProjectPeriodParams,
   type SetProjectStyleParams,
 } from './floor-and-project-command-types'
-import { removePaintKeys } from './remove-paint-keys'
+import { replacePaint } from './replace-paint'
 import { requireFloor } from './require-floor'
 
 // Each handler reassigns a whole top-level slice of the root because the
@@ -72,8 +73,7 @@ const addFloorHandler: CommandHandler<Project, AddFloorParams> = {
     ]
     requireStoriesStillFit(state.floors, floors)
     state.floors = floors
-    const paint = withCladdingOfNeighbor(state.paint, floors, floor)
-    if (paint !== state.paint) state.paint = paint
+    replacePaint(state, withCladdingOfNeighbor(state.paint, floors, floor))
   },
 }
 
@@ -85,8 +85,7 @@ const removeFloorHandler: CommandHandler<Project, RemoveFloorParams> = {
       )
     }
     state.floors = state.floors.filter((floor) => floor.id !== params.floorId)
-    const claddingKey = storyExteriorKey(params.floorId)
-    removePaintKeys(state, (key) => key === claddingKey)
+    replacePaint(state, withoutPaintEntry(state.paint, storyExteriorKey(params.floorId)))
   },
 }
 
