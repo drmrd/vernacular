@@ -694,16 +694,15 @@ A `pattern` treatment stores its own `colors` and `scale` for each surface, so t
 same bond can differ in brick color. `colors[0]` is the brick, board, or stucco. `colors[1]` is
 the line.
 
-- A color pick on a surface that has a pattern keeps the pattern and sets `colors[0]`. Today it
-  replaces the pattern with a solid color (`colorChoiceCommand`,
-  `editor/paint/color-picker.tsx`). That would make painted clapboard impossible, and brick in
-  any color but the first. The new rule holds for floors and roofs too, so the color control
-  means one thing everywhere. On a floor or a roof the pick leaves `colors[1]` as it is.
-- The way back to a flat color is a "Plain color" choice at the head of the pattern picker. No
-  picker has it today: `PatternPicker` (`editor/paint/pattern-picker.tsx`) lists the entries of
-  the family and nothing else. #1408 adds it for every family, floors and roofs included, since
-  the new color rule takes away their only way back. Choosing it stores a solid treatment with
-  the first color of the pattern and the default sheen, `matte` (the default of
+- A color pick on a surface that has a pattern keeps the pattern and sets `colors[0]`
+  (`colorChoiceCommand`, `editor/paint/color-picker.tsx`). Before #1408 it replaced the pattern
+  with a solid color, which made painted clapboard impossible, and brick in any color but the
+  first. The rule holds for floors and roofs too, so the color control means one thing everywhere.
+  On a floor or a roof the pick leaves `colors[1]` as it is.
+- The way back to a flat color is a "Plain color" choice at the head of the pattern picker
+  (`PatternPicker`, `editor/paint/pattern-picker.tsx`). Every family has it, floors and roofs
+  included, since the color rule above took away their only way back. Choosing it stores a solid
+  treatment with the first color of the pattern and the default sheen, `matte` (the default of
   `assignSurfacePaint`). It is the selected choice when the surface has a solid color or no
   entry.
 - For `brick` and `stone` a second control, labeled Mortar, sets `colors[1]`.

@@ -35,15 +35,15 @@ sourceFiles:
     editor/plan/drawable-openings.ts,
   ]
 status: current
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # ADR-0310: An opening has a sill setting and a lintel setting, and masonry cladding makes them stone
 
 ## Status
 
-Current. It is the design of issue #1651, written before any of it is built. It refines
-decision 12 of
+Current. It is the design of issue #1651 and was written before any of it was built. All eleven
+decisions are built now. It refines decision 12 of
 [[ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story]]:
 that record gave an opening one setting with three states, and this one gives the sill and the
 lintel a setting each. The rule for the default is unchanged. The section "Sills and lintels on
@@ -66,7 +66,7 @@ ADR-0296 settled which openings get them by default: those whose outdoor face dr
 cladding of `brick` or `stone`. It left the sizes, the stored form, and the geometry to this
 issue.
 
-What the code offers today:
+What the code offered when this was written:
 
 - An `Opening` stores a type, a host wall, a position, a width, a height, a sill height
   (the bottom of the opening above the floor), and an optional projection for a window that
@@ -191,6 +191,10 @@ The box is then cut to what the wall allows:
   has no room left and one opening is drawn over another (ADR-0320).
 - A lintel stops at the top of the wall above it, the cut top of ADR-0297 included. It is left
   out when less than half of its height remains.
+- The roof that cuts a wall goes on over the front of the stone, which is lower under an eave than
+  the cut at the face. Each piece of the cut is carried out over the stone in its own plane, and the
+  lowest height counts. A sill is held to the same height, so a window that stands above the cut has
+  no sill in the air.
 
 The geometry is computed in `core/`, like the fill parts, so the 3D view and the plan read the
 same boxes.

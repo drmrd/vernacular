@@ -347,8 +347,8 @@ A color pick on a surface with a pattern sets the first color of the pattern and
 pattern. Brick and stone get a second control for the mortar. Wood derives its shadow line from
 the first color, mixed three tenths of the way to black. A size field sets `scale`. The rule
 holds for every surface with a pattern, floors and roofs included. "Plain color" in the pattern
-picker is the way back to a solid color. No picker has that choice today, so it is added for
-every family in the same pull request as the rule.
+picker is the way back to a solid color. No picker had that choice before #1408, which added it
+for every family together with the rule.
 
 ### 9. Which surfaces take a cladding
 
@@ -578,12 +578,20 @@ says. The same record names the button of the bay inspector "Apply finish to all
 ## Update (2026-12-27): one wall and a whole story can be clad
 
 Issues #1408 and #1412 are built. The cladding registry holds stucco, clapboard siding, shingle siding,
-board and batten, and coursed stone. The wall inspector offers "Outside" and "Applies to", and a new
-story takes the cladding of its neighbor. The two paint keys are schema version 19, revision 9. The
-stone sills and lintels of decision 12 (#1651) are built as described in
+board and batten, coursed stone, and the six brick bonds of decision 7. The wall inspector offers
+"Outside" and "Applies to", and a new story takes the cladding of its neighbor. The two paint keys are
+schema version 19, revision 9. The stone sills and lintels of decision 12 (#1651) are built as described in
 [[ADR-0310-an-opening-has-a-sill-setting-and-a-lintel-setting-and-masonry-cladding-makes-them-stone]].
-The brick bonds (#1410), the strip on the plan (#1409), the Finish section of a bay (#1789),
-the gable wall in the inspector (#1616), and the claddings of a chimney stack (#1697) are not built.
+The plan draws the cladding along each outdoor face and marks the faces that a choice reaches (#1409).
+
+Not built yet:
+
+- Of the brick bonds (#1410), the size of the brick on a wall. `core/registries/brick-sizes.ts` lists the
+  twelve sizes, but every bond is laid in the modular brick, and the course height field scales the whole
+  pattern. The `brick` field, its schema revision, and its controls are still to come.
+- Of the plan (#1409), the highlight of one outdoor face under the pointer.
+- The Finish section of a bay (#1789), the gable wall in the inspector (#1616), and the claddings of a
+  chimney stack (#1697).
 
 The build settled three points that this record left open. The finishes specification has each rule:
 
