@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   EditorSessionProvider,
@@ -29,6 +29,10 @@ import {
 } from '../../../core/bay/bay-house-test-support'
 import { createEditorSession } from '../../../session/testing'
 import { claddingOf } from '../../paint/cladding-values-fixtures-test-support'
+import {
+  optionNames,
+  pressedNames,
+} from '../../plan/wall-finish-section-outside-fixtures-test-support'
 import { ElementInspectorScene } from '../element-inspector-scene-test-support'
 import { wallEditor } from './wall-editor'
 
@@ -66,16 +70,6 @@ function inspect(wallId: string, project: Project, floorId = HOUSE_FLOOR_ID) {
   )
   return { session, surfaces, paint: () => session.getProject().paint }
 }
-
-const faceSwitch = () => within(screen.getByRole('group', { name: 'Wall face' }))
-const optionNames = () =>
-  faceSwitch()
-    .getAllByRole('button')
-    .map((button) => button.textContent)
-const pressedNames = () =>
-  faceSwitch()
-    .queryAllByRole('button', { pressed: true })
-    .map((button) => button.textContent)
 
 describe('the "Wall face" switch of the wall inspector', () => {
   it.each<{ what: string; wallId: string; bays: Bay[]; names: string[] }>([
@@ -129,6 +123,22 @@ describe('a cladding chosen in the wall inspector', () => {
     inspect('upper-south', { ...houseWithUpperFloor(), paint }, UPPER_FLOOR_ID)
 
     expect(screen.getByRole('radio', { name: 'Clapboard siding' })).toBeChecked()
+  })
+
+  it.each([
+    { units: 'metric' as const, exposure: '114' },
+    { units: 'imperial' as const, exposure: '4.49' },
+  ])('shows its exposure in the units of a $units project', ({ units, exposure }) => {
+    const project = storyProject()
+    const face = surfaceKey(exteriorRegionRef('south', 'right'))
+
+    inspect('south', {
+      ...project,
+      meta: { ...project.meta, units },
+      paint: { [face]: claddingOf('clapboard') },
+    })
+
+    expect(screen.getByRole('textbox', { name: 'Exposure' })).toHaveValue(exposure)
   })
 })
 
