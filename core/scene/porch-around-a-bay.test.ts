@@ -11,9 +11,9 @@ import { addBay, moveBay, setBayFacetWindows } from '../commands/handlers/bay-co
 import { removeElements } from '../commands/handlers/element-commands'
 import { addPorch } from '../commands/handlers/porch-commands'
 import { dispatcherFor } from '../commands/testing/room-record-fixtures'
-import { polygonArea } from '../geometry/polygon'
+import { pointInPolygon, polygonArea } from '../geometry/polygon'
 import type { Porch } from '../model/porch'
-import type { Floor, Project } from '../model/types'
+import type { Floor, Point, Project } from '../model/types'
 import { startingPorch } from '../porch/starting-porch'
 import { effectiveWallThickness } from './construction-profile'
 import { nodesOf } from './nodes-of'
@@ -158,6 +158,12 @@ function deckPartsWithoutBay(deckDrop: number) {
   return deckParts(porchedHouse({ floor: houseFloor(), changes: { deckDrop } }).porchNode())
 }
 
+/**
+ * What the sample bay takes out of a deck level with the floor: the 1,117,279 outside the south
+ * wall, and 10 by 2462.13 where the deck laps into the wall across the mouth of the bay.
+ */
+const BAY_IN_A_LEVEL_DECK_MM2 = 1_141_901
+
 describe('the deck of a porch around a bay window', () => {
   it.each([50, 0.01])('passes under the bay when it lies %d mm below the floor', (deckDrop) => {
     const floor = houseFloor([southBay()])
@@ -169,14 +175,24 @@ describe('the deck of a porch around a bay window', () => {
 
   it.each([0, 0.0005])('stops at the bay when it lies %d mm below the floor', (deckDrop) => {
     const floor = houseFloor([southBay()])
-    const groundOfTheBay = WHOLE_AREA_MM2 - AREA_LESS_THE_BAY_MM2
 
     const { porchNode } = porchedHouse({ floor, changes: { deckDrop } })
 
     const parts = deckParts(porchNode())
-    expectAreaOf(parts, totalArea(deckPartsWithoutBay(deckDrop)) - groundOfTheBay)
+    expectAreaOf(parts, totalArea(deckPartsWithoutBay(deckDrop)) - BAY_IN_A_LEVEL_DECK_MM2)
     expectClearOfTheRoom(parts, floor, WHOLE_SOUTH)
     expectConvexAndApart(parts)
+  })
+
+  it('laps into the wall beside the bay and not across its mouth when level with the floor', () => {
+    const floor = houseFloor([southBay()])
+
+    const { porchNode } = porchedHouse({ floor, changes: { deckDrop: 0 } })
+
+    const parts = deckParts(porchNode())
+    const holds = (place: Point) => parts.some((part) => pointInPolygon(place, part))
+    expect(holds({ x: 4000, y: -70 })).toBe(false)
+    expect(holds({ x: 1000, y: -70 })).toBe(true)
   })
 })
 
