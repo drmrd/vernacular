@@ -20,6 +20,11 @@ export function revisionOfSave(project: Project): number {
   return Math.max(readRevision(project), CURRENT_SCHEMA_REVISION)
 }
 
+/** Whether a newer build saved the project: its stored revision is above this build's. */
+export function isSavedByNewerBuild(project: Project): boolean {
+  return readRevision(project) > CURRENT_SCHEMA_REVISION
+}
+
 /** A revision above this build's is read tolerantly (a newer build wrote it); any other strictly. */
 export function checkModeFor(revision: number): SchemaMode {
   return revision > CURRENT_SCHEMA_REVISION ? 'tolerant' : 'strict'

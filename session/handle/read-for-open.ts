@@ -1,4 +1,4 @@
-import { repairOfferFor, type DecodeFailure, type Project } from '../../core'
+import { isSavedByNewerBuild, repairOfferFor, type DecodeFailure, type Project } from '../../core'
 import { InvalidProjectIdError, type DocumentStore, type SecondFileState } from '../../storage'
 import { callGuardedAsync } from '../guarded-call'
 import type { OpenRequest, ReadFailed } from './handle-types'
@@ -30,13 +30,6 @@ export type ReadForOpen =
     }
   | ReadFailed
 
-function openedProject(
-  project: Project,
-  flags: Partial<Omit<OpenedProject, 'project'>> = {},
-): OpenedProject {
-  return { project, savedByNewerBuild: false, floorIdsReplaced: false, ...flags }
-}
-
 /** A project that the read found in the store. */
 function foundStored(opened: OpenedProject, lastChangedAt: string | undefined): ReadForOpen {
   return { ok: true, opened, stored: true, lastChangedAt }
@@ -56,7 +49,8 @@ function createdProject({
   create,
   floorIdsReplaced = false,
 }: Required<Pick<OpenRequest, 'create'>> & Pick<OpenRequest, 'floorIdsReplaced'>): ReadForOpen {
-  const opened = openedProject(create(), { floorIdsReplaced })
+  const project = create()
+  const opened = { project, savedByNewerBuild: isSavedByNewerBuild(project), floorIdsReplaced }
   return { ok: true, opened, stored: false, lastChangedAt: undefined }
 }
 
@@ -85,12 +79,13 @@ async function readStored(store: DocumentStore, request: OpenRequest): Promise<R
   if (read.ok) {
     const { project, savedByNewerBuild, floorIdsReplaced } = read.value
     const { secondFile } = read
-    const flags = {
+    const opened = {
+      project,
       savedByNewerBuild,
       floorIdsReplaced,
       ...(secondFile === undefined ? {} : { secondFile }),
     }
-    return foundStored(openedProject(project, flags), read.lastChangedAt)
+    return foundStored(opened, read.lastChangedAt)
   }
   if (read.failure.kind === 'not-found') {
     return request.create === undefined
