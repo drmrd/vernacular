@@ -728,10 +728,11 @@ the line.
 - The size fields of a cladding start in inches, or in millimeters in a metric project. Every other
   length field starts in feet or meters, where a joint of 3/8 inch cannot be read. The user can
   still pick another unit in the field.
-- A pattern size is between 1 mm and 100 m, like every other length, and `paint/assign` and
-  `paint/set-entries` refuse any other. A size outside that range is accepted only when an entry of
-  the project already holds the same pattern at that size. An old file can then still be edited, also
-  where a wall, a room, or a plane of a roof gets its own copy of the pattern it shows.
+- A pattern size is between 1 mm and 100 m, like every other length, and `paint/assign`,
+  `paint/set-entries`, and `finish-region/add` refuse any other. A size outside that range is
+  accepted only when an entry of the project already holds the same pattern at that size. An old
+  file can then still be edited, also where a wall, a room, or a plane of a roof gets its own copy
+  of the pattern it shows.
 
 #### The size of the brick
 

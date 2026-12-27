@@ -217,7 +217,8 @@ the view would otherwise keep the old walls. A plan with no region builds the me
 ### 10. Four commands, and the paint commands for the finish
 
 `finish-region/add`, `finish-region/update`, `finish-region/remove`, and `finish-region/reorder`
-change the records. `paint/assign` and `paint/clear` on the region's ref change its finish. The
+change the records. `paint/assign` and `paint/clear` on the region's ref change its finish. An add
+can bring a finish with it, and it refuses the pattern sizes that `paint/assign` refuses. The
 field is additive and raises the schema revision (ADR-0178). An older build keeps the field and
 the paint entries, says that a newer build wrote the file, and draws the layers under the
 regions. A build that knows regions and meets a part kind it does not know does not open the file,
