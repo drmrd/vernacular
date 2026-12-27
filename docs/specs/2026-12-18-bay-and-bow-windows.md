@@ -35,8 +35,9 @@ No code changes with this document. The build follows the plan in
   three to nine.
 - **Width.** The length of the host wall that the bay opens, measured along the wall.
 - **Depth.** How far the bay projects from the host wall.
-- **Canted bay.** A bay with a front facet parallel to the host wall and two side facets at an
-  angle, most often 45 or 30 degrees. The two sides can differ.
+- **Canted bay.** A bay with a front facet and two side facets at an angle to the host wall, most
+  often 45 or 30 degrees. The two sides can differ in angle and in depth. The front is parallel to
+  the host wall when both sides have one depth.
 - **Start side and end side.** The side facets nearer the start and the end of the host wall. The
   inspector calls them left and right, as seen from inside the room.
 - **Face.** The outer or the inner surface of a wall. A tape measures along a face. The file
@@ -53,9 +54,9 @@ No code changes with this document. The build follows the plan in
 
 1. A bay is a new kind of element. Its record lives on its floor in `Floor.bays` and names its
    host wall, its position along that wall, and the side it projects from.
-2. The record stores a few numbers: width, depth, one or two side angles or the facet count, and a
-   window setting for each facet. It does not store facet walls or window openings. Derivation
-   makes them.
+2. The record stores a few numbers: width, one or two depths, one or two side angles or the facet
+   count, and a window setting for each facet. It does not store facet walls or window openings.
+   Derivation makes them.
 3. Derivation expands each bay into facet walls, a window in each facet that has a setting, and an
    open stretch of the host wall. The facet walls and windows enter the same wall network and the
    same scene lists as drawn walls and placed openings. Rooms, area, wall joints, the plan, the
@@ -83,24 +84,25 @@ No code changes with this document. The build follows the plan in
 The record lives in `core/model/bay.ts` and a floor lists its bays in `Floor.bays`. The field is
 absent when a floor has none, as `roofs` and `porches` are.
 
-| Field           | Meaning                                                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`            | The id of the bay.                                                                                                                         |
-| `type`          | An id in the bay type registry (section 4.2).                                                                                              |
-| `hostWallId`    | The wall the bay stands on. It is a wall of the same floor.                                                                                |
-| `position`      | Millimeters from the start of the host wall to the middle of the bay, along the wall. An opening stores the same value.                    |
-| `side`          | The side of the host wall the bay projects from: `positive` is the left of the wall from its start to its end.                             |
-| `width`         | Millimeters between the two points where the bay meets the centerline of the host wall.                                                    |
-| `depth`         | Millimeters from the centerline of the host wall to the centerline of the front of the bay.                                                |
-| `sideAngle`     | Canted form only. Degrees between a side facet and the host wall, from 15 to 89. It holds for both sides unless `endSideAngle` is present. |
-| `endSideAngle`  | Canted form only, optional. The angle of the side facet nearer the end of the host wall, when it differs from the other side.              |
-| `segments`      | Bow form only. The count of facets, from 3 to 9.                                                                                           |
-| `support`       | Optional. `bracket` marks an oriel. Absent means the bay stands on the ground or on the bay below it.                                      |
-| `headHeight`    | Optional. Millimeters from the floor to the underside of the head. Absent means the opening runs to the ceiling.                           |
-| `wallThickness` | Optional. The thickness of the facet walls. Absent means the thickness of the host wall.                                                   |
-| `glazing`       | Optional. The default window of the bay, which new facets take (section 4.4).                                                              |
-| `facets`        | Optional. One entry for each facet, in facet order, with the window of that facet (section 4.4). Absent means blank facets.                |
-| `extensions`    | Optional. Third-party data, as on every other record.                                                                                      |
+| Field           | Meaning                                                                                                                                                               |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`            | The id of the bay.                                                                                                                                                    |
+| `type`          | An id in the bay type registry (section 4.2).                                                                                                                         |
+| `hostWallId`    | The wall the bay stands on. It is a wall of the same floor.                                                                                                           |
+| `position`      | Millimeters from the start of the host wall to the middle of the bay, along the wall. An opening stores the same value.                                               |
+| `side`          | The side of the host wall the bay projects from: `positive` is the left of the wall from its start to its end.                                                        |
+| `width`         | Millimeters between the two points where the bay meets the centerline of the host wall.                                                                               |
+| `depth`         | Millimeters from the centerline of the host wall to the centerline of the front of the bay. With `endDepth`, the depth at the side nearer the start of the host wall. |
+| `endDepth`      | Canted and box forms only, optional. The depth at the side nearer the end of the host wall, when it differs from the other side. A bow ignores it.                    |
+| `sideAngle`     | Canted form only. Degrees between a side facet and the host wall, from 15 to 89. It holds for both sides unless `endSideAngle` is present.                            |
+| `endSideAngle`  | Canted form only, optional. The angle of the side facet nearer the end of the host wall, when it differs from the other side.                                         |
+| `segments`      | Bow form only. The count of facets, from 3 to 9.                                                                                                                      |
+| `support`       | Optional. `bracket` marks an oriel. Absent means the bay stands on the ground or on the bay below it.                                                                 |
+| `headHeight`    | Optional. Millimeters from the floor to the underside of the head. Absent means the opening runs to the ceiling.                                                      |
+| `wallThickness` | Optional. The thickness of the facet walls. Absent means the thickness of the host wall.                                                                              |
+| `glazing`       | Optional. The default window of the bay, which new facets take (section 4.4).                                                                                         |
+| `facets`        | Optional. One entry for each facet, in facet order, with the window of that facet (section 4.4). Absent means blank facets.                                           |
+| `extensions`    | Optional. Third-party data, as on every other record.                                                                                                                 |
 
 Walls are stored by their centerlines, so width and depth are too. A user does not have to think
 in centerlines. The inspector shows and accepts every length at the outer or the inner face of the
@@ -113,8 +115,12 @@ measured on site with a tape can be entered as measured.
 
 The two side facets can differ. `sideAngle` alone gives a symmetric bay. With `endSideAngle` the
 side nearer the end of the host wall has its own angle and so its own length. The front facet
-takes what is left of the width, so it can be shorter or longer than the sides. The front stays
-parallel to the host wall. A front that is out of parallel is out of scope (section 18).
+takes what is left of the width, so it can be shorter or longer than the sides.
+
+The two sides can also reach out by different amounts, as they often do on an old house. With
+`endDepth` the front runs from `depth` at the start side to `endDepth` at the end side and stands
+at a small angle to the host wall. That angle follows from the two depths and is not stored
+(ADR-0300). Without `endDepth` the front is parallel to the host wall.
 
 ### 4.2 The bay type registry
 
@@ -137,11 +143,12 @@ support. The tool offers the presets of the chosen type. A preset only fills fie
 placed. It is not stored, so a bay that the user later changes does not carry a label that has
 become wrong.
 
-Changing the type of a placed bay keeps its host, position, side, width, depth, and default
+Changing the type of a placed bay keeps its host, position, side, width, depths, and default
 window, and resets the values that define the type (the angles or the facet count) to the defaults
 of the new type. Openings convert the same way (ADR-0121). A change between the canted form and
 the box form keeps the facet windows, since both forms have three facets. A change to or from a
-bow gives every facet the default window.
+bow gives every facet the default window. A change to a bow keeps one depth, the greater of the
+two. A change from a bow keeps its `depth` and drops an `endDepth` that it carries.
 
 Paint keeps its place on the bay (ADR-0306). The paint of the two end facets stays on the end facets,
 and each facet of the new front takes the paint that was at its place on the old front. Paint that has
@@ -151,16 +158,19 @@ paint, and one undo brings back the type and the paint.
 ### 4.3 The facets
 
 Facet geometry is a pure function of the record and the host wall. Take the point of the host wall
-centerline at `position` as the origin, measure `u` along the wall and `v` outward on `side`. With
-`w` for width and `d` for depth:
+centerline at `position` as the origin, measure `u` along the wall and `v` outward on `side`. Let
+`w` be the width, `ds` the depth at the start side (`depth`), and `de` the depth at the end side
+(`endDepth`, or `depth` when the bay stores none):
 
-- **Canted.** With `rs = d / tan(sideAngle)` for the start side and `re = d / tan(endSideAngle)`
-  for the end side, the corners are `(-w/2, 0)`, `(-w/2 + rs, d)`, `(w/2 - re, d)`, and
-  `(w/2, 0)`. The front facet is `w - rs - re` long. Without `endSideAngle`, `re` equals `rs`.
+- **Canted.** With `rs = ds / tan(sideAngle)` for the start side and `re = de / tan(endSideAngle)`
+  for the end side, the corners are `(-w/2, 0)`, `(-w/2 + rs, ds)`, `(w/2 - re, de)`, and
+  `(w/2, 0)`. Without `endSideAngle`, the end side has the angle `sideAngle`. The front facet runs
+  `w - rs - re` along the wall. Its length is the distance between its two corners, and its angle
+  to the host wall is `atan((de - ds) / (w - rs - re))`.
 - **Box.** The canted layout with `rs` and `re` at 0.
-- **Bow.** The corners lie on the arc through `(-w/2, 0)`, `(0, d)`, and `(w/2, 0)`, at equal
-  angles. The radius is `(w²/4 + d²) / (2d)`. With an odd facet count the middle facet is a chord,
-  so the built depth is a little less than `d`.
+- **Bow.** With `d` for `depth`, the corners lie on the arc through `(-w/2, 0)`, `(0, d)`, and
+  `(w/2, 0)`, at equal angles. The radius is `(w²/4 + d²) / (2d)`. With an odd facet count the
+  middle facet is a chord, so the built depth is a little less than `d`.
 
 The sample bay of this document is canted, 2400 mm wide and 600 mm deep at 45 degrees. Its front
 facet is 1200 mm long and each side facet is about 849 mm long. With an end side at 60 degrees
@@ -217,9 +227,10 @@ The command handlers hold the rules (ADR-0179). Each refusal has its own message
 
 1. The host wall exists on the floor of the bay.
 2. The bay fits on its wall: both ends lie on the wall, at least one wall thickness from each end.
-3. The width is at least 600 mm and the depth at least 150 mm.
-4. The facets close. For a canted bay the front facet is at least 300 mm long after both sides are
-   taken from the width. For a bow the depth is at most half the width.
+3. The width is at least 600 mm, and each depth at least 150 mm.
+4. The facets close. The front facet of a canted or box bay is at least 300 mm long. It stands
+   within 30 degrees of the line of the host wall, and each side turns at least 15 degrees at its
+   front corner. For a bow the depth is at most half the width.
 5. Each side angle is from 15 to 89 degrees. The facet count of a bow is a whole number from 3
    to 9.
 6. The span of the bay on its wall overlaps no opening and no other bay on that wall, each where
@@ -266,6 +277,9 @@ work on #1543 adds the bay, its facet entries, and its window settings to
 section 4.1 of the format specification with two invariants: `hostWallId` names a wall of the same
 floor, and `facets` has one entry for each facet. A reader treats a missing entry as a blank facet
 and keeps an entry beyond the facet count without using it.
+
+`endDepth` is a later optional field, published as revision 13 of version 19 (ADR-0300). It needs no
+migration step either.
 
 The garden window adds one more optional field, `projection` on an opening, in the same revision
 (section 13).
@@ -467,7 +481,8 @@ from above.
 - Delete removes the bay. The host wall is whole again and the room shrinks back. One undo
   restores all of it.
 - The accessible overlay has one proxy for a bay, with its size at the outer face spoken in the
-  units of the project, such as "Bay window 1, 2.46 m wide, 60.0 cm deep".
+  units of the project, such as "Bay window 1, 2.46 m wide, 60.0 cm deep". A bay with two depths
+  speaks the greater one.
 - Width and depth handles on the plan are a follow-up. The inspector covers both.
 
 ### 9.2 The inspector and measures at the wall faces
@@ -482,28 +497,35 @@ the plan file.
 
 The size fields come in this order:
 
-1. The depth, from the chosen face of the host wall to the same face of the front.
-2. The length of each facet along the chosen face. A canted bay shows the left side, a lock button,
-   the right side, and then the front. Left and right are as seen from inside the room, facing the
-   bay, and a line above the two side fields says so. A box bay shows only the front. A bow shows
-   one length, which all its facets share, and it cannot be typed.
+1. The depth, from the chosen face of the host wall to the same face of the front. A bay with two
+   depths shows the greater one.
+2. The length of each facet along the chosen face. A canted or box bay shows the left side, a lock
+   button, the right side, and then the front. Left and right are as seen from inside the room,
+   facing the bay, and a line above the two side fields says so. A bow shows one length, which all
+   its facets share, and it cannot be typed.
 3. The width. At the outer face it is the distance between the two outside corners where the bay
    meets the wall. At the inner face it is the clear opening in the room wall.
-4. On a canted bay, the left side angle and the right side angle. A bow shows the facet count
-   here.
+4. On a canted bay, the left side angle and the right side angle. With the lock off, the left side
+   depth and the right side depth follow. A bow shows the facet count here.
 
 A pure function in `core/bay/` gives these measures from the record and the host wall. It uses the
 mitered corners that the wall footprints use, so a measure in the inspector matches the drawn
 wall. A second function turns a typed measure into stored values. Each typed value holds some
 values and lets others follow:
 
-| Typed value   | Stays                                    | Follows                                             |
-| ------------- | ---------------------------------------- | --------------------------------------------------- |
-| Depth         | The width and both angles                | The side lengths and the front length               |
-| A side length | The depth, the width, and the other side | The angle of that side, and the front length        |
-| Front length  | The depth and both sides                 | The width. The middle of the bay stays where it is. |
-| Width         | The depth and both sides                 | The front length                                    |
-| A side angle  | The depth, the width, and the other side | The length of that side, and the front length       |
+| Typed value   | Stays                                            | Follows                                             |
+| ------------- | ------------------------------------------------ | --------------------------------------------------- |
+| Depth         | The width and both angles                        | The side lengths and the front length               |
+| A side length | The depth, the width, and the other side         | The angle of that side, and the front length        |
+| Front length  | The depth and both sides                         | The width. The middle of the bay stays where it is. |
+| Width         | The depth and both sides                         | The front length                                    |
+| A side angle  | The depth, the width, and the other side         | The length of that side, and the front length       |
+| A side depth  | The other side depth, the width, and both angles | The length of that side, and the front length       |
+
+A side of a box bay stands square to the wall, so a length typed for it is the depth of that side
+and its angle stays. On a bay with two depths, "the depth" in this table means both of them: a
+typed depth moves both by the same amount, and every other value but a side depth leaves both as
+they read at the chosen face.
 
 With the lock on, a left side length or a left side angle sets both sides, so the other side
 follows too.
@@ -511,26 +533,27 @@ follows too.
 A depth change keeps the angles, so it changes the side lengths. A user who enters tape measurements
 types the depth first, then the sides, then the front, which is why the fields stand in that order.
 
-The lock button is labeled "Keep both sides equal". It is on for a canted bay with one stored
-angle. While it is on, the right side and the right side angle are read-only and say that they
-follow the left side. They still take focus. When the lock turns on, an unfinished or refused
-entry in either field is dropped.
+The lock button is labeled "Keep both sides equal". It is on for a canted or box bay that stores no
+second angle and no second depth. While it is on, the right side and the right side angle are
+read-only and say that they follow the left side. They still take focus. When the lock turns on, an
+unfinished or refused entry in either field is dropped.
 
-A press while the lock is on releases it. That stores nothing and makes all four side fields
-editable, and the next typed side stores two angles. A bay that stores two angles shows the lock
-off, even when the two are equal, whether they came from the file, a typed value, or an undo. A
-press then gives both sides the angle of the left side, in one undo step. If the right side angle
-was different, a status line under the button gives the new length, for example "Right side set to
-0.693 m to match the left side." If a rule refuses the press, the lock stays off and the inspector
-shows the message of the rule. On a released bay that still stores one angle, a press turns the
-lock on and stores nothing. That press also ends the message about a refused right side angle, whose
-entry it drops. The message about any other refused entry stays.
+A press while the lock is on releases it. That stores nothing and makes all side fields editable.
+The next typed side of a canted bay stores two angles, and that of a box bay stores two depths. A
+bay that stores two angles or two depths shows the lock off, even when the two are equal, whether
+they came from the file, a typed value, or an undo. A press then gives both sides the angle and the
+depth of the left side, in one undo step. If the right side was different, a status line under the
+button gives the new length, for example "Right side set to 0.693 m to match the left side." If a
+rule refuses the press, the lock stays off and the inspector shows the message of the rule. On a
+released bay that still stores one angle and one depth, a press turns the lock on and stores
+nothing. That press also ends the message about a refused right side angle, whose entry it drops.
+The message about any other refused entry stays.
 
 The status line empties at the next change of the bay, undo and redo included, at the next press
 of the lock, and when "Measure at" changes, because its length belongs to one face. A release
-lasts while the bay stays selected. A change to a box bay or a bow also ends it, so the lock is on
-when the bay is a canted bay again. The lock is not stored: the file already has `sideAngle` and
-the optional `endSideAngle` (section 4.1), so it needs no schema change.
+lasts while the bay stays selected. A change to a bow, which has no sides, also ends it. The lock is
+not stored: the optional `endSideAngle` and `endDepth` (section 4.1) already say whether the sides
+differ.
 
 For the sample bay with walls 150 mm thick, the inspector shows a width of 2462 mm, a front of
 1262 mm, and sides of 849 mm at the outer face, and a width of 2338 mm, a front of 1138 mm, and
@@ -737,8 +760,8 @@ first type from the period of the project is a follow-up.
 A house that already has a bay drawn by hand as angled walls keeps working. Its
 rooms, area, plan, and 3D view derive as they do today, and nothing converts it. A command that
 turns three or more selected walls into a bay is possible, because the record is measured at
-centerlines with an angle for each side, and so can describe such walls exactly when their front
-is parallel to the main wall. It is not part of this work (section 16, ruling 8).
+centerlines with an angle and a depth for each side, and so can describe such walls exactly while
+their front is within the limits of section 4.5. It is not part of this work (section 16, ruling 8).
 
 ## 16. Owner rulings
 
@@ -756,10 +779,10 @@ the rulings.
 | 7   | Where width and depth are measured | What is stored and what is measured are two different things. The inspector shows and accepts the facet lengths, the width, and the depth at the outer or the inner face, and the user picks the face. The file stores centerlines (section 9.2).                              |
 | 8   | Bays drawn by hand                 | They stay as they are. A convert command is a follow-up issue.                                                                                                                                                                                                                 |
 
-Two further questions were closed by later owner rulings. The front facet of a bay stays parallel
-to its host wall in this release, so a skewed front cannot be entered exactly. A skewed front is
-later work, tracked in a follow-up issue. The "Measure at" choice starts on the outer face, holds
-for the session only, and has no stored setting.
+Two further questions were closed by later owner rulings. The front facet of a bay stayed parallel
+to its host wall in the first release, and a skewed front was left to a follow-up issue (#1725).
+ADR-0300 is the design of that follow-up, and sections 4 and 9.2 describe it. The "Measure at"
+choice starts on the outer face, holds for the session only, and has no stored setting.
 
 ## 17. Changes to the sub-issues
 
@@ -784,8 +807,7 @@ for the session only, and has no stored setting.
 - The roof over a bay (#1034, #1556), and any roof that a bay makes for itself.
 - Brackets, corbels, and trim of a bay in 3D, and the glazed box of a garden window in 3D.
 - Curved glass and true arcs (#80).
-- A front facet that is not parallel to the host wall, side facets that lean inward, and bow
-  facets of unequal length.
+- Side facets that lean inward, and bow facets of unequal length.
 - Bays at a corner of two walls, and turrets.
 - Windows placed on a facet with the Window tool, and so a pair of windows in one facet. The file
   format is ready for them (section 4.4).

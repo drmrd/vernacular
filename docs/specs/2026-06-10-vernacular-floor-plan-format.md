@@ -264,8 +264,13 @@ surface of the format.
   `side` (`positive` is the left of the wall from its start to its end), `width`, and `depth`.
   `width` is the distance between the two points where the bay meets the centerline of the host
   wall, and `depth` is the distance from that centerline to the centerline of the front. The
-  optional fields are `sideAngle`, `endSideAngle`, `segments`, `support`, `headHeight`,
-  `wallThickness`, `glazing`, `facets`, and `extensions`. `sideAngle` is the angle in degrees
+  optional fields are `endDepth`, `sideAngle`, `endSideAngle`, `segments`, `support`, `headHeight`,
+  `wallThickness`, `glazing`, `facets`, and `extensions`. `endDepth` is the depth of a canted or box
+  bay at the side nearer the end of the wall, and `depth` is then its depth at the other side. The
+  front runs between the two, at an angle to the wall when they differ. A missing `endDepth` means
+  that both sides have `depth`, and a bow ignores the field (schema version 19, revision 13;
+  ADR-0300). A reader at revision 12 or below draws the front parallel to the wall at `depth`.
+  `sideAngle` is the angle in degrees
   between a side of a canted bay and the host wall, and `endSideAngle` replaces it for the side
   nearer the end of the wall. `segments` is the facet count of a bow. `support` is `bracket` for an
   oriel. A missing `headHeight` means that the bay is open to the ceiling, and a missing
@@ -288,9 +293,10 @@ surface of the format.
   derives them. A writer leaves `bays` out of a floor with no bay (schema version 19, revision 5;
   ADR-0280). The schema checks the types and keys of a bay and no more. The commands hold these
   rules. A bay id is unique among the bays of the Document. The bay is at least 600 mm wide and 150
-  mm deep, and both its ends lie at least the stored `thickness` of the host wall from the ends of
-  that wall. Each angle of a canted bay is from 15 to 89 degrees, and its front is at least 300 mm
-  long. On its wall, the bay overlaps no opening and no other bay, and no other wall meets the host
+  mm deep at each side, and both its ends lie at least the stored `thickness` of the host wall from the ends of
+  that wall. Each angle of a canted bay is from 15 to 89 degrees, and the front of a canted or box bay
+  is at least 300 mm long. That front stands within 30 degrees of the line of the wall, and each side
+  turns at least 15 degrees where it meets the front. On its wall, the bay overlaps no opening and no other bay, and no other wall meets the host
   wall inside it. A facet window that a command sets leaves the jamb free at both ends of its facet.
   A Document that breaks one of these rules still opens and keeps the bay.
 - **Wall**: `id`, `start`, `end`, `thickness`. A wall centerline is a straight segment in
