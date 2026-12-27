@@ -11,9 +11,9 @@ const CORNERS_PER_TRIANGLE = 3
 /** As far as a flat part of a top is above the cut part beside it where the roof meets them. */
 const ACROSS_THE_GAP_MM = SLAB_SIDE_FACE_INSET_MM + LENGTH_TOLERANCE_MM
 
-/** The edges of the triangles, each in the direction of the winding. */
-function triangleEdges(positions: number[]): THREE.Line3[] {
-  const vertices = verticesOf(positions)
+/** The edges of all triangles of the sections, each in the direction of the winding. */
+function triangleEdges(sections: readonly GeometrySection[]): THREE.Line3[] {
+  const vertices = sections.flatMap(({ positions }) => verticesOf(positions))
   return vertices.map((from, index) => {
     const isLastCorner = index % CORNERS_PER_TRIANGLE === CORNERS_PER_TRIANGLE - 1
     const next = isLastCorner ? index + 1 - CORNERS_PER_TRIANGLE : index + 1
@@ -46,16 +46,11 @@ export function omitCutTopEdges(
   sections: readonly GeometrySection[],
   flatHeight: number,
 ): void {
-  const edges = sections
-    .filter(({ role }) => role === 'top')
-    .flatMap(({ positions }) => triangleEdges(positions))
-  const isCut = ({ start, end }: THREE.Line3): boolean =>
-    Math.max(start.y, end.y) < flatHeight - LENGTH_TOLERANCE_MM
-  const cutEdges = edges.filter(isCut)
+  const cutEdges = triangleEdges(sections.filter(({ role }) => role === 'top')).filter(
+    ({ start, end }) => Math.max(start.y, end.y) < flatHeight - LENGTH_TOLERANCE_MM,
+  )
   if (cutEdges.length === 0) return
-  const underTheRoof = sections
-    .flatMap(({ positions }) => triangleEdges(positions))
-    .filter((edge) => runsAlong(edge, cutEdges))
+  const underTheRoof = triangleEdges(sections).filter((edge) => runsAlong(edge, cutEdges))
   // Either of the two faces at an edge can give the line its direction.
   const lines = underTheRoof.flatMap(({ start, end }) => [start, end, end, start])
   omitFromEdgeOverlay(
