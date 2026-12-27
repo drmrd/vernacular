@@ -67,8 +67,10 @@ interface FaceAtCorner {
   readonly along: Point
 }
 
-/** The drawn face of an outline side that leaves the walls at a corner, with its end there. */
-type FaceOffWalls = FaceAtCorner & WallSideAtCorner
+/** The drawn face of an outline side that leaves the walls at a corner, with both its ends. */
+interface FaceOffWalls extends FaceAtCorner, WallSideAtCorner {
+  readonly farEnd: Point
+}
 
 /**
  * The clear and the outer outline of a room through the corners that its walls draw (ADR-0331,
@@ -263,15 +265,15 @@ function cornerAlongWalls(
   const [atEnd, atStart] = [underEnd[0], underStart[0]]
   if (atEnd && atStart) return [end, atEnd.nearEnd, atStart.nearEnd, start]
   const [sides, off] = atEnd
-    ? [underEnd, { ...leaving, nearEnd: start }]
-    : [underStart, { ...arriving, nearEnd: end }]
+    ? [underEnd, { ...leaving, nearEnd: start, farEnd: leaving.face.to }]
+    : [underStart, { ...arriving, nearEnd: end, farEnd: arriving.face.from }]
   const alongSquareEnd = walls
     .flatMap<WallAtCorner>(([one, other]) => [
       [one, other],
       [other, one],
     ])
     .filter(([side]) => sides.includes(side))
-    .map((wall) => squareEndTo(off, wall))
+    .map((wall) => squareEndTo(off, wall, walls))
     .find((points) => points !== null)
   if (!alongSquareEnd) return undefined
   const [nearEnd, crossing] = alongSquareEnd
@@ -284,9 +286,14 @@ function cornerAlongWalls(
  * across the thickness of the wall: a wall on the far side can move the end of the `other` face along
  * the wall, so the line between the two ends can slant. A thin wall that leaves the square end at a
  * slant starts inside the thick wall, so the crossing can lie past the end of its face. A face
- * parallel to the square end has no crossing, and its own end stands for it.
+ * parallel to the square end has no crossing, and its own end stands for it. `walls` are the other
+ * walls at the corner.
  */
-function squareEndTo(off: FaceOffWalls, [side, other]: WallAtCorner): [Point, Point] | null {
+function squareEndTo(
+  off: FaceOffWalls,
+  [side, other]: WallAtCorner,
+  walls: readonly WallAtCorner[],
+): [Point, Point] | null {
   const { face, nearEnd } = side
   const squareToFace = leftPerp(subtract(face.to, face.from))
   const farCorner = projectOntoLine(other.nearEnd, {
@@ -295,9 +302,29 @@ function squareEndTo(off: FaceOffWalls, [side, other]: WallAtCorner): [Point, Po
   })
   const crossing = lineIntersection(off.nearEnd, off.along, nearEnd, squareToFace) ?? off.nearEnd
   const isOnBoth =
-    pointOnSegment(crossing, off.face.from, off.face.to, LENGTH_TOLERANCE_MM) &&
+    isOnFaceOffWalls(crossing, off, walls) &&
     pointOnSegment(crossing, nearEnd, farCorner, LENGTH_TOLERANCE_MM)
   return isOnBoth ? [nearEnd, crossing] : null
+}
+
+/**
+ * Whether a point on the line of the drawn face `off` lies on that face, or before its near end: a
+ * thin wall can start a little beyond the square end of a thick wall, with a fill in the gap. Where
+ * the near end lies on the face line of one of the `walls`, the face ends on that wall and no fill
+ * leads it on to the square end, so only the drawn face counts.
+ */
+function isOnFaceOffWalls(
+  point: Point,
+  { face, nearEnd, farEnd }: FaceOffWalls,
+  walls: readonly WallAtCorner[],
+): boolean {
+  if (pointOnSegment(point, face.from, face.to, LENGTH_TOLERANCE_MM)) return true
+  const startsOnFaceLine = walls
+    .flat()
+    .some(({ face: { from, to } }) =>
+      pointsCoincide(nearEnd, projectOntoLine(nearEnd, { start: from, end: to })),
+    )
+  return !startsOnFaceLine && dot(subtract(point, farEnd), subtract(nearEnd, farEnd)) > 0
 }
 
 /** The points without each one that repeats the point before it. The first and the last differ. */
