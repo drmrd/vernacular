@@ -64,6 +64,19 @@ describe('cutting the triangles of a face by no cover or by one that changes not
     expect(cells).toEqual([{ cover: undefined, triangles: FACE }])
   })
 
+  it.each([
+    { side: 'right side', minX: 3999, minY: 900, maxX: 5000, maxY: 1200, area: 300 },
+    { side: 'bottom', minX: 1000, minY: -500, maxX: 2000, maxY: 1, area: 1000 },
+  ])(
+    'cuts a strip of 1 mm that a cover reaches into the face at its $side',
+    ({ minX, minY, maxX, maxY, area }) => {
+      const cells = cutTrianglesByCovers(FACE, [[box({ minX, minY, maxX, maxY })]])
+
+      expect(areaOf(trianglesOf(cells, 0))).toBeCloseTo(area, 0)
+      expect(areaOf(allTriangles(cells))).toBeCloseTo(4000 * 2400, 0)
+    },
+  )
+
   it('cuts as if a piece that misses the face were not there, and keeps the cover indexes', () => {
     const beside = box({ minX: 5000, minY: 1200, maxX: 6000, maxY: 1500 })
     const alone = cutTrianglesByCovers(FACE, [[WAINSCOT]])
