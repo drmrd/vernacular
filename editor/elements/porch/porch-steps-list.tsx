@@ -3,6 +3,7 @@ import { preferencesForUnits, type Porch, type PorchSteps, type UnitSystem } fro
 import { Button, Stack } from '../../design-system'
 import { LiveLengthField } from '../../plan/length-field'
 import { AddPorchPartButton } from './add-porch-part-button'
+import { PorchCheekWallFields } from './porch-cheek-wall-fields'
 import { porchFlightNames } from './porch-flight-names'
 import { PorchMaterialField } from './porch-material-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
@@ -12,6 +13,8 @@ export interface PorchStepsListProps {
   porch: Porch
   units: UnitSystem
   northBearing: number | undefined
+  /** The height of one riser, the same for every flight of a porch. 0 with no riser. */
+  riserHeight: number
   /** False when no open side has room for a flight, as `startingFlightPlace` finds. */
   canAdd: boolean
   /**
@@ -34,7 +37,7 @@ export interface PorchStepsListProps {
   placementArmed?: boolean | undefined
 }
 
-type FlightGroupProps = Pick<PorchStepsListProps, 'units'> & {
+type FlightGroupProps = Pick<PorchStepsListProps, 'units' | 'riserHeight'> & {
   porchId: string
   flight: PorchSteps
   name: string
@@ -49,36 +52,38 @@ const FLIGHT_FIELDS = [
   { key: 'treadDepth', label: 'Tread depth' },
 ] as const
 
-function PorchFlightGroup({
-  porchId,
-  units,
-  flight,
-  name,
-  onCommitFlight,
-  onPressFlight,
-  onRemove,
-}: FlightGroupProps): ReactElement {
+function FlightLengthFields({ porchId, units, flight, onCommitFlight }: FlightGroupProps) {
+  return (
+    <>
+      {FLIGHT_FIELDS.map(({ key, label }) => (
+        <LiveLengthField
+          key={key}
+          inputId={`porch-steps-${porchId}-${flight.id}-${key}`}
+          label={label}
+          valueMm={flight[key]}
+          preferences={preferencesForUnits(units)}
+          onApplyMm={(value, apply) => onCommitFlight({ ...flight, [key]: value }, apply)}
+        />
+      ))}
+    </>
+  )
+}
+
+function PorchFlightGroup(props: FlightGroupProps): ReactElement {
+  const { porchId, flight, name, onPressFlight, onRemove } = props
   return (
     <div role="group" aria-label={name}>
       <Stack gap="space-2">
         {/* Hidden from assistive tech: the flight group already has the same name. */}
         <span aria-hidden="true">{name}</span>
-        {FLIGHT_FIELDS.map(({ key, label }) => (
-          <LiveLengthField
-            key={key}
-            inputId={`porch-steps-${porchId}-${flight.id}-${key}`}
-            label={label}
-            valueMm={flight[key]}
-            preferences={preferencesForUnits(units)}
-            onApplyMm={(value, apply) => onCommitFlight({ ...flight, [key]: value }, apply)}
-          />
-        ))}
+        <FlightLengthFields {...props} />
         <PorchMaterialField
           selectId={`porch-steps-${porchId}-${flight.id}-material`}
           label="Material"
           material={flight.material}
           onChange={(material) => onPressFlight({ ...flight, material })}
         />
+        <PorchCheekWallFields {...props} />
         <Button aria-label={`Remove ${name.toLowerCase()}`} onClick={onRemove}>
           Remove
         </Button>
@@ -124,6 +129,7 @@ export function PorchStepsList({
   porch,
   units,
   northBearing,
+  riserHeight,
   onCommitSteps,
   onPressSteps,
   onRemove,
@@ -139,6 +145,7 @@ export function PorchStepsList({
             key={flight.id}
             porchId={porch.id}
             units={units}
+            riserHeight={riserHeight}
             flight={flight}
             // The fallback is for a flight on an edge the outline lacks, which the porch rules refuse.
             name={names.get(flight.id) ?? 'Steps'}
