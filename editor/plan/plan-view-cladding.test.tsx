@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createFloor,
   deriveFloorPlanGeometry,
+  outdoorFaces,
   pointInPolygon,
   roomTarget,
   setRoomPurpose,
@@ -26,6 +27,11 @@ import {
   yardWalls,
 } from './cladding-on-the-plan-test-support'
 import { mountCladPlan } from './live-cladding-test-support'
+
+vi.mock('../../core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../core')>()
+  return { ...actual, outdoorFaces: vi.fn(actual.outdoorFaces) }
+})
 
 afterEach(() => {
   cleanup()
@@ -77,6 +83,29 @@ describe('the cladding on the live plan', () => {
       yardInside: ['stucco'],
       yardOutside: ['stucco'],
     })
+  })
+})
+
+describe('the work of the live clad plan', () => {
+  it('looks for the outdoor faces again for a change of rooms, not for a pan, hover, or paint', () => {
+    const floor = houseFloor()
+    const room = deriveFloorPlanGeometry(floor).rooms[0]!
+    const paint = { [surfaceKey(GROUND_STORY)]: FINISHES.stucco }
+    const plan = mountCladPlan({ ...houseProject(floor), paint })
+    vi.mocked(outdoorFaces).mockClear()
+
+    plan.zoomTo(0.1)
+    plan.moveTo({ x: 4000, y: 3000 })
+    plan.paint(GROUND_STORY, FINISHES.clapboard)
+
+    expect(plan.finishesAt(OUTDOORS)).toEqual(onEveryWall('clapboard'))
+    expect(outdoorFaces).not.toHaveBeenCalled()
+
+    act(() => {
+      plan.session.dispatch(setRoomPurpose(roomTarget(room), 'courtyard'))
+    })
+
+    expect(outdoorFaces).toHaveBeenCalled()
   })
 })
 
