@@ -15,6 +15,7 @@ const ROOF_ROLES: RoofRoleExpectation[] = [
   { role: 'roofing', color: 0x5f5a55, side: THREE.DoubleSide },
   { role: 'trim', color: 0xece8df, side: THREE.FrontSide },
   { role: 'masonry', color: 0x8f5a48, side: THREE.FrontSide },
+  { role: 'stoneTrim', color: 0xd9d2c0, side: THREE.DoubleSide },
 ]
 
 function roofMaterial(role: SurfaceRole): THREE.MeshStandardMaterial {
