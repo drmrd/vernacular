@@ -78,6 +78,14 @@ export function roomNamedOn(project: Project, wallId: string) {
   return { room, name: records.find((record) => record.id === room.recordId)?.name }
 }
 
+/** The names that the rooms of the project show, in alphabetical order. */
+export function namesShown(project: Project): string[] {
+  return project.floors
+    .flatMap((floor) => deriveFloorPlanGeometry(floor, { records: project.roomRecords }).rooms)
+    .flatMap(({ name }) => (name === undefined ? [] : [name]))
+    .sort()
+}
+
 export function move(walls: readonly Wall[], delta: Point) {
   const refs = walls.map((wall) => elementRefOf(`wall:${wall.id}`))
   return translateElements(refs, delta)
