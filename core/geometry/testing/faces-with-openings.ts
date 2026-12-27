@@ -1,0 +1,175 @@
+/* eslint-disable no-magic-numbers -- the corners and triangles of the faces are their coordinates */
+import type { Point } from '../../model/types'
+import type { Triangle } from '../cut-by-covers'
+
+/**
+ * Wall faces 4000 by 2400 mm with openings, triangulated around their voids: the corner points,
+ * then the triangles as indices into them.
+ */
+
+// A window with a segmental head and one with a pointed head, each with 24 points on its curve.
+const CURVED_POINTS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [4000, 0],
+  [4000, 2400],
+  [0, 2400],
+  [700, 900],
+  [1900, 900],
+  [1900, 1800],
+  [1854.319, 1832.304],
+  [1806.903, 1862.003],
+  [1757.9, 1889.004],
+  [1707.463, 1913.222],
+  [1655.751, 1934.581],
+  [1602.926, 1953.014],
+  [1549.152, 1968.464],
+  [1494.599, 1980.883],
+  [1439.436, 1990.231],
+  [1383.836, 1996.48],
+  [1327.975, 1999.609],
+  [1272.025, 1999.609],
+  [1216.164, 1996.48],
+  [1160.564, 1990.231],
+  [1105.401, 1980.883],
+  [1050.848, 1968.464],
+  [997.074, 1953.014],
+  [944.249, 1934.581],
+  [892.537, 1913.222],
+  [842.1, 1889.004],
+  [793.097, 1862.003],
+  [745.681, 1832.304],
+  [700, 1800],
+  [2500, 600],
+  [3400, 600],
+  [3400, 1500],
+  [3395.727, 1572.958],
+  [3382.967, 1644.919],
+  [3361.893, 1714.898],
+  [3332.795, 1781.939],
+  [3296.07, 1845.125],
+  [3252.22, 1903.592],
+  [3201.844, 1956.54],
+  [3145.633, 2003.246],
+  [3084.353, 2043.071],
+  [3018.844, 2075.47],
+  [2950, 2100],
+  [2886.779, 2077.82],
+  [2826.295, 2048.999],
+  [2769.244, 2013.87],
+  [2716.281, 1972.836],
+  [2668.015, 1926.368],
+  [2625, 1875],
+  [2587.731, 1819.323],
+  [2556.636, 1759.976],
+  [2532.073, 1697.642],
+  [2514.323, 1633.037],
+  [2503.591, 1566.903],
+  [2500, 1500],
+]
+const CURVED_FACES: readonly (readonly [number, number, number])[] = [
+  [31, 30, 0],
+  [3, 0, 4],
+  [5, 4, 0],
+  [31, 0, 1],
+  [3, 4, 29],
+  [5, 0, 30],
+  [32, 31, 1],
+  [3, 29, 28],
+  [6, 5, 30],
+  [33, 32, 1],
+  [3, 28, 27],
+  [6, 30, 55],
+  [34, 33, 1],
+  [3, 27, 26],
+  [7, 6, 55],
+  [35, 34, 1],
+  [3, 26, 25],
+  [8, 7, 55],
+  [35, 1, 2],
+  [3, 25, 24],
+  [9, 8, 55],
+  [36, 35, 2],
+  [3, 24, 23],
+  [9, 55, 54],
+  [37, 36, 2],
+  [3, 23, 22],
+  [10, 9, 54],
+  [38, 37, 2],
+  [3, 22, 21],
+  [10, 54, 53],
+  [39, 38, 2],
+  [3, 21, 20],
+  [11, 10, 53],
+  [40, 39, 2],
+  [2, 3, 20],
+  [11, 53, 52],
+  [41, 40, 2],
+  [2, 20, 19],
+  [12, 11, 52],
+  [42, 41, 2],
+  [2, 19, 18],
+  [13, 12, 52],
+  [43, 42, 2],
+  [2, 18, 17],
+  [13, 52, 51],
+  [43, 2, 17],
+  [14, 13, 51],
+  [44, 43, 17],
+  [14, 51, 50],
+  [45, 44, 17],
+  [15, 14, 50],
+  [46, 45, 17],
+  [15, 50, 49],
+  [47, 46, 17],
+  [16, 15, 49],
+  [48, 47, 17],
+  [16, 49, 48],
+  [48, 17, 16],
+]
+
+// A door from 1000 to 1900 mm and a window from 2500 to 3500 mm.
+const DOOR_AND_WINDOW_POINTS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [1000, 0],
+  [1000, 2100],
+  [1900, 2100],
+  [1900, 0],
+  [4000, 0],
+  [4000, 2400],
+  [0, 2400],
+  [2500, 900],
+  [3500, 900],
+  [3500, 2100],
+  [2500, 2100],
+]
+const DOOR_AND_WINDOW_FACES: readonly (readonly [number, number, number])[] = [
+  [4, 8, 11],
+  [9, 8, 4],
+  [7, 0, 1],
+  [3, 4, 11],
+  [9, 4, 5],
+  [7, 1, 2],
+  [10, 9, 5],
+  [6, 7, 2],
+  [10, 5, 6],
+  [6, 2, 3],
+  [11, 10, 6],
+  [6, 3, 11],
+]
+
+function pointsOf(tuples: readonly (readonly [number, number])[]): Point[] {
+  return tuples.map(([x, y]) => ({ x, y }))
+}
+
+function trianglesFrom(
+  tuples: readonly (readonly [number, number])[],
+  faces: readonly (readonly [number, number, number])[],
+): Triangle[] {
+  const points = pointsOf(tuples)
+  return faces.map(([a, b, c]) => [points[a]!, points[b]!, points[c]!])
+}
+
+export const CURVED_HEAD_FACE = trianglesFrom(CURVED_POINTS, CURVED_FACES)
+export const SEGMENTAL_VOID = pointsOf(CURVED_POINTS.slice(4, 30))
+export const POINTED_VOID = pointsOf(CURVED_POINTS.slice(30))
+export const DOOR_AND_WINDOW_FACE = trianglesFrom(DOOR_AND_WINDOW_POINTS, DOOR_AND_WINDOW_FACES)
