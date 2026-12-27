@@ -12,6 +12,7 @@ import { tracePath } from './draw-plan-primitives'
 import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './plan-ink'
 import { strippedWallId } from './plan-wall-graph'
 import type { Viewport } from './viewport'
+import type { WallFaceFinish } from './wall-face-finish'
 import { wallFaceStrips, type StripReach, type StripWalls } from './wall-face-strips'
 
 // The brass accent of the active surface and the highlighted face. Distinct from any treatment color.
@@ -29,8 +30,8 @@ export interface SurfacePaintLayer {
   walls: readonly WallSceneNode[]
   /** The wall network that the strips beside the faces are cut from. */
   stripWalls: StripWalls
-  /** RAW wall id (no `wall:` prefix) + side -> treatment, or undefined when unpainted. */
-  treatmentForFace: (wallId: string, side: 'left' | 'right') => SurfaceTreatment | undefined
+  /** The finish that a side of a wall shows at a distance along the wall. */
+  treatmentForFace: WallFaceFinish
   activeSurface: SurfaceRef | null
   /**
    * The wall face to highlight on top, drawn even when that face is unpainted.
@@ -75,10 +76,10 @@ function drawFinishes(painter: SurfacePainter, layer: SurfacePaintLayer): void {
   const strips = wallFaceStrips(
     stripWalls,
     reachInPlan(painter, 0, FINISH_REACH_PX),
-    ({ wallId, side }) => treatmentForFace(wallId, side) !== undefined,
+    ({ wallId, side, alongMm }) => treatmentForFace(wallId, side, alongMm) !== undefined,
   )
-  for (const { wallId, side, ring } of strips) {
-    const treatment = treatmentForFace(wallId, side) as SurfaceTreatment
+  for (const { wallId, side, alongMm, ring } of strips) {
+    const treatment = treatmentForFace(wallId, side, alongMm) as SurfaceTreatment
     fillRing(painter, ring, surfaceTintHex(treatment))
   }
 }
