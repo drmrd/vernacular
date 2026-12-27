@@ -74,7 +74,7 @@ sourceFiles:
     e2e/tests/scene-live-view-visual-regression.spec.ts,
   ]
 status: current
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 # ADR-0297: The top of a wall is cut to the roof over it
@@ -260,8 +260,10 @@ it answers for one point where a wall top needs areas.
    ground where the surface is lower than the flat top by more than `LENGTH_TOLERANCE_MM`, inside
    the rectangle of the wall lengthened at each end by the longest miter
    (`MITER_LIMIT` times half the thickness, `core/topology/wall-footprint.ts:62`). A wall that no
-   roof cuts has no such field, so its node is the same as today. `height` keeps its meaning, the
-   flat height, and `wallHeight` does not change.
+   roof cuts has no such field, so its node is the same as today. A wall whose only pieces lie
+   past its ends and outside its footprint, as at a corner under an eave, carries the field and
+   is built with a flat top. `height` keeps its meaning, the flat height, and `wallHeight` does
+   not change.
 
 9. **The scene graph derives the cut after the roofs.** `assembleSceneGraph` already derives the
    element nodes before the walls (`core/scene/scene-graph-assembly.ts:139`). An element kind can
@@ -346,15 +348,17 @@ it answers for one point where a wall top needs areas.
 ## Consequences
 
 - A house whose roof edges lie on outer wall faces, with the plate at the wall height and no
-  garden walls under an eave, gets the same wall nodes and the same meshes as before.
+  garden walls under an eave, gets the same meshes as before. Its wall nodes at a corner under an
+  eave carry pieces that lie past the end of the wall (decision 8).
 - Every other roofed scene changes by the strip that stood above the roofing. The plan lists the
   screenshot baselines that move, for darwin and for linux.
 - The older scene fixtures keep their roof outlines on the wall center lines. They are the
   regression case for this rule, and the fixtures with outlines on outer faces show that such a
   house does not change.
-- One test builds the walls of every scene fixture with a roof and checks that no corner of a wall,
-  a fill, or a head band lies above the roof surface over it, and that the walls of decisions 5
-  and 6 keep their flat top.
+- One test builds the walls of every scene fixture with a roof and checks that no point of a wall,
+  a fill, or a head band lies above the roof surface over it, and that the roofs of decisions 5
+  and 6 lower no wall that they leave alone. A wall under two roofs, such as the wall of a house
+  that a porch roof ends against, is cut by the roof of the house only.
 - A roof edit now reaches the walls under that roof, so those walls are rebuilt with it.
 - A cut wall has more triangles: one top piece for each roof plane over it, and a face strip under
   each.
