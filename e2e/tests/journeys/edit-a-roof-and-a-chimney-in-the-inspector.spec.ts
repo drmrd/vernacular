@@ -110,8 +110,12 @@ test.describe('Editing a roof and a chimney in the inspector', () => {
     await gable.click()
     await expect(gable).toHaveAttribute('aria-pressed', 'true')
     await expect(form.getByText('Mixed')).toHaveCount(0)
-    // A gable on the inner end would stand on the main roof, and a notice would name it.
-    await expect(page.getByText(/gable-end wall shows above the roof/)).toHaveCount(0)
+
+    // "By side" lists the eaves. The joined end at the north stays one; the free end is a gable.
+    const gutters = page.getByRole('group', { name: 'Gutters' })
+    await gutters.getByText('By side', { exact: true }).click()
+    await expect(gutters.getByRole('checkbox', { name: 'North side' })).toHaveCount(1)
+    await expect(gutters.getByRole('checkbox', { name: 'South side' })).toHaveCount(0)
 
     await selectors.undoButton(page).click()
     await expect(hip).toHaveAttribute('aria-pressed', 'true')
