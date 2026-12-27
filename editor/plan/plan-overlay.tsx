@@ -1,5 +1,5 @@
 import './plan-overlay.css'
-import { useState, type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 import { type Point, type SceneGraph, type UnitPreferences } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
@@ -30,6 +30,7 @@ import type { WallDrawNotice } from './use-plan-authoring'
 import { useOverlayEntities } from './use-overlay-entities'
 import { ToolFeedbackLayer } from './tool-feedback-layer'
 import { useOverlayKeyboard } from './use-overlay-keyboard'
+import { usePlanFocus } from './use-plan-focus'
 import { useToolSpeech } from './use-tool-speech'
 import { worldToScreen, type ScreenPoint, type Viewport } from './viewport'
 
@@ -299,8 +300,8 @@ function StatusLayer({ overlay, selected }: StatusLayerProps): ReactElement {
  * tooltip, the in-progress draw readout, and a polite live region announcing selection,
  * snap, and angle-lock changes. The container is pointer-events: none so pointer
  * selection stays on the Canvas hit-test; only the focusable proxies receive keyboard
- * events. The accessibility and smart-angle-snap end-to-end specs also validate the
- * glue.
+ * events. The container takes the focus when the focused entry goes and leaves no neighbor.
+ * The accessibility and smart-angle-snap end-to-end specs also validate the glue.
  */
 export function PlanOverlay(props: PlanOverlayProps): ReactElement {
   const { viewport, graph, selection, preferences, preview, readout } = props
@@ -308,11 +309,11 @@ export function PlanOverlay(props: PlanOverlayProps): ReactElement {
   const entities = useOverlayEntities(props)
   const entityIds = entities.map((entity) => entity.id)
   const keyboard = useOverlayKeyboard(entityIds, selection)
-  const [focused, setFocused] = useState(false)
+  const { root, focused, setFocused } = usePlanFocus(entityIds, keyboard, props.handleTarget)
   const selected = entities.filter((entity) => entity.selected)
 
   return (
-    <div className="plan-overlay">
+    <div className="plan-overlay" role="group" aria-label="Plan elements" tabIndex={-1} {...root}>
       <ProxyListbox
         entities={entities}
         viewport={viewport}
