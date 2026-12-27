@@ -18,10 +18,12 @@ import {
 import { GABLE_KINDS, sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import { claddingOf, paintOf } from '../../paint/cladding-values-fixtures-test-support'
 import {
+  optionNames,
+  pressedNames,
   pressedScope,
   scopeOption,
 } from '../../plan/wall-finish-section-outside-fixtures-test-support'
-import { inspect, storyProject } from './wall-inspector-live-test-support'
+import { inspect, storyProject, whole } from './wall-inspector-live-test-support'
 
 afterEach(cleanup)
 
@@ -148,5 +150,30 @@ describe('the story actions of the wall inspector', () => {
     await press('Reset them')
 
     expect(paint()).toBeUndefined()
+  })
+})
+
+describe('the wall inspector under "This story" when a room comes and goes outside', () => {
+  it('keeps to the side of the wall that it showed', () => {
+    const { session, surfaces } = inspect('south', storyProject())
+    act(() => surfaces.select(STORY))
+    expect(pressedNames()).toEqual(['Outside'])
+
+    act(() => {
+      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 0, y: 0 }, { x: 0, y: -2000 }))
+      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 0, y: -2000 }, { x: 8000, y: -2000 }))
+      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 8000, y: -2000 }, { x: 8000, y: 0 }))
+    })
+
+    expect(optionNames()).toEqual(['A', 'B'])
+    expect(pressedNames()).toEqual(['B'])
+    expect(surfaces.getActiveSurface()).toEqual(whole('south', 'right'))
+
+    act(() => {
+      session.undo()
+    })
+
+    expect(pressedNames()).toEqual(['Outside'])
+    expect(surfaces.getActiveSurface()).toEqual(STORY)
   })
 })
