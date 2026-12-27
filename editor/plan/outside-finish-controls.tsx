@@ -76,14 +76,15 @@ type FaceCladdingProps = Pick<AppliesToSwitchProps, 'story' | 'region'> &
 
 /** What a face says about the cladding of its story, and the way back to it. */
 function FaceCladding({ story, region, treatmentFor, dispatch }: FaceCladdingProps) {
+  const storyTreatment = treatmentFor(story)
   if (treatmentFor(region) !== undefined) {
     return (
       <Button onClick={() => dispatch(clearSurfacePaint(region))}>
-        Use the story&apos;s cladding
+        {storyTreatment ? "Use the story's cladding" : "Remove this wall's cladding"}
       </Button>
     )
   }
-  if (treatmentFor(story) === undefined) return null
+  if (storyTreatment === undefined) return null
   return <p className="finish-section__hint">This side shows the cladding of its story.</p>
 }
 

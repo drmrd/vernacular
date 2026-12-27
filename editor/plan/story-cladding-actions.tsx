@@ -62,7 +62,11 @@ export function StoryCladdingActions({
       {ownCladdings > 0 && (
         <>
           <p className="finish-section__hint">{ownCladdingsLine(ownCladdings)}</p>
-          <Button onClick={() => dispatch(resetWalls(ownCladdingRefs))}>Reset them</Button>
+          <Button onClick={() => dispatch(resetWalls(ownCladdingRefs))}>
+            {treatment
+              ? "Reset the walls to the story's cladding"
+              : "Remove the walls' own cladding"}
+          </Button>
         </>
       )}
     </>
