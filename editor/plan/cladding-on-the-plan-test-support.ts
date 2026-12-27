@@ -17,7 +17,7 @@ import {
 } from '../../core'
 import type { Floor, Point, SurfaceRef, SurfaceTreatment } from '../../core'
 import type { RoomRecord } from '../../core/model/types'
-import { drawPlan } from './draw-plan'
+import { drawPlan, type DrawPlanOptions } from './draw-plan'
 import { recordingContext } from './draw-plan-test-fixtures'
 import { toDrawableOpenings } from './drawable-openings'
 import { fillsOf } from './face-strip-test-support'
@@ -60,25 +60,63 @@ export const roomSide = (wallId: string): Entry => [
   FINISHES.paint,
 ]
 
-/** The plan of a story, drawn from the walls and the outdoor faces that its floor derives. */
-export function planOf(floor: Floor, entries: readonly Entry[], roomRecords: RoomRecord[] = []) {
+/** The scene of a story, with the outdoor faces and the finish lookup that the plan takes from it. */
+function sceneOf(floor: Floor, entries: readonly Entry[], roomRecords: RoomRecord[] = []) {
   const paint = Object.fromEntries(entries.map(([ref, finish]) => [surfaceKey(ref), finish]))
   const graph = deriveSceneGraph({ ...houseProject(floor), paint, roomRecords })
-  const faces = outdoorFaces(graph.planGeometry![0]!)
+  const outdoor = { floorId: floor.id, faces: outdoorFaces(graph.planGeometry![0]!) }
+  return { graph, outdoor, treatmentForFace: wallFaceFinish(paint, outdoor) }
+}
+
+function drawingOf(
+  { graph }: ReturnType<typeof sceneOf>,
+  viewport: Viewport,
+  surfacePaint: NonNullable<DrawPlanOptions['surfacePaint']>,
+) {
   const recorder = recordingContext()
   drawPlan(recorder.ctx, {
     walls: graph.walls,
     openings: toDrawableOpenings(graph.openings, new Set()),
-    viewport: VIEWPORT,
+    viewport,
     width: 800,
     height: 600,
     selectedIds: new Set(),
-    surfacePaint: {
-      activeSurface: null,
-      treatmentForFace: wallFaceFinish(paint, { floorId: floor.id, faces }),
-    },
+    surfacePaint,
   })
   return recorder
+}
+
+/** The plan of a story, drawn from the walls and the outdoor faces that its floor derives. */
+export function planOf(floor: Floor, entries: readonly Entry[], roomRecords: RoomRecord[] = []) {
+  const scene = sceneOf(floor, entries, roomRecords)
+  const { treatmentForFace } = scene
+  return drawingOf(scene, VIEWPORT, { activeSurface: null, treatmentForFace })
+}
+
+/** What the marks of a drawing come from, beside the finishes of the story. */
+export interface MarkedPlan {
+  readonly entries?: readonly Entry[]
+  readonly active?: SurfaceRef
+  readonly highlighted?: SurfaceRef
+  readonly scale?: number
+  /** Leaves the outdoor faces out of the layer, as a caller that builds the layer by hand does. */
+  readonly withoutFaces?: boolean
+}
+
+/** The plan of a story with an active or a highlighted surface. */
+export function markedPlanOf(floor: Floor, options: MarkedPlan) {
+  const { entries = [], active = null, highlighted = null, scale = DEFAULT_PLAN_SCALE } = options
+  const scene = sceneOf(floor, entries)
+  return drawingOf(
+    scene,
+    { scale },
+    {
+      activeSurface: active,
+      highlightedSurface: highlighted,
+      treatmentForFace: scene.treatmentForFace,
+      ...(options.withoutFaces ? {} : { outdoor: scene.outdoor }),
+    },
+  )
 }
 
 type Plan = Pick<ReturnType<typeof planOf>, 'paintedPaths'>
@@ -88,6 +126,21 @@ export const stripsIn = (
   finish: SurfaceTreatment,
   viewport: Viewport = VIEWPORT,
 ): Point[][] => fillsOf(plan, surfaceTintHex(finish), viewport)
+
+/** The brass of the marks and of the line along an active wall. */
+export const ACCENT_HEX = '#b5894a'
+
+/** The names of the places that a brass strip holds. */
+export function markedAt(
+  plan: Plan,
+  places: Record<string, Point>,
+  viewport: Viewport = VIEWPORT,
+): string[] {
+  const marks = fillsOf(plan, ACCENT_HEX, viewport)
+  return Object.entries(places)
+    .filter(([, at]) => marks.some((mark) => pointInPolygon(at, mark)))
+    .map(([name]) => name)
+}
 
 /** For each place, the names of the finishes whose strips hold it. */
 export function finishesAt(

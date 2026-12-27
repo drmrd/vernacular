@@ -12,22 +12,27 @@ type Recorder = ReturnType<typeof recordingContext>
 const PROBE_MM = 1000
 
 /** The painted paths of the last drawing of the plan, which starts at the last clearRect. */
-function lastDrawingOf(recorder: Recorder): Pick<Recorder, 'paintedPaths'> {
+export function lastDrawingOf(recorder: Recorder): Pick<Recorder, 'paintedPaths'> {
   const earlier = recorder.ops.slice(0, recorder.ops.lastIndexOf('clearRect'))
   const painted = earlier.filter((op) => op === 'fill' || op === 'stroke').length
   return { paintedPaths: recorder.paintedPaths.slice(painted) }
+}
+
+/** The viewport of a mounted plan, read back from where it puts two plan points. */
+export function viewportOf(plan: {
+  clientOf: (point: Point) => { clientX: number; clientY: number }
+}) {
+  const origin = plan.clientOf({ x: 0, y: 0 })
+  const east = plan.clientOf({ x: PROBE_MM, y: 0 })
+  const scale = (east.clientX - origin.clientX) / PROBE_MM
+  return { scale, offset: { x: origin.clientX, y: origin.clientY } }
 }
 
 /** The live plan over a project, with what its finish strips show in the last drawing. */
 export function mountCladPlan(project: Project, activeFloorId = 'ground') {
   const recorder = recordThePaint()
   const plan = mountRoofTool({ project, activeFloorId })
-  const viewport = (): Viewport => {
-    const origin = plan.clientOf({ x: 0, y: 0 })
-    const east = plan.clientOf({ x: PROBE_MM, y: 0 })
-    const scale = (east.clientX - origin.clientX) / PROBE_MM
-    return { scale, offset: { x: origin.clientX, y: origin.clientY } }
-  }
+  const viewport = (): Viewport => viewportOf(plan)
   return {
     ...plan,
     paint: (ref: SurfaceRef, treatment: SurfaceTreatment): void =>

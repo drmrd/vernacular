@@ -2,11 +2,13 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { createElement, useContext } from 'react'
 import { vi } from 'vitest'
 import {
+  SurfaceSelectionContext,
   useScenePlacementStore,
   useSceneSessionStore,
   type ActiveFloorStore,
   type ScenePlacementStore,
   type SceneSessionStore,
+  type SurfaceSelectionStore,
 } from '../../bridge'
 import type { Point } from '../../core'
 import { ActiveToolContext, type ActiveToolValue } from '../tools/active-tool-context'
@@ -14,6 +16,7 @@ import { useViewMode, type ViewControls } from '../viewport/view-mode'
 import { DEFAULT_SNAP_PREFERENCES } from './snap-preferences'
 import { useSnapPreferencesStore } from './snap-preferences-context'
 import type { SnapPreferencesStore } from './snap-preferences-store'
+import { surfaceActivator } from './surface-activation-test-support'
 import { screenToWorld, worldToScreen, type Viewport } from './viewport'
 import { useViewport, type ViewportValue } from './viewport-context'
 
@@ -30,6 +33,8 @@ export interface Probed {
   view?: ViewControls
   /** The active tool, when the plan sits in an active tool provider. */
   tools?: ActiveToolValue
+  /** The surface selection, when the plan sits in a surface selection provider. */
+  surfaces?: SurfaceSelectionStore
 }
 
 /**
@@ -44,12 +49,17 @@ export function PlanProbe({ report }: { report: (probed: Probed) => void }): nul
     scenePlacement: useScenePlacementStore(),
     view: useViewMode(),
     ...optionalTools(useContext(ActiveToolContext)),
+    ...optionalSurfaces(useContext(SurfaceSelectionContext)),
   })
   return null
 }
 
 function optionalTools(tools: ActiveToolValue | null): Pick<Probed, 'tools'> {
   return tools === null ? {} : { tools }
+}
+
+function optionalSurfaces(surfaces: SurfaceSelectionStore | null): Pick<Probed, 'surfaces'> {
+  return surfaces === null ? {} : { surfaces }
 }
 
 export function planProbeElement(probed: Probed) {
@@ -201,6 +211,7 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
     changeActiveFloor: (floorId: string) => act(() => activeFloor.setActiveFloorId(floorId)),
     /** Makes the tool of that id the active one, which puts the tool in use away. */
     changeTool: (toolId: string) => act(() => activeTools(probed).setTool(toolId)),
+    activateSurface: surfaceActivator(probed),
     turnSnappingOff: () => act(() => probed.snap?.setEnabled(false)),
     /** Zooms the plan to `scale` pixels per millimeter, which sets the catch radius in millimeters. */
     zoomTo: (scale: number) =>
