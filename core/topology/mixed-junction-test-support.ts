@@ -60,6 +60,22 @@ export const snapped = (actual: Point[][], expected: readonly (readonly Point[])
     }),
   )
 
+/** By x and then y, so that the start and the direction of a ring do not count. */
+export const inPositionOrder = (points: readonly Point[]): Point[] =>
+  [...points].sort((p, q) => p.x - q.x || p.y - q.y)
+
+/** The fills of the arms in position order, their points near an `expected` one snapped to it. */
+export function fillPoints(arms: readonly Arm[], expected: readonly Point[]): Point[][] {
+  return drawArms(arms).fills.map(({ polygon }) =>
+    inPositionOrder(
+      polygon.map(
+        (point) =>
+          expected.find((wanted) => distance(point, wanted) < CORNER_TOLERANCE_MM) ?? point,
+      ),
+    ),
+  )
+}
+
 const areaOf = (pieces: readonly (readonly Point[])[]): number =>
   pieces.reduce((sum, piece) => sum + Math.abs(polygonArea(piece)), 0)
 
