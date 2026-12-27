@@ -205,6 +205,8 @@ describe('the gutter lining among the parts of a porch', () => {
     gutter: PORCH_GUTTER,
   })
 
+  const withNoOverhang = samplePorch({ roof: { ...samplePorch().roof!, overhang: 0 } })
+
   it('is listed last with a gutter on an eave, and is none of the roof parts', () => {
     expect(keysOf(gutteredOn(samplePorch(), 'south'))).toStrictEqual({
       parts: [...EVERY_PART, 'porch-gutter:porch-sample'],
@@ -214,6 +216,7 @@ describe('the gutter lining among the parts of a porch', () => {
 
   it.each([
     ['with no gutter', samplePorch()],
+    ['whose eave gutter has no overhang to sit in', gutteredOn(withNoOverhang, 'south')],
     ['with a gutter on a gable edge', porchWithGable(gutteredOn(samplePorch(), 'south'), 'south')],
     ['with a gutter on an attached edge stored as an eave', onTheAttachedEdge],
     ['with a gutter on a later edge of a side alone', gutteredOn(entryBayPorch(), 'front-east')],
