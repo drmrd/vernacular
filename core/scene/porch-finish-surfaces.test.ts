@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isPorchSceneNode, porchFinishSurfaces, surfaceKey } from '../index'
+import { isPorchSceneNode, porchFinishSurfaces, surfaceKey, type PorchSurfaceRef } from '../index'
 import { createFloor } from '../model/factories'
 import type { Porch } from '../model/porch'
 import type { RoofProfile } from '../model/roof'
@@ -13,6 +13,7 @@ import {
   porchWithoutSupports,
   sampleFlight,
   samplePorch,
+  stoop,
 } from '../porch/porch-samples-test-support'
 import { porchRoofNode } from './porch-roof-node'
 import { porchSceneNode, type PorchSceneNode } from './porch-scene-node'
@@ -41,8 +42,13 @@ function nodeOf(porch: Porch, gradeElevation = SAMPLE_PORCH_CONTEXT.gradeElevati
   return porchSceneNode(porch, { floor, gradeElevation })
 }
 
-function keysOf(porch: Porch, node: PorchSceneNode = nodeOf(porch)) {
-  const { parts, roofParts } = porchFinishSurfaces(porch, node)
+/** Says of the surfaces with these keys, and of no other, that they have a finish of their own. */
+function finishOn(...keys: string[]) {
+  return (surface: PorchSurfaceRef) => keys.includes(surfaceKey(surface))
+}
+
+function keysOf(porch: Porch, node: PorchSceneNode = nodeOf(porch), hasFinish = finishOn()) {
+  const { parts, roofParts } = porchFinishSurfaces(porch, node, hasFinish)
   return { parts: parts.map(surfaceKey), roofParts: roofParts.map(surfaceKey) }
 }
 
@@ -106,6 +112,53 @@ describe('the parts of a porch that can take a finish', () => {
     const broken = { ...porch, railing: { ...porch.railing, height: 0 } }
 
     expect(keysOf(broken)).toStrictEqual({ parts: [], roofParts: [] })
+  })
+})
+
+describe('the trim among the parts of a porch', () => {
+  const stoopWithTrim = [DECK, BASE, STEPS, TRIM]
+  const stoopWithoutTrim = [DECK, BASE, STEPS]
+
+  function partsWithFinishOn(porch: Porch, ...keys: string[]) {
+    return keysOf(porch, nodeOf(porch), finishOn(...keys)).parts
+  }
+
+  it('is listed for a wood stoop, whose base draws it', () => {
+    expect(keysOf(stoop()).parts).toStrictEqual(stoopWithTrim)
+  })
+
+  it.each([
+    ['its base', [BASE]],
+    ['its base and its trim', [BASE, TRIM]],
+  ])('is not listed for a wood stoop with a finish on %s', (_on, painted) => {
+    expect(partsWithFinishOn(stoop(), ...painted)).toStrictEqual(stoopWithoutTrim)
+  })
+
+  it.each([
+    ['its trim', TRIM],
+    ['its deck', DECK],
+  ])('stays listed for a wood stoop with a finish on %s and none on its base', (_on, painted) => {
+    expect(partsWithFinishOn(stoop(), painted)).toStrictEqual(stoopWithTrim)
+  })
+
+  it.each(['masonry', 'stone'])('is not listed for a %s stoop', (deckMaterial) => {
+    expect(keysOf({ ...stoop(), deckMaterial }).parts).toStrictEqual(stoopWithoutTrim)
+  })
+
+  it('is listed for a masonry porch with no roof, whose supports carry beams', () => {
+    const porch: Porch = { ...porchWithoutRoof(), deckMaterial: 'masonry' }
+
+    expect(keysOf(porch).parts).toStrictEqual(partsWithout(CEILING, ROOF))
+  })
+
+  it('is listed for a masonry porch with a roof and no supports', () => {
+    const porch: Porch = { ...porchWithoutSupports(), deckMaterial: 'masonry' }
+
+    expect(keysOf(porch).parts).toStrictEqual(partsWithout(COLUMNS, PIERS))
+  })
+
+  it('stays listed for a porch with beams and a roof whose base has a finish', () => {
+    expect(partsWithFinishOn(samplePorch(), BASE)).toStrictEqual(EVERY_PART)
   })
 })
 
