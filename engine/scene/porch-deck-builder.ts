@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
 import {
+  porchBaseFallback,
   porchMaterialFor,
   surfaceDrawnAs,
   type Point,
@@ -22,12 +23,15 @@ import { facesOf, levelFans, outlineSheets, sheetOf, type Sheet } from './uprigh
  * The look of the base of the porch: the sides of the deck and the aprons. A node with no deck has
  * no aprons, so the material it resolves to draws nothing.
  */
-function baseLookOf({ deck, surfaces }: PorchSceneNode, paint: Project['paint']): SurfaceLook {
-  const material = porchMaterialFor(deck?.material)
-  const fallbacks = material.baseTakesTrimFinish ? [surfaces.trim] : []
+function baseLookOf(node: PorchSceneNode, paint: Project['paint']): SurfaceLook {
+  const { deck, surfaces } = node
+  const fallback = porchBaseFallback(node)
   return {
-    role: PORCH_BASE_ROLES[material.id],
-    ref: surfaceDrawnAs(paint, [surfaces.base, ...fallbacks]),
+    role: PORCH_BASE_ROLES[porchMaterialFor(deck?.material).id],
+    ref: surfaceDrawnAs(
+      paint,
+      fallback === undefined ? [surfaces.base] : [surfaces.base, fallback],
+    ),
     pickRef: surfaces.base,
   }
 }
