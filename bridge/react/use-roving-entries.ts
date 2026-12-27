@@ -1,4 +1,4 @@
-import { useRef, useState, type FocusEvent, type RefObject } from 'react'
+import { useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from 'react'
 
 const OPTION_SELECTOR = '[role="option"]'
 
@@ -15,6 +15,8 @@ export interface RovingEntries {
   /** An arrow, Home, or End moves the focus. False when the key moves nothing. */
   moveFocus: (key: string) => boolean
   focusEntry: (index: number) => void
+  /** Moves the focus as moveFocus does and keeps the presses the list claims from the page. */
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
 }
 
 function targetIndex(key: string, current: number, count: number): number {
@@ -111,5 +113,11 @@ export function useRovingEntries(ids: readonly string[], ends: ListEnds): Roving
     return true
   }
 
-  return { focusIndex, containerRef, onFocus, moveFocus, focusEntry }
+  function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
+    // An arrow key belongs to a list with entries, also where the focus cannot move further.
+    const claimsArrow = ids.length > 0 && event.key.startsWith('Arrow')
+    if (moveFocus(event.key) || claimsArrow) event.preventDefault()
+  }
+
+  return { focusIndex, containerRef, onFocus, moveFocus, focusEntry, onKeyDown }
 }
