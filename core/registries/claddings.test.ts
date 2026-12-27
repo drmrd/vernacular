@@ -39,16 +39,21 @@ const CLADDINGS: CladdingDescription[] = [
 
 const entries = (): CladdingPattern[] => Object.values(builtinCladdingPatterns.entries)
 
+/** The claddings above, without the ones listed after them. */
+const firstEntries = (): CladdingPattern[] => entries().slice(0, CLADDINGS.length)
+
 describe('builtinCladdingPatterns', () => {
-  it('holds stucco, three wood sidings, and coursed stone, in that order', () => {
+  it('starts with stucco, three wood sidings, and coursed stone, in that order', () => {
     expect(
-      entries().map(({ id, name, material, motif }) => ({ id, name, material, motif })),
+      firstEntries().map(({ id, name, material, motif }) => ({ id, name, material, motif })),
     ).toEqual(CLADDINGS)
-    expect(Object.keys(builtinCladdingPatterns.entries)).toEqual(CLADDINGS.map(({ id }) => id))
+    expect(Object.keys(builtinCladdingPatterns.entries).slice(0, CLADDINGS.length)).toEqual(
+      CLADDINGS.map(({ id }) => id),
+    )
   })
 
-  it('gives stucco one color and every other cladding a second one for its lines', () => {
-    expect(entries().map(({ id, colors }) => [id, colors.length])).toEqual(
+  it('gives stucco one color and the sidings and stone a second one for their lines', () => {
+    expect(firstEntries().map(({ id, colors }) => [id, colors.length])).toEqual(
       CLADDINGS.map(({ id }) => [id, id === 'stucco' ? 1 : 2]),
     )
   })

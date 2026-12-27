@@ -199,6 +199,12 @@ describe('PatternPicker claddings', () => {
       'Shingle siding',
       'Board and batten',
       'Coursed stone',
+      'Running bond',
+      'One-third running bond',
+      'Common bond',
+      'English bond',
+      'Flemish bond',
+      'Stack bond',
     ]
     expect(radios).toHaveLength(names.length)
     names.forEach((name, index) => {
