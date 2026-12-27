@@ -12,6 +12,7 @@ import { faceVertices, type FaceVertex, type Side } from './surface-uvs-test-sup
 import { buildFloorWalls } from './wall-builder'
 import { isOverOpenStretch } from './wall-span'
 import { meshesOf } from './wall-test-support'
+import { roleTriangles } from './wall-winding-test-support'
 
 const HOST = 'wall:south'
 const HEAD_MM = 2200
@@ -62,6 +63,24 @@ function expectUvsOfTheirPlaces(band: THREE.Mesh, tiling: SurfaceImagePlacement)
       const expected = wallFaceUv({ plan: worldToPlan(world), height }, OUTWARD[side], tiling)
       expect(u, `u on the ${side} face`).toBeCloseTo(expected.u, PRECISION)
       expect(v, `v on the ${side} face`).toBeCloseTo(expected.v, PRECISION)
+    }
+  }
+}
+
+/** One horizontal cap of the band: its role, its height, and whether it faces up (1) or down (-1). */
+interface Cap {
+  readonly role: 'base' | 'top'
+  readonly height: number
+  readonly up: 1 | -1
+}
+
+function expectCap(band: THREE.Mesh, { role, height, up }: Cap): void {
+  const triangles = roleTriangles(band, role)
+  expect(triangles.length, `triangles of the ${role}`).toBeGreaterThan(0)
+  for (const { corners, winding } of triangles) {
+    expect(winding.y, `facing of the ${role}`).toBeCloseTo(up, PRECISION)
+    for (const corner of corners) {
+      expect(corner.y, `height of the ${role}`).toBeCloseTo(height, 1)
     }
   }
 }
@@ -131,6 +150,8 @@ describe('the image on the band of host wall over a bay with a head', () => {
 
       expect(bounds.min.y).toBeCloseTo(headHeight, 1)
       expect(bounds.max.y).toBeCloseTo(WALL_TOP_MM, 1)
+      expectCap(band, { role: 'base', height: headHeight, up: -1 })
+      expectCap(band, { role: 'top', height: WALL_TOP_MM, up: 1 })
     },
   )
 })
