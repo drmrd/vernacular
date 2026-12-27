@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Color, ProjectCommand, SurfaceRef, SurfaceTreatment } from '../../core'
 import { useHighlightedSurface, useSurfaceSelection } from '../../bridge'
 import { SectionLabel, Segmented } from '../design-system'
@@ -29,8 +30,8 @@ interface WallFinishSectionProps {
 }
 
 /**
- * The option the chips should preview: the one of the plan-highlighted side of this wall when that
- * differs from the selected side, otherwise undefined. The selected side is already shown as
+ * The option to preview while no chip is under the pointer: the one of the plan-highlighted side of
+ * this wall when that differs from the selected side, otherwise undefined. The selected side is already shown as
  * active, so only an external highlight on the OTHER side previews a chip, which keeps the reverse
  * link (plan -> chip) from echoing the section's own forward highlight (chip -> plan, which always
  * points at the selected side) back as a preview.
@@ -50,26 +51,32 @@ interface WallFaceSwitchProps {
 }
 
 /**
- * The switch between the faces of the wall. It drops the previewValue prop entirely when there is
- * no preview, which is what `exactOptionalPropertyTypes` requires of Segmented's optional prop.
+ * The switch between the faces of the wall. The chip under the pointer goes before the plan
+ * highlight, which names a side only and so cannot tell its Outside option from its letter. It
+ * drops the previewValue prop entirely when there is no preview, which is what
+ * `exactOptionalPropertyTypes` requires of Segmented's optional prop.
  */
 function WallFaceSwitch({ wallId, options, shown }: WallFaceSwitchProps) {
   const surfaceSelection = useSurfaceSelection()
   const highlightSide = useWallFaceHighlight(wallId, shown.side)
   const highlightedSide = sideOnWall(useHighlightedSurface(), wallId)
-  const preview = previewedOption(options, highlightedSide, shown.side)
+  const [hoveredValue, setHoveredValue] = useState<string | null>(null)
   const optionOf = (value: string | null) => options.find((option) => option.value === value)
+  const preview = optionOf(hoveredValue) ?? previewedOption(options, highlightedSide, shown.side)
   return (
     <Segmented
       label="Wall face"
       options={options.map(({ value, label }) => ({ value, label }))}
       value={shown.value}
-      {...(preview ? { previewValue: preview.value } : {})}
+      {...(preview && preview.value !== shown.value ? { previewValue: preview.value } : {})}
       onSelect={(value) => {
         const chosen = optionOf(value)
         if (chosen !== undefined) surfaceSelection.select(chosen.surface)
       }}
-      onHover={(value) => highlightSide(optionOf(value)?.side)}
+      onHover={(value) => {
+        setHoveredValue(value)
+        highlightSide(optionOf(value)?.side)
+      }}
     />
   )
 }
