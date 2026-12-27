@@ -9,11 +9,12 @@ import { floorAsDrawn } from '../../bay/bay-placement'
 import { checkBayPlace, checkBaySupport } from '../../bay/bay-rules'
 import { checkBayWindows, checkBayWindowsChange, hostedOn } from '../../bay/bay-window-rules'
 import { requireNoRefusal } from '../../bay/bay-rejection'
-import { convertedToBayType } from '../../bay/convert-bay-type'
+import { convertedAtFace, convertedToBayType } from '../../bay/convert-bay-type'
 import { requireRule } from '../../model/require-rule'
 import { requireNoBayIdTaken } from '../../model/taken-ids'
 import type { Bay } from '../../model/bay'
 import type { Floor, Project } from '../../model/types'
+import { effectiveWallThickness } from '../../scene/construction-profile'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import {
@@ -157,10 +158,18 @@ const setBayFacetWindowsHandler: CommandHandler<Project, SetBayFacetWindowsParam
   },
 }
 
+// A bay whose wall is gone has no face to read, so it keeps its depths as stored.
+function withBayType(bay: Bay, floor: Floor, { type, face = 'outer' }: SetBayTypeParams): Bay {
+  const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
+  return hostWall === undefined
+    ? convertedToBayType(bay, type)
+    : convertedAtFace(bay, type, { hostThickness: effectiveWallThickness(hostWall), face })
+}
+
 const setBayTypeHandler: CommandHandler<Project, SetBayTypeParams> = {
   apply(state, params) {
     reshapeBay(state, params, (bay, floor) => {
-      const converted = convertedToBayType(bay, params.type)
+      const converted = withBayType(bay, floor, params)
       // The paint moves here because `reshapeBay` then removes the keys past the new facet count,
       // and the dispatcher takes the assignment back when a rule refuses the change.
       const paint = paintAfterReshape(state, bay, converted)

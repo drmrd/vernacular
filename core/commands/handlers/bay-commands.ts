@@ -1,3 +1,4 @@
+import type { BayFace } from '../../bay/bay-face-measures'
 import type { FacetWindowChange } from '../../bay/bay-facet-windows'
 import type { Bay } from '../../model/bay'
 import type { CommandOf } from '../command'
@@ -98,6 +99,8 @@ export interface SetBayTypeParams {
   floorId: string
   bayId: string
   type: string
+  /** The face at which both sides of a bay with two depths stay as deep. Absent means `outer`. */
+  face?: BayFace
 }
 
 export function setBayType(
@@ -110,6 +113,16 @@ export function setBayType(
     params: { floorId, bayId, type },
     description: 'Change bay type',
   }
+}
+
+/** {@link setBayType} for a person who reads the bay at the given face. */
+export function setBayTypeAtFace(
+  floorId: string,
+  bayId: string,
+  { type, face }: Required<Pick<SetBayTypeParams, 'type' | 'face'>>,
+): CommandOf<BayCommands, typeof SET_BAY_TYPE> {
+  const command = setBayType(floorId, bayId, type)
+  return { ...command, params: { ...command.params, face } }
 }
 
 /** The bay commands of the project map. */
