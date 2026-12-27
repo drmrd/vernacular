@@ -16,6 +16,7 @@ import { about, flightOf } from './porch-flight-test-support'
 import { porchDeck } from './porch-deck'
 import { porchLevels } from './porch-levels'
 import { SAMPLE_PORCH_CONTEXT } from './porch-samples-test-support'
+import { porchFlights } from './porch-steps'
 
 describe('the deck end of cheek walls behind raised piers', () => {
   it('reaches back over the outline to the edge of the solid deck', () => {
@@ -39,6 +40,20 @@ describe('the deck end of cheek walls behind raised piers', () => {
     expect(
       deckEnds.map((end) => end && pointOnSegment(end, from, to, LENGTH_TOLERANCE_MM)),
     ).toStrictEqual([true, true, true, true])
+  })
+
+  it('starts at the outline over another story, where the piers stand on the deck', () => {
+    const porch = onRaisedPiers()
+    const levels = porchLevels(porch, { ...SAMPLE_PORCH_CONTEXT, overStory: true })
+    const [flight] = porchFlights(porch, levels)
+
+    expect(flight && topLines(flight)).toStrictEqual(
+      sampleLines([
+        [0, -450],
+        [SLOPE_STARTS_MM, -450],
+        [RUN_MM, -812.5],
+      ]),
+    )
   })
 
   it('leaves the treads, slabs, bases, and wall footprints where they are', () => {
