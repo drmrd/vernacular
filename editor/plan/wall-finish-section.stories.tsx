@@ -6,16 +6,15 @@ import {
   createSurfaceSelectionStore,
 } from '../../bridge'
 import {
-  DEFAULT_METRIC_PREFERENCES,
   colorFromHex,
   createEmptyProject,
   exteriorRegionRef,
   patternTreatment,
   surfaceKey,
-  type OutdoorExtent,
 } from '../../core'
 import { createEditorSession } from '../../session/testing'
-import type { OutdoorWall } from './outdoor-wall'
+import { claddingOf } from '../paint/cladding-values-fixtures-test-support'
+import { outdoorWall } from './outdoor-wall-test-support'
 import { WallFinishSection } from './wall-finish-section'
 
 const meta: Meta<typeof WallFinishSection> = {
@@ -105,9 +104,16 @@ const withSession: NonNullable<Story['decorators']> = [
   (story) => <EditorSessionProvider session={session}>{story()}</EditorSessionProvider>,
 ]
 
-function outdoorWall(left: OutdoorExtent, right: OutdoorExtent): OutdoorWall {
-  return { floorId: 'ground', extents: { left, right }, preferences: DEFAULT_METRIC_PREFERENCES }
-}
+// Stories whose walls count as clad, so that Outside stands for the face of the wall.
+const CLAD_STORY = { hasCladding: true }
+const HOUSE_WALL = outdoorWall({ story: CLAD_STORY })
+const WALL_IN_A_GARDEN = outdoorWall({
+  extents: { left: 'whole', right: 'whole' },
+  story: CLAD_STORY,
+})
+
+const STORY_KEY = surfaceKey({ kind: 'story-exterior', floorId: 'ground' })
+const CLAPBOARD = claddingOf('clapboard')
 
 const STONE_FACE_KEY = surfaceKey(exteriorRegionRef('w1', 'right'))
 const STONE = patternTreatment('coursed-stone', 200, [
@@ -122,7 +128,7 @@ export const OutsideWall: Story = {
     treatmentFor: () => undefined,
     recent: [],
     dispatch: fn(),
-    outdoor: outdoorWall('none', 'whole'),
+    outdoor: HOUSE_WALL,
   },
   decorators: withSession,
   play: async ({ canvasElement }) => {
@@ -150,7 +156,7 @@ export const OutsideWallInStone: Story = {
 }
 
 export const GardenWall: Story = {
-  args: { ...OutsideWall.args, outdoor: outdoorWall('whole', 'whole') },
+  args: { ...OutsideWall.args, outdoor: WALL_IN_A_GARDEN },
   decorators: withSession,
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
@@ -159,5 +165,60 @@ export const GardenWall: Story = {
       'true',
     )
     await expect(screen.getByRole('button', { name: 'Outside B' })).toBeInTheDocument()
+  },
+}
+
+// Neither the story nor a wall of it is clad yet, so a first choice goes to the story.
+export const OutsideWallOnABareStory: Story = {
+  args: { ...OutsideWall.args, outdoor: outdoorWall() },
+  decorators: withSession,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('button', { name: 'This story' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(screen.getByRole('radio', { name: 'Plain color' })).toBeChecked()
+  },
+}
+
+export const OutsideWallThatShowsItsStory: Story = {
+  args: {
+    ...OutsideWall.args,
+    treatmentFor: (ref) => (surfaceKey(ref) === STORY_KEY ? CLAPBOARD : undefined),
+  },
+  decorators: withSession,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('button', { name: 'This wall' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(screen.getByText('This side shows the cladding of its story.')).toBeInTheDocument()
+  },
+}
+
+export const StoryWithWallsOfTheirOwn: Story = {
+  args: {
+    ...OutsideWallThatShowsItsStory.args,
+    dispatch: fn(),
+    outdoor: outdoorWall({
+      story: {
+        hasCladding: true,
+        ownCladdings: 3,
+        ownCladdingRefs: ['w1', 'w2', 'w3'].map((wallId) => exteriorRegionRef(wallId, 'right')),
+        otherFloorIds: ['upper'],
+      },
+    }),
+  },
+  decorators: withSession,
+  play: async ({ args, canvasElement }) => {
+    const screen = within(canvasElement)
+    await userEvent.click(screen.getByRole('button', { name: 'This story' }))
+    await expect(screen.getByText('3 walls have their own cladding.')).toBeInTheDocument()
+    for (const name of ['Reset them', 'Apply to every story', "Remove the story's cladding"]) {
+      await userEvent.click(screen.getByRole('button', { name }))
+    }
+    await expect(args.dispatch).toHaveBeenCalledTimes(3)
   },
 }

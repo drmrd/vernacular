@@ -1,0 +1,156 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { act, cleanup, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {
+  addWall,
+  exteriorRegionRef,
+  surfaceKey,
+  type Project,
+  type SurfaceRef,
+  type SurfaceTreatment,
+} from '../../../core'
+import {
+  HOUSE_FLOOR_ID,
+  UPPER_FLOOR_ID,
+  houseFloor,
+  houseProject,
+  houseWithUpperFloor,
+} from '../../../core/bay/bay-house-test-support'
+import { GABLE_KINDS, sampleRoof } from '../../../core/roof/roof-samples-test-support'
+import { claddingOf } from '../../paint/cladding-values-fixtures-test-support'
+import {
+  pressedScope,
+  scopeOption,
+} from '../../plan/wall-finish-section-outside-fixtures-test-support'
+import { inspect, storyProject } from './wall-inspector-live-test-support'
+
+afterEach(cleanup)
+
+const CLAPBOARD = claddingOf('clapboard')
+const STUCCO = claddingOf('stucco')
+
+const story = (floorId: string): SurfaceRef => ({ kind: 'story-exterior', floorId })
+const STORY = story(HOUSE_FLOOR_ID)
+const SOUTH_FACE = exteriorRegionRef('south', 'right')
+const NORTH_FACE = exteriorRegionRef('north', 'right')
+const GARDEN_FACE = exteriorRegionRef('garden', 'left')
+
+const paintOf = (...entries: [SurfaceRef, SurfaceTreatment][]) =>
+  Object.fromEntries(entries.map(([ref, treatment]) => [surfaceKey(ref), treatment]))
+
+const withPaint = (project: Project, ...entries: [SurfaceRef, SurfaceTreatment][]) => ({
+  ...project,
+  paint: paintOf(...entries),
+})
+
+const press = async (name: string) => userEvent.setup().click(screen.getByRole('button', { name }))
+
+const GABLE_END: SurfaceRef = {
+  kind: 'gable-wall',
+  roofId: 'roof-sample',
+  edgeId: 'east',
+  side: 'outside',
+}
+
+describe('the first cladding chosen in the wall inspector', () => {
+  it('goes to a story that has none', async () => {
+    const { paint } = inspect('south', storyProject())
+    expect(pressedScope()).toEqual(['This story'])
+
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Clapboard siding' }))
+
+    expect(paint()).toEqual(paintOf([STORY, CLAPBOARD]))
+    expect(screen.getByRole('radio', { name: 'Clapboard siding' })).toBeChecked()
+  })
+
+  it.each<{ what: string; project: Project }>([
+    {
+      what: 'a gable of its roof',
+      project: withPaint(houseProject(houseFloor([], { roofs: [sampleRoof(GABLE_KINDS)] })), [
+        GABLE_END,
+        CLAPBOARD,
+      ]),
+    },
+    { what: 'another wall', project: withPaint(storyProject(), [NORTH_FACE, CLAPBOARD]) },
+  ])('goes to the wall on a story clad by $what', ({ project }) => {
+    inspect('south', project)
+
+    expect(pressedScope()).toEqual(['This wall'])
+  })
+})
+
+describe('a wall with a cladding of its own on a clad story', () => {
+  it("shows the story's cladding once its own is given up", async () => {
+    const project = withPaint(storyProject(), [STORY, CLAPBOARD], [SOUTH_FACE, STUCCO])
+    const { paint } = inspect('south', project)
+
+    await press("Use the story's cladding")
+
+    expect(paint()).toEqual(paintOf([STORY, CLAPBOARD]))
+    expect(screen.getByRole('radio', { name: 'Clapboard siding' })).toBeChecked()
+  })
+})
+
+describe('the story actions of the wall inspector', () => {
+  it('apply the cladding to every story as one undo step', async () => {
+    const project = withPaint(houseWithUpperFloor(), [STORY, CLAPBOARD])
+    const { session, paint } = inspect('south', project)
+
+    await userEvent.setup().click(scopeOption('This story'))
+    await press('Apply to every story')
+
+    const everyStory = paintOf([STORY, CLAPBOARD], [story(UPPER_FLOOR_ID), CLAPBOARD])
+    expect(paint()).toEqual(everyStory)
+
+    act(() => {
+      session.undo()
+    })
+
+    expect(paint()).toEqual(paintOf([STORY, CLAPBOARD]))
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('reset the walls with their own cladding as one undo step', async () => {
+    const own: [SurfaceRef, SurfaceTreatment][] = [
+      [STORY, CLAPBOARD],
+      [SOUTH_FACE, STUCCO],
+      [GARDEN_FACE, STUCCO],
+    ]
+    const { session, paint } = inspect('south', withPaint(storyProject(), ...own))
+
+    await userEvent.setup().click(scopeOption('This story'))
+    expect(screen.getByText('2 walls have their own cladding.')).toBeInTheDocument()
+    await press('Reset them')
+
+    expect(paint()).toEqual(paintOf([STORY, CLAPBOARD]))
+
+    act(() => {
+      session.undo()
+    })
+
+    expect(paint()).toEqual(paintOf(...own))
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('reset the cladding of a face that has since come to face a room', async () => {
+    const own: [SurfaceRef, SurfaceTreatment][] = [
+      [NORTH_FACE, CLAPBOARD],
+      [GARDEN_FACE, STUCCO],
+    ]
+    const { session, paint } = inspect('north', withPaint(storyProject(), ...own))
+    await userEvent.setup().click(scopeOption('This story'))
+    expect(screen.getByText('2 walls have their own cladding.')).toBeInTheDocument()
+
+    act(() => {
+      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 0, y: 9000 }, { x: 0, y: 11000 }))
+      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 0, y: 11000 }, { x: 4000, y: 11000 }))
+      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 4000, y: 11000 }, { x: 4000, y: 9000 }))
+    })
+
+    expect(screen.getByText('1 wall has its own cladding.')).toBeInTheDocument()
+
+    await press('Reset them')
+
+    expect(paint()).toBeUndefined()
+  })
+})

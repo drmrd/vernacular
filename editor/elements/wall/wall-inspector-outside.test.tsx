@@ -1,20 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
-  EditorSessionProvider,
-  SurfaceSelectionProvider,
-  createSurfaceSelectionStore,
-} from '../../../bridge'
-import {
-  WALL_KIND_ID,
   addWall,
   colorFromHex,
   exteriorRegionRef,
   solidTreatment,
   surfaceKey,
   type Bay,
-  type Project,
   type SurfaceRef,
 } from '../../../core'
 import {
@@ -22,54 +15,20 @@ import {
   UPPER_FLOOR_ID,
   houseFloor,
   houseProject,
-  houseWall,
   houseWalls,
   houseWithUpperFloor,
   southBay,
 } from '../../../core/bay/bay-house-test-support'
-import { createEditorSession } from '../../../session/testing'
 import { claddingOf } from '../../paint/cladding-values-fixtures-test-support'
 import {
   optionNames,
   pressedNames,
 } from '../../plan/wall-finish-section-outside-fixtures-test-support'
-import { ElementInspectorScene } from '../element-inspector-scene-test-support'
-import { wallEditor } from './wall-editor'
+import { inspect, storyProject, whole } from './wall-inspector-live-test-support'
 
 afterEach(cleanup)
 
-const PARTITION = houseWall('partition', { x: 6000, y: 0 }, { x: 6000, y: 6000 })
-const GARDEN = houseWall('garden', { x: 0, y: 9000 }, { x: 4000, y: 9000 })
 const MAROON = solidTreatment(colorFromHex('#6e2b2b'), 'matte')
-
-const whole = (wallId: string, side: 'left' | 'right'): SurfaceRef => ({
-  kind: 'wall-face',
-  wallId,
-  side,
-})
-
-function storyProject(bays: readonly Bay[] = []): Project {
-  return houseProject(houseFloor(bays, { walls: [...houseWalls(), PARTITION, GARDEN] }))
-}
-
-/** The wall inspector over a live session, with one wall of the project selected. */
-function inspect(wallId: string, project: Project, floorId = HOUSE_FLOOR_ID) {
-  const session = createEditorSession(project)
-  const surfaces = createSurfaceSelectionStore()
-  render(
-    <EditorSessionProvider session={session}>
-      <SurfaceSelectionProvider store={surfaces}>
-        <ElementInspectorScene
-          editor={wallEditor}
-          session={session}
-          element={{ kind: WALL_KIND_ID, id: wallId }}
-          activeFloorId={floorId}
-        />
-      </SurfaceSelectionProvider>
-    </EditorSessionProvider>,
-  )
-  return { session, surfaces, paint: () => session.getProject().paint }
-}
 
 describe('the "Wall face" switch of the wall inspector', () => {
   it.each<{ what: string; wallId: string; bays: Bay[]; names: string[] }>([
@@ -93,13 +52,18 @@ describe('a cladding chosen in the wall inspector', () => {
   it('goes to the outdoor face alone, and one undo takes it away', async () => {
     const user = userEvent.setup()
     const roomSide = whole('south', 'left')
-    const project = { ...storyProject(), paint: { [surfaceKey(roomSide)]: MAROON } }
+    // The garden wall's own cladding makes the story a clad one, so a choice goes to the wall.
+    const kept = {
+      [surfaceKey(roomSide)]: MAROON,
+      [surfaceKey(exteriorRegionRef('garden', 'left'))]: claddingOf('stucco'),
+    }
+    const project = { ...storyProject(), paint: kept }
     const { session, paint } = inspect('south', project)
 
     await user.click(screen.getByRole('radio', { name: 'Clapboard siding' }))
 
     expect(paint()).toEqual({
-      [surfaceKey(roomSide)]: MAROON,
+      ...kept,
       [surfaceKey(exteriorRegionRef('south', 'right'))]: claddingOf('clapboard'),
     })
     expect(screen.getByRole('radio', { name: 'Clapboard siding' })).toBeChecked()
@@ -108,7 +72,7 @@ describe('a cladding chosen in the wall inspector', () => {
       session.undo()
     })
 
-    expect(paint()).toEqual({ [surfaceKey(roomSide)]: MAROON })
+    expect(paint()).toEqual(kept)
     expect(screen.getByRole('radio', { name: 'Plain color' })).toBeChecked()
     expect(session.canUndo()).toBe(false)
   })
@@ -145,7 +109,11 @@ describe('a cladding chosen in the wall inspector', () => {
 describe('the wall inspector when the room beside the wall goes and comes back', () => {
   it('moves the active surface to the option that the side has', () => {
     const open = houseWalls().filter((wall) => wall.id !== 'west')
-    const project = houseProject(houseFloor([], { walls: open }))
+    const clad = surfaceKey({ kind: 'story-exterior', floorId: HOUSE_FLOOR_ID })
+    const project = {
+      ...houseProject(houseFloor([], { walls: open })),
+      paint: { [clad]: claddingOf('stucco') },
+    }
     const { session, surfaces } = inspect('south', project)
     act(() => {
       session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 0, y: 6000 }, { x: 0, y: 0 }))
