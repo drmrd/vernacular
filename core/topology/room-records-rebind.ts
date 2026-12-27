@@ -125,8 +125,9 @@ function isCutAtAnchor({ room, roomsOfFloor }: BoundRoom, record: RoomRecord): b
 
 /**
  * Moves the anchor of each of these records into the room that the record is bound to, and keeps
- * its faces. The anchor can lie elsewhere because another room was moved onto it. It stays where it
- * is while the old room is cut in parts.
+ * its faces. The anchor can lie elsewhere because another room was moved onto it, or because its own
+ * room was moved around or across another room and carried it there. It stays where it is while the
+ * old room is cut in parts.
  */
 export function returnAnchorsToTheirRooms(
   project: Project,

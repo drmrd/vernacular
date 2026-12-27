@@ -150,9 +150,10 @@ function anchorRecordsAgainstFloorsBefore(
  * all inside the same command, so one undo reverts the wall change and the rebound records
  * together. When the handler leaves roomRecords alone, three steps come before the rebind: the
  * unanchored records of the edited floors are anchored against the walls from before the edit, the
- * anchor of each room that moved whole moves with its walls, and the anchor of each room that stood
- * still while another room was moved onto it returns to its room. The rebind does not match the
- * records of these last two steps again. Other floors keep their records untouched.
+ * anchor of each room that moved whole moves with its walls, and an anchor that now lies in another
+ * room returns to its own. The last step covers the rooms that moved whole and the rooms that stood
+ * still beside them. The rebind does not match the records of these rooms again. Other floors keep
+ * their records untouched.
  */
 export function withRoomRecordBinding<P>(
   handler: CommandHandler<Project, P>,
