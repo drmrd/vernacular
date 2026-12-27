@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest'
 import type { Point, Wall } from '../model/types'
 import { snapped, towards } from './mixed-junction-test-support'
 import { at, deriveDrawing, drawnRings, wallOf } from './partition-end-test-support'
-import { inARow, onlyRoom, startingAt, stepWalls } from './room-at-a-wall-step-test-support'
+import {
+  inARow,
+  onlyRoom,
+  spikesAndRepeats,
+  startingAt,
+  stepWalls,
+} from './room-at-a-wall-step-test-support'
 import type { Room } from './rooms'
 import { areaClearOf } from './wall-cover-test-support'
 import { isPointFootprint } from './wall-footprint'
@@ -131,6 +137,29 @@ const houseCorner = (west: number, south: number, faces: readonly Point[]): Open
   faces,
 })
 
+/** A room beside a 300 mm wall that runs straight through the junction in two pieces. */
+const besideASplitWall = (headings: [number, number], faces: readonly Point[]): OpenCorner => ({
+  corner: `at ${headings.join(' and ')} beside a 300 mm wall split at 165 and 345`,
+  thickWalls: [
+    { thickness: 300, heading: 165 },
+    { thickness: 300, heading: 345 },
+  ],
+  room: { headings, farSideX: 4000, downThickness: 200 },
+  faces,
+})
+
+/** A room with one wall on a face of a thick wall and one that leaves its square end. */
+const atASquareEnd = (
+  thick: WallAtTheOrigin,
+  headings: [number, number],
+  faces: readonly Point[],
+): OpenCorner => ({
+  corner: `at ${headings.join(' and ')} on the end of a ${thick.thickness} mm wall`,
+  thickWalls: [thick],
+  room: { headings, farSideX: 4000 },
+  faces,
+})
+
 describe.each<OpenCorner>([
   houseCorner(610, 610, [at(57, 305), at(305, 305), at(305, 57)]),
   houseCorner(300, 300, [at(57, 150), at(150, 150), at(150, 57)]),
@@ -153,6 +182,13 @@ describe.each<OpenCorner>([
     room: { headings: [200, 240], farSideX: -4000 },
     faces: [at(-245.5, -150), at(-152.4, -150)],
   },
+  besideASplitWall([120, 0], [at(-28.2, 162.8), at(206.4, 100)]),
+  besideASplitWall([150, 0], [at(-289.2, 232.8), at(206.4, 100)]),
+  atASquareEnd({ thickness: 610 }, [135, 0], [at(-224.4, 305), at(0, 305), at(0, 57)]),
+  atASquareEnd({ thickness: 610 }, [120, 0], [at(-110.3, 305), at(0, 305), at(0, 57)]),
+  atASquareEnd({ thickness: 450 }, [150, 0], [at(-275.7, 225), at(0, 225), at(0, 57)]),
+  atASquareEnd({ thickness: 610, heading: 90 }, [45, -90], [at(305, 224.4), at(305, 0), at(57, 0)]),
+  atASquareEnd({ thickness: 610 }, [0, 225], [at(-224.4, -305), at(0, -305), at(0, -57)]),
 ])('a room $corner', ({ thickWalls, room, faces }) => {
   const walls = [...thickWalls.map(thickWall), ...roomAtTheOrigin(room)]
 
@@ -166,6 +202,12 @@ describe.each<OpenCorner>([
     const { clearPolygon } = onlyRoom(walls)
 
     expect(runsThrough(clearPolygon, faces)).toBe(true)
+  })
+
+  it('has a clear outline without a spike or a repeated point', () => {
+    const { clearPolygon } = onlyRoom(walls)
+
+    expect(spikesAndRepeats(clearPolygon)).toEqual([])
   })
 })
 
