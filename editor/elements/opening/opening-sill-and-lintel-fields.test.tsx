@@ -1,14 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { setOpeningType } from '../../../core'
+import { OPENING_KIND_ID, setOpeningType } from '../../../core'
 import {
   GROUND,
   doorWith,
+  projectOf,
   stoneStory,
+  storyOf,
   windowWith,
 } from '../../../core/scene/opening-stones-test-support'
 import { HOUSE_WALLS, wall } from '../../../core/scene/outdoor-faces-test-support'
+import { renderElementInspector } from '../element-editor-test-support'
+import { openingEditor } from './opening-editor'
 import {
   FOLLOW_NONE,
   FOLLOW_STONE,
@@ -25,6 +29,14 @@ afterEach(cleanup)
 
 const PARTITION = wall('partition', { x: 3000, y: 0 }, { x: 3000, y: 4000 })
 const STORED_SILL = { kind: 'stone', height: 150 } as const
+const UPPER = 'upper'
+
+/** The sample window on a ground story in stone paint and, under the same id, on a bare one above. */
+function twoStoriesWithOneOpeningId() {
+  const project = projectOf({ paint: stoneStory() })
+  const upper = storyOf([windowWith()], HOUSE_WALLS, UPPER)
+  return { ...project, floors: [...project.floors, upper] }
+}
 
 describe('the sill and lintel lists of the opening inspector', () => {
   it.each(['Sill', 'Lintel'] as const)('offers three settings in the %s list', (label) => {
@@ -161,4 +173,51 @@ describe('the sill and lintel lists of the opening inspector', () => {
     expect(listOf('Sill')).toBeInTheDocument()
     expect(dispatch).not.toHaveBeenCalled()
   })
+})
+
+describe('what the lists of the opening inspector read the followed stone from', () => {
+  it.each([
+    {
+      stored: 'a window that stores no sill on a stone face',
+      opening: windowWith({ sill: { kind: 'none' } }),
+      paint: stoneStory(),
+      followed: FOLLOW_STONE,
+    },
+    {
+      stored: 'a window that stores a stone sill on a bare face',
+      opening: windowWith({ sill: { kind: 'stone' } }),
+      followed: FOLLOW_NONE,
+    },
+    {
+      stored: 'a door that stores a stone sill on a stone face',
+      opening: doorWith({ sill: { kind: 'stone' } }),
+      paint: stoneStory(),
+      followed: FOLLOW_NONE,
+    },
+  ])('says what $stored goes back to', ({ opening, paint, followed }) => {
+    inspect(opening, { paint })
+
+    const follow = within(listOf('Sill'))
+      .getAllByRole<HTMLOptionElement>('option')
+      .find((option) => option.value === 'follow')
+
+    expect(follow).toHaveTextContent(followed)
+  })
+
+  it.each([
+    [GROUND, FOLLOW_STONE],
+    [UPPER, FOLLOW_NONE],
+  ])(
+    'reads the face of the %s floor when another floor holds the same opening id',
+    (activeFloorId, followed) => {
+      renderElementInspector(openingEditor, {
+        project: twoStoriesWithOneOpeningId(),
+        element: { kind: OPENING_KIND_ID, id: 'w' },
+        activeFloorId,
+      })
+
+      expect(listOf('Sill')).toHaveDisplayValue(followed)
+      expect(listOf('Lintel')).toHaveDisplayValue(followed)
+    },
+  )
 })
