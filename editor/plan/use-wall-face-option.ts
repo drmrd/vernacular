@@ -50,12 +50,11 @@ export function useWallFaceOption(wallId: string, options: WallFaceOptions): Sho
   const [lastSide, setLastSide] = useState(activeSide)
   const isStoryActive = active?.kind === 'story-exterior'
 
-  const knownSide = activeSide ?? lastSide
   const held = activeTarget(active, options, lastSide)
-  const sideToKeep = isStoryActive ? knownSide : activeSide
+  const sideToKeep = isStoryActive ? lastSide : activeSide
   const fallback = optionOfSide(options, sideToKeep) ?? options[0]
   const { option, surface } = held ?? { option: fallback, surface: fallback.surface }
-  const nextSide = knownSide ?? option.side
+  const nextSide = activeSide ?? lastSide ?? option.side
   if (nextSide !== lastSide) setLastSide(nextSide)
 
   const hasLostOption = held === undefined && (activeSide !== undefined || isStoryActive)
