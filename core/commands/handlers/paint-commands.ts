@@ -55,16 +55,23 @@ export function assignSurfacePaint(
   return assignSurfaceTreatment(ref, solidTreatment(color, finishId))
 }
 
-/** An entry that already holds a size out of range keeps it, so an old file can still be edited. */
-function requirePatternSize(treatment: SurfaceTreatment, held: SurfaceTreatment | undefined): void {
+/**
+ * A size out of range is taken when an entry of the project, under any key, already holds the same
+ * pattern at that size, so an old file can still be edited: a surface that shows an inherited
+ * pattern gets its own copy when one value changes. `stored` is the paint before the command.
+ */
+function requirePatternSize(treatment: SurfaceTreatment, stored: Project['paint']): void {
   if (treatment.kind !== 'pattern') return
-  if (held?.kind === 'pattern' && held.scale === treatment.scale) return
-  assertPositiveLength(treatment.scale, 'Size')
+  const { patternId, scale } = treatment
+  const isStored = Object.values(stored ?? {}).some(
+    (entry) => entry.kind === 'pattern' && entry.patternId === patternId && entry.scale === scale,
+  )
+  if (!isStored) assertPositiveLength(scale, 'Size')
 }
 
 const assignSurfaceTreatmentHandler: CommandHandler<Project, AssignSurfaceTreatmentParams> = {
   apply(state, params) {
-    requirePatternSize(params.treatment, state.paint?.[params.key])
+    requirePatternSize(params.treatment, state.paint)
     if (params.room !== undefined && !ensureRoomRecord(state, params.room)) return
     // Reassign the whole paint slice so the inverse-capture proxy records the
     // root-level change and undo restores the prior reference (including back to
@@ -137,7 +144,7 @@ const setSurfaceEntriesHandler: CommandHandler<Project, SetSurfaceEntriesParams>
       if (treatment === undefined) {
         paint = withoutPaintEntry(paint, key)
       } else {
-        requirePatternSize(treatment, state.paint?.[key])
+        requirePatternSize(treatment, state.paint)
         paint = { ...paint, [key]: treatment }
       }
     }
