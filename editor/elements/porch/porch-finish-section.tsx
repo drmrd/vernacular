@@ -32,6 +32,9 @@ interface PorchFinishSectionProps {
   dispatch: (command: ProjectCommand) => void
 }
 
+/** The value of a list with no option pressed. */
+const NO_OPTION = ''
+
 function SurfaceChoice({ label, options, chosen }: FinishChoice) {
   const surfaceSelection = useSurfaceSelection()
   return (
@@ -39,7 +42,7 @@ function SurfaceChoice({ label, options, chosen }: FinishChoice) {
       label={label}
       wrap
       options={options.map((option) => ({ value: option.value, label: option.label }))}
-      value={chosen.value}
+      value={chosen?.value ?? NO_OPTION}
       onSelect={(selected) => {
         const pressed = options.find((option) => option.value === selected)
         if (pressed !== undefined) surfaceSelection.select(pressed.surface)
@@ -87,6 +90,28 @@ function shownTreatment(
   return treatmentFor(fallback.lender)
 }
 
+type ChosenFinishProps = Pick<
+  PorchFinishSectionProps,
+  'node' | 'treatmentFor' | 'recent' | 'dispatch'
+> & { surface: PorchSurfaceRef }
+
+function ChosenFinish({ surface, node, treatmentFor, recent, dispatch }: ChosenFinishProps) {
+  const fallback = finishFallback(surface, node)
+  return (
+    <>
+      <PartFinishControls
+        surface={surface}
+        treatment={shownTreatment(surface, fallback, treatmentFor)}
+        recent={recent}
+        dispatch={dispatch}
+      />
+      {fallback !== undefined && treatmentFor(surface) !== undefined && (
+        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>{fallback.clearLabel}</Button>
+      )}
+    </>
+  )
+}
+
 export function PorchFinishSection({
   porch,
   node,
@@ -100,21 +125,24 @@ export function PorchFinishSection({
   const choices = finishChoices({ porch, node, northBearing, activeSurface, hasFinish })
   if (choices === undefined) return null
   const { part, piece } = choices
-  const { surface } = (piece ?? part).chosen
-  const fallback = finishFallback(surface, node)
+  const { chosen } = piece ?? part
   return (
     <section className="finish-section">
       <SectionLabel>Finish</SectionLabel>
       <SurfaceChoice {...part} />
       {piece !== undefined && <SurfaceChoice {...piece} />}
-      <PartFinishControls
-        surface={surface}
-        treatment={shownTreatment(surface, fallback, treatmentFor)}
-        recent={recent}
-        dispatch={dispatch}
-      />
-      {fallback !== undefined && hasFinish(surface) && (
-        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>{fallback.clearLabel}</Button>
+      {chosen === undefined ? (
+        <p className="finish-section__hint">
+          The part you chose is not drawn now. Choose another one.
+        </p>
+      ) : (
+        <ChosenFinish
+          surface={chosen.surface}
+          node={node}
+          treatmentFor={treatmentFor}
+          recent={recent}
+          dispatch={dispatch}
+        />
       )}
     </section>
   )
