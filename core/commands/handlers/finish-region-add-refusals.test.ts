@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../../color/color'
 import { addFinishRegion, type NewFinishRegion } from '../../index'
-import { roomSurfaceRef, solidTreatment } from '../../model/paint'
+import { patternTreatment, roomSurfaceRef, solidTreatment } from '../../model/paint'
 import type { Project } from '../../model/types'
-import { wainscotParts } from '../testing/finish-region-fixture'
+import { regionKey, wainscotParts } from '../testing/finish-region-fixture'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 import {
   LEFT_POINT,
   PARTITION_WALL_ID,
@@ -19,6 +20,10 @@ import { removeFloor } from './project-commands'
 
 const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 const CREAM = solidTreatment(colorFromHex('#f3ead3'), 'matte')
+
+function planksAt(scale: number) {
+  return patternTreatment('plank', scale, [colorFromHex('#c8b89a')])
+}
 
 function outside(id: string, floorId: string): NewFinishRegion {
   return { id, parts: wainscotParts(), target: { kind: 'story-exterior', floorId } }
@@ -103,5 +108,33 @@ describe('addFinishRegion given a room that is gone since the add was built', ()
 
     expect(project).toEqual(before)
     expect(outcome).toEqual({ status: 'unchanged' })
+  })
+})
+
+describe('addFinishRegion given a pattern', () => {
+  it.each([0, 100_001])('refuses a size of %s mm and stores nothing', (scale) => {
+    const project = twoRoomProject()
+    const dispatcher = dispatcherFor(project)
+    const room = roomNodeAt(project, LEFT_POINT)
+    const target = { kind: 'room', room } as const
+    const add = addFinishRegion({ id: 'wainscot', parts: wainscotParts(), target }, planksAt(scale))
+
+    const rejection = rejectionOfOutcome(dispatcher.dispatch(add))
+
+    expect(rejection.rule).toBe('length/positive')
+    expect(rejection.detail).toEqual({ label: 'Size', valueMm: scale })
+    expect(project.finishRegions).toBeUndefined()
+    expect(project.roomRecords).toBeUndefined()
+    expect(project.paint).toBeUndefined()
+    expect(dispatcher.canUndo()).toBe(false)
+  })
+
+  it('takes a size out of range that the project holds, so an area of an old file can be copied', () => {
+    const held = { [regionKey('base')]: planksAt(0) }
+    const project: Project = { ...twoRoomProject(), paint: held }
+
+    dispatcherFor(project).dispatch(addFinishRegion(outside('copy', GROUND_FLOOR_ID), planksAt(0)))
+
+    expect(project.paint).toEqual({ ...held, [regionKey('copy')]: planksAt(0) })
   })
 })

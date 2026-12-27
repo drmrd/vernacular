@@ -13,9 +13,11 @@ import {
 } from '../handlers/opening-commands'
 import { setRoomCeilingHeight } from '../handlers/room-commands'
 import { assignSurfaceTreatment, setSurfaceEntries } from '../handlers/paint-commands'
+import { addFinishRegion } from '../handlers/finish-region-commands'
 import { colorFromHex } from '../../color/color'
 import { patternTreatment } from '../../model/paint'
 import { FIXTURE_IDS } from './extensions-fixture'
+import { wainscotParts } from './finish-region-fixture'
 import { entry, type RuleBreakingSample } from './rule-breaking-entry'
 import { BAY_RULE_SAMPLES } from './bay-rule-samples'
 import { LOOP_RULE_SAMPLES } from './loop-rule-samples'
@@ -52,6 +54,11 @@ export interface LengthRuleSite {
 
 const OPENING_SIZE = { width: VALID_WIDTH_MM, height: VALID_HEIGHT_MM, sillHeight: 0 }
 const FOOTPRINT = { width: VALID_WIDTH_MM, depth: VALID_WIDTH_MM }
+const NEW_AREA = {
+  id: 'finish-region-added',
+  parts: wainscotParts(),
+  target: { kind: 'story-exterior' as const, floorId: FLOOR },
+}
 const ROOM = { roomId: ids.roomKey, recordId: ids.mainRoomRecord }
 
 interface SiteSpec {
@@ -67,7 +74,7 @@ function site(name: string, spec: SiteSpec, command: RuleBreakingSample): Length
   return { site: name, ...spec, valueMm, command }
 }
 
-/** Every handler check of a length: sixteen of them, over wall, furniture, opening, room, and paint. */
+/** Every handler check of a length: seventeen, over wall, furniture, opening, room, and paint. */
 export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
   site('set wall thickness', POSITIVE('Thickness'), () => setWallThickness(FLOOR, ids.mainWall, 0)),
   site('resize furniture, width', POSITIVE('Width'), () =>
@@ -124,5 +131,8 @@ export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
       [{ surface: { kind: 'floor', floorId: FLOOR }, treatment: NO_SIZE_PLANKS }],
       'Paint surfaces',
     ),
+  ),
+  site('size of the pattern of a new area', POSITIVE('Size'), () =>
+    addFinishRegion(NEW_AREA, NO_SIZE_PLANKS),
   ),
 ]
