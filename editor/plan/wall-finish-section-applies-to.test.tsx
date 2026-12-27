@@ -7,6 +7,7 @@ import {
   claddingOf,
   paintOf,
 } from '../paint/cladding-values-fixtures-test-support'
+import { expectInOrder } from './document-order-test-support'
 import { outdoorWall } from './outdoor-wall-test-support'
 import {
   OUTSIDE_RIGHT,
@@ -41,13 +42,6 @@ const USE_STORY = "Use the story's cladding"
 
 const group = (name: string) => screen.getByRole('group', { name })
 const scopeGroup = () => screen.queryByRole('group', { name: 'Applies to' })
-
-/** The elements stand in the document in the order given. */
-function expectInOrder(elements: Element[]): void {
-  const all = Array.from(document.querySelectorAll('*'))
-  const places = elements.map((element) => all.indexOf(element))
-  expect(places).toEqual([...places].sort((first, second) => first - second))
-}
 
 describe('the "Applies to" switch', () => {
   it('is the first control under Outside and offers the story and the wall', () => {

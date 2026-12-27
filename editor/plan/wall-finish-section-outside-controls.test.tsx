@@ -7,6 +7,7 @@ import {
   claddingOf,
   paintOf,
 } from '../paint/cladding-values-fixtures-test-support'
+import { expectInOrder } from './document-order-test-support'
 import {
   OUTSIDE_RIGHT,
   SAMPLE,
@@ -29,13 +30,6 @@ const OLD_COLOR = solidTreatment(OLD.color, 'matte')
 const cladding = () => screen.getByRole('group', { name: 'Cladding' })
 const colorChip = () => screen.getByRole('button', { name: CHIP.name })
 const textures = () => screen.getByRole('group', { name: 'Image texture' })
-
-/** The elements stand in the document in the order given. */
-function expectInOrder(elements: Element[]): void {
-  const all = Array.from(document.querySelectorAll('*'))
-  const places = elements.map((element) => all.indexOf(element))
-  expect(places).toEqual([...places].sort((first, second) => first - second))
-}
 
 describe('the controls under Outside', () => {
   it('are the cladding picker, colors, values, perceived color, and textures, in order', () => {
