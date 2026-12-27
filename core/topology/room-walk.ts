@@ -50,7 +50,7 @@ export interface RoomWalk {
 export function roomsOfGraph(
   graph: PlanarGraph,
   thicknessByWallId: ReadonlyMap<string, number>,
-  drawn: DrawnWalls,
+  drawn: Omit<DrawnWalls, 'edges'>,
 ): RoomWalk {
   const halfEdges = buildHalfEdges(graph.edges)
   const faces = enumerateFaces(halfEdges, outgoingFromFans(graph, drawn.fans))
@@ -59,7 +59,7 @@ export function roomsOfGraph(
   const boundaries = faces.map((face) =>
     faceBoundary(face, graph.vertices, { thicknessByWallId, faceOfHalfEdge }),
   )
-  const { rooms, roomOfFace } = roomsOfFaces(boundaries, drawn)
+  const { rooms, roomOfFace } = roomsOfFaces(boundaries, { ...drawn, edges: graph.edges })
   const containerOfRoom = rooms.map((inner) => immediateContainer(inner, rooms))
   const roomOfHalfEdge = roomOfEachHalfEdge({
     outlineFaceOfHalfEdge: outlineFacesOf(boundaries, halfEdges.length),
