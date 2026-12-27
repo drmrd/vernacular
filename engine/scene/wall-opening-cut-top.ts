@@ -16,11 +16,21 @@ import {
 } from '../../core'
 
 import {
-  COMPONENTS_PER_VERTEX,
   reverseTriangleWinding,
   thicknessSpanningQuad,
+  type FaceCorner,
   type GeometrySection,
+  type QuadCorners,
 } from './geometry-utils'
+import {
+  partInside,
+  positionsOf,
+  prismAlong,
+  spaceUnder,
+  trianglesOutside,
+  verticesOf,
+  type Prism,
+} from './void-prism'
 import { contourSegments, wallOutsideApertures, type ElevationSegment } from './wall-aperture-union'
 import { cutSolidOver, distinct, type CutSolidSide } from './wall-cut-top'
 import { matchedHoleLoops } from './wall-opening-outline'
@@ -77,17 +87,20 @@ export function toWorld(frame: EdgeFrame, { x, y }: THREE.Vector2, side: number)
   return new THREE.Vector3(world.x, world.y, world.z)
 }
 
-/** The quad across the thickness of the wall under the elevation edge `from -> to`. */
-export function thicknessQuadAlong(
-  [from, to]: ElevationSegment,
-  worldAt: (uv: THREE.Vector2, side: number) => THREE.Vector3,
-): number[] {
-  return thicknessSpanningQuad([
+type WorldAt = (uv: THREE.Vector2, side: number) => THREE.Vector3
+
+function cornersAcross([from, to]: ElevationSegment, worldAt: WorldAt): QuadCorners {
+  return [
     worldAt(from, SIDE_INTERIOR),
     worldAt(to, SIDE_INTERIOR),
     worldAt(to, SIDE_EXTERIOR),
     worldAt(from, SIDE_EXTERIOR),
-  ])
+  ]
+}
+
+/** The quad across the thickness of the wall under the elevation edge `from -> to`. */
+export function thicknessQuadAlong(edge: ElevationSegment, worldAt: WorldAt): number[] {
+  return thicknessSpanningQuad(cornersAcross(edge, worldAt))
 }
 
 /** The part of one long face that is under its top line and outside the voids. */
@@ -102,11 +115,6 @@ function clockwiseRectangle(min: THREE.Vector2, max: THREE.Vector2): THREE.Vecto
   return [min, new THREE.Vector2(min.x, max.y), max, new THREE.Vector2(max.x, min.y)]
 }
 
-function surroundingLoop(panels: THREE.Vector2[][]): THREE.Vector2[] {
-  const { min, max } = new THREE.Box2().setFromPoints(panels.flat())
-  return clockwiseRectangle(min, max)
-}
-
 function liesOnLoop([from, to]: ElevationSegment, loop: THREE.Vector2[]): boolean {
   const middle = from.clone().lerp(to, 1 / 2)
   return contourSegments(loop).some(
@@ -114,20 +122,34 @@ function liesOnLoop([from, to]: ElevationSegment, loop: THREE.Vector2[]): boolea
   )
 }
 
-/**
- * The faces that line the voids where wall stands beside them on both long faces, so up to the lower
- * of the two top lines. The panels of both faces wind to two there and the loop around them takes
- * one off, which leaves solid wall only where both faces have a panel.
- */
+/** The edges of the voids together with wall beside them, in an elevation that goes on past the wall. */
+function voidEdges(voids: THREE.Vector2[][]): ElevationSegment[] {
+  const { min, max } = new THREE.Box2().setFromPoints(voids.flat()).expandByScalar(1)
+  const elevation = clockwiseRectangle(new THREE.Vector2(min.x, 0), max).reverse()
+  const { reveals } = wallOutsideApertures(elevation, voids)
+  return reveals.filter((segment) => voids.some((loop) => liesOnLoop(segment, loop)))
+}
+
+/** The faces that line the voids, under each part of the top. */
 function revealPositions(
   frame: EdgeFrame,
-  panels: THREE.Vector2[][],
+  parts: FaceCorner[][],
   voids: THREE.Vector2[][],
 ): number[] {
-  const { reveals } = wallOutsideApertures([], [...panels, surroundingLoop(panels), ...voids])
-  return reveals
-    .filter((segment) => voids.some((loop) => liesOnLoop(segment, loop)))
-    .flatMap((segment) => thicknessQuadAlong(segment, (uv, side) => toWorld(frame, uv, side)))
+  const quads = voidEdges(voids).map((edge) =>
+    cornersAcross(edge, (uv, side) => toWorld(frame, uv, side)),
+  )
+  return parts
+    .map(spaceUnder)
+    .flatMap((prism) => quads.flatMap((quad) => positionsOf(partInside(quad, prism))))
+}
+
+/** The space of a void, right through the wall. */
+function voidPrism(frame: EdgeFrame, loop: THREE.Vector2[]): Prism {
+  const [inner, outer] = [SIDE_INTERIOR, SIDE_EXTERIOR].map((side) =>
+    loop.map((point) => toWorld(frame, point, side)),
+  ) as [THREE.Vector3[], THREE.Vector3[]]
+  return prismAlong(inner[0]!.clone().sub(outer[0]!), inner)
 }
 
 /** The bottom and the top of each void at the end of the run where the void runs on past it. */
@@ -160,26 +182,21 @@ function endFacePositions(panel: CutSolidSide, voidSpans: [number, number][]): n
   })
 }
 
-/** The upright faces at the two ends of the wall and at the steps in its top. */
+/** The upright faces at the two ends of the wall and, outside the voids, at the steps in its top. */
 function endAndStepPositions(
   frame: EdgeFrame,
   panels: CutSolidSide[],
   openings: EdgeOpening[],
 ): number[] {
+  const prisms = matchedHoleLoops(frame, openings).map((loop) => voidPrism(frame, loop))
   const { aPlus, bPlus, bMinus, aMinus } = frame.footprint
   const spansAtStart = voidSpansAt(frame, 0, openings)
   const spansAtFarEnd = voidSpansAt(frame, frame.length, openings)
   return panels.flatMap((panel) => {
     if (standsOn(panel, [aMinus, aPlus])) return endFacePositions(panel, spansAtStart)
     if (standsOn(panel, [bPlus, bMinus])) return endFacePositions(panel, spansAtFarEnd)
-    return panel.positions
+    return trianglesOutside(panel.positions, prisms)
   })
-}
-
-function verticesOf(positions: number[]): THREE.Vector3[] {
-  return Array.from({ length: positions.length / COMPONENTS_PER_VERTEX }, (_, index) =>
-    new THREE.Vector3().fromArray(positions, index * COMPONENTS_PER_VERTEX),
-  )
 }
 
 function coincide(first: THREE.Vector3, second: THREE.Vector3): boolean {
@@ -240,7 +257,8 @@ function withSharedCorners(sections: GeometrySection[]): GeometrySection[] {
 
 /**
  * The sections of a wall with openings whose top is cut by a roof (ADR-0297): each long face ends at
- * its own top line, which clips the voids. Undefined where no cut reaches the wall.
+ * its own top line, which clips the voids, and the top is open where a void passes it. Undefined
+ * where no cut reaches the wall.
  */
 export function cutOpeningWallSections(
   frame: EdgeFrame,
@@ -252,6 +270,7 @@ export function cutOpeningWallSections(
   if (cut === undefined) return undefined
   const wallId = wall.id.slice(WALL_NODE_PREFIX.length)
   const voids = matchedHoleLoops(frame, openings)
+  const prisms = voids.map((loop) => voidPrism(frame, loop))
   const left = cut.sides.filter((panel) => standsOn(panel, [aPlus, bPlus]))
   const right = cut.sides.filter((panel) => standsOn(panel, [bMinus, aMinus]))
   const endsAndSteps = cut.sides.filter((panel) => !left.includes(panel) && !right.includes(panel))
@@ -262,10 +281,10 @@ export function cutOpeningWallSections(
   const sections: GeometrySection[] = [
     wallFaceSection(wallId, 'left', leftFace),
     wallFaceSection(wallId, 'right', rightFace),
-    { role: 'top', positions: cut.top },
+    { role: 'top', positions: trianglesOutside(cut.top, prisms) },
     { role: 'base', positions: cut.base },
     { role: 'exteriorFace', positions: endAndStepPositions(frame, endsAndSteps, openings) },
-    { role: 'reveal', positions: revealPositions(frame, [...leftPanels, ...rightPanels], voids) },
+    { role: 'reveal', positions: revealPositions(frame, cut.parts, voids) },
   ]
   return withSharedCorners(sections).filter(({ positions }) => positions.length > 0)
 }

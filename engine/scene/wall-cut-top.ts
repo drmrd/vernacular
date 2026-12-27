@@ -31,6 +31,8 @@ export interface CutSolidSide {
  * and the upright faces between the two.
  */
 export interface CutSolid {
+  /** The flat convex parts of the top, and the triangles that draw them. */
+  parts: FaceCorner[][]
   top: number[]
   base: number[]
   sides: CutSolidSide[]
@@ -241,6 +243,7 @@ export function cutSolidOver(
   const crossings = crossingsOf(edgesOf(settledTop(parts, corners).rings))
   const { rings, heights } = settledTop(parts, distinct([...corners, ...crossings], pointsCoincide))
   return {
+    parts: rings,
     top: rings.flatMap(trianglesAroundMiddle),
     base: baseUnder(rings),
     sides: sidesUnder(rings, heights),
