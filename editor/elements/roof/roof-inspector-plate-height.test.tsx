@@ -27,7 +27,7 @@ const LOW_PLATE_HEIGHT_MM = 2000
 const HIGH_PLATE_HEIGHT_MM = 3000
 const NEW_PLATE_HEIGHT_MM = 2800
 const LOW_PLATE_NOTICE =
-  'The plate height is below the wall height, so the walls show through the roof.'
+  'The plate height is below the wall height, so the room ceilings show through the roof.'
 
 function projectWith(roof: Roof): Project {
   const project = createEmptyProject({
