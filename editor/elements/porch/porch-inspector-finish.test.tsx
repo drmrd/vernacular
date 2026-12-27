@@ -21,6 +21,7 @@ afterEach(cleanup)
 
 const QUARTER_TURN_RADIANS = Math.PI / 2
 const [CHOSEN] = distinctSwatches()
+const HINT = 'The part you chose is not drawn now. Choose another one.'
 const COLUMNS_KEY = 'porch-part:porch-sample:columns'
 const COLUMNS_PAINT = { [COLUMNS_KEY]: solidTreatment(CHOSEN.color, 'matte') }
 const EAST_FLIGHT_KEY = 'porch-part:porch-sample:steps:side-steps'
@@ -85,6 +86,7 @@ describe('Porch inspector Finish section', () => {
 
     expect(partLabels()).toEqual(['Deck', 'Base', 'Steps', 'Railing', 'Trim', 'Ceiling', 'Roof'])
     expect(pressedParts()).toEqual([])
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toContain(HINT)
     expect(screen.queryByRole('button', { name: CHOSEN.name })).not.toBeInTheDocument()
     expect(session.getProject().paint).toEqual(COLUMNS_PAINT)
     act(() => session.undo())
