@@ -82,7 +82,7 @@ With the cut, no mesh of the 20 fixtures stands above the cover over it. Without
 
 ### Task 4: The cut of one wall
 
-- **Behavior:** `wallTopCut(wall, covers)` returns the `topCut` of a flat wall node, or `undefined`. It reads covers of roofs on the wall's story and on stories above it only (decision 5; a cover carries the elevation of its host floor, and heights are converted to the wall's floor). The region is the wall's center-line rectangle at full thickness, lengthened at each end by `MITER_LIMIT` times half the thickness. The result is the cut parts of `wallTopOver` over that region, with exact roof heights (no 0.1 mm). `undefined` when no part is cut. `WallSceneNode` gains the optional field `topCut`.
+- **Behavior:** `wallTopCut(wall, covers)` returns the `topCut` of a flat wall node, or `undefined`. It reads covers of roofs on the wall's story and on stories above it only (decision 5; a cover carries the elevation of its host floor, and heights are converted to the wall's floor). The region is the wall's center-line rectangle at full thickness, lengthened at each end by `MITER_LIMIT` times half the thickness of the thickest wall of the floor. The result is the cut parts of `wallTopOver` over that region, with exact roof heights (no 0.1 mm). `undefined` when no part is cut. `WallSceneNode` gains the optional field `topCut`.
 - **Test file:** `core/scene/wall-top-cut.test.ts`.
 - **Implementer may touch:** new `core/scene/wall-top-cut.ts`; `core/scene/scene-graph.ts` (the type and the optional field only).
 - **Fixtures to update:** none (the field is optional).
@@ -169,7 +169,7 @@ No red-green-blue cycle; `test(e2e):` commits are exempt from the commit-sequenc
 
 **Story baselines expected to move** (linux only, 2 files, from Task 11): `e2e/stories/__screenshots__/editor-elements-roofinspector--plate-below-the-wall-height-linux.png`, `e2e/stories/__screenshots__/editor-elements-roofplateheight--below-the-wall-height-linux.png`.
 
-**Expected not to move:** `story-joint`, `story-joint-interior`, `story-joint-painted`, `porch`, `porch-inside-corner`, `porch-l-shaped`, `porch-stoop`, `two-plane-roof-house`, `box-gutter-house`, `chimney`, `chimney-breasts`, `chimney-breasts-interior`, `adjacent-rooms`, `bay-and-bow`, `furniture`, `junctions`, `shell`, `shell-painted`; the three other live view pictures; the porch steps ghost, solar, and image texture specs. A file outside the expected lists that moves must be explained before it is committed. The corrected probe built every wall of these scenes with the cut, corner miters included, and found each mesh equal to the uncut build, so no move is expected at a wall corner under a roof either. Check a move there against decision 8.
+**Expected not to move:** `story-joint`, `story-joint-interior`, `story-joint-painted`, `porch`, `porch-inside-corner`, `porch-l-shaped`, `porch-stoop`, `two-plane-roof-house`, `box-gutter-house`, `shed-roof-upper-porch`, `chimney`, `chimney-breasts`, `chimney-breasts-interior`, `adjacent-rooms`, `bay-and-bow`, `furniture`, `junctions`, `shell`, `shell-painted`; the three other live view pictures; the porch steps ghost, solar, and image texture specs. A file outside the expected lists that moves must be explained before it is committed. The corrected probe built every wall of these scenes with the cut, corner miters included, and found each mesh equal to the uncut build, so no move is expected at a wall corner under a roof either. Check a move there against decision 8.
 
 **How to refresh:**
 

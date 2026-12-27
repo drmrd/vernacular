@@ -39,6 +39,8 @@ sourceFiles:
     core/scene/scene-graph.ts,
     core/scene/wall-node.ts,
     core/scene/wall-height.ts,
+    core/scene/wall-top.ts,
+    core/scene/wall-top-cut.ts,
     core/scene/scene-graph-assembly.ts,
     core/scene/scene-graph-deriver.ts,
     core/scene/roof-scene-node.ts,
@@ -51,6 +53,7 @@ sourceFiles:
     core/roof/roof-gutters.ts,
     core/roof/roof-surface-height.ts,
     core/roof/sides-against-walls.ts,
+    core/roof/wall-cover.ts,
     core/roof/keyed-region-clip.ts,
     core/porch/porch-roof.ts,
     core/geometry/convex-clip.ts,
@@ -60,6 +63,10 @@ sourceFiles:
     engine/scene/wall-prism.ts,
     engine/scene/wall-head-band.ts,
     engine/scene/wall-aperture-union.ts,
+    engine/scene/wall-cut-top.ts,
+    engine/scene/wall-opening-cut-top.ts,
+    engine/scene/wall-opening-outline.ts,
+    engine/scene/void-prism.ts,
     engine/scene/junction-fill-builder.ts,
     engine/scene/roof-gable-builder.ts,
     engine/scene/geometry-utils.ts,
@@ -82,17 +89,17 @@ updated: 2026-12-27
 
 ## Status
 
-Current as a design. This is the design note that issue #1342 asks for, and nothing in it is built
-yet. The plan in `docs/plans/2026-12-24-cut-wall-tops-to-the-roof.md` builds it. The line and file
-references below are to the code at the commit this record was written on.
+Current. This is the design note that issue #1342 asks for, and the change that adds this record
+builds it, along the plan in `docs/plans/2026-12-24-cut-wall-tops-to-the-roof.md`. The context below
+describes the code before the change, and the line references in this record are to that code.
 
 The owner decided one thing before this record: the roof stays where it is and the wall gives way.
 Roof heights, eaves, trim, and room ceilings do not move. Four choices in this record are defaults
 and open to change: the 0.1 mm gap in decision 4, the step in decision 7, the gable walls in
 decision 12, and the new wording of the notice in decision 14.
 
-This record changes section 7.2 of `docs/specs/2026-12-04-roofs-and-porches.md`, which says that
-walls keep their flat top under a roof. The spec text changes in the same pull request as the code.
+This record changes section 7.2 of `docs/specs/2026-12-04-roofs-and-porches.md`, which used to say
+that walls keep their flat top under a roof and now states the rule of this record.
 It extends [[ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity]] and
 [[ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle]].
 
@@ -259,9 +266,10 @@ it answers for one point where a wall top needs areas.
    name `topCut`: convex pieces in plan millimeters with a height above the host floor at each
    corner. The heights are those of the roof surface, without the gap. The pieces cover only the
    ground where the surface is lower than the flat top by more than `LENGTH_TOLERANCE_MM`, inside
-   the rectangle of the wall lengthened at each end by the longest miter
-   (`MITER_LIMIT` times half the thickness, `core/topology/wall-footprint.ts:62`). A wall that no
-   roof cuts has no such field, so its node is the same as today. A wall whose only pieces lie
+   the rectangle of the wall lengthened at each end by the longest miter (`longestMiter`,
+   `core/topology/wall-footprint.ts`): `MITER_LIMIT` times half the thickness of the thickest wall
+   of the floor. The thicker of two walls sets the miter limit at their corner, so a thin wall can
+   reach farther there than its own thickness allows. A wall that no roof cuts has no such field, so its node is the same as today. A wall whose only pieces lie
    past its ends and outside its footprint, as at a corner under an eave, carries the field and
    is built with a flat top. `height` keeps its meaning, the flat height, and `wallHeight` does
    not change.
@@ -293,7 +301,9 @@ it answers for one point where a wall top needs areas.
     other wall, which matters only at its ends near the eaves.
 
 13. **An opening is clipped by the top of its wall.** A void that reaches above the top line of a
-    face ends there, and the reveal lines only the part under the line. The model has no rule that
+    face ends there, and the reveal lines only the part under the line. The top of the wall is open
+    where the void passes it, as it is on a wall with a flat top. A void that stands at a mitered
+    corner is cut from each long face up to the corner of that face. The model has no rule that
     keeps a window under a roof, and this record adds none.
 
 14. **The cut belongs to the building.** It does not depend on "Show roof" or on the one-floor

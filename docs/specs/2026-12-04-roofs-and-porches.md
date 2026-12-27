@@ -692,10 +692,17 @@ outline edges back onto the wall faces in one command.
 
 ### 7.2 Walls under a roof
 
-Walls keep their flat top at the floor's wall height, and the top-floor ceiling stays flat. The
-roof starts at the plate, so by default it meets the wall top. A plate height below the wall
-height makes the walls show through the roof. The inspector warns about that, and the wall
-height profile that would fix it is future work (section 16).
+A wall rises to the floor's wall height, or ends just under the roof surface over it where that
+surface is lower (ADR-0297). The surface is the drawn roofing of the roofs and porch roofs, and the
+floor of a box gutter trough. A roof cuts the walls of its own story and of the stories below it,
+never a wall of a story above. A wall that the roof ends against keeps its flat top, and so does a
+wall with no roof over it. The top-floor ceiling stays flat.
+
+The roof starts at the plate, so by default it meets the wall top. With a plate height below the
+wall height the roof cuts the walls off below their full height, and the inspector says so: "The
+plate height is below the wall height, so the roof cuts the walls off below their full height." A
+wall whose top follows the roof on purpose, such as a knee wall or the wall of a room with a sloped
+ceiling, needs the wall height profile, which is future work (section 16).
 
 ## 8. Derived porch and chimney geometry
 
