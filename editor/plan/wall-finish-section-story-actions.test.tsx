@@ -29,7 +29,7 @@ const CLAPBOARD = claddingOf('clapboard')
 const STUCCO = claddingOf('stucco')
 const REMOVE = "Remove the story's cladding"
 const APPLY = 'Apply to every story'
-const RESET = 'Reset them'
+const RESET = "Reset the walls to the story's cladding"
 const OWN_SENTENCE = /its own cladding|their own cladding/
 
 const OTHER_WALL = exteriorRegionRef('w2', 'right')
@@ -103,7 +103,7 @@ describe('the walls with their own cladding', () => {
   it.each([
     [1, '1 wall has its own cladding.'],
     [3, '3 walls have their own cladding.'],
-  ])('are counted, %i of them, beside "Reset them"', (ownCladdings, sentence) => {
+  ])('are counted, %i of them, beside the button that resets them', (ownCladdings, sentence) => {
     renderStory({ ownCladdings, ownCladdingRefs: [OUTSIDE_RIGHT] })
 
     expect(screen.getByText(sentence)).toBeInTheDocument()

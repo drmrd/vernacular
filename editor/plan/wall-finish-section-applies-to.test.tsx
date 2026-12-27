@@ -242,7 +242,7 @@ describe('what "This wall" says about the cladding of its story', () => {
       what: 'its own cladding on a story with none',
       paint: paintOf([OUTSIDE_RIGHT, STUCCO]),
       line: false,
-      button: true,
+      button: false,
     },
   ])('fits a wall with $what', ({ paint, line, button }) => {
     renderOutsideSection({ outdoor: CLAD, active: OUTSIDE_RIGHT, paint })

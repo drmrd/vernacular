@@ -55,5 +55,5 @@ export function renderOutsideSection({ outdoor, active = null, paint = {}, sampl
     </EditorSessionProvider>,
   )
   const entry = (ref: SurfaceRef) => current()?.[surfaceKey(ref)]
-  return { surfaces, dispatch, entry }
+  return { surfaces, dispatch, entry, session }
 }

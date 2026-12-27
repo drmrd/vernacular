@@ -152,6 +152,9 @@ export const OutsideWallInStone: Story = {
     const screen = within(canvasElement)
     await expect(screen.getByRole('radio', { name: 'Coursed stone' })).toBeChecked()
     await expect(screen.getByRole('group', { name: 'Mortar' })).toBeInTheDocument()
+    await expect(
+      screen.getByRole('button', { name: "Remove this wall's cladding" }),
+    ).toBeInTheDocument()
   },
 }
 
@@ -216,7 +219,12 @@ export const StoryWithWallsOfTheirOwn: Story = {
     const screen = within(canvasElement)
     await userEvent.click(screen.getByRole('button', { name: 'This story' }))
     await expect(screen.getByText('3 walls have their own cladding.')).toBeInTheDocument()
-    for (const name of ['Reset them', 'Apply to every story', "Remove the story's cladding"]) {
+    const names = [
+      "Reset the walls to the story's cladding",
+      'Apply to every story',
+      "Remove the story's cladding",
+    ]
+    for (const name of names) {
       await userEvent.click(screen.getByRole('button', { name }))
     }
     await expect(args.dispatch).toHaveBeenCalledTimes(3)

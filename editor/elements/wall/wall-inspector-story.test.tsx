@@ -128,7 +128,7 @@ describe('the story actions of the wall inspector', () => {
 
     await userEvent.setup().click(scopeOption('This story'))
     expect(screen.getByText('2 walls have their own cladding.')).toBeInTheDocument()
-    await press('Reset them')
+    await press("Reset the walls to the story's cladding")
 
     expect(paint()).toEqual(paintOf([STORY, CLAPBOARD]))
 
@@ -157,7 +157,7 @@ describe('the story actions of the wall inspector', () => {
 
     expect(screen.getByText('1 wall has its own cladding.')).toBeInTheDocument()
 
-    await press('Reset them')
+    await press("Remove the walls' own cladding")
 
     expect(paint()).toBeUndefined()
   })
