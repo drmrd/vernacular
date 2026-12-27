@@ -18,6 +18,7 @@ import {
   optionNames,
   outdoorWall,
   pressedNames,
+  previewedNames,
 } from './wall-finish-section-outside-fixtures-test-support'
 import { renderOutsideSection } from './wall-finish-section-outside-test-support'
 
@@ -253,6 +254,25 @@ describe('the plan highlight of a wall with an outdoor face', () => {
     expect(surfaces.getHighlightedSurface()).toEqual(WHOLE_RIGHT)
   })
 
+  it('outlines the chip under the pointer, and none when that chip is the shown one', async () => {
+    const user = userEvent.setup()
+    const outdoor = outdoorWall('none', 'part')
+    const { surfaces } = renderOutsideSection({ outdoor, active: WHOLE_LEFT })
+    await user.hover(option('A'))
+    expect(previewedNames()).toEqual([])
+
+    await user.hover(option('B'))
+    expect(previewedNames()).toEqual(['B'])
+    expect(surfaces.getHighlightedSurface()).toEqual(WHOLE_RIGHT)
+
+    await user.unhover(screen.getByRole('group', { name: 'Wall face' }))
+    expect(previewedNames()).toEqual([])
+
+    await user.click(option('B'))
+    await user.hover(option('Outside'))
+    expect(previewedNames()).toEqual(['Outside'])
+  })
+
   it.each<PreviewCase>([
     { extents: ['whole', 'whole'], active: null, highlighted: WHOLE_RIGHT, previewed: 'Outside B' },
     {
@@ -269,10 +289,7 @@ describe('the plan highlight of a wall with an outdoor face', () => {
 
       act(() => surfaces.highlight(highlighted))
 
-      const previews = optionNames().filter((name) =>
-        option(name ?? '').classList.contains('is-preview'),
-      )
-      expect(previews).toEqual([previewed])
+      expect(previewedNames()).toEqual([previewed])
     },
   )
 })

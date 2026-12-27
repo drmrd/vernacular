@@ -32,3 +32,9 @@ export const optionNames = () => faceSwitch().getAllByRole('button').map(textOf)
 
 export const pressedNames = () =>
   faceSwitch().queryAllByRole('button', { pressed: true }).map(textOf)
+
+export const previewedNames = () =>
+  faceSwitch()
+    .getAllByRole('button')
+    .filter((button) => button.classList.contains('is-preview'))
+    .map(textOf)
