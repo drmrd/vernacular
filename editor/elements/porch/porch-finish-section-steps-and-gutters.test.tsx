@@ -16,7 +16,7 @@ const LINING: SurfaceRef = { kind: 'porch-gutter', porchId: porch.id }
 describe('the part that the Finish section of a porch chooses for a surface picked in 3D', () => {
   it.each<[string, SurfaceRef, string]>([
     ['the steps for one flight', porchFlightSurface(porch.id, porch.steps[0]!.id), 'Steps'],
-    ['the roof for the lining of its gutters', LINING, 'Roof'],
+    ['the lining itself for the lining of its gutters', LINING, 'Gutter lining'],
   ])('is %s', (_, picked, part) => {
     renderSection({ porch, store: activeStore(picked) })
 

@@ -10,6 +10,10 @@ import {
   type SurfaceRef,
 } from '../../../core'
 import {
+  PORCH_GUTTER,
+  withPorchGutters,
+} from '../../../core/porch/porch-gutter-samples-test-support'
+import {
   SAMPLE_PORCH_CONTEXT,
   samplePorch,
   stoop,
@@ -19,6 +23,7 @@ import { PorchFinishSection } from './porch-finish-section'
 const FLOOR = createFloor('Ground', { id: 'floor-1', ...SAMPLE_PORCH_CONTEXT.floor })
 const COLUMNS: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'columns' }
 const BASE: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'base' }
+const LINING: SurfaceRef = { kind: 'porch-gutter', porchId: 'porch-sample' }
 const SHOWN_COLOR = Object.values(builtinPalettes.entries)[0]!.colors[0]!
 
 function porchArgs(porch: Porch) {
@@ -137,5 +142,18 @@ export const PaintedTrimOnTheBase: Story = {
       'true',
     )
     await expect(screen.getByRole('radio', { name: 'Satin' })).toBeChecked()
+  },
+}
+
+export const GutterLining: Story = {
+  args: porchArgs(withPorchGutters(samplePorch(), { south: PORCH_GUTTER })),
+  decorators: [chosen(LINING)],
+  play: async ({ canvasElement }) => {
+    const parts = within(canvasElement).getByRole('group', { name: 'Applies to' })
+
+    await expect(within(parts).getByRole('button', { name: 'Gutter lining' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   },
 }

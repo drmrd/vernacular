@@ -3,6 +3,11 @@ import { isPorchSceneNode, porchFinishSurfaces, surfaceKey, type PorchSurfaceRef
 import { createFloor } from '../model/factories'
 import type { Porch } from '../model/porch'
 import type { RoofProfile } from '../model/roof'
+import {
+  PORCH_GUTTER,
+  withPorchGutters,
+  withStoredValues,
+} from '../porch/porch-gutter-samples-test-support'
 import { entryBayPorch, wrapAroundPorch } from '../porch/porch-inside-corner-samples-test-support'
 import {
   SAMPLE_PORCH_CONTEXT,
@@ -189,6 +194,37 @@ describe('the trim among the parts of a porch', () => {
     const porch = porchWithGable(porchWithARoofAndNoEaves('masonry'), 'east')
 
     expect(keysOf(porch).parts).toStrictEqual(partsWithout(COLUMNS, PIERS))
+  })
+})
+
+describe('the gutter lining among the parts of a porch', () => {
+  const gutteredOn = (porch: Porch, edgeId: string) =>
+    withPorchGutters(porch, { [edgeId]: PORCH_GUTTER })
+  const onTheAttachedEdge = withStoredValues(samplePorch(), ['north'], {
+    roofEdge: 'eave',
+    gutter: PORCH_GUTTER,
+  })
+
+  it('is listed last with a gutter on an eave, and is none of the roof parts', () => {
+    expect(keysOf(gutteredOn(samplePorch(), 'south'))).toStrictEqual({
+      parts: [...EVERY_PART, 'porch-gutter:porch-sample'],
+      roofParts: [ROOF, ...LOWER_PLANES],
+    })
+  })
+
+  it.each([
+    ['with no gutter', samplePorch()],
+    ['with a gutter on a gable edge', porchWithGable(gutteredOn(samplePorch(), 'south'), 'south')],
+    ['with a gutter on an attached edge stored as an eave', onTheAttachedEdge],
+    ['with a gutter on a later edge of a side alone', gutteredOn(entryBayPorch(), 'front-east')],
+  ])('is not listed for a porch %s', (_with, porch) => {
+    expect(keysOf(porch).parts.at(-1)).toBe(`porch-roof:${porch.id}`)
+  })
+
+  it('is not listed for a guttered porch whose roof is off', () => {
+    const porch = gutteredOn(porchWithoutRoof(), 'south')
+
+    expect(keysOf(porch).parts).toStrictEqual(partsWithout(CEILING, ROOF))
   })
 })
 
