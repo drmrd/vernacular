@@ -1,6 +1,7 @@
 import {
   clearSurfacePaint,
   setSurfaceEntries,
+  storyExteriorRef,
   type ProjectCommand,
   type SurfaceRef,
   type SurfaceTreatment,
@@ -19,7 +20,7 @@ export interface StoryCladdingActionsProps {
 
 function applyToStories(floorIds: readonly string[], treatment: SurfaceTreatment): ProjectCommand {
   return setSurfaceEntries(
-    floorIds.map((floorId) => ({ surface: { kind: 'story-exterior', floorId }, treatment })),
+    floorIds.map((floorId) => ({ surface: storyExteriorRef(floorId), treatment })),
     'Apply cladding to every story',
   )
 }

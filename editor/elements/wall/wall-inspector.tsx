@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import {
+  gableWallsOfStory,
   outdoorExtentOf,
   outdoorFaces,
   ownCladdingCount,
@@ -7,7 +8,6 @@ import {
   pathLength,
   preferencesForUnits,
   resolveSurfacePaint,
-  storyExteriorOf,
   storyHasCladding,
   type OutdoorFace,
   type Project,
@@ -39,11 +39,7 @@ function storyCladdingOf(
   { project, graph, faces }: WallSurroundings,
 ): StoryCladding {
   const { paint, floors } = project
-  // The graph goes in without its plan, because the faces are derived already.
-  const exterior = {
-    ...storyExteriorOf({ elements: graph.elements }, floorId),
-    outdoorFaces: faces,
-  }
+  const exterior = { floorId, outdoorFaces: faces, gableWalls: gableWallsOfStory(graph, floorId) }
   return {
     hasCladding: storyHasCladding(paint, exterior),
     ownCladdings: ownCladdingCount(paint, exterior),

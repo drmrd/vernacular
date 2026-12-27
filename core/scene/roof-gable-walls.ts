@@ -1,6 +1,6 @@
 import { DEFAULT_WALL_THICKNESS_MM } from '../model/factories'
 import type { SurfaceRef } from '../model/paint'
-import { outdoorFaceDrawList } from '../paint/outdoor-face-surfaces'
+import { outdoorFaceDrawList, storyExteriorRef } from '../paint/outdoor-face-surfaces'
 import type { Floor, Point } from '../model/types'
 import type { GableEndWall } from '../roof/gable-end-walls'
 import type { StandingGableWall } from '../roof/gable-wall-miter'
@@ -65,7 +65,7 @@ function gableWallNode(
     inside: { kind: 'gable-wall', roofId, edgeId, side: 'inside' },
     outsideFallbacks:
       under === undefined
-        ? [{ kind: 'story-exterior', floorId: floor.id }]
+        ? [storyExteriorRef(floor.id)]
         : outdoorFaceDrawList(under.wallId, under.exteriorSide, floor.id),
     frame: gableFrame(wall, floor),
   }

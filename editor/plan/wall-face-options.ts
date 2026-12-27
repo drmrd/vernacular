@@ -1,4 +1,4 @@
-import { exteriorRegionRef, surfaceKey, type SurfaceRef } from '../../core'
+import { exteriorRegionRef, storyExteriorRef, surfaceKey, type SurfaceRef } from '../../core'
 import type { OutdoorWall } from './outdoor-wall'
 
 /** One choice of the "Wall face" switch. */
@@ -36,7 +36,7 @@ function outsideOptions(wallId: string, outdoor: OutdoorWall | undefined): WallF
     const region = exteriorRegionRef(wallId, side)
     const surface: SurfaceRef = outdoor.story.hasCladding
       ? region
-      : { kind: 'story-exterior', floorId: outdoor.floorId }
+      : storyExteriorRef(outdoor.floorId)
     const label = sides.length === 1 ? 'Outside' : `Outside ${letter}`
     return { value: surfaceKey(region), label, side, surface, outdoor }
   })

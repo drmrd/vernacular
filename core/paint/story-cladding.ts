@@ -3,7 +3,7 @@ import type { Project } from '../model/types'
 import type { WallSceneNode } from '../scene/scene-graph'
 import type { StoryExterior } from '../scene/story-exterior'
 import { rawWallId } from '../scene/wall-id'
-import { exteriorRegionRef } from './outdoor-face-surfaces'
+import { exteriorRegionRef, storyExteriorRef } from './outdoor-face-surfaces'
 
 function hasEntry(paint: Project['paint'], surface: SurfaceRef): boolean {
   return paint?.[surfaceKey(surface)] !== undefined
@@ -20,7 +20,7 @@ export function ownCladdingCount(paint: Project['paint'], story: StoryExterior):
 /** Whether the story, one of its walls or facets outdoors, or a gable of its roofs has a cladding. */
 export function storyHasCladding(paint: Project['paint'], story: StoryExterior): boolean {
   return (
-    hasEntry(paint, { kind: 'story-exterior', floorId: story.floorId }) ||
+    hasEntry(paint, storyExteriorRef(story.floorId)) ||
     ownCladdingCount(paint, story) > 0 ||
     story.gableWalls.some(({ outside }) => hasEntry(paint, outside))
   )

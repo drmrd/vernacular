@@ -12,6 +12,16 @@ export interface StoryExterior {
   readonly gableWalls: readonly GableWallNode[]
 }
 
+/** The gable walls of the roofs of one story. */
+export function gableWallsOfStory(
+  graph: Pick<SceneGraph, 'elements'>,
+  floorId: string,
+): readonly GableWallNode[] {
+  return nodesOf(graph, roofKind)
+    .filter((roof) => roof.floorId === floorId)
+    .flatMap((roof) => roof.gableWalls)
+}
+
 /** The outside of one story of the graph: its outdoor faces, and the gable walls of its roofs. */
 export function storyExteriorOf(
   graph: Pick<SceneGraph, 'planGeometry' | 'elements'>,
@@ -20,8 +30,6 @@ export function storyExteriorOf(
   return {
     floorId,
     outdoorFaces: outdoorFacesOfStory(graph, floorId),
-    gableWalls: nodesOf(graph, roofKind)
-      .filter((roof) => roof.floorId === floorId)
-      .flatMap((roof) => roof.gableWalls),
+    gableWalls: gableWallsOfStory(graph, floorId),
   }
 }

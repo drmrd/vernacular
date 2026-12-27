@@ -6,6 +6,11 @@ export function exteriorRegionRef(wallId: string, side: 'left' | 'right'): Surfa
   return { kind: 'wall-face', wallId, side, region: 'exterior' }
 }
 
+/** The outside of a whole story. */
+export function storyExteriorRef(floorId: string): SurfaceRef {
+  return { kind: 'story-exterior', floorId }
+}
+
 /** The wall's own cladding, the story cladding, then the whole side. */
 export function outdoorFaceDrawList(
   wallId: string,
@@ -14,7 +19,7 @@ export function outdoorFaceDrawList(
 ): SurfaceDrawList {
   return [
     exteriorRegionRef(wallId, side),
-    { kind: 'story-exterior', floorId },
+    storyExteriorRef(floorId),
     { kind: 'wall-face', wallId, side },
   ]
 }

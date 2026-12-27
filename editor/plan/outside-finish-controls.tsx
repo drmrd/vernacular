@@ -1,6 +1,7 @@
 import {
   clearSurfacePaint,
   exteriorRegionRef,
+  storyExteriorRef,
   surfaceKey,
   type Color,
   type ProjectCommand,
@@ -97,7 +98,7 @@ export function OutsideFinishControls({
   dispatch,
 }: OutsideFinishControlsProps) {
   const region = exteriorRegionRef(wallId, side)
-  const story: SurfaceRef = { kind: 'story-exterior', floorId }
+  const story = storyExteriorRef(floorId)
   const isStory = surface.kind === 'story-exterior'
   const faceTreatment = shownOutdoorTreatment({ wallId, side, floorId }, treatmentFor)
   const treatment = isStory ? treatmentFor(story) : faceTreatment
