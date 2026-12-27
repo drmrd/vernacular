@@ -121,6 +121,20 @@ describe('the two sides of a box bay whose lock is released', () => {
   })
 })
 
+describe('a depth typed for a box bay whose shallower side cannot take it', () => {
+  it('is refused at its field with the name of that side', async () => {
+    const bay = box({ endDepth: 650 })
+    const { session } = renderBayInspector(bay)
+
+    await enter('Depth', '0.3')
+
+    expect(screen.getByLabelText('Depth')).toHaveAccessibleDescription(
+      'The right side of the bay must be at least 150 mm deep',
+    )
+    expect(storedBay(session)).toEqual(bay)
+  })
+})
+
 describe('the lock of a box bay when it is pressed for unequal sides', () => {
   it('gives the right side the depth of the left in one undo step, and says so', async () => {
     const { session } = renderBayInspector(skewedBox())

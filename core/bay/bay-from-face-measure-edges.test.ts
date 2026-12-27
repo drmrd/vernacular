@@ -75,7 +75,7 @@ describe('a measure typed on a bay with two depths that the bay cannot have', ()
         value,
       })
 
-      expect(checkBaySize(result, HOST_WALL)).toBe(BAY_MESSAGES.depthTooSmall)
+      expect(checkBaySize(result, HOST_WALL)).toBe(BAY_MESSAGES.rightSideTooShallow)
     },
   )
 })
@@ -211,6 +211,13 @@ describe('a width just above 0 typed at the inner face of a box bay on thick wal
   })
 })
 
+/** The bays of these cases stand on the negative side of the wall, so their left side is its end. */
+const REFUSAL_OF_DEPTH = {
+  depth: BAY_MESSAGES.depthTooSmall,
+  startDepth: BAY_MESSAGES.rightSideTooShallow,
+  endDepth: BAY_MESSAGES.leftSideTooShallow,
+}
+
 // Where the walls of a bay differ much from its host wall, the depth at the centerlines can pass
 // the rules although the face shows that the bay does not stand out from the house.
 const NO_DEPTH_OUTSIDE = [
@@ -239,7 +246,7 @@ describe('a depth of 0 or less typed at a face of a bay', () => {
     ({ bay, measure, value }) => {
       const result = bayFromFaceMeasure(bay, THICK_MM, { face: 'outer', measure, value })
 
-      expect(checkBaySize(result, THICK_HOST_WALL)).toBe(BAY_MESSAGES.depthTooSmall)
+      expect(checkBaySize(result, THICK_HOST_WALL)).toBe(REFUSAL_OF_DEPTH[measure])
       expectStored(result, { [measure === 'endDepth' ? 'endDepth' : 'depth']: value })
     },
   )
