@@ -155,6 +155,7 @@ const setSurfaceEntriesHandler: CommandHandler<Project, SetSurfaceEntriesParams>
         paint = withoutPaintEntry(paint, key)
       } else {
         requirePatternSize(treatment, state.paint)
+        if (namesMissingRegion(state, key)) continue
         paint = { ...paint, [key]: treatment }
       }
     }
