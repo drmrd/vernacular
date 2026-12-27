@@ -18,6 +18,7 @@ import {
 import { GABLE_KINDS, sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import { claddingOf, paintOf } from '../../paint/cladding-values-fixtures-test-support'
 import {
+  option,
   optionNames,
   pressedNames,
   pressedScope,
@@ -175,5 +176,25 @@ describe('the wall inspector under "This story" when a room comes and goes outsi
 
     expect(pressedNames()).toEqual(['Outside'])
     expect(surfaces.getActiveSurface()).toEqual(STORY)
+  })
+
+  it('returns to the chosen side of a wall outdoors on both sides once the room opens', async () => {
+    const { session, surfaces } = inspect('garden', storyProject())
+    await userEvent.setup().click(option('Outside B'))
+    expect(surfaces.getActiveSurface()).toEqual(STORY)
+
+    act(() => {
+      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 0, y: 9000 }, { x: 0, y: 7000 }))
+      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 0, y: 7000 }, { x: 4000, y: 7000 }))
+      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 4000, y: 7000 }, { x: 4000, y: 9000 }))
+    })
+
+    expect(pressedNames()).toEqual(['Outside'])
+
+    act(() => {
+      session.undo()
+    })
+
+    expect(pressedNames()).toEqual(['Outside B'])
   })
 })
