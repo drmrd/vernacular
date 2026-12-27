@@ -36,11 +36,8 @@ export interface SurfacePaintLayer {
   treatmentForFace: WallFaceFinish
   activeSurface: SurfaceRef | null
   /**
-   * The wall face to highlight on top, drawn even when that face is unpainted.
-   *
-   * Optional (unlike the required `activeSurface`) because not every caller supplies a
-   * hover/selection highlight target yet. This reflects incremental delivery of the inspector
-   * finish-chip link, not a deliberate API asymmetry; callers without a highlight omit the field.
+   * The surface with the heavier mark, drawn last, painted or not. The outdoor parts of a whole
+   * side have no mark, because a choice for that side does not show there under a cladding.
    */
   highlightedSurface?: SurfaceRef | null
   /**

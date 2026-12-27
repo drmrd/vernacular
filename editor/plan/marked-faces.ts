@@ -8,8 +8,8 @@ export type FaceMark = (place: FacePlace) => boolean
 /**
  * The places that a brass mark runs along for a surface. Null when the surface marks no strip.
  *
- * An active whole side has the centerline of its wall in place of a strip. A story is never
- * highlighted, because the pointer and the inspector always name one face.
+ * An active whole side has the centerline of its wall in place of a strip. A highlighted story
+ * marks nothing, because the heavy mark is for one face.
  */
 export function markOf(
   surface: SurfaceRef | null | undefined,
