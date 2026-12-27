@@ -3,13 +3,19 @@ import type { WallFaceGap } from '../geometry/wall-face'
 import type { Point, Wall } from '../model/types'
 import type { ClearSpan } from './wall-cover-test-support'
 import { cutWalls } from './wall-cut'
+import type { WallCutInput } from './junction-openings'
 import { buildWallGraph } from './wall-graph'
 
-/** The solid rings of the walls, cut at the clear spans, and the graph they come from. */
+/** The solid rings of the walls, cut at the clear spans. */
 export function solidOf(
   walls: readonly Wall[],
   clear: readonly ClearSpan[] = [],
 ): readonly Point[][] {
+  return cutWalls(cutInputOf(walls, clear)).solid
+}
+
+/** The graph of the walls, with the thickness of each edge and the clear spans as its gaps. */
+export function cutInputOf(walls: readonly Wall[], clear: readonly ClearSpan[] = []): WallCutInput {
   const graph = buildWallGraph(walls)
   const thicknessByEdge = graph.edges.map(
     (edge) => walls.find((wall) => wall.id === edge.wallId)!.thickness,
@@ -26,5 +32,5 @@ export function solidOf(
         return { from: alongEdge(from), to: alongEdge(to) }
       })
   })
-  return cutWalls({ graph, thicknessByEdge, gapsByEdge }).solid
+  return { graph, thicknessByEdge, gapsByEdge }
 }
