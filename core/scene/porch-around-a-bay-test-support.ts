@@ -1,9 +1,18 @@
 import { expect } from 'vitest'
+import { HOUSE_FLOOR_ID, houseProject } from '../bay/bay-house-test-support'
+import { addPorch } from '../commands/handlers/porch-commands'
+import { dispatcherFor } from '../commands/testing/room-record-fixtures'
 import { subtractConvexPolygon } from '../geometry/convex-subtract'
 import { pointInPolygon, polygonArea } from '../geometry/polygon'
 import { distanceToSegment } from '../geometry/segment'
+import type { Porch } from '../model/porch'
 import type { Floor, Point } from '../model/types'
+import { startingPorch } from '../porch/starting-porch'
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
+import { nodesOf } from './nodes-of'
+import { porchKind } from './porch-kind'
+import type { PorchSceneNode } from './porch-scene-node'
+import { createSceneGraphDeriver } from './scene-graph-deriver'
 
 /** The porch of 8000 by 2325 less the 1,117,279 of the sample bay outside the south wall. */
 export const AREA_LESS_THE_BAY_MM2 = 17_482_721
@@ -29,6 +38,40 @@ export function porchCorners({ west, east, near }: PorchSpan): Point[] {
   ]
 }
 
+interface PorchedHouse {
+  floor: Floor
+  /** A second floor of the house, over `floor`. */
+  above?: Floor
+  changes?: Partial<Porch>
+  span?: PorchSpan
+  /** The corners of a porch that is no rectangle; `span` is then not used. */
+  corners?: readonly Point[]
+}
+
+/** The house with a Victorian porch added by command, and the porch node of one deriver. */
+export function porchedHouse({ floor, above, changes = {}, ...shape }: PorchedHouse) {
+  const project = houseProject(floor, ...(above === undefined ? [] : [above]))
+  const dispatcher = dispatcherFor(project)
+  const corners = shape.corners ?? porchCorners(shape.span ?? { west: 0, east: 8000, near: -75 })
+  const porch = startingPorch({ id: 'porch', corners, walls: floor.walls, period: 'victorian' })
+  dispatcher.dispatch(addPorch(HOUSE_FLOOR_ID, { ...porch, ...changes }))
+  const derive = createSceneGraphDeriver()
+  const porchNode = (): PorchSceneNode => {
+    const [node] = nodesOf(derive(project), porchKind)
+    if (node === undefined) throw new Error('no porch node')
+    return node
+  }
+  return { project, dispatcher, porchNode }
+}
+
+export function ceilingParts(node: PorchSceneNode) {
+  return node.ceiling?.parts ?? []
+}
+
+export function deckParts(node: PorchSceneNode) {
+  return node.deck?.parts ?? []
+}
+
 export function totalArea(parts: readonly (readonly Point[])[]): number {
   return parts.reduce((sum, part) => sum + polygonArea([...part]), 0)
 }
@@ -40,7 +83,7 @@ function turnAt(part: readonly Point[], index: number): number {
   return (next.x - corner.x) * (after.y - next.y) - (next.y - corner.y) * (after.x - next.x)
 }
 
-function overlapArea(part: Point[], other: Point[]): number {
+export function overlapArea(part: Point[], other: Point[]): number {
   return totalArea([part]) - totalArea(subtractConvexPolygon(part, other))
 }
 

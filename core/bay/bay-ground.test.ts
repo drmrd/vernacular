@@ -15,6 +15,14 @@ import { sampleBoxBay } from './bay-test-support'
 /** The house walls are 150 thick, so the inner face of the south wall is at y = 75. */
 const INNER_FACE_Y_MM = 75
 
+const TURN_RADIANS = Math.PI / 6
+
+/** The place turned by 30 degrees about the south west corner of the house. */
+function turned({ x, y }: Point): Point {
+  const [cos, sin] = [Math.cos(TURN_RADIANS), Math.sin(TURN_RADIANS)]
+  return { x: x * cos - y * sin, y: x * sin + y * cos }
+}
+
 /** A box bay 2400 wide and 600 deep on the outside of a wall of the house. */
 function boxBay(overrides: Partial<Bay> = {}): Bay {
   return sampleBoxBay({ side: 'negative', width: 2400, depth: 600, ...overrides })
@@ -108,6 +116,33 @@ describe('bayGrounds', () => {
 
     const southWest = { x: 2800 - half, y: -600 - half }
     expectRing(ground, rectangle(southWest, { x: 5200 + half, y: half }))
+  })
+
+  it('runs outward from the positive side of a wall of a house drawn clockwise', () => {
+    const walls = houseWalls().map((wall) => ({ ...wall, start: wall.end, end: wall.start }))
+
+    const ground = onlyGroundOf([boxBay({ side: 'positive' })], walls)
+
+    expectRing(ground, rectangle({ x: 2725, y: -675 }, { x: 5275, y: 75 }))
+  })
+
+  it('follows a canted bay with two side angles on a turned house', () => {
+    const walls = houseWalls().map((wall) => ({
+      ...wall,
+      start: turned(wall.start),
+      end: turned(wall.end),
+    }))
+    const [atWest, atWestFront] = SAMPLE_BAY_OUTER_CORNERS
+    // By hand, for a side at 60 degrees that meets the south wall at x = 5200.
+    const eastAtFront = { x: 4896.8911, y: -675 }
+    const eastAtWall = { x: 5243.3013, y: -75 }
+
+    const ground = onlyGroundOf([southBay({ endSideAngle: 60 })], walls)
+
+    const eastInner = { x: eastAtWall.x, y: INNER_FACE_Y_MM }
+    const westInner = { x: atWest!.x, y: INNER_FACE_Y_MM }
+    const unturned = [atWest!, atWestFront!, eastAtFront, eastAtWall, eastInner, westInner]
+    expectRing(ground, unturned.map(turned))
   })
 
   it('gives one ground for each bay', () => {

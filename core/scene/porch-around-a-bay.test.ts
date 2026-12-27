@@ -2,67 +2,44 @@ import { describe, expect, it } from 'vitest'
 import {
   HOUSE_FLOOR_ID,
   houseFloor,
-  houseProject,
   houseWithUpperFloor,
   southBay,
 } from '../bay/bay-house-test-support'
+import { bayGrounds } from '../bay/bay-ground'
 import { sampleBoxBay, sampleBowBay } from '../bay/bay-test-support'
 import { addBay, moveBay, setBayFacetWindows } from '../commands/handlers/bay-commands'
 import { removeElements } from '../commands/handlers/element-commands'
-import { addPorch } from '../commands/handlers/porch-commands'
-import { dispatcherFor } from '../commands/testing/room-record-fixtures'
 import { pointInPolygon, polygonArea } from '../geometry/polygon'
-import type { Porch } from '../model/porch'
-import type { Floor, Point, Project } from '../model/types'
-import { startingPorch } from '../porch/starting-porch'
+import type { Floor, Point } from '../model/types'
 import { effectiveWallThickness } from './construction-profile'
-import { nodesOf } from './nodes-of'
 import {
   AREA_LESS_THE_BAY_MM2,
+  ceilingParts,
+  deckParts,
   expectClearOfTheRoom,
   expectConvexAndApart,
-  porchCorners,
+  overlapArea,
+  porchedHouse,
   totalArea,
   type PorchSpan,
 } from './porch-around-a-bay-test-support'
-import { porchKind } from './porch-kind'
-import type { PorchSceneNode } from './porch-scene-node'
-import { createSceneGraphDeriver } from './scene-graph-deriver'
 
 const AREA_WITHIN_MM2 = 10
 /** 8000 by 2325: the porch from the outer face of the south wall to 2400 south of its centerline. */
 const WHOLE_AREA_MM2 = 18_600_000
 const WHOLE_SOUTH: PorchSpan = { west: 0, east: 8000, near: -75 }
-
-interface PorchedHouse {
-  floor: Floor
-  changes?: Partial<Porch>
-  span?: PorchSpan
-}
-
-/** The house with a Victorian porch added by command, and the porch node of one deriver. */
-function porchedHouse({ floor, changes = {}, span = WHOLE_SOUTH }: PorchedHouse) {
-  const project: Project = houseProject(floor)
-  const dispatcher = dispatcherFor(project)
-  const corners = porchCorners(span)
-  const porch = startingPorch({ id: 'porch', corners, walls: floor.walls, period: 'victorian' })
-  dispatcher.dispatch(addPorch(HOUSE_FLOOR_ID, { ...porch, ...changes }))
-  const derive = createSceneGraphDeriver()
-  const porchNode = (): PorchSceneNode => {
-    const [node] = nodesOf(derive(project), porchKind)
-    if (node === undefined) throw new Error('no porch node')
-    return node
-  }
-  return { project, dispatcher, porchNode }
-}
-
-function ceilingParts(node: PorchSceneNode) {
-  return node.ceiling?.parts ?? []
-}
-
-function deckParts(node: PorchSceneNode) {
-  return node.deck?.parts ?? []
-}
+/** An L against the outer faces of the south and west walls, 2325 deep along both. */
+const AROUND_THE_SOUTH_WEST: Point[] = [
+  { x: -2400, y: -2400 },
+  { x: 8000, y: -2400 },
+  { x: 8000, y: -75 },
+  { x: -75, y: -75 },
+  { x: -75, y: 3000 },
+  { x: -2400, y: 3000 },
+]
+/** 10400 by 2325 south of the south wall, and 2325 by 3075 west of the west wall. */
+const L_AREA_MM2 = 31_329_375
+const BAY_OUTSIDE_THE_WALL_MM2 = WHOLE_AREA_MM2 - AREA_LESS_THE_BAY_MM2
 
 function expectOnePartOf(parts: ReturnType<typeof deckParts>, areaMm2: number): void {
   expect(parts).toHaveLength(1)
@@ -141,16 +118,20 @@ describe('the ceiling of a porch around a bay window', () => {
     expectOnePartOf(ceilingParts(porchNode()), WHOLE_AREA_MM2)
   })
 
-  it('keeps the outlines of the ceiling and the deck, the deck edge, and the porch area', () => {
-    const without = porchedHouse({ floor: houseFloor() }).porchNode()
+  it.each([50, 0])(
+    'keeps the outlines, the deck edge, and the porch area with a deck %d mm below the floor',
+    (deckDrop) => {
+      const changes = { deckDrop }
+      const without = porchedHouse({ floor: houseFloor(), changes }).porchNode()
 
-    const node = porchedHouse({ floor: houseFloor([southBay()]) }).porchNode()
+      const node = porchedHouse({ floor: houseFloor([southBay()]), changes }).porchNode()
 
-    expect(node.ceiling?.outline).toEqual(without.ceiling?.outline)
-    expect(node.deck?.outline).toEqual(without.deck?.outline)
-    expect(node.deck?.edge).toEqual(without.deck?.edge)
-    expect(node.area).toBe(without.area)
-  })
+      expect(node.ceiling?.outline).toEqual(without.ceiling?.outline)
+      expect(node.deck?.outline).toEqual(without.deck?.outline)
+      expect(node.deck?.edge).toEqual(without.deck?.edge)
+      expect(node.area).toBe(without.area)
+    },
+  )
 })
 
 /** The solid deck is a little smaller than the porch outline, so it is compared with this one. */
@@ -219,11 +200,33 @@ describe('a porch beside or among bay windows', () => {
   it.each<[string, Floor, PorchSpan]>([
     ['a bay beside it', houseFloor([southBay()]), { ...WHOLE_SOUTH, east: 2000 }],
     ['a bay that is set aside', houseFloor([southBay({ depth: 0 })]), WHOLE_SOUTH],
-    ['a bay on the floor above', houseWithUpperFloor([southBay()]).floors[0]!, WHOLE_SOUTH],
   ])('keeps its ceiling in one part with %s', (_, floor, span) => {
     const { porchNode } = porchedHouse({ floor, span })
 
     expectOnePartOf(ceilingParts(porchNode()), (span.east - span.west) * 2325)
+  })
+
+  it('keeps its ceiling in one part with a bay on the floor above', () => {
+    const upperBay = southBay({ hostWallId: 'upper-south' })
+    const above = houseWithUpperFloor([upperBay]).floors[1]!
+
+    const { porchNode } = porchedHouse({ floor: houseFloor(), above })
+
+    expect(bayGrounds(above)).toHaveLength(1)
+    expectOnePartOf(ceilingParts(porchNode()), WHOLE_AREA_MM2)
+  })
+
+  it('cuts a bay out of both parts of an L-shaped porch that it lies across', () => {
+    const floor = houseFloor([southBay({ position: 6400 })])
+    const ground = [...bayGrounds(floor)[0]!]
+    const around = { corners: AROUND_THE_SOUTH_WEST }
+    const whole = ceilingParts(porchedHouse({ floor: houseFloor(), ...around }).porchNode())
+
+    const parts = ceilingParts(porchedHouse({ floor, ...around }).porchNode())
+
+    expect(whole.filter((part) => overlapArea(part, ground) > AREA_WITHIN_MM2)).toHaveLength(2)
+    expectConvexAndApart(parts)
+    expectAreaOf(parts, L_AREA_MM2 - BAY_OUTSIDE_THE_WALL_MM2)
   })
 })
 
