@@ -39,10 +39,13 @@ interface RoomAtTheOrigin {
   /** The headings of the two walls of the room that leave the origin. */
   readonly headings: readonly [number, number]
   readonly farSideX?: number
+  /** The thickness of the second of those two walls, if it is not 114 mm. */
+  readonly downThickness?: number
 }
 
 /** A room of 114 mm walls with a corner at the origin, closed on a far side. */
-function roomAtTheOrigin({ headings, farSideX = FAR_SIDE_X_MM }: RoomAtTheOrigin): Wall[] {
+function roomAtTheOrigin(room: RoomAtTheOrigin): Wall[] {
+  const { headings, farSideX = FAR_SIDE_X_MM, downThickness } = room
   const [up, down] = [towards(headings[0]), towards(headings[1])]
   const upCorner = at(farSideX, up.y)
   const downCorner = at(farSideX, down.y)
@@ -51,7 +54,7 @@ function roomAtTheOrigin({ headings, farSideX = FAR_SIDE_X_MM }: RoomAtTheOrigin
     wallOf('top', [up, upCorner]),
     wallOf('far', [upCorner, downCorner]),
     wallOf('bottom', [downCorner, down]),
-    wallOf('down', [down, at(0, 0)]),
+    wallOf('down', [down, at(0, 0)], downThickness),
   ]
 }
 
@@ -111,6 +114,54 @@ describe.each(DRAWN)(
     })
   },
 )
+
+interface OpenCorner {
+  readonly corner: string
+  readonly thickWalls: readonly WallAtTheOrigin[]
+  readonly room: RoomAtTheOrigin
+  /** The points that the clear outline runs through at the corner. */
+  readonly faces: readonly Point[]
+}
+
+/** Two thick walls that make a house corner, with two thin walls of a room that go on from them. */
+const houseCorner = (west: number, south: number, faces: readonly Point[]): OpenCorner => ({
+  corner: `past a ${west} and ${south} mm corner`,
+  thickWalls: [{ thickness: west }, { thickness: south, heading: 270 }],
+  room: { headings: [90, 0], farSideX: 4000 },
+  faces,
+})
+
+describe.each<OpenCorner>([
+  houseCorner(610, 610, [at(57, 305), at(305, 305), at(305, 57)]),
+  houseCorner(300, 300, [at(57, 150), at(150, 150), at(150, 57)]),
+  houseCorner(610, 300, [at(57, 305), at(150, 305), at(150, 57)]),
+  {
+    corner: 'at 105 and 195 on one face of 300 mm',
+    thickWalls: [{ thickness: 300 }],
+    room: { headings: [105, 195] },
+    faces: [at(99.2, -150), at(-339.6, -150)],
+  },
+  {
+    corner: 'at 145 and 235 on one face of 450 mm',
+    thickWalls: [{ thickness: 450 }],
+    room: { headings: [145, 235], downThickness: 300 },
+    faces: [at(-222, 225), at(340.7, 225)],
+  },
+])('a room $corner', ({ thickWalls, room, faces }) => {
+  const walls = [...thickWalls.map(thickWall), ...roomAtTheOrigin(room)]
+
+  it('has the floor that the walls leave free', () => {
+    const { area } = onlyRoom(walls)
+
+    expect(Math.abs(area - freeFloorArea(walls))).toBeLessThan(AREA_TOLERANCE_MM2)
+  })
+
+  it('has a clear outline that follows the faces of the thick walls', () => {
+    const { clearPolygon } = onlyRoom(walls)
+
+    expect(runsThrough(clearPolygon, faces)).toBe(true)
+  })
+})
 
 const outerSidesAtTheStep = (room: Room): Point[][] =>
   ['step-0', 'step-1'].map((wallId) => {
