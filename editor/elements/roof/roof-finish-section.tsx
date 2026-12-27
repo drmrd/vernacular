@@ -151,6 +151,7 @@ export function RoofFinishSection({
         value={value}
         onSelect={(selected) => selectScope(options, selected, surfaceSelection)}
       />
+      <PatternPicker surface={surface} treatment={treatment} dispatch={dispatch} />
       <ColorPicker
         surface={surface}
         finishId={finishId}
@@ -158,7 +159,6 @@ export function RoofFinishSection({
         recent={recent}
         dispatch={dispatch}
       />
-      <PatternPicker surface={surface} treatment={treatment} dispatch={dispatch} />
       {clearLabel !== undefined && hasOwnFinish && (
         <Button onClick={() => dispatch(clearSurfacePaint(surface))}>{clearLabel}</Button>
       )}

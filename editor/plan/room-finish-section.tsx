@@ -75,8 +75,8 @@ interface ShownFinishState {
   hasOwnFinish: boolean
 }
 
-// What the chosen scope means for the finish on screen. There is a line for every state, so the
-// color chips below do not move when the first color is picked.
+// What the chosen scope means for the finish on screen. There is a line for every state, and it
+// keeps one height, so the lists below do not move when a finish or the scope changes.
 function scopeHint({ scope, kind, hasOwnFinish }: ShownFinishState): string {
   if (scope === 'story') return 'Rooms with their own finish keep it.'
   if (!hasOwnFinish) return 'This room uses the finish of all rooms on this floor.'
@@ -93,6 +93,7 @@ interface RoomFinishPickersProps {
 function RoomFinishPickers({ surface, treatment, recent, dispatch }: RoomFinishPickersProps) {
   return (
     <>
+      <PatternPicker surface={surface} treatment={treatment} dispatch={dispatch} />
       <ColorPicker
         surface={surface}
         finishId={finishIdOf(treatment)}
@@ -101,7 +102,6 @@ function RoomFinishPickers({ surface, treatment, recent, dispatch }: RoomFinishP
         dispatch={dispatch}
       />
       <PerceivedColorAndFinish surface={surface} treatment={treatment} dispatch={dispatch} />
-      <PatternPicker surface={surface} treatment={treatment} dispatch={dispatch} />
       <InstalledTexturePicker surface={surface} treatment={treatment} dispatch={dispatch} />
     </>
   )
@@ -120,7 +120,9 @@ export function RoomFinishSection({
     <section className="finish-section">
       <SectionLabel>Finish</SectionLabel>
       <RoomScopeSwitch scope={scope} onSelect={selectScope} />
-      <p className="finish-section__hint">{scopeHint({ scope, kind, hasOwnFinish })}</p>
+      <p className="finish-section__hint finish-section__hint--two-lines">
+        {scopeHint({ scope, kind, hasOwnFinish })}
+      </p>
       <RoomSurfaceSwitch kind={kind} onSelect={selectKind} />
       <RoomFinishPickers
         surface={surface}

@@ -9,3 +9,9 @@
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
+
+/* The longest sentence wraps in the docked inspector and the others do not, so the line always has
+   the height of two, and the lists below it stay in place. */
+.finish-section__hint--two-lines {
+  min-height: 2lh;
+}
