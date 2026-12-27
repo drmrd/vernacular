@@ -9,6 +9,12 @@ import {
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 
+function siteWithout(site: Site, key: 'timezone' | 'gradeElevation'): Site {
+  const rebuilt: Site = { ...site }
+  delete rebuilt[key]
+  return rebuilt
+}
+
 export const SET_SITE_LOCATION = 'site/set-location'
 
 export interface SetSiteLocationParams {
@@ -75,9 +81,7 @@ const setSiteTimezoneHandler: CommandHandler<Project, SetSiteTimezoneParams> = {
       return
     }
     if (state.site?.timezone === undefined) return
-    const rebuilt: Site = { ...state.site }
-    delete rebuilt.timezone
-    state.site = rebuilt
+    state.site = siteWithout(state.site, 'timezone')
   },
 }
 
@@ -120,9 +124,7 @@ export function clearSiteGradeElevation(): CommandOf<
 const clearSiteGradeElevationHandler: CommandHandler<Project, Record<string, never>> = {
   apply(state) {
     if (!state.site) return
-    const rebuilt: Site = { ...state.site }
-    delete rebuilt.gradeElevation
-    state.site = rebuilt
+    state.site = siteWithout(state.site, 'gradeElevation')
   },
 }
 
