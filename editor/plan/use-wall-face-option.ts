@@ -37,21 +37,24 @@ function activeTarget(
 
 /**
  * The option the section shows and the surface it edits: those of the active surface, else the
- * option that the side of that surface has, else the first. An active face of this wall or an active
- * story that has no option now, as after an undo that opened its room, gives way to the shown one,
- * because "Apply texture" writes to the active surface.
+ * option that the side of that surface has, else the first. A story has no side of its own, so it
+ * keeps to the side shown last. An active face of this wall or an active story that has no option
+ * now, as after an undo that opened its room, gives way to the shown one, because "Apply texture"
+ * writes to the active surface.
  */
 export function useWallFaceOption(wallId: string, options: WallFaceOptions): ShownWallFace {
   const active = useActiveSurface()
   const surfaceSelection = useSurfaceSelection()
   const activeSide = sideOnWall(active, wallId)
   const [lastSide, setLastSide] = useState(activeSide)
-  if (activeSide !== undefined && activeSide !== lastSide) setLastSide(activeSide)
+  const isStoryActive = active?.kind === 'story-exterior'
 
   const held = active === null ? undefined : activeTarget(active, options, lastSide)
-  const fallback = optionOfSide(options, activeSide) ?? options[0]
+  const sideToKeep = activeSide ?? (isStoryActive ? lastSide : undefined)
+  const fallback = optionOfSide(options, sideToKeep) ?? options[0]
   const { option, surface } = held ?? { option: fallback, surface: fallback.surface }
-  const isStoryActive = active?.kind === 'story-exterior'
+  if (option.side !== lastSide) setLastSide(option.side)
+
   const hasLostOption = held === undefined && (activeSide !== undefined || isStoryActive)
   useEffect(() => {
     if (hasLostOption) surfaceSelection.select(surface)
