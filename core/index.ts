@@ -1791,6 +1791,7 @@ export { PORCH_NODE_PREFIX, isPorchSceneNode, porchSceneNode } from './scene/por
 export { porchFlightSurface } from './scene/porch-node-id'
 export type { PorchFinishSurfaces } from './scene/porch-finish-surfaces'
 export { porchFinishSurfaces } from './scene/porch-finish-surfaces'
+export { porchBaseFallback } from './scene/porch-base-fallback'
 export { porchFlightPrimitives } from './scene/porch-plan-lines'
 export type { GhostPrism, PlacementGhost } from './scene/placement-ghost'
 export type { SceneAim } from './scene/scene-aim'

@@ -17,10 +17,10 @@ import { PatternPicker } from '../../paint/pattern-picker'
 import '../../plan/finish-section.css'
 import {
   chosenOption,
-  clearFinishLabel,
-  isPlane,
+  finishFallback,
   partOption,
   roofPlaneOptions,
+  type FinishFallback,
   type FinishOption,
 } from './porch-finish-options'
 
@@ -84,14 +84,15 @@ function PartFinishControls({ surface, treatment, recent, dispatch }: PartFinish
   )
 }
 
-// A plane without its own treatment shows the roof's, since that is what it renders with.
+// A surface without its own treatment shows its fallback's, since that is what it renders with.
 function shownTreatment(
   surface: PorchSurfaceRef,
+  fallback: FinishFallback | undefined,
   treatmentFor: PorchFinishSectionProps['treatmentFor'],
 ): SurfaceTreatment | undefined {
   const own = treatmentFor(surface)
-  if (own !== undefined || !isPlane(surface)) return own
-  return treatmentFor({ kind: 'porch-roof', porchId: surface.porchId })
+  if (own !== undefined || fallback === undefined) return own
+  return treatmentFor(fallback.lender)
 }
 
 export function PorchFinishSection({
@@ -113,7 +114,7 @@ export function PorchFinishSection({
     part.surface.kind === 'porch-roof' ? roofPlaneOptions(porch, roofParts, northBearing) : []
   const plane = chosenOption(planeOptions, activeSurface)
   const { surface } = plane ?? part
-  const clearLabel = clearFinishLabel(surface)
+  const fallback = finishFallback(surface, node)
   return (
     <section className="finish-section">
       <SectionLabel>Finish</SectionLabel>
@@ -123,12 +124,12 @@ export function PorchFinishSection({
       )}
       <PartFinishControls
         surface={surface}
-        treatment={shownTreatment(surface, treatmentFor)}
+        treatment={shownTreatment(surface, fallback, treatmentFor)}
         recent={recent}
         dispatch={dispatch}
       />
-      {clearLabel !== undefined && treatmentFor(surface) !== undefined && (
-        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>{clearLabel}</Button>
+      {fallback !== undefined && treatmentFor(surface) !== undefined && (
+        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>{fallback.clearLabel}</Button>
       )}
     </section>
   )
