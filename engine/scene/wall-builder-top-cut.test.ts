@@ -82,8 +82,8 @@ describe.each(PLACEMENTS)('a wall with a window $where under a cut', ({ placemen
   const trianglesOf = (wall: CutWindowWallCase): DrawnTriangle[] =>
     drawnTriangles(buildCutWindowWall(wall, placement), placement)
 
-  const expectEaveCap = (triangles: DrawnTriangle[]): void => {
-    expectCap(besideTheReveals(triangles), GROUND_AREA, (corner, middle) =>
+  const expectEaveCap = (triangles: DrawnTriangle[], open = 0): void => {
+    expectCap(besideTheReveals(triangles), GROUND_AREA - open, (corner, middle) =>
       middle.y < 0 ? eave(corner.y) - UNDER_THE_ROOF : HEIGHT,
     )
   }
@@ -103,20 +103,22 @@ describe.each(PLACEMENTS)('a wall with a window $where under a cut', ({ placemen
     expect(openEdges(triangles)).toEqual([])
   })
 
-  it('clips a void on the face whose top line it passes and lines it up to that line', () => {
+  it('opens the top where a void passes it and lines the void up to the top', () => {
     const head = 2585
+    /** How far the void is open at the top, from the outer face up to the line where the head meets it. */
+    const openAcross = 2 * (head - LOW)
+    const closedAcross = THICKNESS - openAcross
 
     const triangles = trianglesOf({ sill: SILL, head, topCut: UNDER_AN_EAVE })
 
-    expectEaveCap(triangles)
+    expectEaveCap(triangles, VOID_WIDTH * openAcross)
     const outer = upright(triangles, EXTERIOR, HALF_THICKNESS)
     expectFace(outer, WALL_LENGTH * LOW - VOID_WIDTH * (LOW - SILL), 'right')
     const inner = upright(triangles, INTERIOR, HALF_THICKNESS)
     expectFace(inner, WALL_FACE_AREA - VOID_WIDTH * (head - SILL), 'left')
-    const reveals = revealsOf(triangles)
-    expectArea(reveals, (VOID_WIDTH + 2 * (LOW - SILL)) * THICKNESS)
-    const heights = reveals.flatMap(({ corners }) => corners.map((corner) => corner.y))
-    expect(Math.max(...heights)).toBeCloseTo(LOW, 2)
+    const jamb = THICKNESS * (head - SILL) - (openAcross * (head - LOW)) / 2
+    expectArea(revealsOf(triangles), VOID_WIDTH * (THICKNESS + closedAcross) + 2 * jamb)
+    expect(openEdges(triangles)).toEqual([])
   })
 
   it('follows a sloped top line that crosses the head of a void', () => {
@@ -139,12 +141,14 @@ describe.each(PLACEMENTS)('a wall with a window $where under a cut', ({ placemen
     const underTheLine = ((crossing - VOID_LEFT) * (top(VOID_LEFT) + head - 2 * SILL)) / 2
     const hole = underTheLine + (VOID_RIGHT - crossing) * (head - SILL)
     const face = (WALL_LENGTH * (top(0) + top(WALL_LENGTH))) / 2 - hole
-    expectCap(besideTheReveals(triangles), GROUND_AREA, (point) => top(point.x))
+    const closed = GROUND_AREA - (crossing - VOID_LEFT) * THICKNESS
+    expectCap(besideTheReveals(triangles), closed, (point) => top(point.x))
     expectFace(upright(triangles, EXTERIOR, HALF_THICKNESS), face, 'right')
     expectFace(upright(triangles, INTERIOR, HALF_THICKNESS), face, 'left')
     const jambs = top(VOID_LEFT) - SILL + (head - SILL)
     const lined = VOID_WIDTH + jambs + (VOID_RIGHT - crossing)
     expectArea(revealsOf(triangles), lined * THICKNESS)
+    expect(openEdges(triangles)).toEqual([])
   })
 
   it('steps up beside a window where the cut ends partway along the wall', () => {
