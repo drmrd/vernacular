@@ -128,6 +128,18 @@ const atASquareEnd = (
   faces,
 })
 
+/** A room that spans a thick wall westward and the wall that goes on in line with it eastward. */
+const acrossWallsInLine = (
+  [west, east]: [number, number],
+  headings: [number, number],
+  faces: readonly Point[],
+): OpenCorner => ({
+  corner: `at ${headings.join(' and ')} where a ${west} mm wall goes on in line as a ${east} mm wall`,
+  thickWalls: [{ thickness: west }, { thickness: east, heading: 0 }],
+  room: { headings, farSideX: 4000 },
+  faces,
+})
+
 describe.each<OpenCorner>([
   houseCorner(610, 610, [at(57, 305), at(305, 305), at(305, 57)]),
   houseCorner(300, 300, [at(57, 150), at(150, 150), at(150, 57)]),
@@ -171,6 +183,7 @@ describe.each<OpenCorner>([
     room: { headings: [0, 225], farSideX: 4000 },
     faces: [SHARED_FACE_END, at(152.5, -264.1), at(29.5, -51.1)],
   },
+  acrossWallsInLine([610, 114], [150, 30], [at(-414.3, 305), at(0, 305), at(0, 65.8)]),
 ])('a room $corner', ({ thickWalls, room, faces }) => {
   const walls = [...thickWalls.map(thickWall), ...roomAtTheOrigin(room)]
 
