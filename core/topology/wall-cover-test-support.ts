@@ -37,6 +37,10 @@ function areaLeft(shapes: readonly Point[][], covers: readonly (readonly Point[]
     .reduce((sum, piece) => sum + Math.abs(polygonArea(piece)), 0)
 }
 
+/** The area of the shape, convex or not, in square millimeters, that no ring covers. */
+export const areaClearOf = (shape: readonly Point[], rings: readonly (readonly Point[])[]) =>
+  areaLeft(convexParts(shape), rings)
+
 /** The area, in square millimeters, of the bodies of `walls` less their `clear` spans that no ring covers. */
 export function uncoveredArea(
   walls: readonly Wall[],
