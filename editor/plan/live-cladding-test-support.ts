@@ -1,28 +1,26 @@
 import { act } from '@testing-library/react'
-import { vi } from 'vitest'
 import { assignSurfaceTreatment } from '../../core'
 import type { Point, Project, SurfaceRef, SurfaceTreatment } from '../../core'
 import { mountRoofTool } from '../elements/roof/roof-tool-test-support'
 import { FINISHES, finishesAt, stripsIn } from './cladding-on-the-plan-test-support'
-import { recordingContext } from './draw-plan-test-fixtures'
+import type { recordingContext } from './draw-plan-test-fixtures'
+import { recordThePaint } from './record-the-paint-test-support'
 import type { Viewport } from './viewport'
 
 type Recorder = ReturnType<typeof recordingContext>
 
 const PROBE_MM = 1000
 
-/** The fills and strokes of the last drawing of the plan, which starts at the last clearRect. */
-function lastDrawingOf(recorder: Recorder): Recorder {
+/** The painted paths of the last drawing of the plan, which starts at the last clearRect. */
+function lastDrawingOf(recorder: Recorder): Pick<Recorder, 'paintedPaths'> {
   const earlier = recorder.ops.slice(0, recorder.ops.lastIndexOf('clearRect'))
   const painted = earlier.filter((op) => op === 'fill' || op === 'stroke').length
-  return { ...recorder, paintedPaths: recorder.paintedPaths.slice(painted) }
+  return { paintedPaths: recorder.paintedPaths.slice(painted) }
 }
 
 /** The live plan over a project, with what its finish strips show in the last drawing. */
 export function mountCladPlan(project: Project, activeFloorId = 'ground') {
-  const recorder = recordingContext()
-  // The recorder stands in for the 2D context jsdom lacks; getContext's overloads need the cast.
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recorder.ctx as never)
+  const recorder = recordThePaint()
   const plan = mountRoofTool({ project, activeFloorId })
   const viewport = (): Viewport => {
     const origin = plan.clientOf({ x: 0, y: 0 })

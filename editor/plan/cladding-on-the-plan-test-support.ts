@@ -81,7 +81,7 @@ export function planOf(floor: Floor, entries: readonly Entry[], roomRecords: Roo
   return recorder
 }
 
-type Plan = ReturnType<typeof planOf>
+type Plan = Pick<ReturnType<typeof planOf>, 'paintedPaths'>
 
 export const stripsIn = (
   plan: Plan,

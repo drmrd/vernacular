@@ -13,7 +13,7 @@ import { planWallGeometry, strippedWallId } from './plan-wall-graph'
 import { screenToWorld, type Viewport } from './viewport'
 import type { StripWalls } from './wall-face-strips'
 
-type Recorder = ReturnType<typeof recordingContext>
+type PaintedPaths = Pick<ReturnType<typeof recordingContext>, 'paintedPaths'>
 
 const THOUSANDTHS_PER_UNIT = 1000
 
@@ -62,7 +62,7 @@ export function stripWallsOf(
 
 /** The rings of every `paint` of one style, in plan millimeters. */
 function ringsOf(
-  recorder: Recorder,
+  recorder: PaintedPaths,
   { paint, style }: { paint: 'fill' | 'stroke'; style: string },
   viewport: Viewport,
 ): Point[][] {
@@ -73,12 +73,12 @@ function ringsOf(
 }
 
 /** The rings filled in `style`, in plan millimeters. */
-export function fillsOf(recorder: Recorder, style: string, viewport: Viewport): Point[][] {
+export function fillsOf(recorder: PaintedPaths, style: string, viewport: Viewport): Point[][] {
   return ringsOf(recorder, { paint: 'fill', style }, viewport)
 }
 
 /** The lines stroked in `style`, in plan millimeters. */
-export function strokesOf(recorder: Recorder, style: string, viewport: Viewport): Point[][] {
+export function strokesOf(recorder: PaintedPaths, style: string, viewport: Viewport): Point[][] {
   return ringsOf(recorder, { paint: 'stroke', style }, viewport)
 }
 
