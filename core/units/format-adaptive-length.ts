@@ -3,7 +3,7 @@ import { formatLength, type FormatLengthOptions } from './format-length'
 import { inchesToMillimeters, MM_PER_CENTIMETER, type Millimeters } from './length-units'
 import type { UnitPreferences } from './preferences'
 
-// At or above one meter, read in meters; at or above one centimeter, read in
+// At or above one meter, read in meters; at or above ten centimeters, read in
 // centimeters; below that, read in whole millimeters. The choice is made on the
 // magnitude so negatives pick the same form as their positive counterpart.
 const METERS_THRESHOLD_MM = 1000
