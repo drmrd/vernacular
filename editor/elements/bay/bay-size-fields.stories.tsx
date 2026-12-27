@@ -3,6 +3,7 @@ import { fn, within, expect, userEvent } from 'storybook/test'
 import { preferencesForUnits } from '../../../core'
 import { HOUSE_WALL_THICKNESS_MM, southBay } from '../../../core/bay/bay-house-test-support'
 import { sampleBoxBay } from '../../../core/bay/bay-test-support'
+import { SKEWED_BOX, SKEWED_CANTED } from '../../../core/bay/bay-two-depths-face-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
 import { BaySizeFields } from './bay-size-fields'
 
@@ -70,5 +71,31 @@ export const BoxBay: Story = {
     const lock = screen.getByRole('button', { name: 'Keep both sides equal' })
     await expect(lock).toHaveAttribute('aria-pressed', 'true')
     await expect(screen.queryByLabelText('Left side angle')).toBeNull()
+  },
+}
+
+export const BoxBayReleased: Story = {
+  args: { bay: SKEWED_BOX.bay },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const lock = screen.getByRole('button', { name: 'Keep both sides equal' })
+    await expect(lock).toHaveAttribute('aria-pressed', 'false')
+    await expect(screen.getByLabelText('Depth')).toHaveValue('0.626')
+    await expect(screen.getByLabelText('Left side')).toHaveValue('0.626')
+    await expect(screen.getByLabelText('Right side')).toHaveValue('0.599')
+    await expect(screen.getByLabelText('Right side')).not.toHaveAttribute('readonly')
+    await expect(screen.queryByLabelText('Left side depth')).toBeNull()
+  },
+}
+
+export const CantedBayWithTwoDepths: Story = {
+  args: { bay: SKEWED_CANTED.bay },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const lock = screen.getByRole('button', { name: 'Keep both sides equal' })
+    await expect(lock).toHaveAttribute('aria-pressed', 'false')
+    await expect(screen.getByLabelText('Depth')).toHaveValue('0.703')
+    await expect(screen.getByLabelText('Left side depth')).toHaveValue('0.703')
+    await expect(screen.getByLabelText('Right side depth')).toHaveValue('0.597')
   },
 }

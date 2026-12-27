@@ -42,6 +42,8 @@ const UPPER_FLOOR_ID = 'upper'
 const UPPER_FLOOR_ELEVATION_MM = 3000
 const ORIEL_WIDTH_MM = 1800
 const ORIEL_DEPTH_MM = 450
+const SKEWED_BOX_DEPTH_MM = 450
+const SKEWED_BOX_END_DEPTH_MM = 900
 const BAY_BESIDE_A_WINDOW_MM = 2600
 const GARDEN_WINDOW_MIDDLE_MM = 6000
 
@@ -119,6 +121,15 @@ const CANTED: BayPlan = {
 const BOX: BayPlan = {
   scene: roomScene(bayOnTheSouthWall('box-bay')),
   label: 'Floor plan of a room with a box bay window on its south wall',
+}
+const SKEWED_BOX: BayPlan = {
+  scene: roomScene(
+    bayOnTheSouthWall('box-bay', {
+      depth: SKEWED_BOX_DEPTH_MM,
+      endDepth: SKEWED_BOX_END_DEPTH_MM,
+    }),
+  ),
+  label: 'Floor plan of a room with a box bay window whose front stands at an angle to its wall',
 }
 const BOW: BayPlan = {
   scene: roomScene(bayOnTheSouthWall('bow-window')),
@@ -223,6 +234,11 @@ export const CantedBayInTheDarkTheme: Story = shownStory(CANTED, 'dark')
 export const BoxBay: Story = shownStory(BOX)
 
 export const BoxBayInTheDarkTheme: Story = shownStory(BOX, 'dark')
+
+// A box whose east side reaches out twice as far as its west side, so its front stands at an angle.
+export const SkewedBoxBay: Story = shownStory(SKEWED_BOX)
+
+export const SkewedBoxBayInTheDarkTheme: Story = shownStory(SKEWED_BOX, 'dark')
 
 // Five facets on an arc through the ends and the depth, each with its casement window.
 export const BowWindow: Story = shownStory(BOW)
