@@ -45,7 +45,7 @@ sourceFiles:
     editor/plan/room-label.ts,
   ]
 status: current
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # ADR-0329: Where doors open, where stacks end, and how a room name follows its walls
@@ -154,8 +154,17 @@ No correction changes the plan file.
    try would follow the wrong walls and lose the name. A room that only passes by changes none of the
    named walls, so it cannot take the name this way.
 
-7. **The name stays with the original and not with the copy.** After a paste, the room that keeps the
-   name is the one whose walls the record named before the paste.
+7. **The name stays with the original and not with the copy, when only one of the two is moved.** After
+   a paste, the original is the room whose walls the record named before the paste. It keeps the name
+   when the original or the copy is moved until the two are apart, in one move or in many steps.
+
+   One case is still open. The copy is moved first but still lies across the original, and then the
+   original is moved away. The first move can leave the record with the strip where the two rooms
+   overlap, and half of the faces of that strip belong to the copy. The anchor then does not follow
+   the original, and the name ends on the copy. For example, a room of 4000 by 3000 mm is pasted
+   (300, 300) aside, the copy is moved by (-1000, 300), and then the original is moved away. A
+   correction has to keep the record on the walls that it named before the paste. That is a larger
+   change and needs an issue of its own.
 
 ### Gables, porches, and bays
 
