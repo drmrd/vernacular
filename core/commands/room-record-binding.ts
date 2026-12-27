@@ -1,4 +1,4 @@
-import type { Point, Project, RoomRecord, Wall } from '../model/types'
+import type { Project, RoomRecord, Wall } from '../model/types'
 import { carriedAnchor } from '../topology/carried-anchor'
 import { anchorUnanchoredRecords, rebindRoomRecords } from '../topology/room-records-rebind'
 import { derivePlanRooms } from '../topology/wall-network'
@@ -27,24 +27,30 @@ function idsOfFloorsWithReplacedWalls(
 }
 
 /**
- * Where the anchor goes with the faces of the room that the record was bound to before the command.
- * The stored faces can name more than that room: a partition that arrived together with a closet
- * left them as they were. Undefined when the command changed too few of the walls that they name.
+ * The record with the faces of the room that it was bound to before the command, and with its anchor
+ * moved with these faces. The stored faces can name more than that room: a partition that arrived
+ * together with a closet left them as they were. Undefined when these faces give no motion, or when
+ * the command changed too few of the walls that the stored faces name.
  */
-function anchorCarriedWithRoomFromBefore(
+function recordCarriedWithRoomFromBefore(
   record: RoomRecord,
   { before, after }: WallChange,
   projectBoundBefore: () => Project,
-): Point | undefined {
+): RoomRecord | undefined {
   const storedWallIds = new Set(record.boundary.map(({ wallId }) => wallId))
   const changedWalls = after.filter((wall) => storedWallIds.has(wall.id) && !before.includes(wall))
   if (changedWalls.length < FEWEST_CHANGED_WALLS_FOR_A_SECOND_TRY) return undefined
   const boundBefore = projectBoundBefore().roomRecords?.find(({ id }) => id === record.id)
   const boundary = boundBefore?.boundary ?? record.boundary
-  return carriedAnchor({ ...record, boundary }, before, after)
+  const anchor = carriedAnchor({ ...record, boundary }, before, after)
+  return anchor === undefined ? undefined : { ...record, boundary, anchor }
 }
 
-/** Moves the anchor of each record whose room moved whole, and returns the ids of these records. */
+/**
+ * Moves the anchor of each record whose room moved whole, and returns the ids of these records. A
+ * record keeps its stored faces when they give the motion. Otherwise it takes the faces of its room
+ * from before the command, so that a later move does not match it with the rest of an old room.
+ */
 function carryAnchorsWithWalls(
   state: Project,
   floorsBefore: Project['floors'],
@@ -59,12 +65,14 @@ function carryAnchorsWithWalls(
     const before = floorsBefore.find(({ id }) => id === record.floorId)?.walls
     const after = changedFloors.find(({ id }) => id === record.floorId)?.walls
     if (before === undefined || after === undefined) return record
-    const anchor =
-      carriedAnchor(record, before, after) ??
-      anchorCarriedWithRoomFromBefore(record, { before, after }, projectBoundBefore)
-    if (anchor === undefined) return record
+    const anchor = carriedAnchor(record, before, after)
+    const carriedRecord =
+      anchor === undefined
+        ? recordCarriedWithRoomFromBefore(record, { before, after }, projectBoundBefore)
+        : { ...record, anchor }
+    if (carriedRecord === undefined) return record
     carriedRecordIds.add(record.id)
-    return { ...record, anchor }
+    return carriedRecord
   })
   if (carriedRecordIds.size > 0) state.roomRecords = roomRecords
   return carriedRecordIds
@@ -88,8 +96,9 @@ function changedWallsEncloseRoom(
 }
 
 /**
- * The ids of the records that keep their faces: the carried records and, on each floor where the
- * command moved a room and added and removed no wall, the records none of whose walls it changed.
+ * The ids of the records that the rebind does not match again: the carried records, with the faces
+ * that carryAnchorsWithWalls left in them, and, on each floor where the command moved a room and
+ * added and removed no wall, the records none of whose walls it changed.
  * A room moved when the command carried a record of the floor, or when the walls it changed enclose
  * a room by themselves. So a room moved across its copy in many commands does not take the faces of
  * the copy, and a room that moves across another does not take its name, also when the moving room
