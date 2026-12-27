@@ -35,7 +35,7 @@ A throwaway test (not committed) built the 3D meshes of nine sample porches and 
 - `chosenOption` falls back to the first option. An active base shows Deck, and the lining shows Roof with "Whole roof" pressed. A color then goes to the deck or the whole roof.
 - `wholeSurfaceOf` already maps a flight to the steps, and a roof plane, the roof deck, and the lining to the whole porch roof. The click rule needs that. Do not change it: the section has to treat the lining as a part of its own.
 - `porchPaintTarget` in `editor/paint/entity-surface.ts` keeps every surface that carries the id of the selected porch, the new ones included. It needs no product change; the pin at the end covers the three new surfaces.
-- `porchBeams` gives beams only with supports, and beams can stand without a roof. The trim also draws the gable walls, soffits, and fascias of a porch roof, so any roof draws trim.
+- `porchBeams` gives beams only with supports, and beams can stand without a roof. The trim also draws the gable walls, soffits, and fascias of a porch roof, so a roof with eaves or gables draws trim. A roof with an overhang of 0 and no gable edge draws none.
 - `porchFlightNames(porch, northBearing)` in the editor names flights: "South steps", or "South steps 1" and "South steps 2" on a shared side. It numbers them by their position along the edge, and winding a clockwise outline mirrors each position. The section gets the porch as stored (`porch-inspector.tsx`), and the steps list names the flights of the wound porch (`porch-steps-props.ts`). On `clockwiseForm(porchWithTwoFlightsOnOneSide())` the stored porch gives the two numbers the other way round.
 - `porchGutterSides(porch)` (core) gives the eave sides with the gutter that counts. It leaves out a gutter stored on a gable, on an attached edge, or on a later edge of a side.
 
@@ -48,7 +48,7 @@ Section test support: `renderSection({ porch, store, dispatch, treatmentFor, nor
 1. A color goes to the exact surface that is pressed. When nothing is pressed at a level, there is no color, sheen, pattern, or clear control (Cycle 5).
 2. The base of a wood deck shows the trim finish and never the finish of the deck; a masonry or stone base shows neither (Cycle 1). An unknown stored material reads as wood, as it is drawn.
 3. The lining never shows the finish of the roof, and `isPlane` stays false for it (Cycle 3).
-4. Trim leaves the list only when nothing draws it: a painted base on a porch with beams or a roof keeps it (Cycle 2).
+4. Trim leaves the list only when nothing draws it: a painted base on a porch with beams, or a roof with eaves or gables, keeps it (Cycle 2).
 5. The first option stays Deck for a porch with no target of its own, so selecting a porch in the plan works as before.
 6. A flight has the same name in the Finish section as in the steps list, also on a porch stored clockwise (Cycle 4).
 7. A porch that draws nothing shows no section, also when one of its surfaces is active, which is the usual state after a selection (Cycle 5).
@@ -106,7 +106,7 @@ Section test support: `renderSection({ porch, store, dispatch, treatmentFor, nor
 
 ### Cycle 2: Trim is listed only while something draws it
 
-- **Behavior:** Trim is listed when the porch has beams or a roof, or when `porchBaseFallback` gives the trim and the base has no finish of its own.
+- **Behavior:** Trim is listed when the porch has beams, or a roof with eaves or gables, or when `porchBaseFallback` gives the trim and the base has no finish of its own.
 - **Public signature:**
 
   ```ts
@@ -123,7 +123,7 @@ Section test support: `renderSection({ porch, store, dispatch, treatmentFor, nor
   1. A wood stoop lists Trim; with a finish on its base it does not; with a finish on its trim, or on its deck, and none on its base it still does.
   2. A masonry stoop and a stone stoop list Deck, Base, Steps.
   3. A masonry deck with supports and no roof lists Trim (the beams).
-  4. A masonry deck with a roof and no supports lists Trim.
+  4. A masonry deck with a roof with eaves or gables and no supports lists Trim.
   5. The sample porch with a finish on its base keeps Trim.
 - **RED cases, section:** the "Applies to" buttons of a masonry stoop are Deck, Base, Steps; those of a wood stoop whose base has a finish are the same three; without that finish Trim is there.
 - **Sweeps and fixtures (same RED step):** `keysOf` in `porch-finish-surfaces.test.ts` passes the third argument (default: nothing has a finish). It is the only caller besides the section. New story `MasonryStoop` with a play that counts 3 parts.

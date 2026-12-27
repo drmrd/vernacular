@@ -108,9 +108,10 @@ each only while the porch draws it.
 - **Base** is the sides of the deck, its underside, and the aprons. The base of a wood deck shows
   the trim finish until it has its own, and "Same as the trim" goes back to it. A masonry or stone
   base has no finish to fall back on, so it has no such button, as the deck has none.
-- **Trim** is listed when the porch has beams or a roof, or when the base of a wood deck has no
-  finish of its own and so draws the trim finish. On a wood stoop, Trim leaves the list when the
-  base gets a finish, because nothing is left that draws it. The stored trim finish stays.
+- **Trim** is listed when the porch has beams, or a roof with eaves or gables, or when the base of
+  a wood deck has no finish of its own and so draws the trim finish. A roof with an overhang of 0
+  and no gable edge draws no trim. On a wood stoop, Trim leaves the list when the base gets a
+  finish, because nothing is left that draws it. The stored trim finish stays.
 - **Steps** has a second list, "Flight": All steps, then each flight by the name it has in the
   steps list, in the same order. It shows while the porch has two or more flights, while one flight
   is the target, and while a flight has its own finish. A porch with one plain flight gets no list
