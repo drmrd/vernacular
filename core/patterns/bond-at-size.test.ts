@@ -69,8 +69,11 @@ describe('bondAtSize', () => {
     expect(given).toEqual(otherBond())
   })
 
+  // 240 and 247 mm come out otherwise if the joint is left out of the brick, its header, or both.
   it.each([
     [60, 2],
+    [240, 2],
+    [247, 3],
     [396.9, 4],
     [20000, 8],
   ])('gives a brick %s mm long %s headers to a stretcher, from 2 to 8', (length, headers) => {
