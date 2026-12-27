@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createWall } from '../model/factories'
 import type { Project, Wall } from '../model/types'
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
+import { addWall } from './handlers/wall-commands'
 import {
   BLOCK,
   floorOf,
@@ -13,10 +14,12 @@ import {
   STUDY,
   STUDY_LABEL,
   WIDE_L,
+  WEST_OF_DIVIDER,
 } from './testing/room-name-fixtures'
 import {
   closedWalls,
   dispatcherFor,
+  GROUND_FLOOR_ID,
   loopFloor,
   rectangleCorners,
   UPPER_FLOOR_ID,
@@ -65,6 +68,35 @@ describe('a named room that walls enclosing something divided', () => {
     expect(project.roomRecords?.[0]?.anchor?.x).toBeCloseTo(-11500)
     expect(project.roomRecords?.[0]?.anchor?.y).toBeCloseTo(1500)
     expect(wallsAroundName(project, 'Study')).toContain('n1')
+  })
+})
+
+/** The west part and the block that closes it off from the stepped east part. */
+const DIVIDED_WEST_HALF = [...WEST_OF_DIVIDER, ...DIVIDING_BLOCK]
+/** Takes the west half over the east part and out on its far side. */
+const PAST_THE_EAST_PART = 14000
+
+describe('a named half that is then moved across the rest of the old room', () => {
+  it.each([1000, 7000])('keeps its anchor and its name in steps of %s mm', (step) => {
+    const floor = floorOf([...WEST_OF_DIVIDER, ...STEPPED_EAST, ...DIVIDING_BLOCK])
+    const label = { name: 'Parlor', anchor: { x: 2000, y: 1500 } }
+    const project = projectOf(floor, [namedRecord(floor, 'as', label)])
+    const dispatcher = dispatcherFor(project)
+    const expectParlorOnItsHalf = () => {
+      expect(project.roomRecords?.[0]?.anchor).toEqual({ x: 16000, y: 1500 })
+      expect(wallsAroundName(project, 'Parlor')).toContain('as')
+    }
+
+    dispatcher.dispatch(move(DIVIDING_BLOCK, INTO_THE_ROOM))
+    for (let moved = 0; moved < PAST_THE_EAST_PART; moved += step) {
+      dispatcher.dispatch(move(DIVIDED_WEST_HALF, { x: step, y: 0 }))
+    }
+
+    expectParlorOnItsHalf()
+
+    dispatcher.dispatch(addWall(GROUND_FLOOR_ID, { x: 60000, y: 0 }, { x: 61000, y: 0 }))
+
+    expectParlorOnItsHalf()
   })
 })
 
