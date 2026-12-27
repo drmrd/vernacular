@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { HOUSE_FLOOR_ID, houseFloor, houseProject, southBay } from '../bay/bay-house-test-support'
 import { sampleBoxBay } from '../bay/bay-test-support'
+import { SKEWED_BOX, SKEWED_CANTED } from '../bay/bay-two-depths-face-test-support'
 import type { Bay } from '../model/bay'
 import type { Point } from '../model/types'
 import { porchHandleChangeRefusal } from './porch-house-overlap'
@@ -26,6 +27,8 @@ describe('a porch drawn across a bay', () => {
   it.each<[string, Bay]>([
     ['a canted bay', southBay()],
     ['a box bay', sampleBoxBay({ side: 'negative' })],
+    [SKEWED_BOX.name, SKEWED_BOX.bay],
+    [SKEWED_CANTED.name, SKEWED_CANTED.bay],
   ])('is placed in front of %s as it is on the wall with no bay', (_, bay) => {
     const outline = outlineWith([bay])
 
@@ -44,8 +47,11 @@ describe('a porch drawn across a bay', () => {
   })
 })
 
-describe('a porch handle dragged across a bay', () => {
-  const project = houseProject(houseFloor([southBay()]))
+describe.each<[string, Bay]>([
+  ['a canted bay', southBay()],
+  [SKEWED_BOX.name, SKEWED_BOX.bay],
+])('a porch handle dragged across %s', (_, bay) => {
+  const project = houseProject(houseFloor([bay]))
   const floorWalls = project.floors[0]!.walls
 
   function porchOverTheSouthWall(eastMm: number, northMm: number) {
