@@ -142,25 +142,28 @@ describe('doors at a sharp junction of thick walls', () => {
   })
 })
 
-describe('a door on a thick wall that thinner walls end on', () => {
-  it.each([
-    [100, 45, 20],
-    [100, 70, 35],
-    [0, 40, 60],
-    [100, 40, 60],
-  ])('is open from %s mm on beside partitions at %s and %s degrees', (from, first, second) => {
-    const walls = armWalls([
-      [THICK, 0],
-      [114, first],
-      [114, second],
-    ])
-    const opening = door(walls[0]!, from)
+describe.each(WAYS_TO_DRAW)(
+  'a door on a thick wall that thinner walls end on, drawn $drawn',
+  (way) => {
+    it.each([
+      [100, 45, 20],
+      [100, 70, 35],
+      [0, 40, 60],
+      [100, 40, 60],
+    ])('is open from %s mm on beside partitions at %s and %s degrees', (from, first, second) => {
+      const walls = armWalls([
+        [THICK, 0],
+        [114, first],
+        [114, second],
+      ]).map(way.draw)
+      const opening = door(walls[0]!, way.startOf(from))
 
-    const solid = solidOf(walls, [opening])
+      const solid = solidOf(walls, [opening])
 
-    expect(coveredAreaOf(opening, solid)).toBeCloseTo(0, AREA_DIGITS)
-  })
-})
+      expect(coveredAreaOf(opening, solid)).toBeCloseTo(0, AREA_DIGITS)
+    })
+  },
+)
 
 describe('a door on one of three thick walls that a partition ends on', () => {
   /** The other thick walls reach into the doorway, so some of it is covered in any case. */
