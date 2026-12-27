@@ -22,10 +22,11 @@ export interface ShownWallFace extends WallFaceTarget {
 /** The option of the active surface. The surface of a story fits each Outside option, so the last
  *  side decides, or else the first one. */
 function activeTarget(
-  active: SurfaceRef,
+  active: SurfaceRef | null,
   options: WallFaceOptions,
   lastSide: 'left' | 'right' | undefined,
 ): WallFaceTarget | undefined {
+  if (active === null) return undefined
   const fitting = options.filter(({ value, outdoor }) =>
     active.kind === 'story-exterior'
       ? outdoor?.floorId === active.floorId
@@ -38,9 +39,9 @@ function activeTarget(
 /**
  * The option the section shows and the surface it edits: those of the active surface, else the
  * option that the side of that surface has, else the first. A story has no side of its own, so it
- * keeps to the side shown last. An active face of this wall or an active story that has no option
- * now, as after an undo that opened its room, gives way to the shown one, because "Apply texture"
- * writes to the active surface.
+ * keeps to the side that was active or chosen last, or else to the side shown first. An active face
+ * of this wall or an active story that has no option now, as after an undo that opened its room,
+ * gives way to the shown one, because "Apply texture" writes to the active surface.
  */
 export function useWallFaceOption(wallId: string, options: WallFaceOptions): ShownWallFace {
   const active = useActiveSurface()
@@ -49,11 +50,13 @@ export function useWallFaceOption(wallId: string, options: WallFaceOptions): Sho
   const [lastSide, setLastSide] = useState(activeSide)
   const isStoryActive = active?.kind === 'story-exterior'
 
-  const held = active === null ? undefined : activeTarget(active, options, lastSide)
-  const sideToKeep = activeSide ?? (isStoryActive ? lastSide : undefined)
+  const knownSide = activeSide ?? lastSide
+  const held = activeTarget(active, options, lastSide)
+  const sideToKeep = isStoryActive ? knownSide : activeSide
   const fallback = optionOfSide(options, sideToKeep) ?? options[0]
   const { option, surface } = held ?? { option: fallback, surface: fallback.surface }
-  if (option.side !== lastSide) setLastSide(option.side)
+  const nextSide = knownSide ?? option.side
+  if (nextSide !== lastSide) setLastSide(nextSide)
 
   const hasLostOption = held === undefined && (activeSide !== undefined || isStoryActive)
   useEffect(() => {
