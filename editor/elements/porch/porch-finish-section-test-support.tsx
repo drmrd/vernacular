@@ -104,3 +104,11 @@ export function pressedPlanes(): (string | null)[] {
 export function planeButton(name: string): HTMLElement {
   return buttonOf('Roof plane', name)
 }
+
+export function swatch(of: { name: string }): HTMLElement {
+  return screen.getByRole('button', { name: of.name })
+}
+
+export function clearButton(): HTMLElement | null {
+  return screen.queryByRole('button', { name: /^Same as/ })
+}

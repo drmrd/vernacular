@@ -17,12 +17,14 @@ import { chosenSwatches, distinctSwatches } from '../chimney/chimney-inspector-t
 import { exactTreatments } from '../roof/roof-finish-section-two-plane-test-support'
 import {
   activeStore,
+  clearButton,
   expectOneCommand,
   partButton,
   partLabels,
   pressedParts,
   pressedPlanes,
   renderSection,
+  swatch,
 } from './porch-finish-section-test-support'
 
 afterEach(cleanup)
@@ -40,14 +42,6 @@ const PAINTED_LINING: [SurfaceRef, ReturnType<typeof solidTreatment>] = [
   LINING,
   solidTreatment(LINING_COLOR.color, 'matte'),
 ]
-
-function swatch(of: typeof OTHER): HTMLElement {
-  return screen.getByRole('button', { name: of.name })
-}
-
-function clearButton(): HTMLElement | null {
-  return screen.queryByRole('button', { name: /^Same as/ })
-}
 
 describe('the gutter lining of a porch in the Finish section', () => {
   it('is the last part, after the roof', () => {
