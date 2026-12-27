@@ -275,13 +275,22 @@ function endOnNeighbor(
   const { spoke } = wall
   const crossing = (own: Point, neighbor: Spoke, onFace: Point): Point =>
     lineIntersection(own, spoke.out, onFace, neighbor.out) as Point
-  const pastBefore = dot(subtract(ccwCorner, before.ccwCorner), leftPerp(before.spoke.out))
-  if (pastBefore < -LENGTH_TOLERANCE_MM) {
+  const behindBefore = dot(subtract(before.ccwCorner, ccwCorner), leftPerp(before.spoke.out))
+  if (isInsideNeighbor(before, ccwCorner, behindBefore)) {
     return { spoke, cwCorner, ccwCorner: crossing(wall.ccwCorner, before.spoke, before.ccwCorner) }
   }
-  const pastNext = dot(subtract(cwCorner, next.cwCorner), leftPerp(next.spoke.out))
-  if (pastNext <= LENGTH_TOLERANCE_MM) return null
+  const behindNext = dot(subtract(cwCorner, next.cwCorner), leftPerp(next.spoke.out))
+  if (!isInsideNeighbor(next, cwCorner, behindNext)) return null
   return { spoke, cwCorner: crossing(wall.cwCorner, next.spoke, next.cwCorner), ccwCorner }
+}
+
+/**
+ * Whether `point`, which lies `behindFace` past the face line of `neighbor`, is inside that wall.
+ * Around a corner it can be past the line and still short of the end of the wall.
+ */
+function isInsideNeighbor(neighbor: WallEnd, point: Point, behindFace: number): boolean {
+  const isPastEnd = leftTurn(neighbor.cwCorner, neighbor.ccwCorner, point) < 0
+  return behindFace > LENGTH_TOLERANCE_MM && isPastEnd
 }
 
 /**
