@@ -163,7 +163,7 @@ describe('a press after the chosen part of a porch is gone', () => {
   })
 })
 
-describe('the Finish section of a porch whose chosen part is drawn', () => {
+describe('the Finish section of a porch with no missing part', () => {
   it.each([
     { active: 'the columns', porch: samplePorch(), surface: COLUMNS, part: 'Columns' },
     { active: 'a roof plane', porch: samplePorch(), surface: SOUTH_PLANE, part: 'Roof' },
@@ -193,7 +193,9 @@ describe('the Finish section of a porch whose chosen part is drawn', () => {
     expect(swatch(CHOSEN)).toBeInTheDocument()
     expect(screen.queryByText(HINT)).not.toBeInTheDocument()
   })
+})
 
+describe('the Finish section of a porch that draws nothing', () => {
   it.each<[string, SurfaceRef]>([
     ['deck', DECK],
     ['railing', RAILING],
