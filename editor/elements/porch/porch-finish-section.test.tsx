@@ -12,11 +12,7 @@ import {
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../../core'
-import {
-  porchWithoutRailing,
-  samplePorch,
-  stoop,
-} from '../../../core/porch/porch-samples-test-support'
+import { samplePorch, stoop } from '../../../core/porch/porch-samples-test-support'
 import { distinctSwatches } from '../chimney/chimney-inspector-test-support'
 import { exactTreatments } from '../roof/roof-finish-section-two-plane-test-support'
 import {
@@ -104,13 +100,6 @@ describe('the part the Finish section of a porch has chosen', () => {
     renderSection({ store: activeStore(active) })
 
     expect(pressedParts()).toEqual([label])
-  })
-
-  it('is the deck when the porch no longer draws the active part', () => {
-    renderSection({ porch: porchWithoutRailing(), store: activeStore(RAILING) })
-
-    expect(pressedParts()).toEqual(['Deck'])
-    expect(screen.getByRole('group', { name: 'Deck pattern' })).toBeInTheDocument()
   })
 
   it('becomes the active surface when it is pressed, with nothing dispatched', async () => {

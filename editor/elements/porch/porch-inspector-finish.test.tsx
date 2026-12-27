@@ -76,7 +76,7 @@ describe('Porch inspector Finish section', () => {
     expect(planeLabels()).toEqual(['Whole roof', 'West plane', 'South plane', 'North plane'])
   })
 
-  it('takes Columns out of the list when the supports go off, and keeps their stored finish', async () => {
+  it('chooses no other part when the supports go off, and Columns again after one undo', async () => {
     const user = userEvent.setup()
     const { session } = renderPorch(samplePorch())
     await paintTheColumns()
@@ -84,8 +84,12 @@ describe('Porch inspector Finish section', () => {
     await user.click(supportsBox())
 
     expect(partLabels()).toEqual(['Deck', 'Base', 'Steps', 'Railing', 'Trim', 'Ceiling', 'Roof'])
-    expect(pressedParts()).toEqual(['Deck'])
+    expect(pressedParts()).toEqual([])
+    expect(screen.queryByRole('button', { name: CHOSEN.name })).not.toBeInTheDocument()
     expect(session.getProject().paint).toEqual(COLUMNS_PAINT)
+    act(() => session.undo())
+    expect(pressedParts()).toEqual(['Columns'])
+    expect(swatch()).toHaveAttribute('aria-pressed', 'true')
   })
 })
 
