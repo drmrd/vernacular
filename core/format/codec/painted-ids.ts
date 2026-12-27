@@ -7,7 +7,7 @@ import {
 } from '../../model/paint'
 
 /** The key under which the finish of one kind of surface is stored for an owner. It ends with the id. */
-type PaintKeyOf = (ownerId: string) => string
+export type PaintKeyOf = (ownerId: string) => string
 
 /** The kinds of surface that belong to a whole floor. Each room surface names its floor too. */
 type FloorSurfaceKind = Exclude<Extract<SurfaceRef, { floorId: string }>['kind'], RoomSurfaceKind>
@@ -27,6 +27,11 @@ export const ROOM_PAINT_KEYS: readonly PaintKeyOf[] = Object.values({
   'room-ceiling': (recordId) => roomSurfaceKey('room-ceiling', recordId),
 } satisfies Record<RoomSurfaceKind, PaintKeyOf>)
 /* eslint-enable @typescript-eslint/naming-convention */
+
+/** The key of a finish region. The kind of its scope is not part of the key, so either one serves. */
+export const REGION_PAINT_KEYS: readonly PaintKeyOf[] = [
+  (regionId) => surfaceKey({ kind: 'finish-region', regionId, scope: 'room' }),
+]
 
 /** The id of an original and the new id of its copy. */
 export interface CopiedId {
