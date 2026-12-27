@@ -52,18 +52,32 @@ interface SharpJunction {
 const T_HEADINGS = [180, 90, 0]
 const THROUGH_ARMS = [0, 2]
 
-describe.each<SharpJunction>([
+const SHARP_JUNCTIONS: readonly SharpJunction[] = [
   { junction: 'at 0, 45, and 90', headings: [0, 45, 90], arm: 1, froms: [160, 240, 320, 500] },
   { junction: 'at 0, 30, and 60', headings: [0, 30, 60], arm: 1, froms: [160, 240, 320, 500] },
   { junction: 'at 0, 70, and 105', headings: [0, 70, 105], arm: 1, froms: [160] },
   { junction: 'at 0, 120, and 240', headings: [0, 120, 240], arm: 0, froms: [0] },
   { junction: 'of a T, on its stem', headings: T_HEADINGS, arm: 1, froms: [100, 160] },
-])('a door on a wall that ends at a junction of thick walls $junction', (shape) => {
-  const walls = armWalls(thickArms(...shape.headings))
+]
+
+/** The two ways to draw a wall that ends at the junction, and where its door then starts. */
+const WAYS_TO_DRAW = [
+  { drawn: 'away from it', draw: (wall: Wall): Wall => wall, startOf: (from: number) => from },
+  {
+    drawn: 'toward it',
+    draw: (wall: Wall): Wall => ({ ...wall, start: wall.end, end: wall.start }),
+    startOf: (from: number) => RUN_MM - from - DOOR_MM,
+  },
+]
+
+describe.each(
+  SHARP_JUNCTIONS.flatMap((shape) => WAYS_TO_DRAW.map((way) => ({ ...shape, ...way }))),
+)('a door on a wall that ends at a junction of thick walls $junction, drawn $drawn', (shape) => {
+  const walls = armWalls(thickArms(...shape.headings)).map(shape.draw)
   const others = walls.filter((_, arm) => arm !== shape.arm)
 
   it.each(shape.froms)('is open from %s mm on', (from) => {
-    const opening = door(walls[shape.arm]!, from)
+    const opening = door(walls[shape.arm]!, shape.startOf(from))
 
     const solid = solidOf(walls, [opening])
 
@@ -71,7 +85,7 @@ describe.each<SharpJunction>([
   })
 
   it.each(shape.froms)('leaves the other two walls whole from %s mm on', (from) => {
-    const solid = solidOf(walls, [door(walls[shape.arm]!, from)])
+    const solid = solidOf(walls, [door(walls[shape.arm]!, shape.startOf(from))])
 
     expect(uncoveredArea(others, solid)).toBeCloseTo(0, AREA_DIGITS)
   })
@@ -79,14 +93,6 @@ describe.each<SharpJunction>([
 
 describe('a door beside the junction of a T of thick walls', () => {
   const walls = armWalls(thickArms(...T_HEADINGS))
-
-  it.each([100, 160])('leaves the through wall whole from %s mm on the stem', (from) => {
-    const through = THROUGH_ARMS.map((arm) => walls[arm]!)
-
-    const solid = solidOf(walls, [door(walls[1]!, from)])
-
-    expect(uncoveredArea(through, solid)).toBeCloseTo(0, AREA_DIGITS)
-  })
 
   it.each(THROUGH_ARMS)('is clear over the full depth of arm %s from the junction on', (arm) => {
     const opening = door(walls[arm]!, 0)
@@ -150,7 +156,7 @@ describe('a door on a thick wall that thinner walls end on', () => {
 
     const solid = solidOf(walls, [opening])
 
-    expect(inTheWay(walls, [opening], solid)).toBeCloseTo(0, AREA_DIGITS)
+    expect(coveredAreaOf(opening, solid)).toBeCloseTo(0, AREA_DIGITS)
   })
 })
 
