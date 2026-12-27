@@ -212,10 +212,10 @@ function cornersOf({ polygon, sides, othersIfOpen }: OffsetOutline): Point[][] {
 
 /**
  * The points between two drawn faces: the one that they share, or the end of one and the start of
- * the next where the walls step. If both ends lie on faces of other walls, the outline follows those
- * faces from one to the other, whatever the turn. Null where it turns back in any other place, and
- * where another wall stands between the two. `others` are the other walls at an open corner, and
- * null at a closed one.
+ * the next where the walls step. If both ends lie on faces of other walls, or one on a face and one
+ * on the square end of the same wall, the outline follows those walls from one to the other, whatever
+ * the turn. Null where it turns back in any other place, and where another wall stands between the
+ * two. `others` are the other walls at an open corner, and null at a closed one.
  */
 function drawnCorner(
   arriving: FaceAtCorner,
@@ -238,19 +238,32 @@ function drawnCorner(
 
 /**
  * The corners of other walls that an outline passes from `end` to `start`, in this order, if each of
- * the two lies on a face of such a wall. There are none where both lie on one face. Two faces give
- * the end of each at the corner, which is the same point where two walls share it.
+ * the two lies on a face of such a wall. There are none where one face holds both, also where the
+ * faces of two walls overlap there. Two faces give the end of each at the corner, which is the same
+ * point where two walls share it. If only one of the two lies on a face, and the other on the square
+ * end of the same wall, the outline passes the end of that face.
  */
 function wallCornersBetween(
   end: Point,
   start: Point,
   walls: readonly WallAtCorner[],
 ): Point[] | undefined {
-  const sideUnder = (point: Point): WallSideAtCorner | undefined =>
-    walls.flat().find(({ face }) => pointOnSegment(point, face.from, face.to, LENGTH_TOLERANCE_MM))
-  const [atEnd, atStart] = [sideUnder(end), sideUnder(start)]
-  if (!atEnd || !atStart) return undefined
-  return atEnd === atStart ? [] : [atEnd.nearEnd, atStart.nearEnd]
+  const sidesUnder = (point: Point): WallSideAtCorner[] =>
+    walls
+      .flat()
+      .filter(({ face }) => pointOnSegment(point, face.from, face.to, LENGTH_TOLERANCE_MM))
+  const [underEnd, underStart] = [sidesUnder(end), sidesUnder(start)]
+  if (underEnd.some((side) => underStart.includes(side))) return []
+  const [atEnd, atStart] = [underEnd[0], underStart[0]]
+  if (atEnd && atStart) return [atEnd.nearEnd, atStart.nearEnd]
+  const [sides, offFaces] = atEnd ? [underEnd, start] : [underStart, end]
+  const besideSquareEnd = walls
+    .filter(([one, other]) =>
+      pointOnSegment(offFaces, one.nearEnd, other.nearEnd, LENGTH_TOLERANCE_MM),
+    )
+    .flat()
+    .find((side) => sides.includes(side))
+  return besideSquareEnd && [besideSquareEnd.nearEnd]
 }
 
 /** The points without each one that repeats the point before it. The first and the last differ. */
