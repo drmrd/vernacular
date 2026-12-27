@@ -7,7 +7,7 @@ import type {
   SurfaceRef,
   SurfaceTreatment,
 } from '../../../core'
-import { clearSurfacePaint, porchFinishSurfaces, wholeSurfaceOf } from '../../../core'
+import { clearSurfacePaint, porchFinishSurfaces } from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
 import { Button, SectionLabel, Segmented } from '../../design-system'
 import { ColorPicker } from '../../paint/color-picker'
@@ -19,6 +19,7 @@ import {
   chosenOption,
   finishFallback,
   partOption,
+  partSurfaceOf,
   roofPlaneOptions,
   type FinishFallback,
   type FinishOption,
@@ -91,7 +92,7 @@ function shownTreatment(
   treatmentFor: PorchFinishSectionProps['treatmentFor'],
 ): SurfaceTreatment | undefined {
   const own = treatmentFor(surface)
-  if (own !== undefined || fallback === undefined) return own
+  if (own !== undefined || fallback?.lender === undefined) return own
   return treatmentFor(fallback.lender)
 }
 
@@ -107,8 +108,7 @@ export function PorchFinishSection({
   const hasFinish = (ref: SurfaceRef) => treatmentFor(ref) !== undefined
   const { parts, roofParts } = porchFinishSurfaces(porch, node, hasFinish)
   const partOptions = parts.map(partOption)
-  // A roof plane belongs to the roof, so it keeps the roof chosen among the parts.
-  const activePart = activeSurface === null ? null : wholeSurfaceOf(activeSurface)
+  const activePart = activeSurface === null ? null : partSurfaceOf(activeSurface)
   const part = chosenOption(partOptions, activePart)
   if (part === undefined) return null
   const planeOptions =

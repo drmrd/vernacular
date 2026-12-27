@@ -1,5 +1,6 @@
 import { isPorchSurface, type PorchSurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
+import { porchGutterSides } from '../porch/porch-gutters'
 import { woundStoredPorch } from '../porch/porch-winding'
 import { porchBaseFallback } from './porch-base-fallback'
 import type { PorchSceneNode } from './porch-scene-node'
@@ -7,7 +8,7 @@ import type { RoofPlaneNode, RoofSceneNode } from './roof-scene-node'
 
 /** The surfaces a porch draws now, each of which can take a finish. */
 export interface PorchFinishSurfaces {
-  /** Deck, base, steps, columns, piers, railing, trim, ceiling, whole roof: those that are drawn. */
+  /** Deck, base, steps, columns, piers, railing, trim, ceiling, whole roof, gutter lining: drawn ones. */
   parts: readonly PorchSurfaceRef[]
   /**
    * The whole roof, the lower planes in outline order, the upper planes in outline order, the roof
@@ -68,9 +69,11 @@ export function porchFinishSurfaces(
   const parts = drawnParts(node, hasFinish)
   if (node.roof === undefined) return { parts, roofParts: [] }
   const wholeRoof: PorchSurfaceRef = { kind: 'porch-roof', porchId: porch.id }
+  const hasGutter = porchGutterSides(porch).some((side) => side.gutter !== undefined)
+  const lining: PorchSurfaceRef[] = hasGutter ? [{ kind: 'porch-gutter', porchId: porch.id }] : []
   const planes = planesInOutlineOrder(node.roof.planes, porch).map((plane) => plane.surface)
   return {
-    parts: [...parts, wholeRoof],
+    parts: [...parts, wholeRoof, ...lining],
     roofParts: [wholeRoof, ...planes.filter(isPorchSurface)],
   }
 }
