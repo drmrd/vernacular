@@ -1,11 +1,12 @@
-import { Group, type Mesh } from 'three'
+import { Group, Vector3, type Mesh } from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { deriveSceneGraph, type RoofPoint, type WallSceneNode } from '../../core'
+import { deriveSceneGraph, worldToPlan, type RoofPoint, type WallSceneNode } from '../../core'
 import { houseFloor, houseProject, southBay } from '../../core/bay/bay-house-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { readPositions } from '../testing'
 
+import { buildFloorWalls } from './wall-builder'
 import { addHeadBands } from './wall-head-band'
 import { isOverOpenStretch } from './wall-span'
 import { meshesOf } from './wall-test-support'
@@ -145,5 +146,63 @@ describe('the band of host wall over the head of a bay under a roof', () => {
     const [uncut] = bandsUnder()
 
     expect(readPositions(band!.geometry)).toEqual(readPositions(uncut!.geometry))
+  })
+})
+
+/** The whole house with its canted bay, the south wall cut to these pieces. */
+function southMeshesOfHouse(topCut?: RoofPoint[][]): Mesh[] {
+  const bay = southBay({ headHeight: HEAD_MM })
+  const { walls, openings } = deriveSceneGraph(houseProject(houseFloor([bay])))
+  const group = buildFloorWalls({
+    walls: walls.map((wall) => (wall.id === 'wall:south' && topCut ? { ...wall, topCut } : wall)),
+    openings,
+    materials: new NeutralMaterialProvider(),
+  })
+  group.updateMatrixWorld(true)
+  return meshesOf(group).filter((mesh) => mesh.userData.entityId === 'wall:south')
+}
+
+const topCorners = (mesh: Mesh): Vector3[] =>
+  drawnTriangles(mesh)
+    .filter((triangle) => triangle.role === 'top')
+    .flatMap((triangle) => triangle.corners)
+
+/** Where the top of the band over the bay meets its two faces, so the plan corners of its ends. */
+function bandEnds(meshes: readonly Mesh[]): string[] {
+  const corners = meshes
+    .filter(isOverOpenStretch)
+    .flatMap(topCorners)
+    .map((corner) => worldToPlan(corner))
+    .filter(({ y }) => Math.abs(Math.abs(y) - HALF_WALL_MM) < 0.01)
+    .map(({ x, y }) => `${x.toFixed(2)}, ${y.toFixed(2)}`)
+  return [...new Set(corners)].sort()
+}
+
+const WHOLE_SOUTH_WALL: [number, number] = [-MARGIN_MM, 8000 + MARGIN_MM]
+
+describe('the south wall of a house with a canted bay under a roof', () => {
+  it('cuts the band and both host pieces to one plane and keeps the miters between them', () => {
+    const roofAt = (x: number, y: number): number => 2500 + x / 80 + 0.4 * y
+
+    const south = southMeshesOfHouse(cut({ x: WHOLE_SOUTH_WALL }, roofAt))
+
+    expect(south.map(isOverOpenStretch).sort()).toEqual([false, false, true])
+    for (const mesh of south) {
+      expect(openEdges(drawnTriangles(mesh))).toEqual([])
+      expect(topCorners(mesh)).not.toHaveLength(0)
+      for (const corner of topCorners(mesh)) {
+        const { x, y } = worldToPlan(corner)
+        expect(corner.y).toBeCloseTo(roofAt(x, y) - UNDER_THE_ROOF, 2)
+      }
+    }
+    const ends = bandEnds(south)
+    expect(new Set(ends.map((end) => end.split(',')[0])).size).toBe(4)
+    expect(ends).toEqual(bandEnds(southMeshesOfHouse()))
+  })
+
+  it('keeps its two host pieces and no band under a roof below the head height', () => {
+    const south = southMeshesOfHouse(cut({ x: WHOLE_SOUTH_WALL }, () => HEAD_MM - 200))
+
+    expect(south.map(isOverOpenStretch)).toEqual([false, false])
   })
 })
