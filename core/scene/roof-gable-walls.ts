@@ -1,3 +1,4 @@
+import { wallsWithFacets } from '../bay/bay-expansion'
 import { DEFAULT_WALL_THICKNESS_MM } from '../model/factories'
 import type { SurfaceRef } from '../model/paint'
 import { outdoorFaceDrawList, storyExteriorRef } from '../paint/outdoor-face-surfaces'
@@ -46,7 +47,7 @@ interface GableWallOnFloor extends StandingGableWall {
 }
 
 function standOnFloor(wall: GableEndWall, floor: Floor): GableWallOnFloor {
-  const below = wallsUnderEdge(floor.walls, wall.from, wall.to)
+  const below = wallsUnderEdge(wallsWithFacets(floor), wall.from, wall.to)
   const under = below?.wall
   const strip = {
     thickness: under?.thickness ?? DEFAULT_WALL_THICKNESS_MM,
