@@ -1,3 +1,15 @@
+export type BondUnit = 'stretcher' | 'header'
+
+/** A part of a stretcher module or of a header module, joint included. */
+export type BondStep = 'half-stretcher' | 'half-header' | 'third-stretcher'
+
+export interface BondCourse {
+  /** The bricks of the course in order. The list repeats along the course. At least one. */
+  units: readonly BondUnit[]
+  /** The course is moved toward greater x by the sum of these. Empty means not moved. */
+  shift: readonly BondStep[]
+}
+
 /**
  * A procedural surface pattern, described in millimeters at scale 1. The motif
  * names the repeat structure; colors come from the treatment that uses it.
@@ -26,6 +38,18 @@ export type PatternMotif =
       spacing: number
       battenWidth: number
       shadowWidth: number
+    }
+  | {
+      kind: 'bond'
+      /** A stretcher plus one vertical joint. */
+      stretcherModule: number
+      /** How many headers with their joints fill one stretcher module: 2, or 3 for a long brick. */
+      headersPerStretcher: number
+      /** The brick height plus one bed joint. The unit size of the motif. */
+      courseHeight: number
+      jointWidth: number
+      /** The courses of one repeat, from the bottom of the cell up. At least one. */
+      courses: readonly BondCourse[]
     }
 
 /** One repeat cell in millimeters. */

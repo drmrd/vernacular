@@ -1,5 +1,6 @@
 import { battensCellSize, battensLineTest, type BattensMotif } from './battens-raster'
 import { blocksCellSize, blocksLineTest, type BlocksMotif } from './blocks-raster'
+import { bondCellSize, bondLineTest, type BondMotif } from './bond-raster'
 import { coursesCellSize, coursesLineTest, type CoursesMotif } from './courses-raster'
 import { lapsCellSize, lapsLineTest, type LapsMotif } from './laps-raster'
 import type { CellLineTest, LeastLine, PatternCell, PatternMotif } from './pattern-motif'
@@ -68,6 +69,15 @@ function battensShape(motif: BattensMotif): PatternShape {
   }
 }
 
+function bondShape(motif: BondMotif): PatternShape {
+  return {
+    cell: bondCellSize(motif),
+    lineTest: (leastLine) => bondLineTest(motif, leastLine),
+    lineWidth: motif.jointWidth,
+    unitSize: motif.courseHeight,
+  }
+}
+
 export function patternShape(motif: PatternMotif): PatternShape {
   switch (motif.kind) {
     case 'courses':
@@ -82,5 +92,7 @@ export function patternShape(motif: PatternMotif): PatternShape {
       return lapsShape(motif)
     case 'battens':
       return battensShape(motif)
+    case 'bond':
+      return bondShape(motif)
   }
 }

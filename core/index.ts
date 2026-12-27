@@ -217,7 +217,7 @@ export {
   builtinRoomPurposes,
   isOpenToSkyPurpose,
 } from './registries/room-purposes'
-export type { PatternMotif } from './patterns/pattern-motif'
+export type { BondCourse, BondStep, BondUnit, PatternMotif } from './patterns/pattern-motif'
 export type { PatternTiling } from './patterns/pattern-tiling'
 export { motifUnitSize, patternTiling } from './patterns/pattern-tiling'
 export type { PatternRaster } from './patterns/pattern-raster'
