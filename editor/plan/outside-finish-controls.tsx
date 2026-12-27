@@ -1,44 +1,122 @@
 import {
+  clearSurfacePaint,
   exteriorRegionRef,
+  surfaceKey,
   type Color,
   type ProjectCommand,
   type SurfaceRef,
   type SurfaceTreatment,
-  type UnitPreferences,
 } from '../../core'
+import { Button, Segmented } from '../design-system'
 import { CladdingValues } from '../paint/cladding-values'
 import { ColorPicker } from '../paint/color-picker'
 import { finishIdOf } from '../paint/finish-id'
+import { FinishPicker } from '../paint/finish-picker'
 import { PatternPicker } from '../paint/pattern-picker'
-import { PerceivedColorAndFinish } from '../paint/perceived-color-and-finish'
+import { PerceivedColorReadout } from '../paint/perceived-color-readout'
 import { shownOutdoorTreatment, type OutdoorWallSide } from '../paint/shown-outdoor-treatment'
 import { InstalledTexturePicker } from '../paint/texture-picker'
+import type { OutdoorWall } from './outdoor-wall'
+import { StoryCladdingActions } from './story-cladding-actions'
 
 export interface OutsideFinishControlsProps {
-  face: OutdoorWallSide
+  face: Omit<OutdoorWallSide, 'floorId'>
+  outdoor: OutdoorWall
+  /** The surface that the controls finish: the story of the face, or the face itself. */
+  surface: SurfaceRef
+  onSelectSurface: (surface: SurfaceRef) => void
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
   recent: Color[]
-  preferences: UnitPreferences
   dispatch: (command: ProjectCommand) => void
 }
 
-/** The controls that clad the outdoor face of one side of a wall. */
+interface AppliesToSwitchProps {
+  story: SurfaceRef
+  region: SurfaceRef
+  surface: SurfaceRef
+  onSelect: (surface: SurfaceRef) => void
+}
+
+function AppliesToSwitch({ story, region, surface, onSelect }: AppliesToSwitchProps) {
+  const storyValue = surfaceKey(story)
+  return (
+    <Segmented
+      label="Applies to"
+      options={[
+        { value: storyValue, label: 'This story' },
+        { value: surfaceKey(region), label: 'This wall' },
+      ]}
+      value={surfaceKey(surface)}
+      onSelect={(value) => onSelect(value === storyValue ? story : region)}
+    />
+  )
+}
+
+function solidOf(treatment: SurfaceTreatment | undefined) {
+  return treatment?.kind === 'solid' ? treatment : undefined
+}
+
+interface SolidFinishProps {
+  surface: SurfaceRef
+  treatment: SurfaceTreatment | undefined
+  dispatch: (command: ProjectCommand) => void
+}
+
+/** The choice of a finish, which a solid color alone has. */
+function SolidFinish({ surface, treatment, dispatch }: SolidFinishProps) {
+  const solid = solidOf(treatment)
+  if (solid === undefined) return null
+  const { color, finishId } = solid
+  return <FinishPicker {...{ surface, color, finishId, dispatch }} />
+}
+
+type FaceCladdingProps = Pick<AppliesToSwitchProps, 'story' | 'region'> &
+  Pick<OutsideFinishControlsProps, 'treatmentFor' | 'dispatch'>
+
+/** What a face says about the cladding of its story, and the way back to it. */
+function FaceCladding({ story, region, treatmentFor, dispatch }: FaceCladdingProps) {
+  if (treatmentFor(region) !== undefined) {
+    return (
+      <Button onClick={() => dispatch(clearSurfacePaint(region))}>
+        Use the story&apos;s cladding
+      </Button>
+    )
+  }
+  if (treatmentFor(story) === undefined) return null
+  return <p className="finish-section__hint">This side shows the cladding of its story.</p>
+}
+
+/** The controls that clad the outdoor face of one side of a wall, or the whole story of the wall. */
 export function OutsideFinishControls({
-  face,
+  face: { wallId, side },
+  outdoor: { floorId, preferences, story: storyCladding },
+  surface,
+  onSelectSurface,
   treatmentFor,
   recent,
-  preferences,
   dispatch,
 }: OutsideFinishControlsProps) {
-  const treatment = shownOutdoorTreatment(face, treatmentFor)
-  const target = { surface: exteriorRegionRef(face.wallId, face.side), treatment, dispatch }
+  const region = exteriorRegionRef(wallId, side)
+  const story: SurfaceRef = { kind: 'story-exterior', floorId }
+  const isStory = surface.kind === 'story-exterior'
+  const faceTreatment = shownOutdoorTreatment({ wallId, side, floorId }, treatmentFor)
+  const treatment = isStory ? treatmentFor(story) : faceTreatment
+  const target = { surface, treatment, dispatch }
   return (
     <>
+      <AppliesToSwitch {...{ story, region, surface }} onSelect={onSelectSurface} />
       <PatternPicker {...target} />
       <ColorPicker {...target} finishId={finishIdOf(treatment)} recent={recent} />
       <CladdingValues {...target} recent={recent} preferences={preferences} />
-      <PerceivedColorAndFinish {...target} />
+      {/* The light falls on the face, also while the controls work on its story. */}
+      <PerceivedColorReadout surface={region} reference={solidOf(faceTreatment)?.color} />
+      <SolidFinish {...target} />
       <InstalledTexturePicker {...target} />
+      {isStory ? (
+        <StoryCladdingActions {...target} story={storyCladding} />
+      ) : (
+        <FaceCladding {...{ story, region, treatmentFor, dispatch }} />
+      )}
     </>
   )
 }

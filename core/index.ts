@@ -656,6 +656,8 @@ export {
   outdoorFacesOfStory,
   outdoorSidesOf,
 } from './scene/outdoor-faces-of-story'
+export type { StoryExterior } from './scene/story-exterior'
+export { storyExteriorOf } from './scene/story-exterior'
 export { openingRoomSide, withRoomSide } from './scene/opening-room-side'
 export { openingProjection, openingProjectionBox } from './scene/opening-projection'
 export type { OpeningStone, OpeningStoneSite } from './scene/opening-stone-boxes'
@@ -1170,6 +1172,7 @@ export { isPorchPaintKey } from './paint/porch-paint-keys'
 export type { SurfaceDrawList } from './paint/surface-drawn-as'
 export { surfaceDrawnAs } from './paint/surface-drawn-as'
 export { exteriorRegionRef, outdoorFaceDrawList } from './paint/outdoor-face-surfaces'
+export { ownCladdingCount, ownCladdingsOnStory, storyHasCladding } from './paint/story-cladding'
 export { wholeSurfaceOf } from './paint/whole-surface'
 export type { PatternFinish } from './paint/pattern-colors'
 export { patternInColor } from './paint/pattern-colors'

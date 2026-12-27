@@ -406,6 +406,12 @@ export const UNCOVERED_COMPONENTS: {
       'the finish controls of the outdoor face of a wall, drawn only below the Wall face switch of the Finish section, so the OutsideWall story of that section shows them (see ADR-0111).',
   },
   {
+    component: 'StoryCladdingActions',
+    file: 'editor/plan/story-cladding-actions.tsx',
+    reason:
+      'the actions on the cladding of a story, drawn only below the Outside controls of the Finish section, so the StoryWithWallsOfTheirOwn story of that section shows them (see ADR-0111).',
+  },
+  {
     component: 'FollowsOwner',
     file: 'editor/plan/follows-owner-test-support.tsx',
     reason:

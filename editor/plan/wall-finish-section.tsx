@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Color, ProjectCommand, SurfaceRef, SurfaceTreatment } from '../../core'
-import { useHighlightedSurface, useSurfaceSelection } from '../../bridge'
+import { useHighlightedSurface } from '../../bridge'
 import { SectionLabel, Segmented } from '../design-system'
 import { useWallFaceHighlight } from './use-wall-face-highlight'
 import { ColorPicker } from '../paint/color-picker'
@@ -48,6 +48,7 @@ interface WallFaceSwitchProps {
   wallId: string
   options: WallFaceOptions
   shown: WallFaceOption
+  onSelect: (option: WallFaceOption) => void
 }
 
 /**
@@ -56,8 +57,7 @@ interface WallFaceSwitchProps {
  * switch drops the previewValue prop entirely when there is no preview, which is what
  * `exactOptionalPropertyTypes` requires of Segmented's optional prop.
  */
-function WallFaceSwitch({ wallId, options, shown }: WallFaceSwitchProps) {
-  const surfaceSelection = useSurfaceSelection()
+function WallFaceSwitch({ wallId, options, shown, onSelect }: WallFaceSwitchProps) {
   const highlightSide = useWallFaceHighlight(wallId, shown.side)
   const highlightedSide = sideOnWall(useHighlightedSurface(), wallId)
   const [hoveredValue, setHoveredValue] = useState<string | null>(null)
@@ -71,7 +71,7 @@ function WallFaceSwitch({ wallId, options, shown }: WallFaceSwitchProps) {
       {...(preview && preview.value !== shown.value ? { previewValue: preview.value } : {})}
       onSelect={(value) => {
         const chosen = optionOf(value)
-        if (chosen !== undefined) surfaceSelection.select(chosen.surface)
+        if (chosen !== undefined) onSelect(chosen)
       }}
       onHover={(value) => {
         setHoveredValue(value)
@@ -109,18 +109,25 @@ function WholeSideControls({
 
 export function WallFinishSection({ wallId, outdoor, ...controls }: WallFinishSectionProps) {
   const options = wallFaceOptions(wallId, outdoor)
-  const shown = useWallFaceOption(wallId, options)
+  const { option: shown, surface, select } = useWallFaceOption(wallId, options)
   return (
     <section className="finish-section">
       <SectionLabel>Finish</SectionLabel>
       <p className="finish-section__hint">{wallFaceHint(options)}</p>
-      <WallFaceSwitch wallId={wallId} options={options} shown={shown} />
+      <WallFaceSwitch
+        wallId={wallId}
+        options={options}
+        shown={shown}
+        onSelect={(chosen) => select(chosen.surface, chosen.side)}
+      />
       {shown.outdoor === undefined ? (
-        <WholeSideControls surface={shown.surface} {...controls} />
+        <WholeSideControls surface={surface} {...controls} />
       ) : (
         <OutsideFinishControls
-          face={{ wallId, side: shown.side, floorId: shown.outdoor.floorId }}
-          preferences={shown.outdoor.preferences}
+          face={{ wallId, side: shown.side }}
+          outdoor={shown.outdoor}
+          surface={surface}
+          onSelectSurface={(chosen) => select(chosen, shown.side)}
           {...controls}
         />
       )}

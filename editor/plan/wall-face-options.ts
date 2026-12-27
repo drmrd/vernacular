@@ -6,7 +6,8 @@ export interface WallFaceOption {
   readonly value: string
   readonly label: string
   readonly side: 'left' | 'right'
-  /** The surface that the option makes active. */
+  /** The surface that the option makes active: for Outside on a story with no cladding, that of the
+   *  story. */
   readonly surface: SurfaceRef
   /** Present on an Outside option alone. */
   readonly outdoor?: OutdoorWall
@@ -32,9 +33,12 @@ function outsideOptions(wallId: string, outdoor: OutdoorWall | undefined): WallF
   if (outdoor === undefined) return []
   const sides = SIDES.filter(({ side }) => outdoor.extents[side] !== 'none')
   return sides.map(({ side, letter }) => {
-    const surface = exteriorRegionRef(wallId, side)
+    const region = exteriorRegionRef(wallId, side)
+    const surface: SurfaceRef = outdoor.story.hasCladding
+      ? region
+      : { kind: 'story-exterior', floorId: outdoor.floorId }
     const label = sides.length === 1 ? 'Outside' : `Outside ${letter}`
-    return { value: surfaceKey(surface), label, side, surface, outdoor }
+    return { value: surfaceKey(region), label, side, surface, outdoor }
   })
 }
 
@@ -50,7 +54,7 @@ export function wallFaceOptions(wallId: string, outdoor: OutdoorWall | undefined
 
 /** The option of a side: Outside when the side has it, else its letter. */
 export function optionOfSide(
-  options: WallFaceOptions,
+  options: readonly WallFaceOption[],
   side: 'left' | 'right' | undefined,
 ): WallFaceOption | undefined {
   return options.find((option) => option.side === side)
