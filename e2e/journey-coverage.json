@@ -136,6 +136,11 @@
       "status": "required"
     },
     {
+      "id": "type-both-sides-of-a-box-bay",
+      "title": "types a length for each side of a box bay, reads the room at each step, and undoes the last one",
+      "status": "required"
+    },
+    {
       "id": "set-ground-level",
       "title": "sets the ground level of the site and reads it back after a reload",
       "status": "required"
