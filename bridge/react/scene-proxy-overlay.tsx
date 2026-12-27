@@ -65,7 +65,7 @@ function EntityProxyOption({ proxy, selected, tabIndex, onSelect }: OptionProps)
  * jsdom; the live projection and mounting are glue.
  */
 export function SceneProxyOverlay({ proxies, selectedIds, onSelect }: SceneProxyOverlayProps) {
-  const roving = useProxyRovingFocus(proxies.length)
+  const roving = useProxyRovingFocus(proxies.map((proxy) => proxy.id))
   const chromeHidden = useSceneChromeHidden()
   if (chromeHidden) return null
   return (
@@ -81,6 +81,7 @@ export function SceneProxyOverlay({ proxies, selectedIds, onSelect }: SceneProxy
           aria-multiselectable="true"
           tabIndex={-1}
           onKeyDown={roving.onKeyDown}
+          onFocus={roving.onFocus}
         >
           {proxies.map((proxy, index) => (
             <EntityProxyOption

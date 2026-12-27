@@ -1,45 +1,23 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import type { KeyboardEvent } from 'react'
 
-const OPTION_SELECTOR = '[role="option"]'
+import { useRovingEntries, type RovingEntries } from './use-roving-entries'
 
-export interface ProxyRovingFocus {
-  focusIndex: number
-  containerRef: RefObject<HTMLDivElement | null>
+export interface ProxyRovingFocus extends Pick<
+  RovingEntries,
+  'focusIndex' | 'containerRef' | 'onFocus'
+> {
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
 }
 
-function nextIndex(key: string, current: number, count: number): number {
-  if (key === 'ArrowDown' || key === 'ArrowRight') return (current + 1) % count
-  if (key === 'ArrowUp' || key === 'ArrowLeft') return (current - 1 + count) % count
-  if (key === 'Home') return 0
-  if (key === 'End') return count - 1
-  return current
-}
+/** Roving-tabindex focus for the 3D proxy options, which goes around at the ends of the list. */
+export function useProxyRovingFocus(ids: readonly string[]): ProxyRovingFocus {
+  const { focusIndex, containerRef, onFocus, moveFocus } = useRovingEntries(ids, 'wrap')
 
-/** Roving-tabindex focus for the 3D proxy options: one option in the tab order at a time,
- *  arrow/Home/End move DOM focus. A minimal copy of the plan overlay's pattern, since the
- *  bridge layer cannot import the editor layer. */
-export function useProxyRovingFocus(count: number): ProxyRovingFocus {
-  const [focusIndex, setFocusIndex] = useState(0)
-  const containerRef = useRef<HTMLDivElement | null>(null)
+  function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
+    // An arrow key belongs to a list with entries, also where the focus cannot move further.
+    const claimsArrow = ids.length > 0 && event.key.startsWith('Arrow')
+    if (moveFocus(event.key) || claimsArrow) event.preventDefault()
+  }
 
-  useEffect(() => {
-    setFocusIndex((current) => Math.min(current, Math.max(0, count - 1)))
-  }, [count])
-
-  const onKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLElement>) => {
-      if (count === 0) return
-      const next = nextIndex(event.key, focusIndex, count)
-      const moves = next !== focusIndex
-      // An arrow key belongs to a list with entries, also where the focus cannot move further.
-      if (moves || event.key.startsWith('Arrow')) event.preventDefault()
-      if (!moves) return
-      setFocusIndex(next)
-      containerRef.current?.querySelectorAll<HTMLElement>(OPTION_SELECTOR)[next]?.focus()
-    },
-    [count, focusIndex],
-  )
-
-  return { focusIndex, containerRef, onKeyDown }
+  return { focusIndex, containerRef, onFocus, onKeyDown }
 }
