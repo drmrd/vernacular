@@ -1,9 +1,4 @@
-import {
-  clipConvexPolygon,
-  clipToHalfPlanes,
-  halfPlaneLeftOf,
-  insideHalfPlanes,
-} from '../geometry/convex-clip'
+import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
 import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { distance } from '../geometry/point'
 import { pointOnSegment } from '../geometry/segment'
@@ -112,22 +107,26 @@ function standingBodiesBeside(core: Core, edgeIndex: number): Point[][] {
     .filter((index) => index !== edgeIndex)
     .flatMap((index) => {
       const openings = clearSpans(core, index).map((span) => bodyOver(core, index, span))
-      return subtractConvexPolygons(standingBody(core, index), openings)
+      const notDrawn = [...openings, ...bodiesOverEndOf(core, index)]
+      return subtractConvexPolygons(wholeBody(core, index), notDrawn)
     })
 }
 
 /**
- * The rectangle of an edge from the junction on. A wall that ends on the face of a thicker one
- * starts at that face instead: inside the thicker wall it draws nothing.
+ * The walls that hide the end of an edge. A wall that ends on the face of a thicker one draws
+ * nothing inside it, also where that one has an opening.
  */
-function standingBody(core: Core, edgeIndex: number): Point[] {
-  const { length } = edgeAxis(core.graph, edgeIndex)
-  const body = bodyOver(core, edgeIndex, { from: 0, to: length })
-  if (!core.fill.edgesOnFaces?.includes(edgeIndex)) return body
-  const { aPlus, aMinus, bPlus, bMinus } = core.footprints[edgeIndex] as WallFootprint
-  const startsHere = (core.graph.edges[edgeIndex] as GraphEdge).a === core.junction
-  const outward = startsHere ? halfPlaneLeftOf(aPlus, aMinus) : halfPlaneLeftOf(bMinus, bPlus)
-  return clipConvexPolygon(body, outward)
+function bodiesOverEndOf(core: Core, edgeIndex: number): Point[][] {
+  const { edgesOnFaces = [] } = core.fill
+  if (!edgesOnFaces.includes(edgeIndex)) return []
+  return standingEdges(core)
+    .filter((index) => !edgesOnFaces.includes(index))
+    .map((index) => wholeBody(core, index))
+}
+
+/** The rectangle of an edge over its full length. */
+function wholeBody(core: Core, edgeIndex: number): Point[] {
+  return bodyOver(core, edgeIndex, { from: 0, to: edgeAxis(core.graph, edgeIndex).length })
 }
 
 interface OpeningBody {
