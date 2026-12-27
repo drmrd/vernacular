@@ -29,8 +29,8 @@ function* labelPlaces(room: RoomSceneNode, anchor: Point): Generator<Point> {
 }
 
 /**
- * The label anchor of the room, or the first other place on its floor that shows more lines. Shows
- * none, at the anchor, when no place holds a line.
+ * The place on the floor of the room that shows the most lines: the label anchor on a tie, then the
+ * first one found. Shows none, at the anchor, when no place holds a line.
  */
 export function placeRoomLabel(
   room: RoomSceneNode,
