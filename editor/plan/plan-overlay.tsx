@@ -306,9 +306,9 @@ export function PlanOverlay(props: PlanOverlayProps): ReactElement {
   const { viewport, graph, selection, preferences, preview, readout } = props
   const { tool, authoringCandidate } = props
   const entities = useOverlayEntities(props)
-  const keyboard = useOverlayKeyboard(entities.length, selection)
+  const entityIds = entities.map((entity) => entity.id)
+  const keyboard = useOverlayKeyboard(entityIds, selection)
   const [focused, setFocused] = useState(false)
-  const focusedEntity = entities[keyboard.focusIndex]
   const selected = entities.filter((entity) => entity.selected)
 
   return (
@@ -326,7 +326,7 @@ export function PlanOverlay(props: PlanOverlayProps): ReactElement {
         focusProxy={keyboard.focusProxy}
       />
       <ChipLayer chips={dimensionChips(graph.dimensions, viewport, preferences)} />
-      <FocusTooltip entity={focusedEntity} viewport={viewport} visible={focused} />
+      <FocusTooltip entity={entities[keyboard.focusIndex]} viewport={viewport} visible={focused} />
       <CandidateMarker candidate={authoringCandidate} tool={tool} viewport={viewport} />
       <ToolFeedbackLayer viewport={viewport} />
       <OverlayReadouts
