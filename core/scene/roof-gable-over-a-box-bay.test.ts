@@ -224,6 +224,19 @@ describe('the roof node of a gable over a box bay', () => {
   })
 })
 
+describe('a square gable over a canted bay', () => {
+  it('stands on the front facet and keeps the whole width of the roof edge', () => {
+    const gable = southGable(houseUnderGable([southBay()]))
+
+    expect(gable.thickness).toBe(HOUSE_WALL_THICKNESS_MM)
+    expect(gable.centerOffset).toBeCloseTo(HOUSE_WALL_THICKNESS_MM / 2, PLACE_DIGITS)
+    expect(gable.outsideFallbacks).toEqual(OUTSIDE_OF_FRONT)
+    const places = partsOf(gable).flatMap(({ corners }) => corners.map(({ point }) => point.x))
+    expect(Math.min(...places)).toBeCloseTo(OUTER_FACES.west, PLACE_DIGITS)
+    expect(Math.max(...places)).toBeCloseTo(OUTER_FACES.east, PLACE_DIGITS)
+  })
+})
+
 describe('a gable over a drawn wall with a canted bay below it', () => {
   it('stands on the drawn wall, with the same parts as without the bay', () => {
     const overHouse = { west: -75, east: 8075, south: -75 }
