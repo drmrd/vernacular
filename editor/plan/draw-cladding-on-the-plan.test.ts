@@ -22,6 +22,7 @@ import {
   storyCladding,
   stripsIn,
   withWalls,
+  yardWalls,
 } from './cladding-on-the-plan-test-support'
 import { sorted } from './face-strip-test-support'
 
@@ -116,13 +117,7 @@ describe('the cladding where walls meet', () => {
 
 describe('the cladding of walls with no room beside them', () => {
   it('covers the side of a courtyard and both sides of its walls', () => {
-    const northEast = { x: 8000, y: 9000 }
-    const northWest = { x: 0, y: 9000 }
-    const floor = withWalls(
-      houseWall('yard-east', { x: 8000, y: 6000 }, northEast),
-      houseWall('yard-north', northEast, northWest),
-      houseWall('yard-west', northWest, { x: 0, y: 6000 }),
-    )
+    const floor = withWalls(...yardWalls())
     const yard = roomRecord(['north', 'yard-east', 'yard-north', 'yard-west'], {
       purpose: 'courtyard',
     })

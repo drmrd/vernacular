@@ -2,6 +2,7 @@ import {
   HOUSE_WALL_THICKNESS_MM,
   houseFloor,
   houseProject,
+  houseWall,
   houseWalls,
 } from '../../core/bay/bay-house-test-support'
 import {
@@ -82,14 +83,21 @@ export function planOf(floor: Floor, entries: readonly Entry[], roomRecords: Roo
 
 type Plan = ReturnType<typeof planOf>
 
-export const stripsIn = (plan: Plan, finish: SurfaceTreatment): Point[][] =>
-  fillsOf(plan, surfaceTintHex(finish), VIEWPORT)
+export const stripsIn = (
+  plan: Plan,
+  finish: SurfaceTreatment,
+  viewport: Viewport = VIEWPORT,
+): Point[][] => fillsOf(plan, surfaceTintHex(finish), viewport)
 
 /** For each place, the names of the finishes whose strips hold it. */
-export function finishesAt(plan: Plan, places: Record<string, Point>): Record<string, string[]> {
+export function finishesAt(
+  plan: Plan,
+  places: Record<string, Point>,
+  viewport: Viewport = VIEWPORT,
+): Record<string, string[]> {
   const holding = (place: Point): string[] =>
     Object.entries(FINISHES).flatMap(([name, finish]) =>
-      stripsIn(plan, finish)
+      stripsIn(plan, finish, viewport)
         .filter((strip) => pointInPolygon(place, strip))
         .map(() => name),
     )
@@ -119,3 +127,14 @@ export const onEveryWall = (...names: string[]) => ({
 
 export const withWalls = (...walls: Floor['walls']): Floor =>
   houseFloor([], { walls: [...houseWalls(), ...walls] })
+
+/** The walls that close a yard north of the house, against its north wall. */
+export function yardWalls(): Floor['walls'] {
+  const northEast = { x: EAST_MM, y: 9000 }
+  const northWest = { x: 0, y: 9000 }
+  return [
+    houseWall('yard-east', { x: EAST_MM, y: NORTH_MM }, northEast),
+    houseWall('yard-north', northEast, northWest),
+    houseWall('yard-west', northWest, { x: 0, y: NORTH_MM }),
+  ]
+}
