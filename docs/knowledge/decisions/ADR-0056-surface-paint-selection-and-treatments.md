@@ -312,8 +312,8 @@ stays while the wall or bay stays selected, even after a choice has clad the sto
 multiple selection clears the target, whatever its kind. That ends an effect which the amendment
 of 2026-11-15 names: a wall selected again after Escape no longer opens on the side that was
 active. The floor id
-of the story ref comes from the scene node of the wall. The spec has the full table. None of this
-is built yet.
+of the story ref comes from the scene node of the wall. The spec has the full table. These rules
+were built with #1408 and #1412.
 
 ## Amendment 2026-12-24: a room's floor and ceiling are surfaces
 

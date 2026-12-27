@@ -80,8 +80,9 @@ updated: 2026-12-24
 
 ## Status
 
-Current. It settles the design questions of issue #1406 for exterior cladding (#379), before any
-of it is built. It amends the section "Exterior-face addressing reuses the existing `wall-face`
+Current. It settles the design questions of issue #1406 for exterior cladding (#379), and was
+written before any of it was built. The update of 2026-12-27 below says what is built now. It
+amends the section "Exterior-face addressing reuses the existing `wall-face`
 ref" of [[ADR-0130-finishes-system-architecture]], and it does not replace that record: the
 treatment seam, the registry for each surface family, and the split between structure and finish
 all stand. ADR-0130, ADR-0056, ADR-0237, and ADR-0270 carry dated notes that point here.
@@ -490,10 +491,10 @@ replace it without touching a saved plan.
   it returns when the room gets the purpose Courtyard or Light Well.
 - The strip between stories is not clad toward a courtyard.
 - A color pick on a patterned floor or roof no longer makes it a solid color. Tests of that
-  behavior change with #1408.
-- The paint target is cleared when the selection becomes empty or holds several entities. Today it
-  stays, and tests in `entity-surface.test.ts` and `use-entity-surface-bridge.test.tsx` pin that.
-  They change with #1408.
+  behavior changed with #1408.
+- The paint target is cleared when the selection becomes empty or holds several entities. Before
+  #1408 it stayed, and tests in `entity-surface.test.ts` and `use-entity-surface-bridge.test.tsx`
+  pinned that. They changed with it.
 - `patternFamilyFor` changes its parameter, so its callers and `surface-patterns.test.ts` change.
 - Deleting a wall leaves its own cladding in the store, as it leaves its whole-side paint today.
   #1323 tracks the cleanup of leftover paint.
@@ -533,6 +534,25 @@ Decision 11 relied on the band that the plan has. The ink of the face line cover
 [[ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line]] replaces it
 with a strip beside the line. What the strip shows, and that there is no hatch, is as decision 11
 says. The same record names the button of the bay inspector "Apply finish to all facets".
+
+## Update (2026-12-27): one wall and a whole story can be clad
+
+Issues #1408 and #1412 are built. The cladding registry holds stucco, clapboard siding, shingle siding,
+board and batten, and coursed stone. The wall inspector offers "Outside" and "Applies to", and a new
+story takes the cladding of its neighbor. The two paint keys are schema version 19, revision 9. The
+stone sills and lintels of decision 12 (#1651) are built as described in
+[[ADR-0310-an-opening-has-a-sill-setting-and-a-lintel-setting-and-masonry-cladding-makes-them-stone]].
+The brick bonds (#1410), the strip on the plan (#1409), the Finish section of a bay (#1789),
+the gable wall in the inspector (#1616), and the claddings of a chimney stack (#1697) are not built.
+
+The build settled three points that this record left open. The finishes specification has each rule:
+
+- The unit size of a pattern lies between 1 mm and 100 m, like every other length. A stored size
+  outside that range stays as it is, so an old file can still be edited.
+- `paint/set-entries` refuses the floor and the ceiling of a single room. Such a finish needs a room
+  record (ADR-0298), and this command writes none.
+- The size fields start in inches or millimeters, where other length fields start in feet or
+  meters. An exposure of 4 1/2 inches would read 0.375 in feet.
 
 ## Sources
 

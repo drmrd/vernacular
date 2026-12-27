@@ -697,7 +697,11 @@ the line.
 - The size field sets `scale`, the unit size in millimeters (ADR-0270). It is labeled Exposure
   for wood, Board spacing for board and batten, and Course height for brick and stone, and
   stucco has none. The whole cell scales with it, so a larger course height draws a larger
-  brick.
+  brick. The field starts in inches or millimeters, by the units of the project, and not in feet
+  or meters.
+- A pattern size is between 1 mm and 100 m, like every other length, and `paint/assign` and
+  `paint/set-entries` refuse any other. An entry that already holds a size outside that range keeps
+  it, so an old file can still be edited.
 
 ### How the user applies a cladding
 
@@ -908,7 +912,9 @@ What the story actions do:
 - "Apply to every story" and "Reset them" write many keys, and `paint/assign` and `paint/clear`
   take one key each (`core/commands/handlers/paint-commands.ts`). #1412 adds one command,
   `paint/set-entries`, that takes a list of a surface with a treatment to store or a mark to
-  remove the entry. Each action is one command and one undo step.
+  remove the entry. Each action is one command and one undo step. The command refuses the
+  floor and the ceiling of a single room, because their finish needs a room record (ADR-0298) and
+  it writes none.
 
 There is no entry for the whole building. A house with brick below and shingles above is
 common, and the story is the largest unit that is usually uniform.
@@ -1169,9 +1175,9 @@ Walls stay bare geometry with an optional construction-profile reference. A thir
 | 12   | #1616 | The gable wall in the inspector, with its target kept through the selection change.                                                                                                                                                                                                                                                                                                                                                           |
 
 Steps 2 and 3 can be built side by side after step 1, but step 2 merges first, because the 3D
-rows of the paint target table read the ref that step 2 puts on an outdoor face. Until step 3
-merges, `paintTargetFor` turns that ref back into the whole side. Otherwise "apply texture" could
-store an exterior key before the schema revision is raised.
+rows of the paint target table read the ref that step 2 puts on an outdoor face. Between the two
+steps, `paintTargetFor` turned that ref back into the whole side, so that "apply texture" could not
+store an exterior key before the schema revision was raised. Since step 3 it follows the table.
 
 Step 3 changes tests that pin today's rule for an empty or multiple selection. In
 `editor/paint/entity-surface.test.ts` these are the cases that keep the active surface when
