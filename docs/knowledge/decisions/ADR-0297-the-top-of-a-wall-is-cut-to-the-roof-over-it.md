@@ -218,9 +218,12 @@ it answers for one point where a wall top needs areas.
    The bias does not help the lines of the edge overlay. A line has no depth bias and takes its
    depth from its edge, so an edge 0.1 mm under the roofing shows through it as a thin dark line.
    The overlay therefore leaves out the edges of a cut top (`engine/scene/cut-top-edges.ts`): every
-   edge of a cut part, and the edge of a flat part where the roof meets it. Prisms, walls with
-   openings, junction fills, and head bands all do this. Where the top steps up past the end of a
-   roof, the edge at the full height keeps its line.
+   edge of a cut part, the edge of a flat part where the roof meets it, and the edges of the upright
+   face, 0.1 mm high, that closes the step between the two. That face is flat, but the mesh stores
+   its corners as 32-bit numbers, and far from the plan origin the rounding tilts its triangles
+   enough for the overlay to draw the edges between them. Prisms, walls with openings, junction
+   fills, and head bands all leave these edges out. Where the top steps up past the end of a roof,
+   the edge at the full height keeps its line.
 
 5. **A roof cuts the walls of its own story and of the stories below it.** It never cuts a wall of
    a story above its host floor, compared by floor elevation. An upper wall that stands over the
@@ -277,10 +280,10 @@ it answers for one point where a wall top needs areas.
    the rectangle of the wall lengthened at each end by the longest miter (`longestMiter`,
    `core/topology/wall-footprint.ts`): `MITER_LIMIT` times half the thickness of the thickest wall
    of the floor. The thicker of two walls sets the miter limit at their corner, so a thin wall can
-   reach farther there than its own thickness allows. A wall that no roof cuts has no such field, so its node is the same as today. A wall whose only pieces lie
-   past its ends and outside its footprint, as at a corner under an eave, carries the field and
-   is built with a flat top. `height` keeps its meaning, the flat height, and `wallHeight` does
-   not change.
+   reach farther there than its own thickness allows. A wall that no roof cuts has no such field,
+   so its node is the same as today. A wall whose only pieces lie past its ends and outside its
+   footprint, as at a corner under an eave, carries the field and is built with a flat top.
+   `height` keeps its meaning, the flat height, and `wallHeight` does not change.
 
 9. **The scene graph derives the cut after the roofs.** `assembleSceneGraph` already derives the
    element nodes before the walls (`core/scene/scene-graph-assembly.ts:139`). An element kind can
@@ -370,7 +373,6 @@ it answers for one point where a wall top needs areas.
 - **Keep one roof surface for each floor outside the wall nodes.** The builders would need a second
   input next to the nodes, and the rule that a build is reused while its nodes are the same objects
   would need a second condition.
-
 - **Draw the edges of a cut top a few millimeters lower (`limitEdgeOverlay`).** The outline of the
   wall would then stay when the roof is hidden. But a line covers whole pixels, and with a house in
   view one pixel spans ten millimeters or more, so a line that little under a roof seen at an angle

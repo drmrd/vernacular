@@ -17,7 +17,7 @@
 - `wallHeight(node)` and `WallSceneNode.height` keep their meaning (the flat height). `core/roof/sides-against-walls.ts` must keep reading the flat height.
 - ESLint limits: 40-line functions, 300-line files, 3 parameters, no magic numbers. `engine/scene/wall-builder.ts` is already over 300 lines, so new engine code goes into new modules and `wall-builder.ts` only shrinks or delegates.
 - No em-dashes in new text; US spelling; no names of other planner products; invented test buildings only.
-- Conventional Commits, subject at most 100 characters, no milestone tags, no trailers, no AI mentions. Author `Dan Moore <9156191+drmrd@users.noreply.github.com>`.
+- Conventional Commits, subject at most 100 characters, no milestone tags, no trailers. Author `Dan Moore <9156191+drmrd@users.noreply.github.com>`.
 - Lane rules: commit with `git commit --no-verify` after eslint, `prettier --check`, `pnpm typecheck`, and `pnpm exec commitlint` by hand; never run `git stash`; node v22 first on PATH (`$HOME/.nvm/versions/node/v22.22.3/bin`).
 - `refactor:` commits never edit test bodies. A test fix from review lands as `test:`.
 - ADR number: only ADR-0297. If a second record seems needed, stop and report.
