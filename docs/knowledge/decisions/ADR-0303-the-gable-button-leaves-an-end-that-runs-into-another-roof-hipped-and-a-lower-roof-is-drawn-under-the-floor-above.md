@@ -41,8 +41,7 @@ updated: 2026-12-26
 
 ## Status
 
-Current as a design. The plan in `docs/plans/2026-12-24-correct-gable-ends-and-roof-plan-fill.md`
-builds it.
+Current. Built with the plan `docs/plans/2026-12-24-correct-gable-ends-and-roof-plan-fill.md`.
 
 This record amends two rulings of
 [[ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle]]:
@@ -219,9 +218,9 @@ whole upstairs plan. From above, all of that hides the roof.
   takes the eaves and the gables land on the flanks. The same can happen when each pair of sides has
   one joined side. The notice about a gable above another roof names these edges, and for the cross
   gable one press on "Turn ridge" puts the gable on the free end.
-- The Form picker of a roof can change when another roof of the floor is moved or removed: a wing
-  with one gable that no longer joins anything reads as "Mixed", and a press on "Gable" completes
-  it.
+- The Form picker of a roof can change when another roof of the floor is moved, removed, or given
+  another form: a wing with one gable that no longer joins anything reads as "Mixed", and a press on
+  "Gable" completes it.
 - A gable on a joined end stays until the user presses "Gable" once more. Saved projects have such
   gables, and so does a wing that was gabled before the main roof was drawn over its end. A wide
   wing that already has gables on its flanks needs "Turn ridge" instead, because its joined side is
