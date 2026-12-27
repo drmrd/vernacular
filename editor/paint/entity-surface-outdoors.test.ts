@@ -11,12 +11,14 @@ import {
   type Project,
   type SceneGraph,
   type SurfaceRef,
+  type Wall,
 } from '../../core'
 import {
   houseFloor,
   houseProject,
   houseWall,
   houseWalls,
+  houseWithUpperFloor,
   southBay,
 } from '../../core/bay/bay-house-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
@@ -28,8 +30,8 @@ type Side = 'left' | 'right'
 const PARTITION = houseWall('partition', { x: 6000, y: 0 }, { x: 6000, y: 6000 })
 const GARDEN = houseWall('garden', { x: 0, y: 9000 }, { x: 4000, y: 9000 })
 
-function storyGraph(bays: readonly Bay[] = []): SceneGraph {
-  const walls = [...houseWalls(), PARTITION, GARDEN]
+function storyGraph(bays: readonly Bay[] = [], added: readonly Wall[] = []): SceneGraph {
+  const walls = [...houseWalls(), PARTITION, GARDEN, ...added]
   return deriveSceneGraph(houseProject(houseFloor(bays, { walls })))
 }
 
@@ -37,6 +39,20 @@ const story = storyGraph()
 const bayStory = storyGraph([southBay()])
 const indoorBayStory = storyGraph([southBay({ hostWallId: 'partition', position: 3000 })])
 const storyWithNoGeometry = sceneGraph({ nodes: story.nodes, walls: story.walls })
+const upperStory = deriveSceneGraph(houseWithUpperFloor())
+// These walls close a room against facet 0 of the bay, so only the later facets stay outdoors.
+const bayStoryWithLeanTo = storyGraph(
+  [southBay()],
+  [
+    houseWall('lean-west', { x: 0, y: 0 }, { x: 0, y: -600 }),
+    houseWall('lean-south', { x: 0, y: -600 }, { x: 3400, y: -600 }),
+  ],
+)
+// The id of the first bay starts with the whole id of the second one.
+const twoBayStory = storyGraph([
+  southBay({ id: 'bay-10', position: 1600, width: 1500 }),
+  southBay({ position: 5500 }),
+])
 
 const whole = (wallId: string, side: Side): SurfaceRef => ({ kind: 'wall-face', wallId, side })
 const facet = (index: number): string => `bay:bay-1:facet:${index}`
@@ -91,6 +107,14 @@ describe('the paint target of a selected wall with an outdoor face', () => {
   })
 })
 
+describe('the paint target of a selected wall on an upper story', () => {
+  it('is its outdoor face on that story', () => {
+    const target = targetOf('wall:upper-south', { graph: upperStory })
+
+    expect(target).toEqual(select(exteriorRegionRef('upper-south', 'right')))
+  })
+})
+
 describe('the paint target of a selected wall with no outdoor face', () => {
   it.each([
     ['nothing is painted', []],
@@ -120,6 +144,23 @@ describe('the paint target of a selected bay on a story with outdoor faces', () 
     const target = targetOf('bay:bay-1', { graph: bayStory, paint: paintOn(...painted) })
 
     expect(target).toEqual(select(exteriorRegionRef(facet(index), 'right')))
+  })
+
+  it('is the outdoor face of a later facet when facet 0 is indoors', () => {
+    const target = targetOf('bay:bay-1', { graph: bayStoryWithLeanTo })
+
+    expect(target).toEqual(select(exteriorRegionRef(facet(1), 'right')))
+  })
+
+  it('is not taken from a facet of another bay whose id starts the same', () => {
+    const paint = paintOn(exteriorRegionRef('bay:bay-10:facet:1', 'right'))
+
+    const target = targetOf('bay:bay-1', { graph: twoBayStory, paint })
+
+    expect(target).toEqual(select(exteriorRegionRef(facet(0), 'right')))
+    expect(targetOf('bay:bay-10', { graph: twoBayStory, paint })).toEqual(
+      select(exteriorRegionRef('bay:bay-10:facet:1', 'right')),
+    )
   })
 
   it('stays on the outdoor face of a later facet that is the active surface', () => {
