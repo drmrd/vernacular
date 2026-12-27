@@ -64,10 +64,14 @@ export type FinishRegionChanges = Partial<Pick<FinishRegion, 'name' | 'parts'>>
 
 export interface UpdateFinishRegionParams {
   regionId: string
-  /** An empty name removes the name. */
+  /** An empty name removes the name, and so does a `name` key that holds undefined. */
   changes: FinishRegionChanges
 }
 
+/**
+ * Replaces the name or the parts of a region. A `name` given as undefined removes the name, as a field
+ * of a room record given as undefined is cleared. Leave the key out to keep the name.
+ */
 export function updateFinishRegion(
   regionId: string,
   changes: FinishRegionChanges,
