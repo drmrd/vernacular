@@ -127,3 +127,27 @@ describe('decoding a file whose floors share an id and that has no finish region
     expect(read).not.toHaveProperty('finishRegions')
   })
 })
+
+// A region can outlive the record of its room, and a finish can outlive its region.
+describe('the new ids of copies, in a file that still names a removed room or region', () => {
+  it('passes over the id of a removed record that a region still has', () => {
+    const orphan = storedRegion('orphan', roomScope('room-parlor-2'))
+
+    const read = readWith(copiedStories('Upper floor'), {
+      roomRecords: [PARLOR],
+      finishRegions: [orphan],
+    })
+
+    expect(read.roomRecords?.map(({ id }) => id)).toEqual([PARLOR.id, 'room-parlor-3'])
+    expect(read.finishRegions).toEqual([orphan])
+  })
+
+  it('passes over the id of a removed region that a finish still has', () => {
+    const stored = { [regionKey('base-2')]: BRICK_RED }
+
+    const read = readWith(copiedStories('Upper floor'), { finishRegions: [BASE], paint: stored })
+
+    expect(read.finishRegions?.map(({ id }) => id)).toEqual(['base', 'base-3'])
+    expect(read.paint).toStrictEqual(stored)
+  })
+})
