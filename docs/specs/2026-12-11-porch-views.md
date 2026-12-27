@@ -616,13 +616,27 @@ with the flight where it was.
 - **Palettes.** For each output, a test that its palette holds the surface fill and that the
   color differs from the room fill and from the cut fill. On the plan canvas the test runs for
   each theme.
-- **Scene harness.** Two fixtures and their baselines, for macOS and Linux:
-  `scene-porch-webgl.png` (round columns on piers, a railing, steps, and a hip roof) and
-  `scene-porch-stoop-webgl.png` (a deck and steps, with no supports and no roof). The live view
-  needs no porch baseline of its own, because after the element plan's pull request 3 it builds
-  its scene with the same scene view as the harness.
-- **Journey.** One entry in `e2e/journey-coverage.json`: draw a porch against a wall, see it in
-  the plan, change its pier height in the inspector, and undo.
+- **Scene harness.** Each fixture below has a baseline named `scene-<fixture>-webgl.png`, for macOS
+  and for Linux:
+  - `porch`: round columns on piers, a railing, steps, and a hip roof.
+  - `porch-stoop`: a deck and steps, with no supports and no roof.
+  - `porch-mixed-materials`: the stoop with a masonry deck, a masonry flight, and a wood flight.
+  - `porch-stone-steps`: a stone deck with two stone flights, one between sloped cheek walls and
+    one between level ones.
+  - `porch-roof-join`: a porch roof that runs into the hip roof of a one-story house.
+  - `porch-l-shaped`, `porch-wrap-around`, and `porch-inside-corner`: decks and roofs that turn a
+    corner.
+  - `porch-mansard` and `porch-mansard-wrap-around`: porch roofs with a profile.
+  - `porch-steps-ghost`, `porch-steps-ghost-floating`, and `porch-steps-ghost-realistic`: the preview
+    of a new flight.
+  - `shed-roof-upper-porch`: a porch on each story, the upper one over the lower.
+
+  The live view needs no porch baseline of its own, because it builds its scene with the same scene
+  view as the harness.
+
+- **Journeys.** Each has an entry in `e2e/journey-coverage.json`: `draw-a-porch`,
+  `draw-a-wrap-around-porch`, `put-a-mansard-roof-on-a-porch`, `choose-porch-materials`,
+  `build-stone-porch-steps`, and `add-porch-steps-where-the-ghost-shows`.
 - **The check of the change itself.** Section 9.3 of the element spec asks that the porch touch
   only its own files and the registration lists. The pull request review lists every file
   outside the porch's own and names the list each one is. Three additions are not a list, and

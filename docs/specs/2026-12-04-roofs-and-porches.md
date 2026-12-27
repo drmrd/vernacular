@@ -257,6 +257,8 @@ export interface Porch {
   outline: PorchEdge[]
   /** How far the deck surface sits below the host floor's finished floor. */
   deckDrop: number
+  /** Id of a porch material. Absent means wood. */
+  deckMaterial?: string
   /** Beam top and roof plate above the host floor's finished floor. Absent: its wall height. */
   plateHeight?: number
   /** How an open edge meets the house: a column at the wall or a ledger on it. Absent: `column`. */
