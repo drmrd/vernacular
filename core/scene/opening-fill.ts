@@ -2,6 +2,7 @@ import { builtinElementTypes, type ElementType } from '../registries/element-typ
 import { getEntry, type Registry } from '../registries/registry'
 import type { OpeningSceneNode } from './scene-graph'
 import { wallTopOf } from './wall-height'
+import { insideOfOpening } from './opening-room-side'
 
 /** One of the two sashes of a hung window. */
 export type HungSash = 'lower' | 'upper'
@@ -276,7 +277,7 @@ function hungWindowSashParts(node: OpeningSceneNode, fixedSash?: HungSash): Open
     { min: railBottom, max: railTop },
   )
   const depth = hungSashDepth(node.hostThickness)
-  const lowerSide = node.roomSide ?? node.orientation.facing
+  const lowerSide = insideOfOpening(node)
   const lowerOffset = lowerSide === 'negative' ? -depth / 2 : depth / 2
   const lowerSash = [
     ...sashAssembly(halfWidth, { min: sill, max: railBottom }, fixedSash === 'lower'),

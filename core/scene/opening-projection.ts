@@ -3,6 +3,7 @@ import type { Opening, Point } from '../model/types'
 import { builtinElementTypes } from '../registries/element-types'
 import { getEntry } from '../registries/registry'
 import type { OpeningSceneNode } from './scene-graph'
+import { insideOfOpening } from './opening-room-side'
 
 /**
  * How far an opening stands out from the outer face of its wall: the stored projection, else the
@@ -23,7 +24,7 @@ export function openingProjection(
  */
 export function openingProjectionBox(node: OpeningSceneNode): Point[] {
   if (node.projection === undefined) return []
-  const inside = node.roomSide ?? node.orientation.facing
+  const inside = insideOfOpening(node)
   const outward = inside === 'positive' ? negate(node.normal) : node.normal
   const faceCenter = shift(node.center, outward, node.hostThickness / 2)
   const frontCenter = shift(faceCenter, outward, node.projection)

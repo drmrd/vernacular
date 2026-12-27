@@ -30,6 +30,16 @@ export function openingRoomSide(
 }
 
 /**
+ * The side of its wall, as a sign of the opening's `normal`, that the inside of an opening is on:
+ * its room side, and the side it faces where it has none (ADR-0310, decision 5).
+ */
+export function insideOfOpening(
+  node: Pick<OpeningSceneNode, 'roomSide' | 'orientation'>,
+): OpeningOrientation['facing'] {
+  return node.roomSide ?? node.orientation.facing
+}
+
+/**
  * The node with `roomSide` set from openingRoomSide, or the node without it when undefined.
  * `_rawWallThickness` is not read; it stays only because callers in bridge/ still pass it, and a
  * follow-up removes it.

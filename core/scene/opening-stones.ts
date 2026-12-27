@@ -11,6 +11,7 @@ import type { OpeningSceneNode, SceneGraph, WallSceneNode } from './scene-graph'
 import { heightBelowWallTop, wallTopOf } from './wall-height'
 import { rawWallId } from './wall-id'
 import { distanceAlongWall } from './wall-room-sides'
+import { insideOfOpening } from './opening-room-side'
 
 /** What the stones of one story are found from. */
 export interface OpeningStoneInput {
@@ -59,7 +60,7 @@ function outdoorFaceOf(
 ): OutdoorFace | undefined {
   const faceOn = (side: OutdoorFace['side']): OutdoorFace | undefined =>
     outdoorFaceAt(faces, { ...place, side })
-  const inside = node.roomSide ?? node.orientation.facing
+  const inside = insideOfOpening(node)
   return inside === 'positive'
     ? (faceOn('right') ?? faceOn('left'))
     : (faceOn('left') ?? faceOn('right'))
