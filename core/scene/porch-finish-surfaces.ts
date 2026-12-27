@@ -6,7 +6,7 @@ import type { RoofPlaneNode } from './roof-scene-node'
 
 /** The surfaces a porch draws now, each of which can take a finish. */
 export interface PorchFinishSurfaces {
-  /** Deck, steps, columns, piers, railing, trim, ceiling, whole roof: those that are drawn. */
+  /** Deck, base, steps, columns, piers, railing, trim, ceiling, whole roof: those that are drawn. */
   parts: readonly PorchSurfaceRef[]
   /**
    * The whole roof, the lower planes in outline order, the upper planes in outline order, the roof
@@ -20,7 +20,7 @@ function drawnParts(node: PorchSceneNode): PorchSurfaceRef[] {
   const hasDeck = node.deck !== undefined
   const hasTreads = node.flights.some((flight) => flight.treads.length > 0)
   return [
-    ...(hasDeck ? [surfaces.floor] : []),
+    ...(hasDeck ? [surfaces.floor, surfaces.base] : []),
     ...(hasTreads ? [surfaces.steps] : []),
     ...(node.columns.length > 0 ? [surfaces.columns] : []),
     ...(node.piers.length > 0 ? [surfaces.piers] : []),

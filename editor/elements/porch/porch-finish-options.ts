@@ -1,5 +1,5 @@
-import type { Porch, PorchPart, PorchSurfaceRef, SurfaceRef } from '../../../core'
-import { surfaceKey } from '../../../core'
+import type { Porch, PorchPart, PorchSceneNode, PorchSurfaceRef, SurfaceRef } from '../../../core'
+import { porchBaseFallback, surfaceKey } from '../../../core'
 import { porchRoofPlaneNames } from './porch-roof-side-names'
 
 export interface FinishOption {
@@ -70,7 +70,23 @@ export function isPlane(surface: PorchSurfaceRef): boolean {
   )
 }
 
-/** The button that clears a surface's own finish, named after what then shows. */
-export function clearFinishLabel(surface: PorchSurfaceRef): string | undefined {
-  return isPlane(surface) ? 'Same as the roof' : undefined
+/** What a surface with no finish of its own shows, and the button that brings that back. */
+export interface FinishFallback {
+  clearLabel: string
+  /** The surface whose finish shows. */
+  lender: PorchSurfaceRef
+}
+
+/** A roof plane falls back to the roof and a wood base to the trim. The others have no fallback. */
+export function finishFallback(
+  surface: PorchSurfaceRef,
+  node: PorchSceneNode,
+): FinishFallback | undefined {
+  if (isPlane(surface)) {
+    const roof: PorchSurfaceRef = { kind: 'porch-roof', porchId: surface.porchId }
+    return { clearLabel: 'Same as the roof', lender: roof }
+  }
+  if (surface.kind !== 'porch-part' || surface.part !== 'base') return undefined
+  const lender = porchBaseFallback(node)
+  return lender === undefined ? undefined : { clearLabel: 'Same as the trim', lender }
 }
