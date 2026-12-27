@@ -10,6 +10,13 @@ const SAVED_CAMERA: SavedCamera = {
   orbitTarget: { x: 7, y: 8, z: 9 },
 }
 
+const SAVED_POSE = {
+  position: SAVED_CAMERA.position,
+  target: SAVED_CAMERA.orbitTarget,
+  near: 1,
+  far: 100,
+}
+
 function providerAround(store: SceneSessionStore) {
   return function SceneSessionWrapper({ children }: { children: ReactNode }) {
     return <SceneSessionProvider store={store}>{children}</SceneSessionProvider>
@@ -101,6 +108,9 @@ describe('useSceneNavigation saved camera inside a scene session provider', () =
 
     act(() => {
       firstMount.result.current.applyPreset('top')
+    })
+    act(() => {
+      firstMount.result.current.notePresetApplied(SAVED_POSE)
     })
     act(() => {
       firstMount.result.current.noteCameraLeft(SAVED_CAMERA)
