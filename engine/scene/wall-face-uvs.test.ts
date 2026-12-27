@@ -9,10 +9,9 @@ import type {
   SurfaceRole,
 } from '../materials/material-provider'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { materialGroups, readPositions } from '../testing'
 
 import { buildWalls } from './wall-builder'
-import { surfaceTableOf } from './wall-surface-table'
+import { faceVertices, type FaceVertex, type Side } from './surface-uvs-test-support'
 import {
   HEIGHT,
   SPLIT_X,
@@ -28,7 +27,6 @@ const TILE = 600
 const PRECISION = 5
 const DOOR_HEIGHT = 2100
 const UPPER_STORY_ELEVATION = 3000
-type Side = 'left' | 'right'
 
 const placementAt = (floorElevation: number): SurfaceImagePlacement => ({
   tileSize: { width: TILE, height: TILE },
@@ -49,30 +47,6 @@ class FaceImageProvider extends NeutralMaterialProvider {
     const imaged = ref?.kind === 'wall-face' && this.sides.includes(ref.side)
     return imaged ? placementAt(this.floorElevation) : undefined
   }
-}
-
-interface FaceVertex {
-  world: THREE.Vector3
-  u: number
-  v: number
-}
-
-/** The vertices of the long face on `side`, with the coordinates written for them. */
-const faceVertices = (mesh: THREE.Mesh, side: Side): FaceVertex[] => {
-  const geometry = mesh.geometry as THREE.BufferGeometry
-  const uv = geometry.getAttribute('uv')
-  const positions = readPositions(geometry)
-  const group = materialGroups(geometry).find((candidate) => {
-    const ref = surfaceTableOf(mesh)?.[candidate.materialIndex]
-    return ref?.kind === 'wall-face' && ref.side === side
-  })
-  if (uv === undefined) throw new Error('the wall mesh has no uv attribute')
-  if (group === undefined) throw new Error(`the wall mesh has no ${side} face`)
-  return positions.slice(group.start, group.start + group.count).map((position, offset) => ({
-    world: new THREE.Vector3(position.x, position.y, position.z),
-    u: uv.getX(group.start + offset),
-    v: uv.getY(group.start + offset),
-  }))
 }
 
 /** The coordinate `wallFaceUv` gives the world point of a vertex. */
