@@ -37,6 +37,7 @@ afterEach(cleanup)
 const QUARTER_TURN_RADIANS = Math.PI / 2
 const porch = porchWithFlightsOnTwoSides()
 const STEPS: SurfaceRef = { kind: 'porch-part', porchId: porch.id, part: 'steps' }
+const COLUMNS: SurfaceRef = { kind: 'porch-part', porchId: porch.id, part: 'columns' }
 const FRONT = porchFlightSurface(porch.id, 'front-steps')
 const SIDE = porchFlightSurface(porch.id, 'side-steps')
 const [STEPS_COLOR, OTHER, OWN_COLOR] = distinctSwatches()
@@ -57,11 +58,19 @@ describe('the flights the Finish section of a porch offers', () => {
     expect(pressedFlights()).toEqual(['All steps'])
   })
 
-  it('are not offered while another part is chosen', () => {
-    renderSection({ porch })
+  it.each<{ part: string; active: SurfaceRef | undefined; target: SurfaceRef }>([
+    { part: 'Deck', active: undefined, target: { kind: 'porch-floor', porchId: porch.id } },
+    { part: 'Columns', active: COLUMNS, target: COLUMNS },
+  ])('are not offered while $part is chosen, which takes a color', async (row) => {
+    const user = userEvent.setup()
+    const dispatch = vi.fn()
+    renderSection({ porch, store: activeStore(row.active), dispatch })
 
-    expect(pressedParts()).toEqual(['Deck'])
+    expect(pressedParts()).toEqual([row.part])
     expect(flightGroup()).not.toBeInTheDocument()
+    await user.click(swatch(OTHER))
+
+    expectOneCommand(dispatch, assignSurfacePaint(row.target, OTHER.color, 'matte'))
   })
 
   it.each([
