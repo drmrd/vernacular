@@ -63,7 +63,7 @@ export function chosenOption(
 }
 
 /** A plane of the roof or its deck, which draws with the roof's finish. The whole roof is none. */
-export function isPlane(surface: PorchSurfaceRef): boolean {
+function isPlane(surface: PorchSurfaceRef): boolean {
   return (
     (surface.kind === 'porch-roof' && surface.edgeId !== undefined) ||
     surface.kind === 'porch-roof-deck'
