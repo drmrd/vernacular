@@ -39,6 +39,7 @@ const UPPER_RAISED_MM = 2448
 /** High enough that the roof upstairs passes over the walls below. */
 const UPPER_CLEAR_MM = 2938
 const GROUND_LOWERED_MM = -10
+const THICK_WALL_MM = 500
 
 const sidesOf = (room: string): string[] =>
   ['south', 'east', 'north', 'west'].map((side) => `${room}-${side}`)
@@ -263,5 +264,23 @@ describe('a wall node from a warm scene graph deriver under a roof on the floor 
     expect(cutWalls(before)).toEqual(HOUSE_WALLS)
     expectNewCuts(after, before, HOUSE_WALLS)
     expect(after.walls).toEqual(deriveSceneGraph(project).walls)
+  })
+})
+
+describe('a wall node from a warm scene graph deriver after another wall of its floor', () => {
+  it('gets thicker than all others is a new object with the cut of the pure projection', () => {
+    const project = yard()
+    const derive = createSceneGraphDeriver()
+    const before = derive(project)
+    const [ground] = project.floors
+    const walls = ground!.walls.map((wall) =>
+      wall.id === 'house-east' ? { ...wall, thickness: THICK_WALL_MM } : wall,
+    )
+    const thickened = { ...project, floors: [{ ...ground!, walls }] }
+
+    const after = derive(thickened)
+
+    expectNewCuts(after, before, HOUSE_WALLS)
+    expect(after.walls).toEqual(deriveSceneGraph(thickened).walls)
   })
 })

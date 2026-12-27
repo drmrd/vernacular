@@ -3,6 +3,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { createFloor, createWall } from '../model/factories'
 import type { Point } from '../model/types'
 import type { RoofPoint } from '../roof/roof-body'
+import { effectiveWallThickness } from './construction-profile'
 import type { WallSceneNode } from './scene-graph'
 import { deriveWallNode } from './wall-node'
 import { wallTopCut } from './wall-top-cut'
@@ -25,8 +26,8 @@ interface CutWall {
 }
 
 /**
- * A wall 1000 long and 100 thick on y = 0. Its cut reaches 200, four half thicknesses, past each
- * end.
+ * A wall 1000 long and 100 thick on y = 0. Where no wall of its floor is thicker, its cut reaches
+ * 200, four half thicknesses, past each end.
  */
 const EAST: CutWall = { start: { x: 0, y: 0 }, end: { x: 1000, y: 0 }, thickness: 100 }
 const GROUND = rectangle({ x: -200, y: -50 }, { x: 1200, y: 50 })
@@ -37,7 +38,7 @@ const SAMPLES: readonly Point[] = [-163, 37, 463, 911, 1163].flatMap((x) => [
 
 function cutOf(
   covers: { elevation: number; pieces: RoofPoint[][] }[],
-  { wall = EAST, elevation = 0, flatHeight = FLAT } = {},
+  { wall = EAST, elevation = 0, flatHeight = FLAT, thickestWall = 0 } = {},
 ): WallSceneNode['topCut'] {
   const floor = createFloor('Story', {
     id: 'story',
@@ -49,7 +50,12 @@ function cutOf(
     ...createWall(wall.start, wall.end, wall),
     ...(constructionProfile !== undefined && { constructionProfile }),
   })
-  return wallTopCut({ node, elevation }, covers)
+  const wallOnFloor = {
+    node,
+    elevation,
+    thickestWall: Math.max(thickestWall, effectiveWallThickness(node)),
+  }
+  return wallTopCut(wallOnFloor, covers)
 }
 
 function level(height: number, low: Point, high: Point): RoofPoint[] {
@@ -109,6 +115,17 @@ describe('the cut of one wall', () => {
       { x: 463, y: -71 },
       { x: 911, y: 101 },
       { x: 1417, y: 89 },
+    ])
+    expectCornerHeights(cut, () => 2200)
+  })
+
+  it('reaches as far past each end as a miter with the thickest wall of the floor', () => {
+    const cut = cutOf([over(2200)], { thickestWall: 300 }) ?? []
+
+    expectToTile(cut, rectangle({ x: -600, y: -50 }, { x: 1600, y: 50 }), [
+      { x: -563, y: -31 },
+      { x: 463, y: 19 },
+      { x: 1563, y: 37 },
     ])
     expectCornerHeights(cut, () => 2200)
   })
