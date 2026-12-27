@@ -1,77 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {
-  linePath,
-  DEFAULT_METRIC_PREFERENCES,
-  type SceneGraph,
-  type WallSceneNode,
-} from '../../core'
-import { createSelectionStore } from '../../bridge'
-import { OpeningToolProvider } from './opening-tool-context'
-import { PlanOverlay } from './plan-overlay'
-import type { Viewport } from './viewport'
-import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { entry, expectTheOnlyTabStop, planOf } from './plan-list-test-support'
 
 afterEach(cleanup)
 
-const VIEWPORT: Viewport = { scale: 1, offset: { x: 0, y: 0 } }
-
-// A wall is told apart by its length, which its label keeps while its number changes.
 const FOUR_WALLS = [1000, 2000, 3000, 4000]
 const FIVE_WALLS = [...FOUR_WALLS, 5000]
-
-function wall(length: number): WallSceneNode {
-  return sceneNode<WallSceneNode>({
-    id: `wall:w${length}`,
-    kind: 'wall',
-    floorId: 'g',
-    path: linePath({ x: 0, y: length }, { x: length, y: length }),
-    thickness: 114,
-  })
-}
-
-function graphOf(lengths: readonly number[]): SceneGraph {
-  return sceneGraph({
-    nodes: [],
-    walls: lengths.map(wall),
-    rooms: [],
-    underlays: [],
-    openings: [],
-    dimensions: [],
-    stairs: [],
-    furniture: [],
-  })
-}
-
-function planOf(lengths: readonly number[]) {
-  const graph = graphOf(lengths)
-  return (
-    <OpeningToolProvider>
-      <PlanOverlay
-        viewport={VIEWPORT}
-        graph={graph}
-        buildingGraph={graph}
-        hiddenNodeIds={new Set()}
-        selectedIds={new Set()}
-        selection={createSelectionStore()}
-        preferences={DEFAULT_METRIC_PREFERENCES}
-        snap={null}
-        tool="select"
-        layer="all"
-      />
-    </OpeningToolProvider>
-  )
-}
-
-function entry(length: number): HTMLElement {
-  return screen.getByRole('option', { name: new RegExp(`, ${(length / 1000).toFixed(2)} m$`) })
-}
-
-function expectTheOnlyTabStop(length: number): void {
-  const stops = screen.getAllByRole('option').filter((option) => option.tabIndex === 0)
-  expect(stops).toEqual([entry(length)])
-}
 
 /** Tabs into the list of the plan and goes to the wall of this length with the arrows. */
 async function focusWall(length: number, lengths: readonly number[] = FOUR_WALLS) {
