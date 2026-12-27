@@ -224,8 +224,8 @@ interface AcrossFromAPartition {
   readonly faces: readonly Point[]
 }
 
-// The floor that the walls leave free is not the measure here: the drawing has a sliver open
-// beside the slanted end that the partition gives the thick wall.
+// The floor that the walls leave free is no measure for a partition at 270 or 300: the drawing
+// has a sliver open beside the slanted end that such a partition gives the thick wall.
 describe.each<AcrossFromAPartition>([
   {
     thickness: 610,
@@ -244,6 +244,30 @@ describe.each<AcrossFromAPartition>([
     partition: 270,
     headings: [150, 0],
     faces: [at(-275.7, 225), at(0, 225), at(0, 57)],
+  },
+  {
+    thickness: 610,
+    partition: 345,
+    headings: [135, 30],
+    faces: [at(-224.4, 305), at(0, 305), at(0, 65.8)],
+  },
+  {
+    thickness: 610,
+    partition: 15,
+    headings: [330, 225],
+    faces: [at(-224.4, -305), at(0, -305), at(0, -65.8)],
+  },
+  {
+    thickness: 610,
+    partition: 330,
+    headings: [135, 30],
+    faces: [at(-224.4, 305), at(0, 305), at(0, 65.8)],
+  },
+  {
+    thickness: 450,
+    partition: 270,
+    headings: [135, 30],
+    faces: [at(-144.4, 225), at(0, 225), at(0, 65.8)],
   },
 ])(
   'a room at $headings on the end of a $thickness mm wall with a partition at $partition',
@@ -281,6 +305,27 @@ describe('a room beside a 610 mm wall that goes on in line as a 450 mm wall', ()
     expect(inARow(clearPolygon, [at(-224.4, 305), at(275.7, 225)])).toBe(true)
   })
 })
+
+describe.each<{ partition: number; headings: [number, number] }>([
+  { partition: 345, headings: [135, 30] },
+  { partition: 15, headings: [330, 225] },
+  { partition: 330, headings: [135, 30] },
+])(
+  'a room at $headings whose wall leaves the end of a 610 mm wall, partition at $partition',
+  ({ partition, headings }) => {
+    it('has the floor that the walls leave free', () => {
+      const walls = [
+        thickWall({ thickness: 610 }),
+        wallOf('partition', [at(0, 0), towards(partition)]),
+        ...roomAtTheOrigin({ headings, farSideX: 4000 }),
+      ]
+
+      const { area } = onlyRoom(walls)
+
+      expect(Math.abs(area - freeFloorArea(walls))).toBeLessThan(AREA_TOLERANCE_MM2)
+    })
+  },
+)
 
 const outerSidesAtTheStep = (room: Room): Point[][] =>
   ['step-0', 'step-1'].map((wallId) => {
