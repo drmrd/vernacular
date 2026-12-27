@@ -24,6 +24,7 @@ sourceFiles:
     core/bay/bay-from-typed-measure.ts,
     core/bay/bay-with-equal-sides.ts,
     core/bay/bay-rules.ts,
+    core/bay/bay-side-ends.ts,
     core/bay/convert-bay-type.ts,
     core/commands/handlers/bay-commands.ts,
     editor/elements/bay/bay-size-fields.tsx,
@@ -110,13 +111,18 @@ head band in the engine. A design that needs no engine change does not collide w
    for every measure that existed before, and gets a second depth only when a measure for one side
    is typed.
 
-6. **The rules cover the second depth.** Each depth is at least 150 mm, with the message of
-   today. The front is at least 300 mm by its real length, and a front whose sides cross is still
+6. **The rules cover the second depth.** Each depth is at least 150 mm. A typed `Depth` moves
+   both sides, so it can be deep enough and still leave the other side too shallow. When only one
+   side falls short, the message names it as the left or the right side, as the inspector does:
+   "The right side of the bay must be at least 150 mm deep". When both fall short, the message of
+   a bay with one depth stays. The front is at least 300 mm by its real length, and a front whose sides cross is still
    refused. Two rules are new. The front stands within 30 degrees of the line of the host wall.
    Each side turns at least 15 degrees at its front corner, which is the turn that the least side
    angle gives a parallel front today. The second rule also keeps a side and the front from
-   falling into one line, where the miter has no corner. Both new messages belong to the existing
-   rule name `bay/front`, so no rule name is added.
+   falling into one line, where the miter has no corner. Both messages on the front belong to the
+   existing rule name `bay/front` and those on a side to `bay/depth`, so no rule name is added. A
+   bay that breaks more than one rule is told of its side angles before its depths, because an angle
+   typed at a face can move the stored depths too.
 
 7. **The lock covers the depths, and a box bay gets it.** A box bay shows "Left side" and "Right
    side" with the "Keep both sides equal" button between them, as a canted bay does. With the

@@ -228,7 +228,8 @@ The command handlers hold the rules (ADR-0179). Each refusal has its own message
 
 1. The host wall exists on the floor of the bay.
 2. The bay fits on its wall: both ends lie on the wall, at least one wall thickness from each end.
-3. The width is at least 600 mm, and each depth at least 150 mm.
+3. The width is at least 600 mm, and each depth at least 150 mm. When only one side of a bay with
+   two depths is too shallow, the message names it as the left or the right side.
 4. The facets close. The front facet of a canted or box bay is at least 300 mm long. It stands
    within 30 degrees of the line of the host wall, and each side turns at least 15 degrees at its
    front corner. For a bow the depth is at most half the width.
