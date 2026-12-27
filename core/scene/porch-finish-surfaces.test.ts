@@ -10,6 +10,7 @@ import {
   clockwiseForm,
   porchWithoutRailing,
   porchWithoutRoof,
+  porchWithGable,
   porchWithoutSupports,
   sampleFlight,
   samplePorch,
@@ -123,6 +124,11 @@ describe('the trim among the parts of a porch', () => {
     return keysOf(porch, nodeOf(porch), finishOn(...keys)).parts
   }
 
+  /** A porch on no supports whose roof has no overhang, so it has no eaves to trim. */
+  function porchWithARoofAndNoEaves(deckMaterial: string): Porch {
+    return { ...porchWithoutSupports(), deckMaterial, roof: { pitch: 0.25, overhang: 0 } }
+  }
+
   it('is listed for a wood stoop, whose base draws it', () => {
     expect(keysOf(stoop()).parts).toStrictEqual(stoopWithTrim)
   })
@@ -159,6 +165,30 @@ describe('the trim among the parts of a porch', () => {
 
   it('stays listed for a porch with beams and a roof whose base has a finish', () => {
     expect(partsWithFinishOn(samplePorch(), BASE)).toStrictEqual(EVERY_PART)
+  })
+
+  it('is not listed for a masonry porch whose roof has no eaves or gables', () => {
+    const porch = porchWithARoofAndNoEaves('masonry')
+
+    expect(keysOf(porch).parts).toStrictEqual(partsWithout(COLUMNS, PIERS, TRIM))
+  })
+
+  it('is not listed for a wood porch with such a roof and a finish on its base', () => {
+    const porch = porchWithARoofAndNoEaves('wood')
+
+    expect(partsWithFinishOn(porch, BASE)).toStrictEqual(partsWithout(COLUMNS, PIERS, TRIM))
+  })
+
+  it('stays listed for a wood porch with such a roof and no finish on its base', () => {
+    const porch = porchWithARoofAndNoEaves('wood')
+
+    expect(keysOf(porch).parts).toStrictEqual(partsWithout(COLUMNS, PIERS))
+  })
+
+  it('is listed for a masonry porch whose roof has no eaves but has a gable', () => {
+    const porch = porchWithGable(porchWithARoofAndNoEaves('masonry'), 'east')
+
+    expect(keysOf(porch).parts).toStrictEqual(partsWithout(COLUMNS, PIERS))
   })
 })
 
