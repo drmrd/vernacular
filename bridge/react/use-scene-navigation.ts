@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
+import type { CameraPose } from '../../core'
 import type {
   SavedCamera,
   SceneSessionState,
@@ -34,7 +35,6 @@ export function useSceneNavigation() {
     () => store.getSceneSession().savedCamera !== null,
   )
   const noteCameraLeft = useCameraLeaveNote(store, userControlled)
-  const [presetRequest, setPresetRequest] = useState<PresetRequest | null>(null)
   const markUserControlled = useCallback(() => setUserControlled(true), [])
   // Reset drops the applied preset along with user control, so the camera goes back to
   // pivoting on the model's own framing rather than on wherever a preset left it. It leaves
@@ -44,12 +44,7 @@ export function useSceneNavigation() {
     setUserControlled(false)
     writers.clearPresetPose()
   }, [writers])
-  // Applying a preset takes camera control (so the framing does not override it) and
-  // bumps the nonce so PresetCamera reapplies even when the same preset is re-picked.
-  const applyPreset = useCallback((preset: PresetChoice) => {
-    setUserControlled(true)
-    setPresetRequest((previous) => ({ preset, nonce: (previous?.nonce ?? 0) + 1 }))
-  }, [])
+  const presets = usePresetSteering(writers, markUserControlled)
   return {
     mode: session.cameraMode,
     setMode: writers.setMode,
@@ -57,13 +52,13 @@ export function useSceneNavigation() {
     userControlled,
     markUserControlled,
     resetView,
-    presetRequest,
-    applyPreset,
+    presetRequest: presets.presetRequest,
+    applyPreset: presets.applyPreset,
     // Reported back by PresetCamera once a preset pose reaches the live camera. The orbit
     // controller pivots on this pose's target, so the first drag after a preset turns around
     // what the preset framed instead of yanking the view back to the model's framing.
     presetPose: session.presetPose,
-    notePresetApplied: writers.notePresetApplied,
+    notePresetApplied: presets.notePresetApplied,
     // The departing canvas notes where the camera was standing so the next mount reopens
     // there instead of reframing the model (ADR-0170). The whole camera comes back, the
     // position and the orbit pivot together, so a restored session looks where it looked
@@ -82,6 +77,25 @@ export function useSceneNavigation() {
 }
 
 type SceneSessionWriters = ReturnType<typeof useSceneSessionWriters>
+
+/** The preset a viewer asked for, and the camera control its pose takes once it lands. */
+function usePresetSteering(writers: SceneSessionWriters, markUserControlled: () => void) {
+  const [presetRequest, setPresetRequest] = useState<PresetRequest | null>(null)
+  // The nonce makes PresetCamera reapply even when the same preset is picked again.
+  const applyPreset = useCallback((preset: PresetChoice) => {
+    setPresetRequest((previous) => ({ preset, nonce: (previous?.nonce ?? 0) + 1 }))
+  }, [])
+  // A preset takes camera control only once it has moved the camera, so one with nothing to
+  // show leaves the automatic framing on.
+  const notePresetApplied = useCallback(
+    (pose: CameraPose) => {
+      markUserControlled()
+      writers.notePresetApplied(pose)
+    },
+    [writers, markUserControlled],
+  )
+  return { presetRequest, applyPreset, notePresetApplied }
+}
 
 /** The display options the session holds, each paired with the writer that changes it. */
 function sessionToggles(session: SceneSessionState, writers: SceneSessionWriters) {
