@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 
 import { useSceneChromeHidden } from './scene-chrome-context'
 import { useKeptFocus } from './use-kept-focus'
@@ -62,15 +62,14 @@ function EntityProxyOption({ proxy, selected, tabIndex, onSelect }: OptionProps)
  * Keeps the focus in the 3D view when the focused entry goes. The entry that has the tab stop now is
  * the neighbor, and it takes the focus; the group takes it when none of the old entries is left.
  */
-function useGroupFocus(ids: readonly string[], listRef: RefObject<HTMLDivElement | null>) {
+function useGroupFocus(ids: readonly string[], roving: ProxyRovingFocus) {
   const ref = useRef<HTMLDivElement>(null)
   const committedIds = useRef(ids)
 
   const keptFocus = useKeptFocus<HTMLDivElement>(() => {
     const hasNeighbor = committedIds.current.some((id) => ids.includes(id))
-    const neighbor = listRef.current?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')
-    const heir = hasNeighbor ? neighbor : ref.current
-    heir?.focus()
+    if (hasNeighbor) roving.focusEntry(roving.focusIndex)
+    else ref.current?.focus()
   })
 
   // After the hook above, which reads the entries of the commit before this one.
@@ -120,7 +119,7 @@ export function SceneProxyOverlay(props: SceneProxyOverlayProps) {
   const { proxies, selectedIds } = props
   const ids = proxies.map((proxy) => proxy.id)
   const roving = useProxyRovingFocus(ids)
-  const groupFocus = useGroupFocus(ids, roving.containerRef)
+  const groupFocus = useGroupFocus(ids, roving)
   const chromeHidden = useSceneChromeHidden()
   if (chromeHidden) return null
   return (
