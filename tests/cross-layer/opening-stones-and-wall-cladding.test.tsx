@@ -8,6 +8,7 @@ import {
   type Opening,
   type Project,
   type SurfaceRef,
+  type SurfaceTreatment,
 } from '../../core'
 import { UPPER_FLOOR_ID, houseProject } from '../../core/bay/bay-house-test-support'
 import {
@@ -34,6 +35,7 @@ import { inputOf, viewWith } from '../../engine/scene-view/scene-view-test-suppo
 afterEach(cleanup)
 
 const STONE = cladding('coursed-stone')
+const BRICK = cladding('brick-flemish-bond')
 const CLAPBOARD = cladding('clapboard')
 const STORY: SurfaceRef = { kind: 'story-exterior', floorId: GROUND }
 const UPPER_STORY: SurfaceRef = { kind: 'story-exterior', floorId: UPPER_FLOOR_ID }
@@ -73,28 +75,33 @@ const choose = async (name: string) => userEvent.setup().click(screen.getByRole(
 const press = async (name: string) => userEvent.setup().click(screen.getByRole('button', { name }))
 
 describe('the stones of the openings of a story', () => {
-  it('come and go with the cladding of the story, through undo as well', async () => {
-    const stored = { ...NORTH, sill: THICK_SILL }
-    const { session, stones, openings, undo } = openHouse(projectOf({ openings: [SOUTH, stored] }))
-    const withoutMasonry = { southWindow: [], northWindow: ['sill'] }
-    const underMasonry = { southWindow: BOTH, northWindow: BOTH }
-    expect(stones()).toEqual(withoutMasonry)
+  it.each(['Coursed stone', 'Running bond', 'Stack bond'])(
+    'come and go with %s on the story, through undo as well',
+    async (masonry) => {
+      const stored = { ...NORTH, sill: THICK_SILL }
+      const { session, stones, openings, undo } = openHouse(
+        projectOf({ openings: [SOUTH, stored] }),
+      )
+      const withoutMasonry = { southWindow: [], northWindow: ['sill'] }
+      const underMasonry = { southWindow: BOTH, northWindow: BOTH }
+      expect(stones()).toEqual(withoutMasonry)
 
-    await choose('Coursed stone')
-    expect(stones()).toEqual(underMasonry)
+      await choose(masonry)
+      expect(stones()).toEqual(underMasonry)
 
-    await userEvent.setup().click(scopeOption('This story'))
-    await choose('Clapboard siding')
-    expect(stones()).toEqual(withoutMasonry)
+      await userEvent.setup().click(scopeOption('This story'))
+      await choose('Clapboard siding')
+      expect(stones()).toEqual(withoutMasonry)
 
-    undo()
-    expect(stones()).toEqual(underMasonry)
+      undo()
+      expect(stones()).toEqual(underMasonry)
 
-    undo()
-    expect(stones()).toEqual(withoutMasonry)
-    expect(session.canUndo()).toBe(false)
-    expect(openings()).toEqual([SOUTH, stored])
-  })
+      undo()
+      expect(stones()).toEqual(withoutMasonry)
+      expect(session.canUndo()).toBe(false)
+      expect(openings()).toEqual([SOUTH, stored])
+    },
+  )
 })
 
 describe('the stones of an opening in a wall with a cladding of its own', () => {
@@ -112,6 +119,20 @@ describe('the stones of an opening in a wall with a cladding of its own', () => 
       story: CLAPBOARD,
       before: { southWindow: [], northWindow: [] },
       after: { southWindow: BOTH, northWindow: [] },
+    },
+    {
+      own: 'English bond',
+      over: 'clapboard',
+      story: CLAPBOARD,
+      before: { southWindow: [], northWindow: [] },
+      after: { southWindow: BOTH, northWindow: [] },
+    },
+    {
+      own: 'Clapboard siding',
+      over: 'brick',
+      story: BRICK,
+      before: { southWindow: BOTH, northWindow: BOTH },
+      after: { southWindow: [], northWindow: BOTH },
     },
   ])(
     'follow $own of the wall over a story in $over until the wall gives it up',
@@ -137,8 +158,8 @@ describe('the stones of an upper story when the cladding goes to every story', (
   const upperWindow = (id: string, changes: Partial<Opening>): Opening =>
     windowWith({ id, hostWallId: 'upper-south', ...changes })
 
-  /** A ground story in stone under a story in clapboard, whose two windows store a sill each. */
-  function twoStories(): Project {
+  /** A ground story in masonry under a story in clapboard, whose two windows store a sill each. */
+  function twoStories(masonry: SurfaceTreatment): Project {
     const upperWalls = HOUSE_WALLS.map((below) => ({ ...below, id: `upper-${below.id}` }))
     const upper = [
       upperWindow('noSill', { position: 1500, sill: NO_SILL }),
@@ -146,12 +167,15 @@ describe('the stones of an upper story when the cladding goes to every story', (
     ]
     return {
       ...houseProject(storyOf([SOUTH]), storyOf(upper, upperWalls, UPPER_FLOOR_ID)),
-      paint: paintOf([STORY, STONE], [UPPER_STORY, CLAPBOARD]),
+      paint: paintOf([STORY, masonry], [UPPER_STORY, CLAPBOARD]),
     }
   }
 
-  it('gain the lintels and keep every stored sill, in one undo step', async () => {
-    const project = twoStories()
+  it.each([
+    ['stone', STONE],
+    ['brick', BRICK],
+  ])('gain the lintels in %s and keep every stored sill, in one undo step', async (_, masonry) => {
+    const project = twoStories(masonry)
     const { session, stones, openings, undo } = openHouse(project)
     const storedOpenings = openings()
     const before = { southWindow: BOTH, noSill: [], thickSill: ['sill'] }
@@ -161,6 +185,7 @@ describe('the stones of an upper story when the cladding goes to every story', (
     await press('Apply to every story')
 
     expect(stones()).toEqual({ southWindow: BOTH, noSill: ['lintel'], thickSill: BOTH })
+    expect(session.getProject().paint).toEqual(paintOf([STORY, masonry], [UPPER_STORY, masonry]))
     expect(openings()).toEqual(storedOpenings)
 
     undo()
