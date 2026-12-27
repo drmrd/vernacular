@@ -5,17 +5,18 @@ import {
   bayForm,
   bayWithEqualSides,
   formatEntryMagnitude,
+  leftSideEnd,
   LENGTH_TOLERANCE_MM,
   sideAngles,
   type Bay,
   type BayChanges,
   type BayFace,
+  type BaySideEnd,
   type UnitSystem,
 } from '../../../core'
 import { DEG_TO_RAD } from '../../plan/angles'
 import { DEFAULT_ENTRY_UNIT } from '../../plan/default-entry-unit'
 import type { PressOptions } from '../use-press-refusal'
-import { leftSideEnd, type BaySideEnd } from './bay-facet-names'
 import { sizeChanges } from './bay-size-changes'
 import { useMessageOfOneChange } from './use-message-of-one-change'
 

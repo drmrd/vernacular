@@ -1,4 +1,5 @@
 import { BAY_RULES, checkBayStretch, checkBaySupport } from '../../bay/bay-rules'
+import { messageOfRule } from '../../bay/bay-value-rules'
 import type { BayMessage } from '../../bay/bay-messages'
 import { floorAsDrawn, slidOntoHostWall } from '../../bay/bay-placement'
 import { bayStretch } from '../../bay/bay-span'
@@ -53,7 +54,7 @@ export function checkBayChange(
   const broken = BAY_RULES.find(
     ({ shortfall }) => !(shortfall(after) <= Math.max(0, shortfall(before))),
   )
-  if (broken !== undefined) return broken.message
+  if (broken !== undefined) return messageOfRule(broken, after)
   const taken = after.position === before.position ? slidOntoHostWall(after, floor) : after
   const stretchRefusal = takesNewWall(slidOntoHostWall(before, floor), taken)
     ? checkBayStretch(after, floorAsDrawn(floor))

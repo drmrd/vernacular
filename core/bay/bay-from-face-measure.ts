@@ -154,8 +154,16 @@ function sideDepthMoves(atFace: Bay, { measure, value }: TypedBayMeasure): BaySi
  */
 function withDepthToRefuse(bay: Bay, { measure, value }: TypedBayMeasure): Bay | undefined {
   if (value > 0) return undefined
-  if (measure === 'depth' || measure === 'startDepth') return { ...bay, depth: value }
-  return measure === 'endDepth' ? { ...bay, endDepth: value } : undefined
+  switch (measure) {
+    case 'depth':
+      return { ...withOneDepth(bay), depth: value }
+    case 'startDepth':
+      return { ...bay, depth: value, endDepth: centerlineDepths(bay).end }
+    case 'endDepth':
+      return { ...bay, endDepth: value }
+    default:
+      return undefined
+  }
 }
 
 /**
