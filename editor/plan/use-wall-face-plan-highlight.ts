@@ -26,9 +26,9 @@ export interface WallFacePlanHighlight {
  * transient highlight store, which the inspector reflects onto the matching A/B chip.
  *
  * On a miss or on leaving the canvas it restores the highlight to the wall's active
- * face (the inspector's baseline, defaulted to the left face when the wall is
- * selected), or clears it when nothing is active, so the reverse hover never fights
- * the forward chip->plan highlight or strands a band.
+ * face (the inspector's baseline, defaulted by `paintTargetForSelection` when the
+ * wall is selected), or clears it when nothing is active, so the reverse hover never
+ * fights the forward chip->plan highlight or strands a band.
  *
  * jsdom has no 2D Canvas, so the live pointer math is not unit-testable here. The face
  * decision is covered by the hit-test-wall-face unit tests and the chip reflection by the
