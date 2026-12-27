@@ -108,3 +108,49 @@ describe('a thin wall close beside a thicker one that ends on the same face', ()
     expect(uncoveredBy(arms)).toBeLessThan(WHOLE_BELOW_MM2)
   })
 })
+
+describe('a thin wall that leaves from inside the thicker wall beside it', () => {
+  it.each<{ arms: Arm[]; corners: Point[][]; fill: Point[] }>([
+    {
+      arms: [
+        [610, 0],
+        [610, 90],
+        [450, 185],
+        [90, 200],
+        [150, 220],
+      ],
+      corners: [
+        [at(305, 305), at(-305, -305)],
+        [at(-305, -305), at(305, 305)],
+        [at(-430.8, -263.5), at(-305, 199.2)],
+        [at(-643.7, -282.2), at(-990.1, -312.5)],
+        [at(-246.8, -305), at(-430.8, -263.5)],
+      ],
+      fill: [at(-305, 199.2), at(-430.8, -263.5), at(-246.8, -305)],
+    },
+    {
+      arms: [
+        [610, 90],
+        [610, 0],
+        [450, 265],
+        [90, 250],
+        [150, 230],
+      ],
+      corners: [
+        [at(-305, -305), at(305, 305)],
+        [at(305, 305), at(-305, -305)],
+        [at(199.2, -305), at(-263.5, -430.8)],
+        [at(-312.5, -990.1), at(-282.2, -643.7)],
+        [at(-263.5, -430.8), at(-305, -246.8)],
+      ],
+      fill: [at(199.2, -305), at(-263.5, -430.8), at(-305, -246.8)],
+    },
+  ])(
+    'ends on the face of that wall, which stays whole, at $arms.3.1 degrees',
+    ({ arms, corners, fill }) => {
+      expect(snapped(junctionCorners(arms), corners)).toEqual(corners)
+      expect(fillPoints(arms, fill)).toEqual([inPositionOrder(fill)])
+      expect(uncoveredBy(arms)).toBeLessThan(WHOLE_BELOW_MM2)
+    },
+  )
+})
