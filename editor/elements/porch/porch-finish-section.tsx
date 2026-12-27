@@ -129,7 +129,7 @@ export function PorchFinishSection({
         recent={recent}
         dispatch={dispatch}
       />
-      {fallback !== undefined && treatmentFor(surface) !== undefined && (
+      {fallback !== undefined && hasFinish(surface) && (
         <Button onClick={() => dispatch(clearSurfacePaint(surface))}>{fallback.clearLabel}</Button>
       )}
     </section>
