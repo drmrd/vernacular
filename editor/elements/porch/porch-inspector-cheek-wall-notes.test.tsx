@@ -52,6 +52,7 @@ describe('Porch inspector note on "Cheek wall height"', () => {
 
   it.each<[string, Partial<PorchCheekWalls>]>([
     ['a level wall of 100', { top: 'level', height: 100 }],
+    ['a level wall of 187.5', { top: 'level', height: 187.5 }],
     ['a sloped wall of 200', { top: 'sloped', height: 200 }],
   ])('is absent for %s over risers of 187.5', (_case, walls) => {
     renderStoneFlight(walls)
