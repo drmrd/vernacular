@@ -237,7 +237,8 @@ export function setOpeningType(
 }
 
 // Converting between a door and a window resets the type-defining dimensions
-// (sill height and height) to the new type's defaults while preserving placement.
+// (sill height and height) to the new type's defaults while preserving placement. The stored
+// sill goes too: a window sill and a door threshold are different stones.
 function retypeOpening(opening: Opening, type: string): Opening {
   const oldKind = openingKindOfType(opening.type)
   const newKind = openingKindOfType(type)
@@ -247,12 +248,14 @@ function retypeOpening(opening: Opening, type: string): Opening {
   if (!isCrossCategory || !newEntry?.opening) {
     return { ...carried, type }
   }
-  return {
+  const converted = {
     ...carried,
     type,
     sillHeight: newEntry.opening.defaultSillHeight,
     height: newEntry.opening.defaultHeight,
   }
+  delete converted.sill
+  return converted
 }
 
 const setOpeningTypeHandler: CommandHandler<Project, SetOpeningTypeParams> = {
