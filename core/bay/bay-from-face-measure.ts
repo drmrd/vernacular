@@ -9,6 +9,7 @@ import {
   centerlineDepths,
   frontRun,
   sideAngles,
+  SQUARE_DEGREES,
   withOneDepth,
   withSideAngles,
 } from './bay-facets'
@@ -97,25 +98,31 @@ function storedWidthOfTyped(bay: Bay, atFace: Bay, width: number): number {
   return width > 0 ? bay.width + (width - atFace.width) : width
 }
 
+/** The angle that each side is drawn at. A canted bay from a file can lack its angles. */
+function drawnSideAngles(bay: Bay): BaySidePair {
+  const start = bay.sideAngle ?? SQUARE_DEGREES
+  return { start, end: bay.endSideAngle ?? start }
+}
+
 /** The bay with the width and the angles that the typed measure gives it, and its depths as stored. */
 function withTypedWidthOrAngles(bay: Bay, atFace: Bay, { measure, value }: TypedBayMeasure): Bay {
   const depths = centerlineDepths(atFace)
-  const endSideAngle = bay.endSideAngle ?? bay.sideAngle
+  const angles = drawnSideAngles(bay)
   switch (measure) {
     case 'width':
       return { ...bay, width: storedWidthOfTyped(bay, atFace, value) }
     case 'front':
       return { ...bay, width: bay.width + widthMoveOfFront(bay, atFace, value) }
     case 'startSide':
-      return withSideAngles(bay, angleOfSide(value, depths.start), endSideAngle)
+      return withSideAngles(bay, angleOfSide(value, depths.start), angles.end)
     case 'endSide':
-      return withSideAngles(bay, bay.sideAngle, angleOfSide(value, depths.end))
+      return withSideAngles(bay, angles.start, angleOfSide(value, depths.end))
     case 'sides':
       return withSideAngles(bay, angleOfSide(value, depths.start), undefined)
     case 'startAngle':
-      return withSideAngles(bay, value, endSideAngle)
+      return withSideAngles(bay, value, angles.end)
     case 'endAngle':
-      return withSideAngles(bay, bay.sideAngle, value)
+      return withSideAngles(bay, angles.start, value)
     case 'angles':
       return withSideAngles(bay, value, undefined)
     default:
