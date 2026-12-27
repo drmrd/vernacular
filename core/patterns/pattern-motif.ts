@@ -43,7 +43,10 @@ export type PatternMotif =
       kind: 'bond'
       /** A stretcher plus one vertical joint. */
       stretcherModule: number
-      /** How many headers with their joints fill one stretcher module: 2, or 3 for a long brick. */
+      /**
+       * How many headers with their joints fill one stretcher module: a whole number,
+       * 2 for most bricks and 3 for a long one.
+       */
       headersPerStretcher: number
       /** The brick height plus one bed joint. The unit size of the motif. */
       courseHeight: number
