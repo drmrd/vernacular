@@ -1,7 +1,7 @@
 import { distance } from '../geometry/point'
 import { lineIntersection, pointOnSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
-import { dot, leftPerp, shift, subtract } from '../geometry/vector'
+import { dot, leftPerp, leftTurn, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 
 import {
@@ -200,13 +200,14 @@ function isAcrossCorner(
 /**
  * The ends of the walls outside the corner. Walls side by side that overlap on a face share the
  * point where their near faces cross, and a fill closes what is left between those points and the
- * face.
+ * face. The fill starts and ends at the outermost corners there, because the outer corner of a thin
+ * wall can lie inside the end of a thicker one beside it.
  */
 function endsOnFaces(
   walls: JunctionWalls,
   corner: readonly Spoke[],
 ): Pick<JunctionEnds, 'onFaces' | 'faceFills'> {
-  const { fan } = walls
+  const { vertex, fan } = walls
   const start = fan.indexOf(corner[0] as Spoke)
   const ends = [...fan.slice(start), ...fan.slice(0, start)].map((wall) =>
     corner.includes(wall) ? null : endOnFaces(walls, corner, wall),
@@ -225,18 +226,25 @@ function endsOnFaces(
     if (end === null || !shared[index] || shared[index - 1]) return []
     const last = shared.indexOf(null, index)
     const points = shared.slice(index, last) as Point[]
-    return [[end.cwCorner, ...points, (ends[last] as WallEnd).ccwCorner]]
+    const onFace = (ends.slice(index, last + 1) as WallEnd[])
+      .flatMap(({ cwCorner, ccwCorner }) => [cwCorner, ccwCorner])
+      .sort((one, other) => leftTurn(vertex, other, one))
+    return [[onFace[0] as Point, ...points, onFace.at(-1) as Point]]
   })
   return { onFaces, faceFills }
 }
 
-/** Where the near faces of two neighbors cross outside the face that both end on, or null. */
+/**
+ * Where the near faces of two neighbors cross outside the face that both end on, or null. Two walls
+ * on different faces can cross in front of one and behind the other, so both have to see it outside.
+ */
 function sharedPoint(one: WallEnd | null, next: WallEnd | null): Point | null {
   if (one === null || next === null) return null
   const crossing = lineIntersection(one.ccwCorner, one.spoke.out, next.cwCorner, next.spoke.out)
   const isOutside =
     crossing !== null &&
     dot(subtract(crossing, one.ccwCorner), one.spoke.out) > LENGTH_TOLERANCE_MM &&
+    dot(subtract(crossing, next.cwCorner), next.spoke.out) > LENGTH_TOLERANCE_MM &&
     ![one, next].some(({ spoke }) => isPastFreeEnd(spoke, crossing))
   return isOutside ? crossing : null
 }
