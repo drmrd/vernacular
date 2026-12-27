@@ -1,20 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import type { Point } from '../model/types'
 import { clipConvexPolygon, halfPlaneLeftOf } from './convex-clip'
 import { cutTrianglesByCovers, type Triangle } from './cut-by-covers'
 import { pointInPolygon, polygonArea, polygonCentroid } from './polygon'
-import { distanceToSegment } from './segment'
 import {
   addedVertices,
   allTriangles,
   areaOf,
-  edgesOf,
   nearTwins,
   tJoints,
   trianglesOf,
-  verticesOf,
   windingsOf,
 } from './testing/cut-cells'
+import {
+  A,
+  at,
+  B,
+  band,
+  C,
+  D,
+  DIAGONAL,
+  FACE,
+  reversedTriangle,
+  WAINSCOT,
+} from './testing/cut-faces'
 import {
   CURVED_HEAD_FACE,
   DOOR_AND_WINDOW_FACE,
@@ -26,26 +34,6 @@ import { LENGTH_TOLERANCE_MM } from './tolerance'
 
 const HALF_TOLERANCE_MM = LENGTH_TOLERANCE_MM / 2
 const COST_LIMIT_TRIANGLES = 200
-
-function at(x: number, y: number): Point {
-  return { x, y }
-}
-
-function band(minY: number, maxY: number): Point[] {
-  return box({ minX: 0, minY, maxX: 4000, maxY })
-}
-
-const [A, B, C, D] = [at(0, 0), at(4000, 0), at(4000, 2400), at(0, 2400)]
-const FACE: Triangle[] = [
-  [A, B, D],
-  [B, C, D],
-]
-const WAINSCOT = band(0, 900)
-const DIAGONAL = [at(1000, 0), at(1800, 0), at(3800, 2400), at(3000, 2400)]
-
-function reversedTriangle([a, b, c]: Triangle): Triangle {
-  return [c, b, a]
-}
 
 describe('cutting the triangles of a face by no cover or by one that changes nothing', () => {
   it('returns the input triangles unchanged and in order when there is no cover', () => {
@@ -102,6 +90,16 @@ describe('giving each cell of a cut face to a cover', () => {
     expect(areaOf(trianglesOf(cells, undefined))).toBeCloseTo((4000 * 2400) / 2, 0)
   })
 
+  it('keeps the strips beside, above and below a panel that touches no edge outside it', () => {
+    const panel = box({ minX: 1000, minY: 800, maxX: 3000, maxY: 1600 })
+
+    const cells = cutTrianglesByCovers(FACE, [[panel]])
+
+    expect(areaOf(trianglesOf(cells, 0))).toBeCloseTo(1_600_000, 0)
+    expect(areaOf(trianglesOf(cells, undefined))).toBeCloseTo(8_000_000, 0)
+    expect(tJoints(allTriangles(cells))).toEqual([])
+  })
+
   it('gives the overlap of two covers to the first', () => {
     const left = box({ minX: 0, minY: 0, maxX: 2500, maxY: 2400 })
     const right = box({ minX: 1500, minY: 0, maxX: 4000, maxY: 2400 })
@@ -132,88 +130,6 @@ describe('giving each cell of a cut face to a cover', () => {
     expect(areaOf(trianglesOf(cells, 1))).toBeCloseTo(1_200_000, 0)
     expect(areaOf(trianglesOf(cells, undefined))).toBeCloseTo(4_800_000, 0)
   })
-})
-
-describe('the corners of a cut face', () => {
-  // Coordinates that are not round, so that a cut computed from the other end differs in its bits.
-  const [E, F, G, H] = [at(13.7, 7.3), at(4001.9, 11.1), at(3996.3, 2403.7), at(9.9, 2397.1)]
-  const SKEWED: Triangle[] = [
-    [E, F, H],
-    [F, G, H],
-  ]
-  const STRIPES = [
-    [at(-200, -500), at(200, -500), at(2700, 2900), at(2300, 2900)],
-    [at(800, -500), at(1600, -500), at(4100, 2900), at(3300, 2900)],
-  ]
-
-  it('has no corner of one triangle on the side of another', () => {
-    const cells = cutTrianglesByCovers(FACE, [[WAINSCOT], [DIAGONAL]])
-
-    expect(tJoints(allTriangles(cells))).toEqual([])
-    expect(nearTwins(allTriangles(cells))).toEqual([])
-  })
-
-  it('puts each new corner on a side that was cut', () => {
-    const result = allTriangles(cutTrianglesByCovers(SKEWED, [STRIPES]))
-
-    const added = addedVertices(SKEWED, result)
-
-    expect(added.length).toBeGreaterThan(0)
-    for (const vertex of added) {
-      const gaps = edgesOf(SKEWED).map(([from, to]) => distanceToSegment(vertex, from, to))
-      expect(Math.min(...gaps)).toBeLessThanOrEqual(LENGTH_TOLERANCE_MM)
-    }
-  })
-
-  it('gives both triangles on a shared side the same cut point, bit for bit', () => {
-    const result = allTriangles(cutTrianglesByCovers(SKEWED, [STRIPES]))
-
-    const onShared = addedVertices(SKEWED, result).filter(
-      (vertex) => distanceToSegment(vertex, F, H) <= 1,
-    )
-
-    expect(onShared).toHaveLength(4)
-    for (const cut of onShared) {
-      const around = verticesOf(
-        result.filter((triangle) => triangle.some((p) => samePoint(p, cut))),
-      )
-      expect(around.some((p) => sideOfShared(p) > 1)).toBe(true)
-      expect(around.some((p) => sideOfShared(p) < -1)).toBe(true)
-    }
-    expect(nearTwins(result)).toEqual([])
-  })
-
-  function samePoint(first: Point, second: Point): boolean {
-    return Object.is(first.x, second.x) && Object.is(first.y, second.y)
-  }
-
-  /** Positive on one side of the shared diagonal and negative on the other, in square millimeters. */
-  function sideOfShared(point: Point): number {
-    return polygonArea([F, H, point])
-  }
-})
-
-describe('a corner of the face that a cover edge passes within the tolerance', () => {
-  const middle = at(2000, 900)
-  const fan: Triangle[] = [
-    [A, B, middle],
-    [B, C, middle],
-    [C, D, middle],
-    [D, A, middle],
-  ]
-
-  it.each([HALF_TOLERANCE_MM, -HALF_TOLERANCE_MM])(
-    'counts as on the edge for every triangle, with the edge %s mm above it',
-    (offset) => {
-      const cells = cutTrianglesByCovers(fan, [[band(0, middle.y + offset)]])
-      const result = allTriangles(cells)
-
-      expect(addedVertices(fan, result)).toHaveLength(2)
-      expect(nearTwins(result, 1)).toEqual([])
-      expect(tJoints(result)).toEqual([])
-      expect(areaOf(trianglesOf(cells, 0))).toBeCloseTo(4000 * 900, -1)
-    },
-  )
 })
 
 describe('cutting a face with openings', () => {
