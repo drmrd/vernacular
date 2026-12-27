@@ -3,7 +3,7 @@ import type { Porch } from '../model/porch'
 import { woundStoredPorch } from '../porch/porch-winding'
 import { porchBaseFallback } from './porch-base-fallback'
 import type { PorchSceneNode } from './porch-scene-node'
-import type { RoofPlaneNode } from './roof-scene-node'
+import type { RoofPlaneNode, RoofSceneNode } from './roof-scene-node'
 
 /** The surfaces a porch draws now, each of which can take a finish. */
 export interface PorchFinishSurfaces {
@@ -18,9 +18,15 @@ export interface PorchFinishSurfaces {
 
 type HasFinish = (surface: PorchSurfaceRef) => boolean
 
+// With no overhang and no gable edge, a roof has neither eaves nor gables.
+function roofDrawsTrim({ soffits, fascias, eaveEnds, gableWalls }: RoofSceneNode): boolean {
+  return [soffits, fascias, eaveEnds, gableWalls].some((faces) => faces.length > 0)
+}
+
 // The trim draws the beams, the gables and eaves of a roof, and a base that borrows its finish.
 function drawsTrim(node: PorchSceneNode, hasFinish: HasFinish): boolean {
-  if (node.beams.length > 0 || node.roof !== undefined) return true
+  if (node.beams.length > 0) return true
+  if (node.roof !== undefined && roofDrawsTrim(node.roof)) return true
   return porchBaseFallback(node) !== undefined && !hasFinish(node.surfaces.base)
 }
 
