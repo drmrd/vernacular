@@ -610,12 +610,12 @@ export function OpeningSillAndLintelFields(
 
 **Public surface.** The test renders the inspector of an opening through `renderElementInspector(openingEditor, { project, element, activeFloorId, dispatch })` of `editor/elements/element-editor-test-support.tsx`, as `opening-projection-field.test.tsx` does. It returns the session, so a case can also dispatch a command and read the inspector again.
 
-| Control      | Kind   | Id                                                          | Label                                                    |
-| ------------ | ------ | ----------------------------------------------------------- | -------------------------------------------------------- |
-| Sill list    | select | `opening-sill-<opening id>`                                 | "Sill"                                                   |
-| Lintel list  | select | `opening-lintel-<opening id>`                               | "Lintel"                                                 |
-| Sill sizes   | length | `opening-sill-height-<id>`, `-projection-`, `-extension-`   | "Sill thickness", "Sill projection", "Sill extension"    |
-| Lintel sizes | length | `opening-lintel-height-<id>`, `-projection-`, `-extension-` | "Lintel height", "Lintel projection", "Lintel extension" |
+| Control      | Kind   | Id                                                                            | Label                                                    |
+| ------------ | ------ | ----------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Sill list    | select | `opening-sill-<opening id>`                                                   | "Sill"                                                   |
+| Lintel list  | select | `opening-lintel-<opening id>`                                                 | "Lintel"                                                 |
+| Sill sizes   | length | `opening-sill-stone-height-<id>`, `-stone-projection-`, `-stone-extension-`   | "Sill thickness", "Sill projection", "Sill extension"    |
+| Lintel sizes | length | `opening-lintel-stone-height-<id>`, `-stone-projection-`, `-stone-extension-` | "Lintel height", "Lintel projection", "Lintel extension" |
 
 Each list has three entries with the values `follow`, `none`, and `stone`. Their texts are "Follow the cladding (stone)" or "Follow the cladding (none)", "None", and "Stone".
 
