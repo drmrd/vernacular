@@ -12,6 +12,9 @@ describe('parseLength of a fraction with no unit, with inches assumed', () => {
     ['4 1/16', 103.1875],
     ['  4 1/2  ', 114.3],
     ['  1/2  ', 12.7],
+    ['1.5 1/2', 50.8],
+    ['1.25 1/2', 44.45],
+    ['11/16', 17.4625],
   ])('reads "%s" as %d mm', (text, millimeters) => {
     expect(inInches(text)).toBeCloseTo(millimeters, 6)
   })
