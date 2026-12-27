@@ -4,7 +4,7 @@
 import { addPorch } from '../handlers/porch-commands'
 import { addRoofs } from '../handlers/roof-commands'
 import { addChimney, setChimney } from '../handlers/chimney-commands'
-import { setSiteGradeElevation, setSiteLocation } from '../handlers/site-commands'
+import { setSiteGradeElevation, setSiteLocation, setSiteTimezone } from '../handlers/site-commands'
 import { translateElements } from '../handlers/element-commands'
 import {
   placeOpening,
@@ -157,6 +157,7 @@ export const OTHER_RULE_SAMPLES = [
   ),
   entry('underlay/opacity', () => setUnderlayOpacity(ids.groundFloor, ids.mainUnderlay, 2)),
   entry('site/location', () => setSiteLocation({ latitude: 95, longitude: 0 })),
+  entry('site/timezone', () => setSiteTimezone('Eastern')),
   entry('floor/height', () => setFloorCeilingHeight(ids.groundFloor, 0)),
   entry('floor/story-fit', () => setFloorCeilingHeight(ids.groundFloor, INTO_THE_UPPER_FLOOR_MM)),
   entry('floor/no-floor-above', () => setStoryHeight(ids.upperFloor, SAMPLE_STORY_HEIGHT_MM)),

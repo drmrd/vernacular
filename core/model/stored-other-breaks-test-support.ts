@@ -196,6 +196,9 @@ const NO_ELEMENT_BREAKS = [
   onNoElement('site/location', 'a longitude past the date line', (project) => {
     project.site = { ...project.site, latLong: { latitude: 0, longitude: PAST_THE_DATE_LINE } }
   }),
+  onNoElement('site/timezone', 'a timezone that no computer knows', (project) => {
+    project.site = { ...project.site, timezone: 'Eastern' }
+  }),
   onNoElement('site/ground-level', 'ground 200 m up', (project) => {
     project.site = { ...project.site, gradeElevation: BEYOND_A_HUNDRED_METERS_MM }
   }),

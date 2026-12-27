@@ -12,6 +12,13 @@ const INDIA_OFFSET_MINUTES = 330
 const NEW_YORK_LONGITUDE = -75
 const NEW_YORK_SOLAR_OFFSET_MINUTES = -300
 const TOKYO_LONGITUDE = 139.7
+/** One degree east of New York, so its solar time is not a whole number of hours. */
+const EAST_OF_NEW_YORK_LONGITUDE = -74
+
+// Local mean time, in use before standard time, is offset by minutes and seconds:
+// -04:56:02 in New York and -05:50:36 in Chicago.
+const NEW_YORK_LOCAL_MEAN_OFFSET_MINUTES = -296
+const CHICAGO_LOCAL_MEAN_OFFSET_MINUTES = -351
 
 describe('utcOffsetMinutesFor', () => {
   it('resolves a daylight-saving offset for a summer date', () => {
@@ -59,4 +66,26 @@ describe('utcOffsetMinutesFor', () => {
       EDT_OFFSET_MINUTES,
     )
   })
+
+  it('estimates a whole hour of solar time for a name that is not known', () => {
+    expect(utcOffsetMinutesFor('Eastern', '2026-06-21', EAST_OF_NEW_YORK_LONGITUDE)).toBe(
+      NEW_YORK_SOLAR_OFFSET_MINUTES,
+    )
+  })
+
+  it('resolves a zone whose stored name has a space after it', () => {
+    expect(utcOffsetMinutesFor('America/New_York ', '2026-06-21', EAST_OF_NEW_YORK_LONGITUDE)).toBe(
+      EDT_OFFSET_MINUTES,
+    )
+  })
+
+  it.each([
+    ['America/New_York', NEW_YORK_LOCAL_MEAN_OFFSET_MINUTES],
+    ['America/Chicago', CHICAGO_LOCAL_MEAN_OFFSET_MINUTES],
+  ])(
+    'rounds the offset with seconds that %s had before standard time to the nearest minute',
+    (timezone, minutes) => {
+      expect(utcOffsetMinutesFor(timezone, '1880-06-21', 0)).toBe(minutes)
+    },
+  )
 })

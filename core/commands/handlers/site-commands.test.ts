@@ -7,11 +7,12 @@ import {
   setSiteNorthBearing,
   setSiteTimezone,
 } from './site-commands'
+import { SITE_TIMEZONE_MESSAGE } from '../../model/site-rules'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import type { ProjectCommandMap } from '../project-command-map'
 import { createEmptyProject } from '../../model/factories'
-import type { Obstruction } from '../../model/site'
+import type { Obstruction, Site } from '../../model/site'
 import type { Project } from '../../model/types'
 
 const OBSTRUCTION: Obstruction = {
@@ -31,6 +32,10 @@ function newProject(): Project {
     period: 'victorian',
     appVersion: '0.1.0',
   })
+}
+
+function projectWithSite(site: Site): Project {
+  return { ...newProject(), site }
 }
 
 function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
@@ -68,6 +73,73 @@ describe('setSiteTimezone', () => {
     const project = newProject()
     dispatcherFor(project).dispatch(setSiteTimezone('America/New_York'))
     expect(project.site?.timezone).toBe('America/New_York')
+  })
+
+  it('stores a name without the spaces around it', () => {
+    const project = newProject()
+    dispatcherFor(project).dispatch(setSiteTimezone(' America/New_York '))
+    expect(project.site?.timezone).toBe('America/New_York')
+  })
+
+  it('refuses a name that no computer knows and changes nothing', () => {
+    const sentence = 'The timezone must be a name such as America/New_York or Europe/London'
+    const project = projectWithSite({ timezone: 'America/New_York' })
+    const dispatcher = dispatcherFor(project)
+
+    const outcome = dispatcher.dispatch(setSiteTimezone('Eastern'))
+
+    expect(SITE_TIMEZONE_MESSAGE).toBe(sentence)
+    expect(outcome).toEqual({
+      status: 'rejected',
+      rejection: { rule: 'site/timezone', message: sentence, detail: null },
+    })
+    expect(project.site).toEqual({ timezone: 'America/New_York' })
+    expect(dispatcher.canUndo()).toBe(false)
+  })
+})
+
+describe.each(['', '  '])('setSiteTimezone with "%s"', (blank) => {
+  it('removes the timezone, keeps the rest of the site, and undo brings the name back', () => {
+    const project = projectWithSite({ northBearing: 0.5, timezone: 'America/New_York' })
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(setSiteTimezone(blank))
+    expect(project.site).toStrictEqual({ northBearing: 0.5 })
+    dispatcher.undo()
+
+    expect(project.site).toEqual({ northBearing: 0.5, timezone: 'America/New_York' })
+  })
+
+  it('takes one undo step when it is sent twice', () => {
+    const project = projectWithSite({ timezone: 'America/New_York' })
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(setSiteTimezone(blank))
+    dispatcher.dispatch(setSiteTimezone(blank))
+    dispatcher.undo()
+
+    expect(project.site?.timezone).toBe('America/New_York')
+    expect(dispatcher.canUndo()).toBe(false)
+  })
+
+  it('changes nothing on a site with no timezone', () => {
+    const project = projectWithSite({ northBearing: 0.5 })
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(setSiteTimezone(blank))
+
+    expect(project.site).toStrictEqual({ northBearing: 0.5 })
+    expect(dispatcher.canUndo()).toBe(false)
+  })
+
+  it('creates no site on a project that has none', () => {
+    const project = newProject()
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(setSiteTimezone(blank))
+
+    expect(project.site).toBeUndefined()
+    expect(dispatcher.canUndo()).toBe(false)
   })
 })
 
