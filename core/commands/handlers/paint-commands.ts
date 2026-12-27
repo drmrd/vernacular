@@ -101,12 +101,57 @@ const clearSurfacePaintHandler: CommandHandler<Project, ClearSurfacePaintParams>
   },
 }
 
+export const SET_SURFACE_ENTRIES = 'paint/set-entries'
+
+export interface SurfaceEntryChange {
+  surface: SurfaceRef
+  /** Left out, the entry of the surface is removed. */
+  treatment?: SurfaceTreatment
+}
+
+export interface SetSurfaceEntriesParams {
+  /** The last entry of a key wins. An entry without a treatment removes the stored one. */
+  entries: readonly { key: string; treatment?: SurfaceTreatment }[]
+}
+
+/** Stores and removes the entries of several surfaces in one step. Refuses the surfaces of a room. */
+export function setSurfaceEntries(
+  changes: readonly SurfaceEntryChange[],
+  description: string,
+): CommandOf<PaintCommands, typeof SET_SURFACE_ENTRIES> {
+  const entries = changes.map(({ surface, ...change }) => {
+    // A room finish needs a room record, and this command writes none.
+    if (isRoomSurface(surface)) {
+      throw new Error('Cannot set the finish of a room together with other surfaces')
+    }
+    return { key: surfaceKey(surface), ...change }
+  })
+  return { type: SET_SURFACE_ENTRIES, params: { entries }, description }
+}
+
+const setSurfaceEntriesHandler: CommandHandler<Project, SetSurfaceEntriesParams> = {
+  apply(state, params) {
+    let paint = state.paint
+    for (const { key, treatment } of params.entries) {
+      if (treatment === undefined) {
+        paint = withoutPaintEntry(paint, key)
+      } else {
+        requirePatternSize(treatment, state.paint?.[key])
+        paint = { ...paint, [key]: treatment }
+      }
+    }
+    if (paint !== state.paint) state.paint = paint
+  },
+}
+
 export interface PaintCommands {
   [ASSIGN_SURFACE_TREATMENT]: AssignSurfaceTreatmentParams
   [CLEAR_SURFACE_PAINT]: ClearSurfacePaintParams
+  [SET_SURFACE_ENTRIES]: SetSurfaceEntriesParams
 }
 
 export function registerPaintCommands(registry: CommandRegistrar<Project, PaintCommands>): void {
   registry.register(ASSIGN_SURFACE_TREATMENT, assignSurfaceTreatmentHandler)
   registry.register(CLEAR_SURFACE_PAINT, clearSurfacePaintHandler)
+  registry.register(SET_SURFACE_ENTRIES, setSurfaceEntriesHandler)
 }

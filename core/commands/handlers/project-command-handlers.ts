@@ -9,6 +9,7 @@ import {
 import { requireName } from '../../model/name-rules'
 import { floorsWithStoryShifted } from '../../model/story-height'
 import type { Floor, PeriodId, Project, ProjectMeta, StyleTag } from '../../model/types'
+import { storyExteriorKey, withCladdingOfNeighbor } from '../../paint/story-paint'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
@@ -41,6 +42,7 @@ import {
   type SetProjectPeriodParams,
   type SetProjectStyleParams,
 } from './floor-and-project-command-types'
+import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
 
 // Each handler reassigns a whole top-level slice of the root because the
@@ -70,6 +72,8 @@ const addFloorHandler: CommandHandler<Project, AddFloorParams> = {
     ]
     requireStoriesStillFit(state.floors, floors)
     state.floors = floors
+    const paint = withCladdingOfNeighbor(state.paint, floors, floor)
+    if (paint !== state.paint) state.paint = paint
   },
 }
 
@@ -81,6 +85,8 @@ const removeFloorHandler: CommandHandler<Project, RemoveFloorParams> = {
       )
     }
     state.floors = state.floors.filter((floor) => floor.id !== params.floorId)
+    const claddingKey = storyExteriorKey(params.floorId)
+    removePaintKeys(state, (key) => key === claddingKey)
   },
 }
 

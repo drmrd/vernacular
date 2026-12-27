@@ -1199,14 +1199,18 @@ export {
 export type {
   AssignSurfaceTreatmentParams,
   ClearSurfacePaintParams,
+  SetSurfaceEntriesParams,
+  SurfaceEntryChange,
 } from './commands/handlers/paint-commands'
 export {
   ASSIGN_SURFACE_TREATMENT,
   CLEAR_SURFACE_PAINT,
+  SET_SURFACE_ENTRIES,
   assignSurfacePaint,
   assignSurfaceTreatment,
   clearSurfacePaint,
   registerPaintCommands,
+  setSurfaceEntries,
 } from './commands/handlers/paint-commands'
 export type {
   AddObstructionParams,
