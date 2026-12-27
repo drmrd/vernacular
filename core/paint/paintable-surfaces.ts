@@ -1,4 +1,4 @@
-import { expandBays } from '../bay/bay-expansion'
+import { wallsWithFacets } from '../bay/bay-expansion'
 import type { SurfaceRef } from '../model/paint'
 import type { Floor } from '../model/types'
 
@@ -19,7 +19,7 @@ export interface PaintableSurface {
  */
 export function paintableSurfaces(floor: Floor): PaintableSurface[] {
   const surfaces: PaintableSurface[] = []
-  const walls = [...floor.walls, ...expandBays(floor).walls]
+  const walls = wallsWithFacets(floor)
   walls.forEach((wall, index) => {
     const n = index + 1
     surfaces.push({
