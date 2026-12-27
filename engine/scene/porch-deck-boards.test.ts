@@ -4,9 +4,15 @@ import { describe, expect, it } from 'vitest'
 import type { Point, PorchSceneNode } from '../../core'
 import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
 
+import { expectPlanUvs } from './cheek-wall-test-support'
 import { buildPorchDeck } from './porch-deck-builder'
-import { PORCH_MATERIAL_ROLES } from './porch-material-roles'
-import { planVerticesOf, samplePorchNode, uvOfVertex } from './porch-node-test-support'
+import { PORCH_BASE_ROLES, PORCH_MATERIAL_ROLES } from './porch-material-roles'
+import {
+  expectWallFaceUvs,
+  planVerticesOf,
+  samplePorchNode,
+  uvOfVertex,
+} from './porch-node-test-support'
 import { RecordingProvider } from './recording-provider-test-support'
 import { planSurfaceUvs } from './surface-uvs'
 import { meshesOf } from './wall-test-support'
@@ -89,5 +95,25 @@ describe('the boards of a porch deck', () => {
     expect(windingOf(top.geometry.getAttribute('uv').array)).toBe(
       windingOf(planSurfaceUvs(positions, 'up', DECKING_TILE)),
     )
+  })
+})
+
+describe.each(['masonry', 'stone'] as const)('the pattern of a %s porch deck', (material) => {
+  const node = { ...samplePorchNode({ deckMaterial: material }), axis: SLANTED_AXIS }
+  const provider = new RecordingProvider((role: SurfaceRole) =>
+    role === PORCH_MATERIAL_ROLES[material] || role === PORCH_BASE_ROLES[material]
+      ? DECKING_TILE
+      : undefined,
+  )
+  const [top, sides] = meshesOf(buildPorchDeck(node, provider)) as [THREE.Mesh, THREE.Mesh]
+
+  it('runs square to the house edge on the top', () => {
+    expectTileLaidAlong(top, SLANTED_AXIS)
+  })
+
+  it('stays upright on the sides and unturned on the underside', () => {
+    expect(expectWallFaceUvs(sides, DECKING_TILE, UV_PRECISION)).toBeGreaterThan(0)
+    expect(planVerticesOf(sides).some(({ height }) => height === node.levels.deckBottom)).toBe(true)
+    expectPlanUvs(sides, DECKING_TILE)
   })
 })
