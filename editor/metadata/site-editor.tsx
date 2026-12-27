@@ -18,7 +18,7 @@ import { useErrorUntilFollow } from '../elements/use-error-until-follow'
 import { useFollowingText } from '../elements/use-following-text'
 import { AngleField } from '../plan/angle-field'
 import { LengthField } from '../plan/length-field'
-import type { CommitOutcome } from '../plan/rejection-message'
+import { commitRefusal, type CommitOutcome } from '../plan/rejection-message'
 import { COORDINATE_HINT, parseCoordinate } from './coordinate-entry'
 import { SiteTextField } from './site-text-field'
 
@@ -129,21 +129,29 @@ function NorthBearingField({ site, dispatch }: SiteFieldProps) {
   )
 }
 
+/** A refused name stays in the field as an edit, so the next change of the site does not replace it. */
 function TimezoneField({ site, dispatch }: SiteFieldProps) {
   const stored = site.timezone ?? ''
-  const { text, edited, typeText, settle, settleOn } = useFollowingText(stored)
+  const { text, edited, typeText, settleOn } = useFollowingText(stored)
+  const [error, setError] = useState<string | null>(null)
   const commit = () => {
     if (!edited) return
-    settle()
-    if (text !== stored) dispatch(setSiteTimezone(text))
+    const name = text.trim()
+    const refusal = name === stored ? null : commitRefusal(() => dispatch(setSiteTimezone(name)))
+    setError(refusal)
+    if (refusal === null) settleOn(name)
   }
   return (
     <SiteTextField
       label="Timezone"
       text={text}
+      error={error}
       onType={typeText}
       onCommit={commit}
-      onEscape={() => settleOn(stored)}
+      onEscape={() => {
+        settleOn(stored)
+        setError(null)
+      }}
     />
   )
 }

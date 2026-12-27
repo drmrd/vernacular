@@ -8,10 +8,12 @@ import {
   isObservationInstantIso,
   observationInstantToIso,
   parseObservationInstant,
+  timezoneOf,
 } from '../../core'
 import { Field, Segmented, Stack, type SegmentedOption } from '../design-system'
 import { ColorCheckToggle } from './color-check-toggle'
 import { DraftingNotice } from './drafting-notice'
+import { timezoneNoticeOf } from './timezone-notice'
 
 const VIEW_STYLES: readonly ViewStyle[] = ['daylight', 'drafting']
 
@@ -45,11 +47,6 @@ function isViewStyle(value: string): value is ViewStyle {
 const SAMPLE_DAYLIGHT_NOTICE =
   'Sample daylight. Set the location and north in the Site panel for true sun angles.'
 
-// Shown when the site has coordinates but no timezone; solar time is then
-// estimated from the longitude alone, which is close but not exact.
-const MISSING_TIMEZONE_NOTICE =
-  'The site has no timezone, so solar time is estimated from its longitude. Set the timezone in the Site panel for exact sun angles.'
-
 export interface EnvironmentPanelProps {
   site: Site | undefined
   environment: EnvironmentState
@@ -70,7 +67,8 @@ function LocationReadout({ site }: { site: Site | undefined }): ReactElement {
   if (latLong === undefined) {
     return <p>Location: not set</p>
   }
-  const zone = site?.timezone === undefined ? '' : `, timezone ${site.timezone}`
+  const timezone = timezoneOf(site)
+  const zone = timezone.status === 'known' ? `, timezone ${timezone.name}` : ''
   return (
     <p>
       Latitude {latLong.latitude}, longitude {latLong.longitude}
@@ -98,10 +96,11 @@ function EnvironmentNotices({
       </p>
     )
   }
-  if (site?.latLong !== undefined && site.timezone === undefined) {
+  const timezoneNotice = timezoneNoticeOf(site)
+  if (timezoneNotice !== null) {
     return (
       <p role="status" aria-live="polite">
-        {MISSING_TIMEZONE_NOTICE}
+        {timezoneNotice}
       </p>
     )
   }
