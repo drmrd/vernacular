@@ -151,4 +151,5 @@ export const roofKind: ElementKind<RoofSceneNode> = {
   ...roofHit,
   ...roofEdit,
   label: roofLabel,
+  wallCover: ({ wallCover }) => wallCover,
 }

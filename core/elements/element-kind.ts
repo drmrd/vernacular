@@ -1,4 +1,5 @@
 import type { Point, Project } from '../model/types'
+import type { WallCover } from '../roof/wall-cover'
 import type { PlacedBodiesOfProject } from '../scene/overlapping-roof-bodies'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { ElementEditFields } from './element-edit'
@@ -51,6 +52,11 @@ export interface ElementKind<Node extends ElementSceneNode = ElementSceneNode>
   label(node: Node, index: number, context: LabelContext<Node>): string
   /** Absent for a kind that cuts no rooms; undefined for a node that cuts none. */
   roomCut?(node: Node): RoomCutShape | undefined
+  /**
+   * The surface the element puts over walls, with heights above the node's floor. Absent for a kind
+   * that covers no walls; undefined for a node that covers none.
+   */
+  wallCover?(node: Node): WallCover | undefined
 }
 
 export interface ElementKindRegistry {

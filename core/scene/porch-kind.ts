@@ -129,4 +129,5 @@ export const porchKind: ElementKind<PorchSceneNode> = {
   ...porchHit,
   ...porchEdit,
   label: porchLabel,
+  wallCover: ({ roof }) => roof?.wallCover,
 }

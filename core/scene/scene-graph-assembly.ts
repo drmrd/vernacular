@@ -8,6 +8,7 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import { floorBelowOf } from '../model/floor-above'
 import { resolveGradeElevation } from '../model/site'
 import type { Floor, FurnitureInstance, Project } from '../model/types'
+import type { WallCover } from '../roof/wall-cover'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { floorStructureDepthOverFloorBelow } from './floor-slab'
 import type { PlacedBodiesOfProject } from './overlapping-roof-bodies'
@@ -23,6 +24,7 @@ import type {
   WallSceneNode,
 } from './scene-graph'
 import { sceneGraphOf } from './scene-graph-of'
+import type { WallCoverOnFloor, WallOnFloor } from './wall-top-cut'
 
 /** What the room nodes of one floor are derived from. */
 export interface FloorRoomSource {
@@ -43,7 +45,9 @@ const NO_ROOMS: FloorPlanGeometry['rooms'] = []
  */
 export interface SceneNodeDerivations {
   readonly floorNode: (floor: Floor) => SceneNode
+  /** The wall nodes of a floor before a roof cuts them. */
   readonly wallNodes: (floor: Floor) => WallSceneNode[]
+  readonly cutWallNode: (wall: WallOnFloor, covers: readonly WallCoverOnFloor[]) => WallSceneNode
   readonly planGeometry: (floor: Floor, records: Project['roomRecords']) => FloorPlanGeometry
   readonly roomNodes: (
     source: FloorRoomSource,
@@ -63,12 +67,13 @@ export interface SceneNodeDerivations {
 
 /**
  * The node deriver of one registered element kind, made once and kept under the kind's id, with
- * the cut each of its nodes makes in the rooms.
+ * the cut each of its nodes makes in the rooms and the surface it puts over walls.
  */
 export interface KindNodeDeriver {
   readonly id: string
   readonly derive: NodeDeriver<ElementSceneNode>
   readonly roomCut: (node: ElementSceneNode) => RoomCutShape | undefined
+  readonly wallCover: (node: ElementSceneNode) => WallCover | undefined
 }
 
 /** Calls `createNodeDeriver` once for each kind, so a deriver that caches keeps its cache. */
@@ -77,6 +82,7 @@ export function createKindNodeDerivers(kinds: ElementKindRegistry): readonly Kin
     id: kind.id,
     derive: kind.createNodeDeriver(),
     roomCut: (node) => kind.roomCut?.(node),
+    wallCover: (node) => kind.wallCover?.(node),
   }))
 }
 
@@ -94,6 +100,22 @@ function roomCutsOf(
 ): RoomCutShape[] {
   return kindDerivers.flatMap(({ id, roomCut }) =>
     (elements[id] ?? []).flatMap((node) => roomCut(node) ?? []),
+  )
+}
+
+/** The surfaces that the elements put over walls, each with the elevation of its host floor. */
+function wallCoversOf(
+  floors: readonly Floor[],
+  elements: Record<string, readonly ElementSceneNode[]>,
+  kindDerivers: readonly KindNodeDeriver[],
+): WallCoverOnFloor[] {
+  const coversWithFloorId = kindDerivers.flatMap(({ id, wallCover }) =>
+    (elements[id] ?? []).map((node) => ({ floorId: node.floorId, pieces: wallCover(node) ?? [] })),
+  )
+  return floors.flatMap(({ id, elevation }) =>
+    coversWithFloorId
+      .filter(({ floorId }) => floorId === id)
+      .map(({ pieces }) => ({ elevation, pieces })),
   )
 }
 
@@ -127,7 +149,8 @@ function floorRoomSourcesOf(
  * one place that lists the fields of a `SceneGraph`; both the pure projection and
  * the memoized deriver call it. Each member is called through an arrow so the
  * array index of `map` never reaches a derivation as a second argument. The elements
- * come before the rooms, because their footprints cut the rooms.
+ * come before the rooms and the walls, because their footprints cut the rooms and the roofs among
+ * them cut the wall tops.
  */
 export function assembleSceneGraph(
   project: Project,
@@ -141,12 +164,17 @@ export function assembleSceneGraph(
     placedBodies: derive.placedBodies(project),
   })
   const roomCuts = roomCutsOf(elements, kindDerivers)
+  const wallCovers = wallCoversOf(project.floors, elements, kindDerivers)
   const roomsByFloor = roomSources.map((source) =>
     derive.roomNodes(source, cutShapesOn(source.floor, roomCuts)),
   )
   return sceneGraphOf({
     nodes: project.floors.map((floor) => derive.floorNode(floor)),
-    walls: project.floors.flatMap((floor) => derive.wallNodes(floor)),
+    walls: project.floors.flatMap((floor) =>
+      derive
+        .wallNodes(floor)
+        .map((node) => derive.cutWallNode({ node, elevation: floor.elevation }, wallCovers)),
+    ),
     rooms: roomsByFloor.flat(),
     underlays: project.floors.flatMap((floor) => derive.underlayNodes(floor)),
     openings: roomSources.flatMap(({ floor, geometry }, index) =>

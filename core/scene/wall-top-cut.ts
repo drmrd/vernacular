@@ -71,3 +71,9 @@ export function wallTopCut(
   )
   return cutParts.length === 0 ? undefined : cutParts
 }
+
+/** The wall node with its `topCut`; a wall that no roof cuts comes back as the same object. */
+export function cutWallNode(wall: WallOnFloor, covers: readonly WallCoverOnFloor[]): WallSceneNode {
+  const topCut = wallTopCut(wall, covers)
+  return topCut === undefined ? wall.node : { ...wall.node, topCut }
+}

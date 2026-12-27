@@ -21,6 +21,7 @@ import type { OutlineWallFace } from './room-outline-stretches'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
 import type { SceneNodeDerivations } from './scene-graph-assembly'
 import { deriveWallNodesForFloor } from './wall-node'
+import { cutWallNode } from './wall-top-cut'
 import type {
   Dimension,
   Floor,
@@ -421,6 +422,7 @@ export function deriveStairNode(stair: Stair): StairSceneNode {
 export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
   wallNodes: deriveWallNodesForFloor,
+  cutWallNode,
   planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
   roomNodes: ({ floor, geometry, floorStructureDepth, roomsBelow }, cutShapes) =>
     roomNodesFromPlanGeometry(floor, geometry, floorStructureDepth).map((room) =>
