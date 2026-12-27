@@ -184,6 +184,26 @@ describe.each<OpenCorner>([
     faces: [SHARED_FACE_END, at(152.5, -264.1), at(29.5, -51.1)],
   },
   acrossWallsInLine([610, 114], [150, 30], [at(-414.3, 305), at(0, 305), at(0, 65.8)]),
+  acrossWallsInLine(
+    [610, 300],
+    [150, 30],
+    [at(-414.3, 305), at(0, 305), at(0, 150), at(145.8, 150)],
+  ),
+  acrossWallsInLine(
+    [300, 610],
+    [150, 30],
+    [at(414.3, 305), at(0, 305), at(0, 150), at(-145.8, 150)],
+  ),
+  acrossWallsInLine(
+    [610, 450],
+    [120, 30],
+    [at(-110.3, 305), at(0, 305), at(0, 225), at(275.7, 225)],
+  ),
+  acrossWallsInLine(
+    [610, 450],
+    [135, 30],
+    [at(-224.4, 305), at(0, 305), at(0, 225), at(275.7, 225)],
+  ),
 ])('a room $corner', ({ thickWalls, room, faces }) => {
   const walls = [...thickWalls.map(thickWall), ...roomAtTheOrigin(room)]
 
@@ -203,20 +223,6 @@ describe.each<OpenCorner>([
     const { clearPolygon } = onlyRoom(walls)
 
     expect(spikesAndRepeats(clearPolygon)).toEqual([])
-  })
-})
-
-describe('a room beside a 610 mm wall that goes on in line as a 450 mm wall', () => {
-  it('has a clear outline that goes straight from the one face to the other', () => {
-    const walls = [
-      thickWall({ thickness: 610 }),
-      thickWall({ thickness: 450, heading: 0 }),
-      ...roomAtTheOrigin({ headings: [135, 30], farSideX: 4000 }),
-    ]
-
-    const { clearPolygon } = onlyRoom(walls)
-
-    expect(inARow(clearPolygon, [at(-224.4, 305), at(275.7, 225)])).toBe(true)
   })
 })
 
