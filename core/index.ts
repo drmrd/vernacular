@@ -664,6 +664,12 @@ export type { OpeningStone, OpeningStoneSite } from './scene/opening-stone-boxes
 export { openingStoneBoxes } from './scene/opening-stone-boxes'
 export type { OpeningStoneChoice, StoneSize } from './scene/opening-stone-choice'
 export { openingStoneChoice, openingTakesLintel } from './scene/opening-stone-choice'
+export type { OpeningStoneInput, OpeningStoneState } from './scene/opening-stones'
+export {
+  isMasonryMaterial,
+  openingStoneStates,
+  openingStoneStatesOfGraph,
+} from './scene/opening-stones'
 export type { Entrance, FrontDirectionInput, PlanDirection } from './scene/front-direction'
 export { PLAN_DOWN, entranceOf, frontDirection } from './scene/front-direction'
 export type { Side } from './scene/entry-pose'
