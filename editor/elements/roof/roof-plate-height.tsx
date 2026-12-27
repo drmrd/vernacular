@@ -32,7 +32,8 @@ export function RoofPlateHeight({
       />
       {belowWalls ? (
         <p role="status">
-          The plate height is below the wall height, so the room ceilings show through the roof.
+          The plate height is below the wall height, so the roof cuts the walls off below their full
+          height.
         </p>
       ) : null}
     </>
