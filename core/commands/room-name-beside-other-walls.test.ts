@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
+import { elementRefOf } from '../elements/element-ref-test-support'
 import { pointInPolygon } from '../geometry/polygon'
 import { createWall } from '../model/factories'
 import type { Project, Wall } from '../model/types'
+import { removeElements } from './handlers/element-commands'
 import { addWall } from './handlers/wall-commands'
 import {
   BLOCK,
   floorOf,
   move,
   namedRecord,
+  namesShown,
   PARLOR,
   PARLOR_LABEL,
   projectOf,
@@ -153,6 +156,76 @@ describe('a named room that stands still while a room with no name moves across 
     expect(project.roomRecords).toEqual([study])
     expect(roomNamedOn(project, 'study-0').name).toBe('Study')
     expect(roomNamedOn(project, 'parlor-0').name).toBeUndefined()
+  })
+})
+
+/** Closets of 1000 mm across that stand clear of the parlor, to the east of it. */
+const CLOSET_TO_THE_EAST = closedWalls(
+  'closet',
+  rectangleCorners({ x: 8000, y: 1000 }, { x: 9000, y: 2000 }),
+)
+const LONG_CLOSET = closedWalls(
+  'closet',
+  rectangleCorners({ x: 8000, y: -500 }, { x: 9000, y: 2000 }),
+)
+const CLOSET_LABEL = { name: 'Closet', anchor: { x: 8500, y: 1500 } }
+
+const drawAcross = (x: number) => addWall(GROUND_FLOOR_ID, { x, y: 0 }, { x, y: 3000 })
+const EDITS_AFTER = [
+  { edit: 'a partition divides it', commands: [drawAcross(3200)] },
+  {
+    edit: 'its east wall is deleted and drawn again',
+    commands: [removeElements([elementRefOf('wall:parlor-1')]), drawAcross(4000)],
+  },
+]
+const CLOSETS = [
+  { what: 'a closet with no name inside it', closet: CLOSET_TO_THE_EAST, label: undefined },
+  { what: 'a named closet inside it', closet: CLOSET_TO_THE_EAST, label: CLOSET_LABEL },
+  { what: 'a closet with no name across its wall', closet: LONG_CLOSET, label: undefined },
+]
+
+describe('a named room whose anchor another room was moved onto', () => {
+  it.each(
+    EDITS_AFTER.flatMap(({ edit, commands }) =>
+      CLOSETS.map((closet) => ({ ...closet, edit, commands })),
+    ),
+  )('keeps its name when $edit, with $what', ({ closet, label, commands }) => {
+    const floor = floorOf([...PARLOR, ...closet])
+    const parlor = namedRecord(floor, 'parlor-0', PARLOR_LABEL)
+    const closetRecords = label === undefined ? [] : [namedRecord(floor, 'closet-0', label)]
+    const project = projectOf(floor, [parlor, ...closetRecords])
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(move(closet, { x: -6500, y: 0 }))
+
+    expect(project.roomRecords?.[0]?.boundary).toEqual(parlor.boundary)
+
+    for (const command of commands) dispatcher.dispatch(command)
+
+    expect(roomNamedOn(project, 'parlor-3').name).toBe('Parlor')
+    expect(namesShown(project)).toEqual(label === undefined ? ['Parlor'] : ['Closet', 'Parlor'])
+  })
+
+  it('keeps its name on a part with few of its walls when a wall stopped on the anchor', () => {
+    const steps = [0, 1, 2, 3].flatMap((step) => [
+      { x: 4000 + step * 500, y: step * 500 },
+      { x: 4000 + step * 500, y: (step + 1) * 500 },
+    ])
+    const parlorWithSteps = closedWalls('parlor', [
+      { x: 0, y: 0 },
+      ...steps,
+      { x: 5500, y: 3000 },
+      { x: 0, y: 3000 },
+    ])
+    const floor = floorOf([...parlorWithSteps, ...CLOSET_TO_THE_EAST])
+    const project = projectOf(floor, [namedRecord(floor, 'parlor-0', PARLOR_LABEL)])
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(move(CLOSET_TO_THE_EAST, { x: -6000, y: 0 }))
+    dispatcher.dispatch(drawAcross(3500))
+
+    const west = parlorWithSteps.at(-1)!
+    expect(roomNamedOn(project, west.id).name).toBe('Parlor')
   })
 })
 
