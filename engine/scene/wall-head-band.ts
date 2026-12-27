@@ -105,7 +105,10 @@ function headBand(wall: WallSceneNode, stretch: HeadedStretch, input: HeadBandIn
   return mesh
 }
 
-/** The sections moved up by `rise`, before any finish: a pattern takes its place from the height. */
+/**
+ * The sections moved up by `rise`, before any finish: an image or a pattern takes its place from the
+ * height above the floor.
+ */
 function raisedSections(sections: readonly GeometrySection[], rise: number): GeometrySection[] {
   return sections.map((section) => ({
     ...section,
