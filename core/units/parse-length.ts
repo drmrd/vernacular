@@ -7,11 +7,14 @@ import {
   metersToMillimeters,
 } from './length-units'
 
-// The unit a caller may assume for a bare number that carries no unit token.
+// The unit a caller may assume for a length that carries no unit token.
 export type AssumedUnit = 'mm' | 'cm' | 'm' | 'in' | 'ft'
 
 export interface ParseLengthOptions {
-  /** Unit assumed for a bare number with no unit token. Omitted means a bare number throws. */
+  /**
+   * Unit assumed for a bare number with no unit token, and, when it is inches, for a bare
+   * fraction. Omitted means both throw.
+   */
   assumeUnit?: AssumedUnit
 }
 
@@ -49,6 +52,10 @@ const METRIC_PATTERN = new RegExp(String.raw`^(-?${UNSIGNED_DECIMAL})\s*([a-zA-Z
 
 // A bare number with no unit token; interpreted only when a caller supplies assumeUnit.
 const BARE_NUMBER = new RegExp(`^-?${UNSIGNED_DECIMAL}$`)
+
+// A fraction with no unit token, with or without a whole part. It is read only where inches
+// are assumed, as the same text with an inch mark.
+const BARE_FRACTION = /^-?(?:\d+(?:\.\d+)?[\s-])?\d+\/\d+$/
 
 // The canonical millimeter converter for each assumable unit. The metric units
 // reuse METRIC_CONVERTERS so the mm/cm/m converter choice lives in one place.
@@ -154,6 +161,9 @@ export function parseLength(input: string, options: ParseLengthOptions = {}): Mi
   }
   if (BARE_NUMBER.test(trimmed)) {
     return applyAssumedUnit(trimmed, options, input)
+  }
+  if (options.assumeUnit === 'in' && BARE_FRACTION.test(trimmed)) {
+    return parseLength(`${trimmed}"`)
   }
   throw new Error(`Unrecognized length value: "${input}"`)
 }
