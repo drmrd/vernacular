@@ -2,6 +2,7 @@ import { isPorchSurface, type PorchSurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
 import { woundStoredPorch } from '../porch/porch-winding'
 import { porchBaseFallback } from './porch-base-fallback'
+import { porchFlightSurface } from './porch-node-id'
 import type { PorchSceneNode } from './porch-scene-node'
 import type { RoofPlaneNode, RoofSceneNode } from './roof-scene-node'
 
@@ -17,6 +18,11 @@ export interface PorchFinishSurfaces {
    * deck. Empty with no roof.
    */
   roofParts: readonly PorchSurfaceRef[]
+  /**
+   * The steps as a whole, then each flight that has treads, in the stored order. Empty when no
+   * flight has any.
+   */
+  stepsParts: readonly PorchSurfaceRef[]
 }
 
 type HasFinish = (surface: PorchSurfaceRef) => boolean
@@ -31,6 +37,12 @@ function drawsTrim(node: PorchSceneNode, hasFinish: HasFinish): boolean {
   if (node.beams.length > 0) return true
   if (node.roof !== undefined && roofDrawsTrim(node.roof)) return true
   return porchBaseFallback(node) !== undefined && !hasFinish(node.surfaces.base)
+}
+
+function drawnStepsParts({ porchId, flights, surfaces }: PorchSceneNode): PorchSurfaceRef[] {
+  const drawn = flights.filter((flight) => flight.treads.length > 0)
+  if (drawn.length === 0) return []
+  return [surfaces.steps, ...drawn.map(({ stepsId }) => porchFlightSurface(porchId, stepsId))]
 }
 
 function drawnParts(node: PorchSceneNode, hasFinish: HasFinish): PorchSurfaceRef[] {
@@ -69,7 +81,8 @@ export function porchFinishSurfaces(
   hasFinish: HasFinish,
 ): PorchFinishSurfaces {
   const parts = drawnParts(node, hasFinish)
-  if (node.roof === undefined) return { parts, roofParts: [] }
+  const stepsParts = drawnStepsParts(node)
+  if (node.roof === undefined) return { parts, roofParts: [], stepsParts }
   const wholeRoof: PorchSurfaceRef = { kind: 'porch-roof', porchId: porch.id }
   const hasGutter = Object.keys(node.roof.gutterLiners).length > 0
   const lining: PorchSurfaceRef[] = hasGutter ? [{ kind: 'porch-gutter', porchId: porch.id }] : []
@@ -77,5 +90,6 @@ export function porchFinishSurfaces(
   return {
     parts: [...parts, wholeRoof, ...lining],
     roofParts: [wholeRoof, ...planes.filter(isPorchSurface)],
+    stepsParts,
   }
 }

@@ -7,7 +7,7 @@ import type {
   SurfaceRef,
   SurfaceTreatment,
 } from '../../../core'
-import { clearSurfacePaint, porchFinishSurfaces } from '../../../core'
+import { clearSurfacePaint } from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
 import { Button, SectionLabel, Segmented } from '../../design-system'
 import { ColorPicker } from '../../paint/color-picker'
@@ -16,13 +16,10 @@ import { FinishPicker } from '../../paint/finish-picker'
 import { PatternPicker } from '../../paint/pattern-picker'
 import '../../plan/finish-section.css'
 import {
-  chosenOption,
+  finishChoices,
   finishFallback,
-  partOption,
-  partSurfaceOf,
-  roofPlaneOptions,
+  type FinishChoice,
   type FinishFallback,
-  type FinishOption,
 } from './porch-finish-options'
 
 interface PorchFinishSectionProps {
@@ -35,13 +32,7 @@ interface PorchFinishSectionProps {
   dispatch: (command: ProjectCommand) => void
 }
 
-interface SurfaceChoiceProps {
-  label: string
-  options: readonly FinishOption[]
-  chosen: FinishOption
-}
-
-function SurfaceChoice({ label, options, chosen }: SurfaceChoiceProps) {
+function SurfaceChoice({ label, options, chosen }: FinishChoice) {
   const surfaceSelection = useSurfaceSelection()
   return (
     <Segmented
@@ -106,23 +97,16 @@ export function PorchFinishSection({
 }: PorchFinishSectionProps) {
   const activeSurface = useActiveSurface()
   const hasFinish = (ref: SurfaceRef) => treatmentFor(ref) !== undefined
-  const { parts, roofParts } = porchFinishSurfaces(porch, node, hasFinish)
-  const partOptions = parts.map(partOption)
-  const activePart = activeSurface === null ? null : partSurfaceOf(activeSurface)
-  const part = chosenOption(partOptions, activePart)
-  if (part === undefined) return null
-  const planeOptions =
-    part.surface.kind === 'porch-roof' ? roofPlaneOptions(porch, roofParts, northBearing) : []
-  const plane = chosenOption(planeOptions, activeSurface)
-  const { surface } = plane ?? part
+  const choices = finishChoices({ porch, node, northBearing, activeSurface, hasFinish })
+  if (choices === undefined) return null
+  const { part, piece } = choices
+  const { surface } = (piece ?? part).chosen
   const fallback = finishFallback(surface, node)
   return (
     <section className="finish-section">
       <SectionLabel>Finish</SectionLabel>
-      <SurfaceChoice label="Applies to" options={partOptions} chosen={part} />
-      {plane !== undefined && (
-        <SurfaceChoice label="Roof plane" options={planeOptions} chosen={plane} />
-      )}
+      <SurfaceChoice {...part} />
+      {piece !== undefined && <SurfaceChoice {...piece} />}
       <PartFinishControls
         surface={surface}
         treatment={shownTreatment(surface, fallback, treatmentFor)}
