@@ -75,6 +75,15 @@ export const Stoop: Story = {
   },
 }
 
+export const MasonryStoop: Story = {
+  args: porchArgs({ ...stoop(), deckMaterial: 'masonry' }),
+  play: async ({ canvasElement }) => {
+    const group = within(canvasElement).getByRole('group', { name: 'Applies to' })
+
+    await expect(within(group).getAllByRole('button')).toHaveLength(3)
+  },
+}
+
 const mansard = samplePorch({
   roof: {
     pitch: 3,
