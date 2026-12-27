@@ -23,7 +23,7 @@ export interface WallEnd {
 export interface JunctionEnds {
   /** The walls that make the corner, counterclockwise. */
   readonly corner: readonly WallEnd[]
-  /** The thinner walls that end on the faces of the corner. */
+  /** The thinner walls that end on the faces of the corner or of a wall beside them. */
   readonly onFaces: readonly WallEnd[]
   /** The rings between a face and the points that the walls side by side on it share. */
   readonly faceFills: readonly Point[][]
