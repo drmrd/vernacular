@@ -18,6 +18,7 @@ import {
 import {
   SAMPLE_PORCH_CONTEXT,
   porchWithFlightsOnTwoSides,
+  porchWithoutRailing,
   samplePorch,
   stoop,
 } from '../../../core/porch/porch-samples-test-support'
@@ -25,6 +26,7 @@ import { PorchFinishSection } from './porch-finish-section'
 
 const FLOOR = createFloor('Ground', { id: 'floor-1', ...SAMPLE_PORCH_CONTEXT.floor })
 const COLUMNS: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'columns' }
+const RAILING: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'railing' }
 const BASE: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'base' }
 const LINING: SurfaceRef = { kind: 'porch-gutter', porchId: 'porch-sample' }
 const EAST_FLIGHT = porchFlightSurface('porch-sample', 'side-steps')
@@ -185,5 +187,17 @@ export const OneFlight: Story = {
       'true',
     )
     await expect(screen.getByRole('button', { name: 'Same as the steps' })).toBeVisible()
+  },
+}
+
+export const ChosenPartNotDrawn: Story = {
+  args: porchArgs(porchWithoutRailing()),
+  decorators: [chosen(RAILING)],
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+
+    await expect(
+      screen.getByText('The part you chose is not drawn now. Choose another one.'),
+    ).toBeVisible()
   },
 }

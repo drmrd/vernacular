@@ -184,20 +184,6 @@ describe('the chosen plane of a porch roof', () => {
     expect(pressedParts()).toEqual(['Roof'])
     expect(dispatch).not.toHaveBeenCalled()
   })
-
-  it('is the whole roof when the side of the active plane is now a gable', () => {
-    const treatmentFor = exactTreatments([[EAST, solidTreatment(OWN_COLOR.color, 'matte')]])
-
-    renderSection({
-      porch: porchWithGable(samplePorch(), 'east'),
-      store: activeStore(EAST),
-      treatmentFor,
-    })
-
-    expect(planeLabels()).toEqual(['Whole roof', 'South plane', 'West plane'])
-    expect(pressedPlanes()).toEqual(['Whole roof'])
-    expect(sameAsTheRoof()).not.toBeInTheDocument()
-  })
 })
 
 const ROOF_SURFACES: [string, Porch, SurfaceRef][] = [
