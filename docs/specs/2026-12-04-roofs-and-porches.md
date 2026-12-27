@@ -906,8 +906,8 @@ wall and the trim stay neutral until they have a treatment of their own.
 The lining of all the gutters of a porch is one surface too, `porch-gutter`, apart from the lining
 of the house roof even where the two troughs run on as one. It follows the same rules: with no
 treatment each trough shows its liner, roofing patterns do not apply, and the paint key goes with
-the porch and not with its last gutter. The "Gutter lining" row for a porch, and the click rule
-above for a porch trough, wait for the porch's Finish section (#1615, ADR-0307).
+the porch and not with its last gutter. The click rule above holds for a porch trough. The "Gutter
+lining" row in the porch's Finish section is still to come (ADR-0307).
 
 Roofing materials get their own registry, as the finishes specification sets out for each surface
 family: wood shingles, slate, and standing-seam metal to start, built as `pattern` entries with a
