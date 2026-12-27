@@ -125,7 +125,8 @@ Checks against the code:
    it has at the outline. The treads start at the outline, as they do in wood. Where a flight
    reaches an open corner of the deck, the wall ends at the corner of the solid deck. Its last
    10 mm are inside the corner pier there. They turn in from the plane of the pier face, because
-   two faces in one plane would flicker.
+   two faces in one plane would flicker. Over another story the piers stand on the deck, so the
+   solid deck and the walls start at the outline there, whatever the height of the piers.
 
    A level wall has one riser of room under the deck, so the default of 200 mm is always more than
    it can use. The inspector says so under the height field when the stored height is more than
@@ -161,9 +162,10 @@ Checks against the code:
    tread does. The outline of a wall starts at the outline of the porch, also with raised piers,
    because the plan draws the deck that way. The preview in the plan draws the riser lines solid, because it has no dashes.
 
-10. **The change to the file is additive.** The schema revision of version 19 goes up by one for
-    `cheekWalls`, and nothing migrates. Storing `stone` needs no revision (ADR-0302). An earlier
-    build keeps `stone` and the walls, and draws a plain flight.
+10. **The change to the file is additive.** `cheekWalls` is part of revision 13 of version 19, the
+    revision that also adds the materials of the deck and of each flight (ADR-0302). Nothing
+    migrates. Storing `stone` needs no revision. An earlier build keeps `stone` and the walls, and
+    draws a plain flight.
 
 ## Consequences
 

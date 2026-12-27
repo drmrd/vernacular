@@ -206,12 +206,12 @@ surface of the format.
   `width`, and a `treadDepth`, with an optional `material`: the registry id of what the flight is
   made of, under the rules of `deckMaterial` (revision 13). It does not follow the deck, so a flight
   with no `material` is wood on a masonry deck too. A flight may also have `cheekWalls`, the low
-  walls at both of its sides (schema version 19, revision 14; ADR-0311), with a `top` of `sloped` or
+  walls at both of its sides (schema version 19, revision 13; ADR-0311), with a `top` of `sloped` or
   `level`, a `height`, and a `thickness`. A sloped wall goes down with the treads, and its `height`
   is measured from their front edges. A level wall keeps one height out to the foot, and its `height`
   is measured from the top tread. A reader draws no wall above the deck and none thicker than a
   quarter of the `width`, which includes the walls. A flight with no `cheekWalls` has none. A wood
-  flight keeps the ones it stores and draws none, and an application at revision 13 or lower does the
+  flight keeps the ones it stores and draws none, and an application at revision 12 or lower does the
   same for every flight. `roof` has a `pitch` and an `overhang`, and a
   porch with no `roof` is an open deck. `roof` may also have a `profile`, with the shape and the
   rules of the `profile` of a Roof (schema version 19, revision 4; ADR-0290). The roof of a porch

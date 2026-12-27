@@ -30,7 +30,7 @@ This work needs the finished code of `feat/choose-porch-materials` (issue #1334,
 
 ## The schema revision
 
-This is the only place that names the number. `CURRENT_SCHEMA_REVISION` of version 19 is 6 on `main`, and the porch materials take 7. This work takes the next free number, **N = 8**. The branches for porch gutters and for the front of a bay each add a revision too, so N can change. These are all the places that hold it:
+This is the only place that names the number. `CURRENT_SCHEMA_REVISION` of version 19 is 6 on `main`, and the porch materials take 7. This work shares that revision, **N = 7**, and so do the branches for porch gutters and for the front of a bay, because all of them are published together. N can still change if another revision is published first. These are all the places that hold it:
 
 1. `core/model/factories.ts`: the constant and one sentence of its doc comment.
 2. `tests/format/schema-drift.test.ts`: the title and the number of the reminder test.
