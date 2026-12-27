@@ -8,7 +8,10 @@ import type { RoofPlaneNode, RoofSceneNode } from './roof-scene-node'
 
 /** The surfaces a porch draws now, each of which can take a finish. */
 export interface PorchFinishSurfaces {
-  /** Deck, base, steps, columns, piers, railing, trim, ceiling, whole roof, gutter lining: drawn ones. */
+  /**
+   * The drawn ones of deck, base, steps, columns, piers, railing, trim, ceiling, whole roof, and
+   * gutter lining, in this order.
+   */
   parts: readonly PorchSurfaceRef[]
   /**
    * The whole roof, the lower planes in outline order, the upper planes in outline order, the roof
