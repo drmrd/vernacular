@@ -5,22 +5,22 @@ import {
   useSelectionIds,
   useSurfaceSelection,
 } from '../../bridge'
-import type { ElementRef, SceneGraph } from '../../core'
+import { elementKey, type ElementRef, type SceneGraph } from '../../core'
 import {
   isSameElementAfterChange,
   type ElementInGraph,
 } from '../elements/same-element-after-change'
-import { isSurfaceOfSelection, paintTargetForSelection } from './entity-surface'
+import { paintTargetForSelection } from './entity-surface'
 
 /**
  * Set or clear the active paint surface when the selection changes; `paintTargetForSelection`
  * holds the rule for each kind of selection. A surface that already belongs to the selected
  * entity (for example the face a 3D click picked just before selecting the wall) is kept. The
- * floor or ceiling of a whole story is kept only while the same room stays selected, also when
- * that room gets another id. An empty or multiple selection clears the surface. The effect fires only
- * when the selection changes, so a surface picked from the panel afterward is not overridden, and the
- * scene graph and the paint are read from the session inside the effect so a change of them does not
- * re-run it.
+ * floor, the ceiling, or the outside of a whole story is kept while the same entity stays selected,
+ * also when that entity is a room that gets another id. An empty or multiple selection clears the
+ * surface. The effect fires only when the selection changes, so a surface picked from the panel
+ * afterward is not overridden, and the scene graph and the paint are read from the session inside the
+ * effect so a change of them does not re-run it.
  */
 export function useEntitySurfaceBridge(): void {
   const selectedIds = useSelectionIds()
@@ -34,13 +34,10 @@ export function useEntitySurfaceBridge(): void {
     const before = lastSelected.current
     const now = onlyElementIn(selectedElements, graph)
     lastSelected.current = now
-    const isSameSelection = before !== null && now !== null && isSameElementAfterChange(before, now)
-    if (isSameSelection && active !== null && isSurfaceOfSelection(active, selectedIds, graph)) {
-      return
-    }
     const change = paintTargetForSelection(selectedIds, active, {
       graph,
       paint: session.getProject().paint,
+      selectedBefore: idSelectedBefore(before, now),
     })
     if (change.kind === 'select') {
       surfaceSelection.select(change.surface)
@@ -48,6 +45,16 @@ export function useEntitySurfaceBridge(): void {
       surfaceSelection.clear()
     }
   }, [selectedIds, selectedElements, surfaceSelection, session])
+}
+
+/** The id of the element that stays selected, as it is now, or else of the one selected before. */
+function idSelectedBefore(
+  before: ElementInGraph | null,
+  now: ElementInGraph | null,
+): string | undefined {
+  if (before === null) return undefined
+  const staysSelected = now !== null && isSameElementAfterChange(before, now)
+  return elementKey(staysSelected ? now.element : before.element)
 }
 
 /** The one selected element with the scene graph it is in, or null for none or several. */

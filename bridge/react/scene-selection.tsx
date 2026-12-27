@@ -1,7 +1,17 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 
-import { type ElementRef, type SurfaceRef, wholeSurfaceOf } from '../../core'
+import {
+  type ElementRef,
+  type Project,
+  type SceneGraph,
+  storyExteriorOf,
+  storyExteriorRef,
+  storyHasCladding,
+  type SurfaceRef,
+  WALL_NODE_PREFIX,
+  wholeSurfaceOf,
+} from '../../core'
 import {
   createSelectionOutlineGroup,
   pickSceneAt,
@@ -12,6 +22,7 @@ import {
 import type { PerceivedColorStore } from '../perceived-color/perceived-color-store'
 import { CLICK_TOLERANCE_PX, isClick, pointerNdc, type PointerPoint } from './pointer-click'
 import { useRequestFrame } from './use-request-frame'
+import { useEditorSession } from './editor-session-context'
 import { usePerceivedColorStore } from './perceived-color-context'
 import { useSelection, useSelectionIds } from './selection-context'
 import { useSurfaceSelection } from './surface-selection-context'
@@ -40,17 +51,39 @@ interface PointerSelectionDeps {
   selection: ReturnType<typeof useSelection>
   surfaceSelection: ReturnType<typeof useSurfaceSelection>
   perceivedColor?: PerceivedColorStore | null
+  /** The scene and the paint at the click. Without it every story counts as clad. */
+  readScene?: () => { graph: SceneGraph; paint: Project['paint'] }
 }
 
 // The first click on a roof paints the whole roof; a click on the already selected roof
-// keeps the picked plane.
+// keeps the picked plane. An outdoor face of a wall follows its own rule.
 function paintTargetFor(
   surface: SurfaceRef,
   element: ElementRef | null,
-  selection: PointerSelectionDeps['selection'],
+  { selection, readScene }: PointerSelectionDeps,
 ): SurfaceRef {
   const alreadySelected = element !== null && selection.isSelected(element)
+  if (surface.kind === 'wall-face' && surface.region === 'exterior') {
+    const isOnlySelected = alreadySelected && selection.getSelectedIds().size === 1
+    const bareStory = isOnlySelected ? undefined : bareStoryOf(surface.wallId, readScene)
+    return bareStory ?? surface
+  }
   return alreadySelected ? surface : wholeSurfaceOf(surface)
+}
+
+// The outside of the story that a wall stands on, while that story has no cladding, so the first
+// cladding goes to the whole story.
+function bareStoryOf(
+  wallId: string,
+  readScene: PointerSelectionDeps['readScene'],
+): SurfaceRef | undefined {
+  if (readScene === undefined) return undefined
+  const { graph, paint } = readScene()
+  const wall = graph.walls.find((candidate) => candidate.id === `${WALL_NODE_PREFIX}${wallId}`)
+  if (wall === undefined || storyHasCladding(paint, storyExteriorOf(graph, wall.floorId))) {
+    return undefined
+  }
+  return storyExteriorRef(wall.floorId)
 }
 
 // Picks the entity under the release point and writes the shared selection: a modifier
@@ -65,7 +98,7 @@ export function commitSelectionAt(event: PointerEvent, deps: PointerSelectionDep
   if (surface === null) {
     perceivedColor?.clear()
   } else {
-    surfaceSelection.select(paintTargetFor(surface, element, selection))
+    surfaceSelection.select(paintTargetFor(surface, element, deps))
     // The readout is an optional enhancement to click-to-select, not a required
     // dependency of it, so selection must keep working when no store is mounted
     // (isolated tests and any host that skips the perceived-color provider).
@@ -130,6 +163,7 @@ export function SceneSelection({ root, sceneVersion, pick, enabled = true }: Sce
   const selection = useSelection()
   const surfaceSelection = useSurfaceSelection()
   const perceivedColor = usePerceivedColorStore()
+  const session = useEditorSession()
   const selectedIds = useSelectionIds()
   const outlineGroup = useMemo(() => createSelectionOutlineGroup(), [])
   const requestFrame = useRequestFrame()
@@ -150,8 +184,17 @@ export function SceneSelection({ root, sceneVersion, pick, enabled = true }: Sce
   }, [selectedIds, requestFrame])
 
   const pointerDeps = useMemo<PointerSelectionDeps>(
-    () => ({ domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor }),
-    [domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor],
+    () => ({
+      domElement,
+      camera,
+      raycaster,
+      pick,
+      selection,
+      surfaceSelection,
+      perceivedColor,
+      readScene: () => ({ graph: session.getSceneGraph(), paint: session.getProject().paint }),
+    }),
+    [domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor, session],
   )
   useScenePointerSelection(pointerDeps, enabled)
 
