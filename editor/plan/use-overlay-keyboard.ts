@@ -36,7 +36,7 @@ export function useOverlayKeyboard(
   ids: readonly string[],
   selection: SelectionStore,
 ): OverlayKeyboard {
-  const { moveFocus, focusEntry, ...roving } = useRovingEntries(ids, 'stop')
+  const roving = useRovingEntries(ids, 'stop')
   const armedToolKeepsSelection = useArmedToolKeepsSelection()
   const armedToolTakesKeys = useArmedToolTakesPlanKeys()
 
@@ -47,9 +47,7 @@ export function useOverlayKeyboard(
       return
     }
     if (armedToolTakesKeys) return
-    // An arrow key belongs to a list with entries, also where the focus cannot move further.
-    const claimsArrow = ids.length > 0 && event.key.startsWith('Arrow')
-    if (moveFocus(event.key) || claimsArrow) event.preventDefault()
+    roving.onKeyDown(event)
   }
 
   const onSelect = useCallback(
@@ -60,8 +58,10 @@ export function useOverlayKeyboard(
   )
 
   return {
-    ...roving,
-    focusProxy: focusEntry,
+    focusIndex: roving.focusIndex,
+    containerRef: roving.containerRef,
+    onFocus: roving.onFocus,
+    focusProxy: roving.focusEntry,
     onKeyDown,
     onSelect: armedToolTakesKeys ? undefined : onSelect,
   }
