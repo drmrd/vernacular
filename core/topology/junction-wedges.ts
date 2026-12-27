@@ -74,10 +74,29 @@ export function wedgeCorners(wedge: Wedge): WedgeCorners {
       }
     )
   }
+  if (miter !== null && wedge.incidence === PIECES_AT_A_CORNER && isSlightBend(wedge)) {
+    return thinWallOnThickEnd(wedge, { spokeCorner: spokeFace, neighborCorner: neighborFace })
+  }
   return {
     spokeCorner: cornerOnThinnerWall(wedge, spoke) ?? spokeFace,
     neighborCorner: cornerOnThinnerWall(wedge, neighbor) ?? neighborFace,
   }
+}
+
+/**
+ * The corners of a wedge at a slight bend where two walls do not share one: the thicker wall keeps
+ * its `square` corner, and the face of the thinner one ends on the line of that square end
+ * (ADR-0331, decision 4).
+ */
+function thinWallOnThickEnd(
+  { vertex, spoke, neighbor }: Wedge,
+  square: WedgeCorners,
+): WedgeCorners {
+  const onEnd = (onFace: Point, thin: Spoke, thick: Spoke): Point =>
+    lineIntersection(onFace, thin.out, vertex, leftPerp(thick.out)) as Point
+  return spoke.half < neighbor.half
+    ? { ...square, spokeCorner: onEnd(square.spokeCorner, spoke, neighbor) }
+    : { ...square, neighborCorner: onEnd(square.neighborCorner, neighbor, spoke) }
 }
 
 /**
