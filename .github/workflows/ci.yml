@@ -210,6 +210,10 @@ jobs:
           POLICY_BRANCH: ${{ github.head_ref }}
           POLICY_FORK_FLAG: ${{ github.event.pull_request.head.repo.full_name != github.repository && '--fork-pr' || '' }}
         run: pnpm policy:check --base "$POLICY_BASE" --head "$POLICY_HEAD" --branch "$POLICY_BRANCH" $POLICY_FORK_FLAG
+      # The checkout is the merge with main, so a summary that is already on main is in the preview.
+      - name: Preview the release notes
+        if: startsWith(github.head_ref, 'release-please--')
+        run: node scripts/release/preview-release-notes.mjs
 
   green-proof:
     name: GREEN proof

@@ -21,6 +21,8 @@
   },
   "pathConsumers": {
     "e2e/": ["scripts/coverage/"],
-    "index.html": ["scripts/coverage/"]
+    "index.html": ["scripts/coverage/"],
+    ".github/workflows/": ["scripts/release/"],
+    "release-please-config.json": ["scripts/release/"]
   }
 }
