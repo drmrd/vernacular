@@ -1,18 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { pointInPolygon, polygonArea } from '../geometry/polygon'
-import { dot, shift, subtract, unit } from '../geometry/vector'
-import type { WallFaceGap } from '../geometry/wall-face'
 import type { Point, Wall } from '../model/types'
 import { isSimplePolygon } from './junction-fill-test-support'
 import { at, turned, wallOf } from './partition-end-test-support'
-import {
-  areaOutsideWalls,
-  type ClearSpan,
-  coveredAreaOf,
-  uncoveredArea,
-} from './wall-cover-test-support'
+import { areaOutsideWalls, coveredAreaOf, uncoveredArea } from './wall-cover-test-support'
 import { cutWalls } from './wall-cut'
+import { solidOf } from './wall-cut-test-support'
 import { buildWallGraph } from './wall-graph'
 
 const RUN_MM = 3000
@@ -43,27 +37,6 @@ const tee = (partition: number, thickness: number, degrees = 270): Wall[] => [
   through(thickness),
   wallOf('partition', [farAt(degrees), at(0, 0)], partition),
 ]
-
-/** The solid rings of the walls, cut at the clear spans, and the graph they come from. */
-function solidOf(walls: readonly Wall[], clear: readonly ClearSpan[] = []): readonly Point[][] {
-  const graph = buildWallGraph(walls)
-  const thicknessByEdge = graph.edges.map(
-    (edge) => walls.find((wall) => wall.id === edge.wallId)!.thickness,
-  )
-  const gapsByEdge = graph.edges.map((edge): WallFaceGap[] => {
-    const start = graph.vertices[edge.a]!
-    const along = unit(subtract(graph.vertices[edge.b]!, start))
-    return clear
-      .filter(({ wall }) => wall.id === edge.wallId)
-      .map(({ wall, from, to }) => {
-        const axis = unit(subtract(wall.end, wall.start))
-        const alongEdge = (distance: number) =>
-          dot(subtract(shift(wall.start, axis, distance), start), along)
-        return { from: alongEdge(from), to: alongEdge(to) }
-      })
-  })
-  return cutWalls({ graph, thicknessByEdge, gapsByEdge }).solid
-}
 
 describe('the solid part of walls that meet at a T', () => {
   for (const degrees of TURNS) {

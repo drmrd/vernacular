@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest'
+
+import type { Point, Wall } from '../model/types'
+import { type Arm, armWalls } from './mixed-junction-test-support'
+import { at, wallOf } from './partition-end-test-support'
+import {
+  areaClearOf,
+  bodyOf,
+  type ClearSpan,
+  coveredAreaOf,
+  uncoveredArea,
+} from './wall-cover-test-support'
+import { solidOf } from './wall-cut-test-support'
+
+const DOOR_MM = 813
+const THICK = 450
+const RUN_MM = 3000
+/** Half a square millimeter, far below one pixel of any plan. */
+const AREA_DIGITS = 0
+/** The fill of each junction here ends nearer to it than this, and a distant door starts farther. */
+const JUNCTION_REACH_MM = 1000
+
+const thickArms = (...headings: readonly number[]): Arm[] =>
+  headings.map((heading) => [THICK, heading])
+
+/** A door on a wall, `from` its start, which is the junction for the arms. */
+function door(wall: Wall, from: number, width = DOOR_MM): ClearSpan {
+  return { wall, from, to: from + width }
+}
+
+/** The area of the doors that the rings cover, less what lies in the body of another wall. */
+function inTheWay(
+  walls: readonly Wall[],
+  doors: readonly ClearSpan[],
+  solid: readonly Point[][],
+): number {
+  return doors.reduce((total, { wall, ...span }) => {
+    const opening = bodyOf(wall, span)
+    const others = walls.filter((other) => other !== wall).map((other) => bodyOf(other))
+    return total + areaClearOf(opening, others) - areaClearOf(opening, [...others, ...solid])
+  }, 0)
+}
+
+interface SharpJunction {
+  readonly junction: string
+  readonly headings: readonly number[]
+  /** The wall that holds the door, which ends at the junction. */
+  readonly arm: number
+  readonly froms: readonly number[]
+}
+
+const T_HEADINGS = [180, 90, 0]
+const THROUGH_ARMS = [0, 2]
+
+describe.each<SharpJunction>([
+  { junction: 'at 0, 45, and 90', headings: [0, 45, 90], arm: 1, froms: [160, 240, 320, 500] },
+  { junction: 'at 0, 30, and 60', headings: [0, 30, 60], arm: 1, froms: [160, 240, 320, 500] },
+  { junction: 'at 0, 70, and 105', headings: [0, 70, 105], arm: 1, froms: [160] },
+  { junction: 'at 0, 120, and 240', headings: [0, 120, 240], arm: 0, froms: [0] },
+  { junction: 'of a T, on its stem', headings: T_HEADINGS, arm: 1, froms: [100, 160] },
+])('a door on a wall that ends at a junction of thick walls $junction', (shape) => {
+  const walls = armWalls(thickArms(...shape.headings))
+  const others = walls.filter((_, arm) => arm !== shape.arm)
+
+  it.each(shape.froms)('is open from %s mm on', (from) => {
+    const opening = door(walls[shape.arm]!, from)
+
+    const solid = solidOf(walls, [opening])
+
+    expect(inTheWay(walls, [opening], solid)).toBeCloseTo(0, AREA_DIGITS)
+  })
+
+  it.each(shape.froms)('leaves the other two walls whole from %s mm on', (from) => {
+    const solid = solidOf(walls, [door(walls[shape.arm]!, from)])
+
+    expect(uncoveredArea(others, solid)).toBeCloseTo(0, AREA_DIGITS)
+  })
+})
+
+describe('a door beside the junction of a T of thick walls', () => {
+  const walls = armWalls(thickArms(...T_HEADINGS))
+
+  it.each([100, 160])('leaves the through wall whole from %s mm on the stem', (from) => {
+    const through = THROUGH_ARMS.map((arm) => walls[arm]!)
+
+    const solid = solidOf(walls, [door(walls[1]!, from)])
+
+    expect(uncoveredArea(through, solid)).toBeCloseTo(0, AREA_DIGITS)
+  })
+
+  it.each(THROUGH_ARMS)('is clear over the full depth of arm %s from the junction on', (arm) => {
+    const opening = door(walls[arm]!, 0)
+
+    const solid = solidOf(walls, [opening])
+
+    expect(coveredAreaOf(opening, solid)).toBeCloseTo(0, AREA_DIGITS)
+  })
+})
+
+describe.each([
+  [114, 600],
+  [THICK, THICK],
+])('a door on the through wall of a T of a %s mm stem on a %s mm wall', (stem, thickness) => {
+  const through = wallOf('through', [at(-RUN_MM, 0), at(RUN_MM, 0)], thickness)
+  const walls = [through, wallOf('stem', [at(0, -RUN_MM), at(0, 0)], stem)]
+
+  it.each([
+    ['from the junction on', RUN_MM],
+    ['across the junction', RUN_MM - DOOR_MM / 2],
+  ])('is clear over the full depth %s, the stem or not', (_name, from) => {
+    const opening = door(walls[0]!, from)
+
+    const solid = solidOf(walls, [opening])
+
+    expect(coveredAreaOf(opening, solid)).toBeCloseTo(0, AREA_DIGITS)
+  })
+})
+
+describe('doors at a sharp junction of thick walls', () => {
+  const walls = armWalls(thickArms(0, 45, 90))
+
+  it('are both open on two walls that end there', () => {
+    const doors = [door(walls[0]!, 160), door(walls[1]!, 160)]
+
+    const solid = solidOf(walls, doors)
+
+    expect(inTheWay(walls, doors, solid)).toBeCloseTo(0, AREA_DIGITS)
+  })
+
+  it('leave a door of 200 mm open that lies wholly inside the fill of the junction', () => {
+    const opening = door(walls[1]!, 300, 200)
+
+    const solid = solidOf(walls, [opening])
+
+    expect(inTheWay(walls, [opening], solid)).toBeCloseTo(0, AREA_DIGITS)
+  })
+})
+
+describe('a door on a thick wall that thinner walls end on', () => {
+  it.each([
+    [45, 20],
+    [70, 35],
+  ])('is open beside partitions at %s and %s degrees', (first, second) => {
+    const walls = armWalls([
+      [THICK, 0],
+      [114, first],
+      [114, second],
+    ])
+    const opening = door(walls[0]!, 100)
+
+    const solid = solidOf(walls, [opening])
+
+    expect(inTheWay(walls, [opening], solid)).toBeCloseTo(0, AREA_DIGITS)
+  })
+})
+
+describe('the fill of a junction that no door comes near', () => {
+  const nearRings = (rings: readonly Point[][]): Point[][] =>
+    rings.filter((ring) => ring.every(({ x, y }) => Math.hypot(x, y) < JUNCTION_REACH_MM))
+
+  it('is the same as without doors', () => {
+    const walls = armWalls(thickArms(0, 45, 90))
+    const doors = walls.map((wall) => door(wall, JUNCTION_REACH_MM + 500))
+
+    const near = nearRings(solidOf(walls, doors))
+
+    expect(near).not.toHaveLength(0)
+    expect(near).toEqual(nearRings(solidOf(walls)))
+  })
+})
