@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type SceneView } from '../../engine'
 import { PerspectiveCamera, Raycaster, sceneOnce } from '../../engine/testing'
-import { exteriorRegionRef } from '../../core'
+import { assignSurfacePaint, colorFromHex, exteriorRegionRef } from '../../core'
 import { houseFloor, houseProject } from '../../core/bay/bay-house-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
 import { createEditorSession } from '../../session/testing'
@@ -75,8 +75,9 @@ function dispatchPointer(canvas: HTMLCanvasElement, type: 'pointerdown' | 'point
 function mountSelection(pick: SceneView['pick']) {
   const selection = createSelectionStore()
   const surfaces = createSurfaceSelectionStore()
+  const session = createEditorSession(houseProject(houseFloor()))
   render(
-    <EditorSessionProvider session={createEditorSession(houseProject(houseFloor()))}>
+    <EditorSessionProvider session={session}>
       <SelectionProvider store={selection}>
         <SurfaceSelectionProvider store={surfaces}>
           <SceneSelection root={emptyRoot()} sceneVersion={0} pick={pick} />
@@ -84,7 +85,7 @@ function mountSelection(pick: SceneView['pick']) {
       </SelectionProvider>
     </EditorSessionProvider>,
   )
-  return { selection, surfaces }
+  return { session, selection, surfaces }
 }
 
 function click(canvas: HTMLCanvasElement) {
@@ -117,6 +118,22 @@ describe('SceneSelection', () => {
     click(canvas)
 
     expect(surfaces.getActiveSurface()).toEqual({ kind: 'story-exterior', floorId: 'ground' })
+  })
+
+  it('reads the paint at the click, so a story clad after mount gives the face clicked', () => {
+    const canvas = mountedCanvas()
+    const { session, surfaces } = mountSelection(() => ({
+      element: { kind: 'wall', id: 'south' },
+      surface: exteriorRegionRef('south', 'right'),
+    }))
+    const story = { kind: 'story-exterior', floorId: 'ground' } as const
+    act(() => {
+      session.dispatch(assignSurfacePaint(story, colorFromHex('#8a9a5b')))
+    })
+
+    click(canvas)
+
+    expect(surfaces.getActiveSurface()).toEqual(exteriorRegionRef('south', 'right'))
   })
 
   it('asks for a frame after the selected ids change', () => {
