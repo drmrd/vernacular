@@ -94,7 +94,7 @@ export function expandBays(floor: BayFloor): BayExpansion {
   return expansion
 }
 
-/** The drawn walls of a floor and the facets of its bays; `floor.walls` itself when it has no bay. */
+/** The drawn walls of a floor and the facets of its bays; `floor.walls` itself when it draws no bay. */
 export function wallsWithFacets(floor: BayFloor): readonly Wall[] {
   const { walls: facets } = expandBays(floor)
   return facets.length === 0 ? floor.walls : [...floor.walls, ...facets]
