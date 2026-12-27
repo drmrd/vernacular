@@ -133,7 +133,8 @@ then cuts a trough along the house wall, which no roof side names.
 
 8. **The change is additive.** `schemaRevision` of version 19 goes up by one, with no migration
    (ADR-0178). The field is part of revision 13, which also adds the materials of the deck and of
-   each flight (ADR-0302) and the cheek walls (ADR-0311). A plan file written before it has no
+   each flight (ADR-0302), the cheek walls (ADR-0311), and the second depth of a bay (ADR-0300). A
+   plan file written before it has no
    `gutter` on a porch edge and opens unchanged. The schema refuses in a porch gutter what it
    refuses in a roof gutter.
 
