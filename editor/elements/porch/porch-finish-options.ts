@@ -1,11 +1,30 @@
-import type { Porch, PorchPart, PorchSceneNode, PorchSurfaceRef, SurfaceRef } from '../../../core'
-import { porchBaseFallback, surfaceKey, wholeSurfaceOf } from '../../../core'
+import type {
+  Porch,
+  PorchFinishSurfaces,
+  PorchPart,
+  PorchSceneNode,
+  PorchSurfaceRef,
+  SurfaceRef,
+} from '../../../core'
+import {
+  porchBaseFallback,
+  porchFinishSurfaces,
+  surfaceKey,
+  wholeSurfaceOf,
+  woundStoredPorch,
+} from '../../../core'
+import { porchFlightNames } from './porch-flight-names'
 import { porchRoofPlaneNames } from './porch-roof-side-names'
 
-export interface FinishOption {
+interface FinishOption {
   value: string
   label: string
   surface: PorchSurfaceRef
+}
+
+/** The flight a surface is limited to. Undefined for the steps as a whole and for other parts. */
+function flightIdOf(surface: PorchSurfaceRef): string | undefined {
+  return surface.kind === 'porch-part' ? surface.stepsId : undefined
 }
 
 type PartLabelKey = PorchPart | Exclude<PorchSurfaceRef['kind'], 'porch-part'>
@@ -26,7 +45,7 @@ const PART_LABELS: Record<PartLabelKey, string> = {
 }
 /* eslint-enable @typescript-eslint/naming-convention */
 
-export function partOption(surface: PorchSurfaceRef): FinishOption {
+function partOption(surface: PorchSurfaceRef): FinishOption {
   const part = surface.kind === 'porch-part' ? surface.part : surface.kind
   return { value: surfaceKey(surface), label: PART_LABELS[part], surface }
 }
@@ -38,7 +57,7 @@ function planeLabel(porch: Porch, name: string, tier: number | undefined): strin
 }
 
 /** One option for the whole roof, for each plane by the side it faces, and for the roof deck. */
-export function roofPlaneOptions(
+function roofPlaneOptions(
   porch: Porch,
   roofParts: readonly PorchSurfaceRef[],
   northBearing: number | undefined,
@@ -53,18 +72,99 @@ export function roofPlaneOptions(
   })
 }
 
+/** One option for all the steps and one for each flight, by the name the steps list gives it. */
+function flightOptions(
+  porch: Porch,
+  stepsParts: readonly PorchSurfaceRef[],
+  northBearing: number | undefined,
+): FinishOption[] {
+  const names = porchFlightNames(woundStoredPorch(porch), northBearing)
+  return stepsParts.map((surface) => {
+    const stepsId = flightIdOf(surface)
+    const label = stepsId === undefined ? 'All steps' : (names.get(stepsId) ?? 'Steps')
+    return { value: surfaceKey(surface), label, surface }
+  })
+}
+
 /** A roof plane belongs to the roof among the parts, but the gutter lining is a part of its own. */
-export function partSurfaceOf(surface: SurfaceRef): SurfaceRef {
+function partSurfaceOf(surface: SurfaceRef): SurfaceRef {
   return surface.kind === 'porch-gutter' ? surface : wholeSurfaceOf(surface)
 }
 
 /** The option of the surface itself; else the first one. */
-export function chosenOption(
+function chosenOption(
   options: readonly FinishOption[],
   surface: SurfaceRef | null,
 ): FinishOption | undefined {
   const key = surface === null ? undefined : surfaceKey(surface)
   return options.find((option) => option.value === key) ?? options[0]
+}
+
+/** One list of the section: its label, its options, and the one that is pressed. */
+export interface FinishChoice {
+  label: string
+  options: readonly FinishOption[]
+  chosen: FinishOption
+}
+
+function finishChoice(
+  label: string,
+  options: readonly FinishOption[],
+  surface: SurfaceRef | null,
+): FinishChoice | undefined {
+  const chosen = chosenOption(options, surface)
+  return chosen && { label, options, chosen }
+}
+
+interface FinishChoicesRequest {
+  porch: Porch
+  node: PorchSceneNode
+  northBearing: number | undefined
+  activeSurface: SurfaceRef | null
+  hasFinish: (surface: SurfaceRef) => boolean
+}
+
+/** One flight is the steps, so it is listed only while it is the target or has its own finish. */
+function listsFlights(
+  [, ...flights]: readonly PorchSurfaceRef[],
+  { activeSurface, hasFinish }: FinishChoicesRequest,
+): boolean {
+  const activeKey = activeSurface === null ? undefined : surfaceKey(activeSurface)
+  return (
+    flights.length > 1 ||
+    flights.some((flight) => surfaceKey(flight) === activeKey || hasFinish(flight))
+  )
+}
+
+/** The planes of the roof or the flights of the steps. Undefined for a part with no such list. */
+function pieceChoice(
+  part: PorchSurfaceRef,
+  { roofParts, stepsParts }: PorchFinishSurfaces,
+  request: FinishChoicesRequest,
+): FinishChoice | undefined {
+  const { porch, northBearing, activeSurface } = request
+  if (part.kind === 'porch-roof') {
+    const planes = roofPlaneOptions(porch, roofParts, northBearing)
+    return finishChoice('Roof plane', planes, activeSurface)
+  }
+  const isSteps = part.kind === 'porch-part' && part.part === 'steps'
+  if (!isSteps || !listsFlights(stepsParts, request)) return undefined
+  return finishChoice('Flight', flightOptions(porch, stepsParts, northBearing), activeSurface)
+}
+
+interface FinishChoices {
+  part: FinishChoice
+  /** Undefined for a part that takes its finish only as a whole. */
+  piece: FinishChoice | undefined
+}
+
+/** The part to finish and the piece of it. Undefined for a porch that draws nothing. */
+export function finishChoices(request: FinishChoicesRequest): FinishChoices | undefined {
+  const { porch, node, activeSurface, hasFinish } = request
+  const surfaces = porchFinishSurfaces(porch, node, hasFinish)
+  const activePart = activeSurface === null ? null : partSurfaceOf(activeSurface)
+  const part = finishChoice('Applies to', surfaces.parts.map(partOption), activePart)
+  return part && { part, piece: pieceChoice(part.chosen.surface, surfaces, request) }
 }
 
 /** A plane of the roof or its deck, which draws with the roof's finish. The whole roof is none. */
@@ -82,7 +182,10 @@ export interface FinishFallback {
   lender?: PorchSurfaceRef
 }
 
-/** A roof plane falls back to the roof, a wood base to the trim, and the lining to its liner. */
+/**
+ * A roof plane falls back to the roof, a flight to the steps, a wood base to the trim, and the
+ * lining to its liner.
+ */
 export function finishFallback(
   surface: PorchSurfaceRef,
   node: PorchSceneNode,
@@ -90,6 +193,9 @@ export function finishFallback(
   if (isPlane(surface)) {
     const roof: PorchSurfaceRef = { kind: 'porch-roof', porchId: surface.porchId }
     return { clearLabel: 'Same as the roof', lender: roof }
+  }
+  if (flightIdOf(surface) !== undefined) {
+    return { clearLabel: 'Same as the steps', lender: node.surfaces.steps }
   }
   if (surface.kind === 'porch-gutter') return { clearLabel: 'Same as the liner' }
   if (surface.kind !== 'porch-part' || surface.part !== 'base') return undefined
