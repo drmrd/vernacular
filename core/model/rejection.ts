@@ -20,6 +20,7 @@ export type RuleNameWithoutDetail =
   | 'opening/within-wall'
   | 'site/ground-level'
   | 'site/location'
+  | 'site/timezone'
   | 'wall/minimum-length'
   | 'session/closed'
   | 'session/transaction-ended'

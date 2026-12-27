@@ -17,7 +17,7 @@ import { outlineRuleBreaks } from './outline-rule-breaks'
 import { requireRoomCeilingHeight } from './room-rules'
 import { breaksOf, pairsOf, refsTo, type RuleBreak } from './rule-break'
 import { resolveGradeElevation } from './site'
-import { requireGroundLevel, requireSiteLocation } from './site-rules'
+import { requireGroundLevel, requireSiteLocation, requireSiteTimezone } from './site-rules'
 import { takenIdBreaks } from './taken-ids'
 import type { Floor, Project } from './types'
 import { checkUnderlayOpacity, requireUnderlayScale } from './underlay-rules'
@@ -73,6 +73,7 @@ function projectBreaks({ meta, site, environmentScenes = [] }: Project): RuleBre
           requireName(name),
     ),
     ...(latLong === undefined ? [] : [() => requireSiteLocation(latLong)]),
+    () => requireSiteTimezone(site?.timezone ?? ''),
     () => requireGroundLevel(resolveGradeElevation(site)),
   )
 }

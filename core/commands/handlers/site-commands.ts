@@ -4,6 +4,7 @@ import {
   requireGroundLevel,
   requireNorthBearing,
   requireSiteLocation,
+  requireSiteTimezone,
 } from '../../model/site-rules'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -67,7 +68,16 @@ export function setSiteTimezone(
 
 const setSiteTimezoneHandler: CommandHandler<Project, SetSiteTimezoneParams> = {
   apply(state, params) {
-    state.site = { ...state.site, timezone: params.timezone }
+    requireSiteTimezone(params.timezone)
+    const timezone = params.timezone.trim()
+    if (timezone !== '') {
+      state.site = { ...state.site, timezone }
+      return
+    }
+    if (state.site?.timezone === undefined) return
+    const rebuilt: Site = { ...state.site }
+    delete rebuilt.timezone
+    state.site = rebuilt
   },
 }
 
