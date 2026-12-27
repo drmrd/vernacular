@@ -650,7 +650,12 @@ export type { ExteriorWall } from './scene/exterior-walls'
 export { exteriorWalls } from './scene/exterior-walls'
 export type { OutdoorFace } from './scene/outdoor-faces'
 export { outdoorFaceAt, outdoorFaces } from './scene/outdoor-faces'
-export { outdoorFacesOfStory, outdoorSidesOf } from './scene/outdoor-faces-of-story'
+export type { OutdoorExtent } from './scene/outdoor-faces-of-story'
+export {
+  outdoorExtentOf,
+  outdoorFacesOfStory,
+  outdoorSidesOf,
+} from './scene/outdoor-faces-of-story'
 export { openingRoomSide, withRoomSide } from './scene/opening-room-side'
 export { openingProjection, openingProjectionBox } from './scene/opening-projection'
 export type { OpeningStone, OpeningStoneSite } from './scene/opening-stone-boxes'
@@ -906,7 +911,14 @@ export {
   snapPointToDerivedGrid,
 } from './geometry/tolerance'
 export type { LinePath, WallPath } from './geometry/wall-path'
-export { linePath, pathEnd, pathStart, pointAlong, wallPath } from './geometry/wall-path'
+export {
+  linePath,
+  pathEnd,
+  pathLength,
+  pathStart,
+  pointAlong,
+  wallPath,
+} from './geometry/wall-path'
 export type {
   WallFaceCorners,
   WallFaceGap,

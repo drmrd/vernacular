@@ -1,6 +1,5 @@
-import { useCallback } from 'react'
 import type { Color, ProjectCommand, SurfaceRef, SurfaceTreatment } from '../../core'
-import { useActiveSurface, useHighlightedSurface, useSurfaceSelection } from '../../bridge'
+import { useHighlightedSurface, useSurfaceSelection } from '../../bridge'
 import { SectionLabel, Segmented } from '../design-system'
 import { useWallFaceHighlight } from './use-wall-face-highlight'
 import { ColorPicker } from '../paint/color-picker'
@@ -8,6 +7,17 @@ import { finishIdOf } from '../paint/finish-id'
 import { FinishPicker } from '../paint/finish-picker'
 import { InstalledTexturePicker } from '../paint/texture-picker'
 import { PerceivedColorReadout } from '../paint/perceived-color-readout'
+import type { OutdoorWall } from './outdoor-wall'
+import { OutsideFinishControls } from './outside-finish-controls'
+import { useWallFaceOption } from './use-wall-face-option'
+import {
+  optionOfSide,
+  sideOnWall,
+  wallFaceHint,
+  wallFaceOptions,
+  type WallFaceOption,
+  type WallFaceOptions,
+} from './wall-face-options'
 import './finish-section.css'
 
 interface WallFinishSectionProps {
@@ -15,125 +25,108 @@ interface WallFinishSectionProps {
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
   recent: Color[]
   dispatch: (command: ProjectCommand) => void
-}
-
-// A wall has two paintable faces; the inspector labels them A and B rather than the
-// model's left/right so the chips read as plan annotations, not implementation detail.
-const FACES = [
-  { side: 'left', label: 'A' },
-  { side: 'right', label: 'B' },
-] as const
-
-const FACE_OPTIONS = FACES.map((face) => ({ value: face.side, label: face.label }))
-const FACE_SIDES = FACES.map((face) => face.side)
-
-function isFaceSide(value: string): value is 'left' | 'right' {
-  return (FACE_SIDES as readonly string[]).includes(value)
+  /** Which sides stand outdoors; when absent, none does. */
+  outdoor?: OutdoorWall | undefined
 }
 
 /**
- * The face the chips should preview: the plan-highlighted face of this wall when it
- * differs from the selected side, otherwise undefined. The selected face is already
- * shown as active, so only an external highlight on the OTHER face previews a chip,
- * which keeps the reverse link (plan -> chip) from echoing the section's own forward
- * highlight (chip -> plan, which always points at the selected face) back as a preview.
+ * The option the chips should preview: the one of the plan-highlighted side of this wall when that
+ * differs from the selected side, otherwise undefined. The selected side is already shown as
+ * active, so only an external highlight on the OTHER side previews a chip, which keeps the reverse
+ * link (plan -> chip) from echoing the section's own forward highlight (chip -> plan, which always
+ * points at the selected side) back as a preview.
  */
-function previewedSide(
-  highlighted: SurfaceRef | null,
-  wallId: string,
+function previewedOption(
+  options: WallFaceOptions,
+  highlightedSide: 'left' | 'right' | undefined,
   selectedSide: 'left' | 'right',
-): 'left' | 'right' | undefined {
-  if (
-    highlighted === null ||
-    highlighted.kind !== 'wall-face' ||
-    highlighted.wallId !== wallId ||
-    highlighted.side === selectedSide
-  ) {
-    return undefined
-  }
-  return highlighted.side
-}
-
-/**
- * The wall face the section shows and edits. It is the active surface when that
- * surface is a face of this wall (so a 3D pick, the chips, and the readout name one
- * face), otherwise the left face. Choosing a side makes that face the active surface.
- */
-function useActiveWallSide(wallId: string): ['left' | 'right', (side: 'left' | 'right') => void] {
-  const active = useActiveSurface()
-  const surfaceSelection = useSurfaceSelection()
-  const side = active?.kind === 'wall-face' && active.wallId === wallId ? active.side : 'left'
-  const selectSide = useCallback(
-    (next: 'left' | 'right') => surfaceSelection.select({ kind: 'wall-face', wallId, side: next }),
-    [surfaceSelection, wallId],
-  )
-  return [side, selectSide]
+): WallFaceOption | undefined {
+  return highlightedSide === selectedSide ? undefined : optionOfSide(options, highlightedSide)
 }
 
 interface WallFaceSwitchProps {
-  side: 'left' | 'right'
-  preview: 'left' | 'right' | undefined
-  onSelect: (side: 'left' | 'right') => void
-  onHover: (hovered: string | null) => void
+  wallId: string
+  options: WallFaceOptions
+  shown: WallFaceOption
 }
 
 /**
- * The A/B face switch. It owns the narrowing from Segmented's string option value
- * back to a face side, so the section body deals only in sides, and it drops the
- * previewValue prop entirely when there is no preview, which is what
- * `exactOptionalPropertyTypes` requires of Segmented's optional prop.
+ * The switch between the faces of the wall. It drops the previewValue prop entirely when there is
+ * no preview, which is what `exactOptionalPropertyTypes` requires of Segmented's optional prop.
  */
-function WallFaceSwitch({ side, preview, onSelect, onHover }: WallFaceSwitchProps) {
+function WallFaceSwitch({ wallId, options, shown }: WallFaceSwitchProps) {
+  const surfaceSelection = useSurfaceSelection()
+  const highlightSide = useWallFaceHighlight(wallId, shown.side)
+  const highlightedSide = sideOnWall(useHighlightedSurface(), wallId)
+  const preview = previewedOption(options, highlightedSide, shown.side)
+  const optionOf = (value: string | null) => options.find((option) => option.value === value)
   return (
     <Segmented
       label="Wall face"
-      options={FACE_OPTIONS}
-      value={side}
-      {...(preview ? { previewValue: preview } : {})}
+      options={options.map(({ value, label }) => ({ value, label }))}
+      value={shown.value}
+      {...(preview ? { previewValue: preview.value } : {})}
       onSelect={(value) => {
-        if (isFaceSide(value)) onSelect(value)
+        const chosen = optionOf(value)
+        if (chosen !== undefined) surfaceSelection.select(chosen.surface)
       }}
-      onHover={onHover}
+      onHover={(value) => highlightSide(optionOf(value)?.side)}
     />
   )
 }
 
-export function WallFinishSection({
-  wallId,
+type FaceControlsProps = Pick<WallFinishSectionProps, 'treatmentFor' | 'recent' | 'dispatch'>
+
+/** The controls that finish a whole side of the wall. */
+function WholeSideControls({
+  surface,
   treatmentFor,
   recent,
   dispatch,
-}: WallFinishSectionProps) {
-  const [side, selectSide] = useActiveWallSide(wallId)
-  const onHoverFace = useWallFaceHighlight(wallId, side)
-  const highlighted = useHighlightedSurface()
-  const preview = previewedSide(highlighted, wallId, side)
-  const ref: SurfaceRef = { kind: 'wall-face', wallId, side }
-  const treatment = treatmentFor(ref)
+}: FaceControlsProps & { surface: SurfaceRef }) {
+  const treatment = treatmentFor(surface)
   const finishId = finishIdOf(treatment)
   const reference = treatment?.kind === 'solid' ? treatment.color : undefined
   return (
-    <section className="finish-section">
-      <SectionLabel>Finish</SectionLabel>
-      <p className="finish-section__hint">A and B are the wall&apos;s two paintable faces.</p>
-      <WallFaceSwitch side={side} preview={preview} onSelect={selectSide} onHover={onHoverFace} />
+    <>
       <ColorPicker
-        surface={ref}
+        surface={surface}
         finishId={finishId}
         treatment={treatment}
         recent={recent}
         dispatch={dispatch}
       />
-      <PerceivedColorReadout surface={ref} reference={reference} />
+      <PerceivedColorReadout surface={surface} reference={reference} />
       {treatment?.kind === 'solid' ? (
         <FinishPicker
-          surface={ref}
+          surface={surface}
           color={treatment.color}
           finishId={treatment.finishId}
           dispatch={dispatch}
         />
       ) : null}
-      <InstalledTexturePicker surface={ref} treatment={treatment} dispatch={dispatch} />
+      <InstalledTexturePicker surface={surface} treatment={treatment} dispatch={dispatch} />
+    </>
+  )
+}
+
+export function WallFinishSection({ wallId, outdoor, ...controls }: WallFinishSectionProps) {
+  const options = wallFaceOptions(wallId, outdoor)
+  const shown = useWallFaceOption(wallId, options)
+  return (
+    <section className="finish-section">
+      <SectionLabel>Finish</SectionLabel>
+      <p className="finish-section__hint">{wallFaceHint(options)}</p>
+      <WallFaceSwitch wallId={wallId} options={options} shown={shown} />
+      {shown.outdoor === undefined ? (
+        <WholeSideControls surface={shown.surface} {...controls} />
+      ) : (
+        <OutsideFinishControls
+          face={{ wallId, side: shown.side, floorId: shown.outdoor.floorId }}
+          preferences={shown.outdoor.preferences}
+          {...controls}
+        />
+      )}
     </section>
   )
 }

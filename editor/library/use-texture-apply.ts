@@ -7,9 +7,19 @@ import {
   useSceneGraph,
   useSelectionIds,
 } from '../../bridge'
-import { resolveSurfacePaint, shownSurfaceKey, type AssetReference } from '../../core'
+import {
+  WALL_NODE_PREFIX,
+  shownSurfaceKey,
+  takesCladding,
+  type AssetReference,
+  type Project,
+  type SurfaceRef,
+  type SurfaceTreatment,
+  type WallSceneNode,
+} from '../../core'
 import type { TextureItem } from '../../session'
 import { isSurfaceOfSelection } from '../paint/entity-surface'
+import { shownOutdoorTreatment, type OutdoorWallSide } from '../paint/shown-outdoor-treatment'
 import { chooseTextureCommand, tiledTexture } from '../paint/texture-choice'
 
 export interface TextureApply {
@@ -17,6 +27,30 @@ export interface TextureApply {
   /** The image the active surface shows, its own or the one of its story, else null. */
   activeTexture: AssetReference | null
   apply: (item: TextureItem) => void
+}
+
+/** The side of a wall whose outdoor face the surface is, or undefined for any other surface. */
+function outdoorSideOf(
+  surface: SurfaceRef,
+  walls: readonly WallSceneNode[],
+): OutdoorWallSide | undefined {
+  if (surface.kind !== 'wall-face' || !takesCladding(surface)) return undefined
+  const { wallId, side } = surface
+  const wall = walls.find((candidate) => candidate.id === `${WALL_NODE_PREFIX}${wallId}`)
+  return wall && { wallId, side, floorId: wall.floorId }
+}
+
+/** What a surface shows, its own finish or the one of its story. */
+function shownTreatment(
+  surface: SurfaceRef,
+  paint: Project['paint'],
+  walls: readonly WallSceneNode[],
+): SurfaceTreatment | undefined {
+  const treatmentFor = (ref: SurfaceRef) => paint?.[shownSurfaceKey(paint, ref)]
+  const outdoorSide = outdoorSideOf(surface, walls)
+  return outdoorSide === undefined
+    ? treatmentFor(surface)
+    : shownOutdoorTreatment(outdoorSide, treatmentFor)
 }
 
 export function useTextureApply(): TextureApply {
@@ -29,7 +63,8 @@ export function useTextureApply(): TextureApply {
       ? activeSurface
       : null
   const paint = useProjectPaint()
-  const current = surface === null ? undefined : paint[shownSurfaceKey(paint, surface)]
+  const { walls } = sceneGraph
+  const current = surface === null ? undefined : shownTreatment(surface, paint, walls)
   const activeTexture = tiledTexture(current)?.texture ?? null
 
   const apply = useCallback(
@@ -37,12 +72,12 @@ export function useTextureApply(): TextureApply {
       if (surface === null) return
       const command = chooseTextureCommand(
         surface,
-        resolveSurfacePaint(session.getProject(), surface),
+        shownTreatment(surface, session.getProject().paint, walls),
         item.reference,
       )
       if (command !== undefined) session.dispatch(command)
     },
-    [surface, session],
+    [surface, session, walls],
   )
 
   return { canApply: surface !== null, activeTexture, apply }

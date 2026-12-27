@@ -394,6 +394,12 @@ export const UNCOVERED_COMPONENTS: {
       'renders the plan canvas and reads eight editor contexts; it requires the full editor provider tree, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
+    component: 'OutsideFinishControls',
+    file: 'editor/plan/outside-finish-controls.tsx',
+    reason:
+      'the finish controls of the outdoor face of a wall, drawn only below the Wall face switch of the Finish section, so the OutsideWall story of that section shows them (see ADR-0111).',
+  },
+  {
     component: 'FollowsOwner',
     file: 'editor/plan/follows-owner-test-support.tsx',
     reason:
