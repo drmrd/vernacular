@@ -108,6 +108,21 @@ describe('a size typed for a cladding', () => {
     expect(session.canUndo()).toBe(false)
   })
 
+  it('is read in inches when a fraction has no unit, and one undo takes it back', async () => {
+    const before = claddingOf('clapboard')
+    const { session, stored } = renderSize(before, DEFAULT_IMPERIAL_PREFERENCES)
+
+    await typeAndPause(textField('Exposure'), '4 1/2')
+    await leaveField()
+
+    expect(stored()).toStrictEqual({ ...before, scale: expect.closeTo(114.3, 6) })
+    act(() => {
+      session.undo()
+    })
+    expect(stored()).toStrictEqual(before)
+    expect(session.canUndo()).toBe(false)
+  })
+
   it('that was refused does not stay in the field of another surface', async () => {
     const paint = { [surfaceKey(LEFT)]: STONE, [surfaceKey(OTHER)]: STONE }
     const { show } = renderCladdingValues({ paint })
