@@ -20,7 +20,7 @@ import {
   storyInputOf,
   windowWith,
 } from './opening-stones-test-support'
-import { HOUSE_WALLS, wall } from './outdoor-faces-test-support'
+import { HOUSE_WALLS, roomRecord, wall } from './outdoor-faces-test-support'
 
 /** A room against the east wall of the house, from 1000 to 3000 along it. */
 const HOUSE_AND_NEIGHBOR = [
@@ -101,6 +101,16 @@ describe('the stones of openings that share a wall', () => {
     }
   })
 
+  it('take no notice of an opening in another wall', () => {
+    const across = windowWith({ id: 'across', hostWallId: 'north', position: 1940 })
+
+    const states = statesOf({ openings: [windowWith(), across], paint: stoneStory() })
+
+    for (const id of ['w', 'across']) {
+      expect(stateOf(states, id)).toEqual(expectedState(PLAIN))
+    }
+  })
+
   it('are the same in any order of the openings', () => {
     const input = storyInputOf(projectOf({ openings: SIDE_BY_SIDE, paint: stoneStory() }))
     const statesInOrder = (openings: readonly OpeningSceneNode[]) =>
@@ -177,6 +187,36 @@ describe('the stones of an opening in a wall that stands free', () => {
 
     expect(stateOf(states).side).toBe('right')
   })
+})
+
+const HALVES = [...HOUSE_WALLS, wall('partition', { x: 3000, y: 0 }, { x: 3000, y: 4000 })]
+
+const WEST_HALF = ['south', 'partition', 'north', 'west']
+const EAST_HALF = ['south', 'east', 'north', 'partition']
+
+describe('the stones of a window between a roofed room and a courtyard', () => {
+  it.each([
+    ['west', 'positive', { side: 'left', boundary: WEST_HALF }],
+    ['west', 'negative', { side: 'left', boundary: WEST_HALF }],
+    ['east', 'positive', { side: 'right', boundary: EAST_HALF }],
+    ['east', 'negative', { side: 'right', boundary: EAST_HALF }],
+  ] as const)(
+    'go into a courtyard in the %s half for a window with a %s facing',
+    (_, facing, { side, boundary }) => {
+      const openings = [
+        windowWith({
+          hostWallId: 'partition',
+          position: 2000,
+          orientation: { hinge: 'start', facing },
+        }),
+      ]
+      const roomRecords = [roomRecord(boundary, { purpose: 'courtyard' })]
+
+      const states = statesOf({ openings, walls: HALVES, paint: stoneStory(), roomRecords })
+
+      expect(stateOf(states)).toEqual(expectedState({ side, ...PLAIN }))
+    },
+  )
 })
 
 describe('the stones of the facet windows of a bay', () => {

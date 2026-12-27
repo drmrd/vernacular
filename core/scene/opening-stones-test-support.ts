@@ -89,14 +89,16 @@ export interface StoryCase {
   openings?: readonly Opening[]
   walls?: readonly Wall[]
   paint?: Project['paint']
+  roomRecords?: NonNullable<Project['roomRecords']>
 }
 
 export function projectOf({
   openings = [windowWith()],
   walls = HOUSE_WALLS,
   paint,
+  roomRecords = [],
 }: StoryCase): Project {
-  return { ...houseProject(storyOf(openings, walls)), paint }
+  return { ...houseProject(storyOf(openings, walls)), paint, roomRecords }
 }
 
 export function statesOf(story: StoryCase) {

@@ -7,7 +7,7 @@ import {
   solidTreatment,
   tiledImageTreatment,
 } from '../index'
-import type { SurfaceRef } from '../index'
+import type { SurfaceRef, SurfaceTreatment } from '../index'
 import {
   GROUND,
   PLAIN,
@@ -36,6 +36,12 @@ const OWN_CLADDING: SurfaceRef = {
 const WHOLE_SIDE: SurfaceRef = { kind: 'wall-face', wallId: 'south', side: 'right' }
 const STORY: SurfaceRef = { kind: 'story-exterior', floorId: GROUND }
 const IMAGE = { scope: 'project', contentHash: 'abc123' } as const
+const UNKNOWN_PATTERN: SurfaceTreatment = {
+  kind: 'pattern',
+  patternId: 'not-registered',
+  scale: 1,
+  colors: [],
+}
 const STONE = { kind: 'stone' } as const
 const NONE = { kind: 'none' } as const
 
@@ -68,6 +74,7 @@ describe('the stones of an opening by the cladding of its outdoor face', () => {
       'a story with an image',
       storyPaint(tiledImageTreatment(IMAGE, { tint: colorFromHex('#fff') })),
     ],
+    ['a pattern that the cladding registry does not hold', storyPaint(UNKNOWN_PATTERN)],
     ['no paint at all', undefined],
   ])('are none for %s', (_, paint) => {
     const states = statesOf({ paint })
