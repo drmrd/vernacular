@@ -219,3 +219,30 @@ describe.each<{ state: string; boxes: FramingBoxes }>([
     },
   )
 })
+
+/** A flat box: a width and a depth, but no height. */
+const FLAT: Bounds3 = { min: { x: 0, y: 0, z: 0 }, max: { x: 10000, y: 0, z: 8000 } }
+/** A box with a width only. */
+const LINE: Bounds3 = { min: { x: 0, y: 0, z: 0 }, max: { x: 10000, y: 0, z: 0 } }
+
+describe.each<{ state: string; box: Bounds3 }>([
+  { state: 'the boxes are flat in one axis', box: FLAT },
+  { state: 'the boxes have size in one axis only', box: LINE },
+])('PresetCamera when $state', ({ box }) => {
+  it('applies the north preset once', () => {
+    const camera = installRecordingCamera()
+    const onApplied = vi.fn<(pose: CameraPose) => void>()
+
+    render(
+      <PresetCamera
+        request={NORTH_REQUEST}
+        boxes={{ framingBounds: box, bounds: box }}
+        doorway={null}
+        onApplied={onApplied}
+      />,
+    )
+
+    expect(camera.position.set).toHaveBeenCalledTimes(1)
+    expect(onApplied).toHaveBeenCalledTimes(1)
+  })
+})
