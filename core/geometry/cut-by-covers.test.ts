@@ -40,10 +40,59 @@ describe('cutting the triangles of a face by no cover or by one that changes not
     expect(cutTrianglesByCovers(FACE, [])).toEqual([{ cover: undefined, triangles: FACE }])
   })
 
-  it('leaves the triangles unchanged when a cover misses them', () => {
-    const beside = box({ minX: 5000, minY: 3000, maxX: 6000, maxY: 3500 })
+  it.each([
+    { where: 'above and beside', minX: 5000, minY: 3000, maxX: 6000, maxY: 3500 },
+    { where: 'beside, at its height', minX: 5000, minY: 900, maxX: 6000, maxY: 1200 },
+    { where: 'above, over its stretch', minX: 1000, minY: 3000, maxX: 2000, maxY: 3500 },
+    {
+      where: 'against its right side, within the tolerance',
+      minX: 4000 - HALF_TOLERANCE_MM,
+      minY: 900,
+      maxX: 5000,
+      maxY: 1200,
+    },
+    {
+      where: 'against its top, within the tolerance',
+      minX: 1000,
+      minY: 2400 - HALF_TOLERANCE_MM,
+      maxX: 2000,
+      maxY: 3000,
+    },
+  ])('leaves the triangles unchanged when a cover lies $where', ({ minX, minY, maxX, maxY }) => {
+    const cells = cutTrianglesByCovers(FACE, [[box({ minX, minY, maxX, maxY })]])
 
-    expect(cutTrianglesByCovers(FACE, [[beside]])).toEqual([{ cover: undefined, triangles: FACE }])
+    expect(cells).toEqual([{ cover: undefined, triangles: FACE }])
+  })
+
+  it('cuts as if a piece that misses the face were not there, and keeps the cover indexes', () => {
+    const beside = box({ minX: 5000, minY: 1200, maxX: 6000, maxY: 1500 })
+    const alone = cutTrianglesByCovers(FACE, [[WAINSCOT]])
+
+    const cells = cutTrianglesByCovers(FACE, [[beside], [beside, WAINSCOT]])
+
+    expect(trianglesOf(cells, 0)).toEqual([])
+    expect(trianglesOf(cells, 1)).toEqual(trianglesOf(alone, 0))
+    expect(trianglesOf(cells, undefined)).toEqual(trianglesOf(alone, undefined))
+  })
+
+  it('cuts along a cover side also the triangles that the cover itself does not reach', () => {
+    const middle = at(2000, 900)
+    const fan: Triangle[] = [
+      [A, B, middle],
+      [B, C, middle],
+      [C, D, middle],
+      [D, A, middle],
+    ]
+    const nearLeftSide = box({ minX: 0, minY: 1200, maxX: 500, maxY: 1500 })
+
+    const cells = cutTrianglesByCovers(fan, [[nearLeftSide]])
+
+    expect(tJoints(allTriangles(cells))).toEqual([])
+    expect(areaOf(trianglesOf(cells, 0))).toBeCloseTo(500 * 300, 0)
+  })
+
+  it('returns no triangle for a face without any', () => {
+    expect(allTriangles(cutTrianglesByCovers([], [[WAINSCOT]]))).toEqual([])
   })
 
   it('gives one group with the same triangles to a cover that holds them all', () => {
