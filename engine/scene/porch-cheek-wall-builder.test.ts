@@ -2,8 +2,13 @@ import type * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import { flightBlocks, polygonArea, porchFlightSurface, type PorchSceneNode } from '../../core'
-import type { Porch } from '../../core/model/porch'
-import { unwalled, walled } from '../../core/porch/porch-cheek-walls-test-support'
+import type { Porch, PorchCheekWalls } from '../../core/model/porch'
+import {
+  onRaisedPiers,
+  SLOPED,
+  unwalled,
+  walled,
+} from '../../core/porch/porch-cheek-walls-test-support'
 import type { SurfaceRole } from '../materials/material-provider'
 
 import {
@@ -16,15 +21,23 @@ import {
 } from './cheek-wall-test-support'
 import { PORCH_MATERIAL_ROLES } from './porch-material-roles'
 import {
+  areaByFacingAbove,
   blockCorners,
   expectMeshOnCorners,
   expectWallFaceUvs,
   PORCH_PRECISION,
   porchNodeOf,
+  triangleNormals,
 } from './porch-node-test-support'
 import { buildPorchSteps } from './porch-steps-builder'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { meshesOf } from './wall-test-support'
+
+const UPPER_FLOOR_ELEVATION = 3000
+const TREAD_WIDTH_MM = 800
+const WALL_THICKNESS_MM = 200
+/** The gap from the top step of the sample flight up to the underside of the deck. */
+const GAP_OVER_STEP_MM = 37.5
 
 type Flight = PorchSceneNode['flights'][number]
 
@@ -114,5 +127,56 @@ describe('buildPorchSteps for a flight with cheek walls', () => {
 
     expectMeshOnCorners(mesh, blockCorners(flight))
     expect(signedVolumeOf(mesh) / blockVolumeOf(flight)).toBeCloseTo(1, 4)
+  })
+})
+
+describe('buildPorchSteps for a flight with cheek walls on a porch over another story', () => {
+  const levelWalls = (height: number): PorchCheekWalls => ({ ...SLOPED, top: 'level', height })
+  const upperNodeOf = (porch: Porch): PorchSceneNode =>
+    porchNodeOf(porch, UPPER_FLOOR_ELEVATION, { overStory: true })
+  /** The deck side of the top step and of each wall, under the deck. */
+  const deckSideCorners = ({ treads, cheekWalls }: Flight, height: number) =>
+    [
+      treads[0]!.corners[0]!,
+      treads[0]!.corners.at(-1)!,
+      ...cheekWalls.flatMap(({ startFace, endFace }) => [startFace[0]!, endFace[0]!]),
+    ].map(({ x, y }) => ({ x, y, height }))
+
+  it.each([
+    ['with no raised piers', walled({ cheekWalls: levelWalls(20) })],
+    ['with raised piers', onRaisedPiers({ cheekWalls: levelWalls(20) })],
+  ])('closes the gap above the top step and above each low wall, %s', (_piers, porch) => {
+    const node = upperNodeOf(porch)
+    const flight = onlyFlightOf(node)
+    const { deckBottom } = node.levels
+    const wallTop = flight.cheekWalls[0]!.startFace[0]!.height
+    expect(node.aprons).toEqual([])
+    expect(deckBottom - flight.treads[0]!.top).toBeCloseTo(GAP_OVER_STEP_MM, PORCH_PRECISION)
+    expect(deckBottom - wallTop).toBeCloseTo(GAP_OVER_STEP_MM - 20, PORCH_PRECISION)
+
+    const mesh = meshBuiltFrom(node)
+
+    expectMeshOnCorners(mesh, [...walledCorners(flight), ...deckSideCorners(flight, deckBottom)])
+    const gapArea =
+      TREAD_WIDTH_MM * GAP_OVER_STEP_MM + 2 * WALL_THICKNESS_MM * (GAP_OVER_STEP_MM - 20)
+    expect(areaByFacingAbove(mesh, wallTop)).toEqual({
+      towardClimber: expect.closeTo(gapArea, 0),
+      towardPorch: expect.closeTo(gapArea, 0),
+    })
+  })
+
+  it.each([
+    ['ends at the underside of the deck', GAP_OVER_STEP_MM],
+    ['ends above the underside of the deck', 200],
+  ])('adds no face above a level wall that %s', (_end, height) => {
+    const node = upperNodeOf(walled({ cheekWalls: levelWalls(height) }))
+    const flight = onlyFlightOf(node)
+    const { deckBottom } = node.levels
+    const [atStepStart, atStepEnd] = deckSideCorners(flight, deckBottom)
+
+    const mesh = meshBuiltFrom(node)
+
+    expectMeshOnCorners(mesh, [...walledCorners(flight), atStepStart!, atStepEnd!])
+    for (const normal of triangleNormals(mesh)) expect(normal.length()).toBeCloseTo(1, 5)
   })
 })

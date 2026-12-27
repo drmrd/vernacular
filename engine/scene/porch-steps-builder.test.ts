@@ -8,10 +8,10 @@ import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-p
 import {
   type PlanVertex,
   PORCH_PRECISION,
+  areaByFacingAbove,
   expectMeshOnCorners,
   expectWallFaceUvs,
   heightRangeOf,
-  planFacing,
   porchNodeOf,
   positionOfVertex,
   samplePorchNode,
@@ -180,22 +180,6 @@ describe('buildPorchSteps', () => {
 describe('buildPorchSteps on a porch over another story', () => {
   const topTreadOf = (flight: Flight): Flight['treads'][number] =>
     flight.treads.reduce((highest, tread) => (tread.top > highest.top ? tread : highest))
-
-  /** The area of the triangles that reach above `height`, summed by the plan y they face. */
-  const areaByFacingAbove = (mesh: THREE.Mesh, height: number) => {
-    const normals = triangleNormals(mesh)
-    const areas = { towardClimber: 0, towardPorch: 0 }
-    triangleIndicesOf(mesh).forEach((corners, triangle) => {
-      const points = corners.map((vertex) => positionOfVertex(mesh, vertex))
-      if (points.every(({ y }) => y <= height + FLAT_TOLERANCE)) return
-      const facing = planFacing(normals[triangle]!)
-      expect(facing.x).toBeCloseTo(0, PORCH_PRECISION)
-      expect(Math.abs(facing.y)).toBeCloseTo(1, PORCH_PRECISION)
-      const side = facing.y < 0 ? 'towardClimber' : 'towardPorch'
-      areas[side] += new THREE.Triangle(...points).getArea()
-    })
-    return areas
-  }
 
   it('closes the gap between the top step and the deck for a view from either side of it', () => {
     const node = porchNodeOf(samplePorch(), UPPER_FLOOR_ELEVATION, { overStory: true })
