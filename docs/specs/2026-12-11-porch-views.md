@@ -4,7 +4,8 @@ Date: 2026-12-11
 Status: proposed; the owner ruled on the seven decisions of section 12 on 2026-12-11
 Issues: #79 (porches), which stays open until the last pull request of the plan lands. The work
 uses the element kind descriptors (#688) and the scene view object (#689). It leaves finishes to
-#1272. The choice of deck and step materials came later, with #1334.
+#1272. The choice of deck and step materials came later, with #1334, and stone steps with cheek
+walls came with #1653 (ADR-0311).
 Decision records: ADR-0260 (the porch is one element kind and its node carries its roof), written
 with this document. It builds on ADR-0245, ADR-0246, ADR-0257, ADR-0258, and ADR-0259.
 Revised 2026-12-18 for the Porch tool (#1515): ADR-0287 (the tool, the starting flight, and "Add
@@ -71,13 +72,25 @@ A part with no finish draws in a neutral color. The top of a wood deck and a woo
 gray-brown, the piers take the masonry color, the roof takes the roofing color, and every other
 part takes the trim color (section 5.1).
 
-The deck and each flight of steps are made of wood or of masonry, in any combination (#1334,
+The deck and each flight of steps are made of wood, masonry, or stone, in any combination (#1334,
 ADR-0302). A stoop is a deck with no supports, so its material is the material of its deck. A deck
 or a flight that names no material is wood. A flight does not follow its deck: a change to one
 leaves the other as it is. A new flight starts in the material of the deck. The top and the base of
 a masonry deck and every masonry flight take the masonry color, where the base is the sides of the
-deck, its underside, and the aprons. A finish on a part shows in place of the neutral color and
-stays when the material changes.
+deck, its underside, and the aprons. A stone deck, its base, and every stone flight take a light
+warm gray in the same way. A finish on a part shows in place of the neutral color and stays when the
+material changes.
+
+A stone flight has a shape of its own (#1653, ADR-0311). Each tread is a slab 75 mm thick over a
+solid base, and the slab reaches 30 mm past the riser under it. The front edges of the slabs stand
+where the front edges of wood treads would, so a change of material does not change the ground that
+a flight covers.
+
+A masonry or stone flight can have cheek walls: a low solid wall at each side, down to the grade.
+They are off until the user turns them on. A sloped wall goes down with the treads, and a level wall
+keeps its height out to the foot. No wall stands above the deck. The walls take their room from
+inside the width of the flight, at most a quarter of it each, and the treads run between them. They
+take the color or the finish of the flight.
 
 With "Show roof" off, and in the one-floor view, the roof and the ceiling of a porch hide with
 the house roofs. The deck, the supports, the railing, and the steps stay (section 5.4).
@@ -95,6 +108,8 @@ The symbol follows section 10 of the roofs and porches spec:
 - each pier that rises above the deck as a square outline around its column;
 - each tread as an outline, so a flight reads as a row of tread lines, with one arrow along its
   middle that points up to the deck;
+- on a stone flight, a dashed line for the face of each riser, which the slab above it hides;
+- each cheek wall as an outline at the side of its flight;
 - each railing run as a thin line;
 - the roof lines, drawn as a house roof's lines are, which the "Roof lines" toggle shows and
   hides with those of house roofs.
@@ -146,12 +161,20 @@ A selected porch shows:
   that kept it after a side was set to gable. The pitch fields read as the roof inspector's do;
 - the list of steps, each with its position along its edge, its width, its tread depth, and its
   material, a "Remove" button on each flight, and an "Add steps" button (section 8);
+- on a masonry or stone flight, the cheek walls: on or off, their top (Sloped or Level), their
+  height, and their thickness;
 - the porch area, read only.
 
 The two material fields are "Deck material" and, on each flight, "Material". A choice is one undo
 step. A file can hold a material that the build does not know. The select then shows it first, as
-"Unknown material (stone)" for a stored `stone`, over the hint "Drawn as wood", and the file keeps
-it until the user chooses another (ADR-0302).
+"Unknown material (made-up)" for a stored `made-up`, over the hint "Drawn as wood", and the file
+keeps it until the user chooses another (ADR-0302).
+
+Cheek walls start sloped, 200 mm high and 200 mm thick. The height is measured from the front edges
+of the treads, which for a level wall means from the top tread. A stored size can be larger than
+what is drawn. The field then says "A level wall stands no higher than the deck" or "Each wall takes
+at most a quarter of the width of the steps". A wood flight keeps the walls it stores, but it draws
+none and shows no fields for them (ADR-0311).
 
 Every field has a label. A value the porch rules refuse leaves the porch as it was, and the
 field shows the rule's message, as the length fields do today. A checkbox, a choice, or a button
@@ -328,12 +351,13 @@ row.
 | -------- | ------------------------------------------------------ | ------------------------------------- |
 | wood     | `decking`                                              | `trim`                                |
 | masonry  | `masonry`                                              | `masonry`                             |
+| stone    | `stone`                                                | `stone`                               |
 
 The derived deck and each derived flight carry the material they resolve to, and an absent or
 unknown id resolves to wood. The base is a part with a finish of its own. On a wood deck, a base
-with no finish takes the finish of the trim. On a masonry deck it does not. Each flight has a
-surface of its own under the surface of the steps, and a flight with no finish takes the finish of
-the steps.
+with no finish takes the finish of the trim. On a masonry or stone deck it does not. Each flight
+has a surface of its own under the surface of the steps, and a flight with no finish takes the
+finish of the steps.
 
 ### 5.2 Rules the parts follow
 
@@ -347,10 +371,13 @@ the steps.
 - The deck is two meshes, so its top face can take the floor finish while its sides and
   underside take the finish of the base. An apron is an upright sheet that faces out, as a fascia
   is.
-- Steps are solid: each tread is a block from the bottom of the flight to the top of the tread.
-- The rails and balusters of one railing run share one mesh, and so do the treads of one
-  flight. A long railing then costs one draw call, where a mesh for each baluster would cost
-  dozens.
+- Steps are solid. Each tread is a block from the bottom of the flight to the top of the tread, or in
+  stone a slab over a block that is set back by the nosing. `flightBlocks` in
+  `core/porch/porch-flight-blocks.ts` gives the blocks, and the ghost of a new flight draws the same
+  ones (ADR-0311).
+- The rails and balusters of one railing run share one mesh, and so do the treads and the cheek
+  walls of one flight. A long railing then costs one draw call, where a mesh for each baluster
+  would cost dozens.
 - Flat faces take plan texture coordinates and upright faces take wall-face coordinates, both
   anchored to the world, so an image finish tiles without stretching. The frames of section 9.2
   of the roofs and porches spec (the floor and the ceiling along the first attached edge, the
@@ -392,6 +419,8 @@ the SVG writer draw them without knowing the kind.
 | Column      | polygon: a square, or 16 sides for a round column      | at the walls    | cut fill              |
 | Railing run | polyline from end to end                               | below the walls | outline               |
 | Tread       | polygon on the corners of the tread, with no fill      | below the walls | outline               |
+| Riser       | polyline on the face of a riser under a stone slab     | below the walls | hidden line           |
+| Cheek wall  | polygon on the footprint of the wall, with no fill     | below the walls | outline               |
 | Flight      | polyline along the middle, arrowhead at the deck end   | below the walls | outline               |
 | Roof lines  | `roofPlanPrimitives(node.roof, context)`               | above the walls | hidden line, lighter  |
 
@@ -422,7 +451,7 @@ added when a second kind needs it.
 The porch brings the fields of element slices 6 and 7:
 
 - `bounds` is the box around the deck outline, the flights, and the roof lines.
-- `hitTest` accepts a point inside the deck outline or inside a tread, within the tolerance.
+- `hitTest` accepts a point inside the deck outline, a tread, or a cheek wall, within the tolerance.
 - `hitPriority` puts a porch above a room and below furniture and openings, so a chair on the
   porch is picked before the porch.
 - `label` is the porch's `name`, or "Porch" with its number on the floor.
@@ -617,10 +646,10 @@ The acceptance lines of section 14.2 of the roofs and porches spec map to this w
 - **Finishes (#1272).** Paint entries for the porch references, the finish section of the
   inspector, the tint of a finished deck in the plan, and the texture frames of the floor,
   ceiling, steps, and piers.
-- **Stone steps (#1653).** A flight whose shape depends on its material, with thicker treads, a
-  nosing, and a solid base down to the grade. The owner expects other materials after wood and
-  masonry too. Each is a new entry in the registry of porch materials and a row in the tables of
-  section 5.1 (ADR-0302).
+- **Other porch materials.** The owner expects more after wood, masonry, and stone. Each is a new
+  entry in the registry of porch materials and a row in the tables of section 5.1 (ADR-0302).
+- **Cheek walls with a finish of their own.** The walls share the finish of their flight. A wall on
+  one side only, for steps along a house wall, waits too (ADR-0311).
 - **The pass that hides overlapping roof parts** (roofs design, slice 3). Until then a porch
   roof passes through a house roof or a wall it meets.
 - **Placing each pier, column, and flank station by hand (#1331).** The owner ruled on

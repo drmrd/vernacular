@@ -190,8 +190,8 @@ surface of the format.
   house) or `open` (facing the yard), with an optional `roofEdge` of `eave`, `gable`, or
   `abutting` that overrides the roof edge kind (absent: `abutting` for an attached edge and `eave`
   for an open one). `deckDrop` is how far the deck surface sits below the finished floor of the
-  floor that holds the porch. `deckMaterial` is the registry id of what the deck is made of, `wood`
-  or `masonry` in the built-in registry of porch materials (schema version 19, revision 13;
+  floor that holds the porch. `deckMaterial` is the registry id of what the deck is made of, `wood`,
+  `masonry`, or `stone` in the built-in registry of porch materials (schema version 19, revision 13;
   ADR-0302). The schema does not list the ids. A missing `deckMaterial` means `wood`, and a reader
   draws an id that it does not know as wood and keeps the id when it saves. An application at
   revision 12 or lower keeps the material of the deck and of each flight and draws them all as
@@ -205,7 +205,14 @@ surface of the format.
   `steps` has an `id`, an `edgeId`, a `position` along that edge to the center of the flight, a
   `width`, and a `treadDepth`, with an optional `material`: the registry id of what the flight is
   made of, under the rules of `deckMaterial` (revision 13). It does not follow the deck, so a flight
-  with no `material` is wood on a masonry deck too. `roof` has a `pitch` and an `overhang`, and a
+  with no `material` is wood on a masonry deck too. A flight may also have `cheekWalls`, the low
+  walls at both of its sides (schema version 19, revision 14; ADR-0311), with a `top` of `sloped` or
+  `level`, a `height`, and a `thickness`. A sloped wall goes down with the treads, and its `height`
+  is measured from their front edges. A level wall keeps one height out to the foot, and its `height`
+  is measured from the top tread. A reader draws no wall above the deck and none thicker than a
+  quarter of the `width`, which includes the walls. A flight with no `cheekWalls` has none. A wood
+  flight keeps the ones it stores and draws none, and an application at revision 13 or lower does the
+  same for every flight. `roof` has a `pitch` and an `overhang`, and a
   porch with no `roof` is an open deck. `roof` may also have a `profile`, with the shape and the
   rules of the `profile` of a Roof (schema version 19, revision 4; ADR-0290). The roof of a porch
   with a convex `outline` is the one roof body that these fields give. The roof of a porch with
@@ -228,7 +235,8 @@ surface of the format.
   `deckDrop` is 0 or more. In `supports`, `columnWidth`, `maximumSpacing`, and `pierWidth` are
   above 0, and `pierHeight` is 0 or more. `plateHeight` and `railing.height`, when present, are
   above 0. A flight's `width` and `treadDepth` are above 0, and a flight stands on an `open` edge
-  and lies within it. Two flights on one edge do not overlap. Each roof body of the porch must
+  and lies within it. In `cheekWalls`, `height` is 0 or more and `thickness` is above 0, on a flight
+  of any material. Two flights on one edge do not overlap. Each roof body of the porch must
   meet the roof rules, and `open` edges that lie along one side of a roof body must have the same
   roof edge kind. A command that adds a porch or sets its parameters also refuses a pier top at or
   above the bottom of the beam. When `supports` is present, the outline moved inward by half of
