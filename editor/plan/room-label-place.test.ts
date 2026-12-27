@@ -6,26 +6,22 @@ import {
   projectOf,
   wallsAround,
 } from '../../core/scene/room-cut-test-support'
-import { onlyRoom, TWO_SQUARES_AND_A_PASSAGE } from '../../core/scene/room-label-place-test-support'
+import {
+  L_SHAPE,
+  onlyRoom,
+  TWO_SQUARES_AND_A_PASSAGE,
+} from '../../core/scene/room-label-place-test-support'
 import { drawPlan } from './draw-plan'
 import { recordingContext } from './draw-plan-test-fixtures'
 import { areaTextOf, LINE_OFFSET_PX, paintedLines } from './room-label-floor-test-support'
 import { worldToScreen, type Viewport } from './viewport'
 
 const VIEWPORT: Viewport = { scale: 0.1 }
-const L_OUTLINE: Point[] = [
-  { x: 0, y: 0 },
-  { x: 6000, y: 0 },
-  { x: 6000, y: 1200 },
-  { x: 1200, y: 1200 },
-  { x: 1200, y: 6000 },
-  { x: 0, y: 6000 },
-]
 const ANCHOR_IN_THE_LONG_ARM: Point = { x: 600, y: 3543 }
 
 describe('the plan label of an L-shaped room', () => {
   it('is painted inside the long arm, not in the notch', () => {
-    const walls = wallsAround('ell', L_OUTLINE)
+    const walls = wallsAround('ell', L_SHAPE)
     const graph = deriveSceneGraph(projectOf([floorWithWalls(GROUND, 0, walls)]))
     const recorder = recordingContext()
 

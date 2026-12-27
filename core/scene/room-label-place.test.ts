@@ -62,6 +62,13 @@ describe('placeRoomLabel', () => {
     expect(asked.at(-1)).toEqual(found.place)
   })
 
+  it('goes on from a place that shows one line to a place that shows both', () => {
+    const { found } = search(L_SHAPE, 2, (place) => (inTheArmAlongX(place) ? 2 : 1))
+
+    expect(found.shown).toBe(2)
+    expect(inTheArmAlongX(found.place)).toBe(true)
+  })
+
   it('takes the first of the places that show more lines than the anchor', () => {
     const awayFromTheAnchor = (place: Point) => (Math.abs(place.y - 4500) > 1000 ? 1 : 0)
 
