@@ -211,6 +211,58 @@ describe.each<OpenCorner>([
   })
 })
 
+interface AcrossFromAPartition {
+  readonly thickness: number
+  /** The heading of a 114 mm partition on the other side of the thick wall from the room. */
+  readonly partition: number
+  readonly headings: readonly [number, number]
+  readonly faces: readonly Point[]
+}
+
+// The floor that the walls leave free is not the measure here: the drawing has a sliver open
+// beside the slanted end that the partition gives the thick wall.
+describe.each<AcrossFromAPartition>([
+  {
+    thickness: 610,
+    partition: 270,
+    headings: [135, 0],
+    faces: [at(-224.4, 305), at(0, 305), at(0, 57)],
+  },
+  {
+    thickness: 610,
+    partition: 300,
+    headings: [135, 0],
+    faces: [at(-224.4, 305), at(0, 305), at(0, 57)],
+  },
+  {
+    thickness: 450,
+    partition: 270,
+    headings: [150, 0],
+    faces: [at(-275.7, 225), at(0, 225), at(0, 57)],
+  },
+])(
+  'a room at $headings on the end of a $thickness mm wall with a partition at $partition',
+  ({ thickness, partition, headings, faces }) => {
+    const walls = [
+      thickWall({ thickness }),
+      wallOf('partition', [at(0, 0), towards(partition)]),
+      ...roomAtTheOrigin({ headings, farSideX: 4000 }),
+    ]
+
+    it('has a clear outline that goes along the face of the thick wall to its square end', () => {
+      const { clearPolygon } = onlyRoom(walls)
+
+      expect(runsThrough(clearPolygon, faces)).toBe(true)
+    })
+
+    it('has a clear outline without a spike or a repeated point', () => {
+      const { clearPolygon } = onlyRoom(walls)
+
+      expect(spikesAndRepeats(clearPolygon)).toEqual([])
+    })
+  },
+)
+
 const outerSidesAtTheStep = (room: Room): Point[][] =>
   ['step-0', 'step-1'].map((wallId) => {
     const side = room.outlineWalls?.find((wall) => wall.wallId === wallId)?.outerSide
