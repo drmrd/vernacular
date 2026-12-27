@@ -26,6 +26,8 @@ const STORY: SurfaceRef = { kind: 'story-exterior', floorId: 'floor-ground' }
 const WALL = exteriorRegionRef('wall-1', 'left')
 const OTHER_WALL = exteriorRegionRef('wall-2', 'left')
 const UNNAMED = exteriorRegionRef('wall-3', 'left')
+const UPPER: SurfaceRef = { kind: 'story-exterior', floorId: 'floor-upper' }
+const ATTIC: SurfaceRef = { kind: 'story-exterior', floorId: 'floor-attic' }
 
 const SAGE = solidTreatment(colorFromHex('#9aa583'), 'matte')
 const OCHRE = solidTreatment(colorFromHex('#c8a04a'), 'matte')
@@ -187,6 +189,60 @@ describe('two changes to one surface in one command', () => {
     dispatcherFor(project).dispatch(change(changes))
 
     expect(project.paint?.[surfaceKey(WALL)]).toEqual(expected)
+  })
+})
+
+describe('copying a pattern that is stored with a size out of range', () => {
+  const held = stoneAt(0)
+  const copy = stoneAt(0, '#8a3b2e')
+  const story = surfaceKey(STORY)
+  const wall = surfaceKey(WALL)
+  const other = surfaceKey(OTHER_WALL)
+  const removal = { surface: WALL }
+  const moved = { surface: OTHER_WALL, treatment: copy }
+
+  it.each([
+    {
+      name: 'a story cladding on two other stories',
+      before: { [story]: held },
+      changes: [UPPER, ATTIC].map((surface) => ({ surface, treatment: held })),
+      after: { [story]: held, [surfaceKey(UPPER)]: held, [surfaceKey(ATTIC)]: held },
+    },
+    {
+      name: 'a copy on a wall',
+      before: { [story]: held },
+      changes: [{ surface: WALL, treatment: copy }],
+      after: { [story]: held, [wall]: copy },
+    },
+    {
+      name: 'a copy of an entry removed before it',
+      before: { [wall]: held },
+      changes: [removal, moved],
+      after: { [other]: copy },
+    },
+    {
+      name: 'a copy of an entry removed after it',
+      before: { [wall]: held },
+      changes: [moved, removal],
+      after: { [other]: copy },
+    },
+  ])('stores $name', ({ before, changes, after }) => {
+    const project = projectHolding(before)
+
+    dispatcherFor(project).dispatch(change(changes))
+
+    expect(project.paint).toEqual(after)
+  })
+
+  it('refuses two changes that only each other could allow, on a project with no paint', () => {
+    const project = projectHolding()
+    const dispatcher = dispatcherFor(project)
+
+    const outcome = dispatcher.dispatch(change([{ surface: WALL, treatment: held }, moved]))
+
+    expect(rejectionOfOutcome(outcome).rule).toBe('length/positive')
+    expect(Object.hasOwn(project, 'paint')).toBe(false)
+    expect(dispatcher.history()).toEqual([])
   })
 })
 

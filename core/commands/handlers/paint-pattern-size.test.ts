@@ -76,7 +76,15 @@ describe('the size of a pattern that paint/assign takes', () => {
     expectRefused(projectHolding({ [surfaceKey(REF)]: stoneAt(0) }), -5)
   })
 
-  it('cannot be a bad size that only another surface holds', () => {
-    expectRefused(projectHolding({ [surfaceKey(OTHER)]: stoneAt(0) }), 0)
+  it('can be a bad size that another surface holds for the same pattern', () => {
+    const project = projectHolding({ [surfaceKey(OTHER)]: stoneAt(0) })
+
+    expect(assignedEntry(project, 0)).toEqual(stoneAt(0, NEW_STONE))
+  })
+
+  it('cannot be a bad size that another surface holds only for a different pattern', () => {
+    const clapboard = patternTreatment('clapboard', 0, [colorFromHex(OLD_STONE)])
+
+    expectRefused(projectHolding({ [surfaceKey(OTHER)]: clapboard }), 0)
   })
 })
