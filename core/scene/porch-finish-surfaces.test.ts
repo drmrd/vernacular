@@ -24,6 +24,7 @@ const UPPER_PROFILE: RoofProfile = { breaks: [{ height: 450, pitchAbove: 0.25 }]
 const FLAT_TOP_PROFILE: RoofProfile = { breaks: [{ height: 600, pitchAbove: 0 }] }
 
 const DECK = 'porch-floor:porch-sample'
+const BASE = 'porch-part:porch-sample:base'
 const STEPS = 'porch-part:porch-sample:steps'
 const COLUMNS = 'porch-part:porch-sample:columns'
 const PIERS = 'porch-part:porch-sample:piers'
@@ -31,7 +32,7 @@ const RAILING = 'porch-part:porch-sample:railing'
 const TRIM = 'porch-part:porch-sample:trim'
 const CEILING = 'porch-ceiling:porch-sample'
 const ROOF = 'porch-roof:porch-sample'
-const EVERY_PART = [DECK, STEPS, COLUMNS, PIERS, RAILING, TRIM, CEILING, ROOF]
+const EVERY_PART = [DECK, BASE, STEPS, COLUMNS, PIERS, RAILING, TRIM, CEILING, ROOF]
 const LOWER_PLANES = [`${ROOF}:south`, `${ROOF}:east`, `${ROOF}:west`]
 
 const floor = createFloor('Ground', { id: 'floor-1', ...SAMPLE_PORCH_CONTEXT.floor })

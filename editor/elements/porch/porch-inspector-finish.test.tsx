@@ -76,7 +76,7 @@ describe('Porch inspector Finish section', () => {
 
     await user.click(supportsBox())
 
-    expect(partLabels()).toEqual(['Deck', 'Steps', 'Railing', 'Trim', 'Ceiling', 'Roof'])
+    expect(partLabels()).toEqual(['Deck', 'Base', 'Steps', 'Railing', 'Trim', 'Ceiling', 'Roof'])
     expect(pressedParts()).toEqual(['Deck'])
     expect(session.getProject().paint).toEqual(COLUMNS_PAINT)
   })

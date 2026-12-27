@@ -31,7 +31,17 @@ import {
 afterEach(cleanup)
 
 const [CHOSEN, OTHER] = distinctSwatches()
-const EVERY_PART = ['Deck', 'Steps', 'Columns', 'Piers', 'Railing', 'Trim', 'Ceiling', 'Roof']
+const EVERY_PART = [
+  'Deck',
+  'Base',
+  'Steps',
+  'Columns',
+  'Piers',
+  'Railing',
+  'Trim',
+  'Ceiling',
+  'Roof',
+]
 const DECK: SurfaceRef = { kind: 'porch-floor', porchId: 'porch-sample' }
 const COLUMNS: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'columns' }
 const RAILING: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'railing' }
@@ -56,10 +66,10 @@ describe('the parts the Finish section of a porch offers', () => {
     expect(partLabels()).toEqual(EVERY_PART)
   })
 
-  it('are the deck, the steps, and the trim for a stoop', () => {
+  it('are the deck, the base, the steps, and the trim for a stoop', () => {
     renderSection({ porch: stoop() })
 
-    expect(partLabels()).toEqual(['Deck', 'Steps', 'Trim'])
+    expect(partLabels()).toEqual(['Deck', 'Base', 'Steps', 'Trim'])
   })
 
   it('are not shown, nor is the section, for a porch that draws nothing', () => {

@@ -18,18 +18,21 @@ import { PorchFinishSection } from './porch-finish-section'
 
 const FLOOR = createFloor('Ground', { id: 'floor-1', ...SAMPLE_PORCH_CONTEXT.floor })
 const COLUMNS: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'columns' }
-const COLUMN_COLOR = Object.values(builtinPalettes.entries)[0]!.colors[0]!
+const BASE: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'base' }
+const SHOWN_COLOR = Object.values(builtinPalettes.entries)[0]!.colors[0]!
 
 function porchArgs(porch: Porch) {
   const { gradeElevation } = SAMPLE_PORCH_CONTEXT
   return { porch, node: porchSceneNode(porch, { floor: FLOOR, gradeElevation }) }
 }
 
-// The surface selection starts on the columns of the sample porch.
-const columnsChosen: Decorator = (story) => {
-  const store = createSurfaceSelectionStore()
-  store.select(COLUMNS)
-  return <SurfaceSelectionProvider store={store}>{story()}</SurfaceSelectionProvider>
+// The surface selection starts on the given surface of the sample porch.
+function chosen(surface: SurfaceRef): Decorator {
+  return (story) => {
+    const store = createSurfaceSelectionStore()
+    store.select(surface)
+    return <SurfaceSelectionProvider store={store}>{story()}</SurfaceSelectionProvider>
+  }
 }
 
 const meta: Meta<typeof PorchFinishSection> = {
@@ -54,7 +57,7 @@ export const SamplePorch: Story = {
   play: async ({ canvasElement }) => {
     const group = within(canvasElement).getByRole('group', { name: 'Applies to' })
 
-    await expect(within(group).getAllByRole('button')).toHaveLength(8)
+    await expect(within(group).getAllByRole('button')).toHaveLength(9)
     await userEvent.click(within(group).getByRole('button', { name: 'Railing' }))
     await expect(within(group).getByRole('button', { name: 'Railing' })).toHaveAttribute(
       'aria-pressed',
@@ -68,7 +71,7 @@ export const Stoop: Story = {
   play: async ({ canvasElement }) => {
     const group = within(canvasElement).getByRole('group', { name: 'Applies to' })
 
-    await expect(within(group).getAllByRole('button')).toHaveLength(3)
+    await expect(within(group).getAllByRole('button')).toHaveLength(4)
   },
 }
 
@@ -97,13 +100,33 @@ export const PaintedColumns: Story = {
   args: {
     treatmentFor: (ref) =>
       ref.kind === 'porch-part' && ref.part === 'columns'
-        ? solidTreatment(COLUMN_COLOR.color, 'satin')
+        ? solidTreatment(SHOWN_COLOR.color, 'satin')
         : undefined,
   },
-  decorators: [columnsChosen],
+  decorators: [chosen(COLUMNS)],
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
 
+    await expect(screen.getByRole('radio', { name: 'Satin' })).toBeChecked()
+  },
+}
+
+export const PaintedTrimOnTheBase: Story = {
+  args: {
+    treatmentFor: (ref) =>
+      ref.kind === 'porch-part' && ref.part === 'trim'
+        ? solidTreatment(SHOWN_COLOR.color, 'satin')
+        : undefined,
+  },
+  decorators: [chosen(BASE)],
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const parts = screen.getByRole('group', { name: 'Applies to' })
+
+    await expect(within(parts).getByRole('button', { name: 'Base' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     await expect(screen.getByRole('radio', { name: 'Satin' })).toBeChecked()
   },
 }
