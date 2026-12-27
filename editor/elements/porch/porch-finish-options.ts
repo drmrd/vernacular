@@ -1,5 +1,5 @@
 import type { Porch, PorchPart, PorchSceneNode, PorchSurfaceRef, SurfaceRef } from '../../../core'
-import { porchBaseFallback, surfaceKey } from '../../../core'
+import { porchBaseFallback, surfaceKey, wholeSurfaceOf } from '../../../core'
 import { porchRoofPlaneNames } from './porch-roof-side-names'
 
 export interface FinishOption {
@@ -53,6 +53,11 @@ export function roofPlaneOptions(
   })
 }
 
+/** A roof plane belongs to the roof among the parts, but the gutter lining is a part of its own. */
+export function partSurfaceOf(surface: SurfaceRef): SurfaceRef {
+  return surface.kind === 'porch-gutter' ? surface : wholeSurfaceOf(surface)
+}
+
 /** The option of the surface itself; else the first one. */
 export function chosenOption(
   options: readonly FinishOption[],
@@ -73,11 +78,11 @@ function isPlane(surface: PorchSurfaceRef): boolean {
 /** What a surface with no finish of its own shows, and the button that brings that back. */
 export interface FinishFallback {
   clearLabel: string
-  /** The surface whose finish shows. */
-  lender: PorchSurfaceRef
+  /** The surface whose finish shows. Absent: the neutral look shows. */
+  lender?: PorchSurfaceRef
 }
 
-/** A roof plane falls back to the roof and a wood base to the trim. The others have no fallback. */
+/** A roof plane falls back to the roof, a wood base to the trim, and the lining to its liner. */
 export function finishFallback(
   surface: PorchSurfaceRef,
   node: PorchSceneNode,
@@ -86,6 +91,7 @@ export function finishFallback(
     const roof: PorchSurfaceRef = { kind: 'porch-roof', porchId: surface.porchId }
     return { clearLabel: 'Same as the roof', lender: roof }
   }
+  if (surface.kind === 'porch-gutter') return { clearLabel: 'Same as the liner' }
   if (surface.kind !== 'porch-part' || surface.part !== 'base') return undefined
   const lender = porchBaseFallback(node)
   return lender === undefined ? undefined : { clearLabel: 'Same as the trim', lender }
