@@ -153,4 +153,71 @@ describe('a thin wall that leaves from inside the thicker wall beside it', () =>
       expect(uncoveredBy(arms)).toBeLessThan(WHOLE_BELOW_MM2)
     },
   )
+
+  it('ends both on a face where a second wall leaves from inside the thicker one too', () => {
+    const arms: Arm[] = [
+      [610, 0],
+      [610, 90],
+      [300, 170],
+      [90, 185],
+      [90, 200],
+      [450, 210],
+    ]
+    const corners = [
+      [at(305, 305), at(-305, -305)],
+      [at(-305, -305), at(305, 305)],
+      [at(-546.8, -55.9), at(-305, 206.1)],
+      [at(-406.1, -80.7), at(-748.6, -20.3)],
+      [at(-1442, -572.7), at(-993.2, -313.6)],
+      [at(-78.3, -305), at(-546.8, -55.9)],
+    ]
+    const fill = [at(-305, 206.1), at(-546.8, -55.9), at(-78.3, -305)]
+
+    expect(snapped(junctionCorners(arms), corners)).toEqual(corners)
+    expect(fillPoints(arms, fill)).toEqual([inPositionOrder(fill)])
+    expect(uncoveredBy(arms)).toBeLessThan(WHOLE_BELOW_MM2)
+  })
+})
+
+describe('a thin wall between two thinner ones that lies inside neither', () => {
+  it.each<{ arms: Arm[]; corners: Point[][]; fill: Point[] }>([
+    {
+      arms: [
+        [610, 0],
+        [610, 90],
+        [114, 140],
+        [300, 160],
+        [90, 170],
+      ],
+      corners: [
+        [at(305, 305), at(-305, -305)],
+        [at(-305, -305), at(305, 305)],
+        [at(-492.6, 338.9), at(-305, 330.3)],
+        [at(-1094.2, 238.6), at(-492.6, 338.9)],
+        [at(-305, 8.1), at(-1094.2, 238.6)],
+      ],
+      fill: [at(-305, 330.3), at(-492.6, 338.9), at(-1094.2, 238.6), at(-305, -48.6)],
+    },
+    {
+      arms: [
+        [610, 90],
+        [610, 0],
+        [114, 310],
+        [300, 290],
+        [90, 280],
+      ],
+      corners: [
+        [at(-305, -305), at(305, 305)],
+        [at(305, 305), at(-305, -305)],
+        [at(330.3, -305), at(338.9, -492.6)],
+        [at(338.9, -492.6), at(238.6, -1094.2)],
+        [at(238.6, -1094.2), at(8.1, -305)],
+      ],
+      fill: [at(330.3, -305), at(338.9, -492.6), at(238.6, -1094.2), at(-48.6, -305)],
+    },
+  ])('shares a point with each of them, at $arms.3.1 degrees', ({ arms, corners, fill }) => {
+    expect(snapped(junctionCorners(arms), corners)).toEqual(corners)
+    expect(fillPoints(arms, fill)).toEqual([inPositionOrder(fill)])
+    expect(uncoveredBy(arms)).toBeLessThan(WHOLE_BELOW_MM2)
+  })
 })
