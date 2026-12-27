@@ -34,7 +34,7 @@ sourceFiles:
     editor/shell/tool-rail.tsx,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-27
 ---
 
 # ADR-0319: A typed entry keeps its text, unit, and focus until it is applied, and an empty room name is no name
@@ -150,6 +150,21 @@ few habits of the editor.
 - `6'-8` with no inch mark stays unreadable, because a live field treats it as half typed.
 - Typographic marks for feet and inches are not read.
 - No one has tried decision 6 on a touch screen, where the press now also closes the keyboard.
+
+## Update (2026-12-27): a fraction without an inch mark
+
+The parser took a number without a unit only as a plain decimal. In a field set to inches, `4 1/2`
+was unreadable, and a live field that had already applied the `4` kept 4 inches. With inches as the
+assumed unit, a fraction without a mark now reads as the same text with an inch mark: `4 1/2` and
+`4-1/2` are 114.3 mm, `1/2` is 12.7 mm, and a leading minus applies to the whole length.
+
+Only inches are written this way. A bare fraction stays unreadable when the assumed unit is another
+one, or when there is none. The parser also still refuses `4 1`, a denominator of 0, and a second
+minus sign. `6'-8` keeps the limit named above, because its feet are a unit and its inches still wait
+for their mark.
+
+A live field stores the `4` while the user types on, and `4 1/` changes nothing. The finished text then
+replaces the 4 in the same undo step.
 
 ## References
 

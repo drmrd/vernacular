@@ -700,8 +700,9 @@ the line.
   brick. The field starts in inches or millimeters, by the units of the project, and not in feet
   or meters.
 - A pattern size is between 1 mm and 100 m, like every other length, and `paint/assign` and
-  `paint/set-entries` refuse any other. An entry that already holds a size outside that range keeps
-  it, so an old file can still be edited.
+  `paint/set-entries` refuse any other. A size outside that range is accepted only when an entry of
+  the project already holds the same pattern at that size. An old file can then still be edited, also
+  where a wall, a room, or a plane of a roof gets its own copy of the pattern it shows.
 
 ### How the user applies a cladding
 
@@ -890,11 +891,12 @@ Under Outside the section holds, from the top:
    or nothing has no such line. A choice in the cladding picker writes the side's own entry. A
    change of one value, such as the color, writes the own entry as a copy of what the side draws
    with that value changed, so a wall that shows the story's brick gets the same brick in the
-   new color. With an own cladding on the side: a button "Use the story's cladding", which
-   removes that entry.
+   new color. With an own cladding on the side: a button that removes that entry. It reads "Use
+   the story's cladding" when the story has one, and "Remove this wall's cladding" when it has none.
 6. With "This story" active: a button "Remove the story's cladding" when the story has one, a
    button "Apply to every story", and, when walls of the story have their own cladding, a line
-   with their count and a button "Reset them".
+   with their count and a button "Reset the walls to the story's cladding". On a story with no
+   cladding that button reads "Remove the walls' own cladding".
 
 What the story actions do:
 
@@ -905,11 +907,11 @@ What the story actions do:
 - "Apply to every story" copies the entry of this story to every other story. It is disabled
   when this story has no entry.
 - The count is the number of walls and bay facets of the story with an own cladding on a side
-  that has an outdoor face, which is what the user can see. "Reset them" removes the own
+  that has an outdoor face, which is what the user can see. The button beside it removes the own
   cladding of every wall and facet that stands on the story, on both sides, drawn or not, so
   that none comes back when a room is removed later. Entries left behind by deleted walls stay
   for #1323.
-- "Apply to every story" and "Reset them" write many keys, and `paint/assign` and `paint/clear`
+- "Apply to every story" and a wall reset write many keys, and `paint/assign` and `paint/clear`
   take one key each (`core/commands/handlers/paint-commands.ts`). #1412 adds one command,
   `paint/set-entries`, that takes a list of a surface with a treatment to store or a mark to
   remove the entry. Each action is one command and one undo step. The command refuses the
@@ -1167,7 +1169,7 @@ Walls stay bare geometry with an optional construction-profile reference. A thir
 | 4    | #1618 | The swatches of the pattern pickers.                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 5    | #1410 | The `bond` motif, the five brick entries, and the mortar color.                                                                                                                                                                                                                                                                                                                                                                               |
 | 6    | #1409 | The band on the plan and the mark of the active outdoor faces.                                                                                                                                                                                                                                                                                                                                                                                |
-| 7    | #1412 | The rows of the paint target table for a story with no cladding, the target that stays while a wall or bay stays selected, "Applies to" with the story, the controls of a wall that shows the cladding of its story, "Use the story's cladding", "Remove the story's cladding", `paint/set-entries` with "Apply to every story" and "Reset them", the copy when a story is added, and the removal of the story entry when a story is deleted. |
+| 7    | #1412 | The rows of the paint target table for a story with no cladding, the target that stays while a wall or bay stays selected, "Applies to" with the story, the controls of a wall that shows the cladding of its story, "Use the story's cladding", "Remove the story's cladding", `paint/set-entries` with "Apply to every story" and a wall reset, the copy when a story is added, and the removal of the story entry when a story is deleted. |
 | 8    | new   | The Finish section of the bay inspector, with "Apply finish to all facets".                                                                                                                                                                                                                                                                                                                                                                   |
 | 9    | #1411 | Baselines of a clad building: a corner, a tee, two stories, a gable, a bay, a courtyard, and each motif kind.                                                                                                                                                                                                                                                                                                                                 |
 | 10   | #1651 | Sills and lintels that follow the cladding.                                                                                                                                                                                                                                                                                                                                                                                                   |

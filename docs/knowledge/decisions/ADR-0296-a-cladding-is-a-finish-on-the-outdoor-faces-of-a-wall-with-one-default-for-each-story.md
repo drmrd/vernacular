@@ -73,7 +73,7 @@ sourceFiles:
     editor/paint/pattern-picker.tsx,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-27
 ---
 
 # ADR-0296: A cladding is a finish on the outdoor faces of a wall, with one default for each story
@@ -553,6 +553,18 @@ The build settled three points that this record left open. The finishes specific
   record (ADR-0298), and this command writes none.
 - The size fields start in inches or millimeters, where other length fields start in feet or
   meters. An exposure of 4 1/2 inches would read 0.375 in feet.
+
+## Update (2026-12-27): button names, and the size of a copied pattern
+
+The button that decision 5 calls "Reset them" is now "Reset the walls to the story's cladding". The old
+name said nothing to someone who hears the button without the line above it. On a story that has no
+cladding the same press leaves the walls bare, so there the button reads "Remove the walls' own
+cladding". For the same reason the button of a single wall reads "Remove this wall's cladding" on such a
+story, and "Use the story's cladding" on a clad one.
+
+A surface that shows an inherited pattern gets a copy of it when one value changes. That copy may keep a
+size outside the range of 1 mm to 100 m if an entry of the project already holds the same pattern at that
+size. Before this, the first color picked on such a surface was refused without a message.
 
 ## Sources
 
