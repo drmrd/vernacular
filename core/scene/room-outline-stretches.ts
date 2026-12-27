@@ -1,6 +1,6 @@
 import { midpoint } from '../geometry/point'
 import { expandBounds, planBoundsOf, planBoundsOverlap } from '../geometry/plan-bounds'
-import { outsetEdges, polygonArea } from '../geometry/polygon'
+import { polygonArea } from '../geometry/polygon'
 import { pointInRegion, type PlanRegion } from '../geometry/region-difference'
 import { ringEdges, splitEdges, type PlanEdge } from '../geometry/ring-edges'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
@@ -91,16 +91,11 @@ export function sidesOverCeilingOf(
  * has the step between two walls of different thickness, nor any side of a custom outline.
  */
 export function outerWallFacesOf({
-  polygon,
   outlineWalls = [],
-}: Pick<PlanRoom, 'polygon' | 'outlineWalls'>): OutlineWallFace[] {
-  const outerSides = outsetEdges(
-    polygon,
-    outlineWalls.map((wall) => wall.outsetMm),
+}: Pick<PlanRoom, 'outlineWalls'>): OutlineWallFace[] {
+  return outlineWalls.flatMap(({ wallId, outwardSide, outerSide }) =>
+    outerSide === undefined
+      ? []
+      : [{ ...outerSide, wallId, side: outwardSide === 'positive' ? 'left' : 'right' }],
   )
-  return outlineWalls.flatMap(({ wallId, outwardSide, outsetMm }, index) => {
-    const outerSide = outerSides[index]
-    if (outerSide === undefined || outsetMm === 0) return []
-    return [{ ...outerSide, wallId, side: outwardSide === 'positive' ? 'left' : 'right' }]
-  })
 }

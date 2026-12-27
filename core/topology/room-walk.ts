@@ -1,10 +1,11 @@
-import { insetPolygon, outsetPolygon, polygonArea, polygonPerimeter } from '../geometry/polygon'
+import { polygonArea, polygonPerimeter } from '../geometry/polygon'
 import { isDegenerateFace } from '../geometry/tolerance'
-import type { Point, WallSide } from '../model/types'
+import type { Point } from '../model/types'
 import type { JunctionFans } from './junction-fans'
+import { drawnOutlines, type DrawnWalls, type OutlinePiece } from './room-outline'
 import { assignHoles, immediateContainer } from './room-holes'
 import { ROOM_ID_PREFIX, roomKey } from './room-key'
-import type { OutlineWall, Room } from './rooms'
+import type { Room } from './rooms'
 import type { GraphEdge, PlanarGraph } from './wall-graph'
 
 /**
@@ -44,21 +45,21 @@ export interface RoomWalk {
 /**
  * Derive rooms from a prepared wall graph by enumerating its bounded faces. See the
  * design specification, section 3.2 ("Rooms are derived from wall topology"). Each
- * closed loop of walls becomes one room.
+ * closed loop of walls becomes one room, whose outlines follow the walls as `drawn`.
  */
 export function roomsOfGraph(
   graph: PlanarGraph,
   thicknessByWallId: ReadonlyMap<string, number>,
-  fans: JunctionFans,
+  drawn: DrawnWalls,
 ): RoomWalk {
   const halfEdges = buildHalfEdges(graph.edges)
-  const faces = enumerateFaces(halfEdges, outgoingFromFans(graph, fans))
+  const faces = enumerateFaces(halfEdges, outgoingFromFans(graph, drawn.fans))
   const faceOfHalfEdge = facesByHalfEdge(faces)
 
   const boundaries = faces.map((face) =>
     faceBoundary(face, graph.vertices, { thicknessByWallId, faceOfHalfEdge }),
   )
-  const { rooms, roomOfFace } = roomsOfFaces(boundaries)
+  const { rooms, roomOfFace } = roomsOfFaces(boundaries, drawn)
   const containerOfRoom = rooms.map((inner) => immediateContainer(inner, rooms))
   const roomOfHalfEdge = roomOfEachHalfEdge({
     outlineFaceOfHalfEdge: outlineFacesOf(boundaries, halfEdges.length),
@@ -79,7 +80,10 @@ export function roomsOfGraph(
  * when its centerline polygon is not degenerate; the negative-area outer (unbounded) face is
  * excluded. An edge is shared when its twin belongs to one of these kept room faces.
  */
-function roomsOfFaces(boundaries: readonly FaceBoundary[]): {
+function roomsOfFaces(
+  boundaries: readonly FaceBoundary[],
+  drawn: DrawnWalls,
+): {
   rooms: Room[]
   roomOfFace: Map<number, number>
 } {
@@ -94,7 +98,7 @@ function roomsOfFaces(boundaries: readonly FaceBoundary[]): {
     const boundary = boundaries[faceIndex]
     if (boundary === undefined) continue
     roomOfFace.set(faceIndex, rooms.length)
-    rooms.push(buildRoom(boundary, roomFaces))
+    rooms.push(buildRoom(boundary, roomFaces, drawn))
   }
   return { rooms, roomOfFace }
 }
@@ -145,45 +149,51 @@ function roomOfEachHalfEdge(walked: WalkedFaces): (number | undefined)[] {
   )
 }
 
-/** The wall behind each edge of the boundary, and how far outside the edge the room reaches. */
-function outlineWallsOf(boundary: FaceBoundary, roomFaces: ReadonlySet<number>): OutlineWall[] {
+/**
+ * The piece of a wall behind each edge of the boundary, and how far the room reaches there. The
+ * room lies to the left of a half-edge, and the graph keeps each edge in its wall's direction, so
+ * for the half-edge from the `a` end the outward side of the wall is the negative one.
+ */
+function outlinePiecesOf(boundary: FaceBoundary, roomFaces: ReadonlySet<number>): OutlinePiece[] {
   return boundary.outline.map((halfEdge, index) => {
     const isShared = roomFaces.has(boundary.twinFaceIndices[index] ?? -1)
+    const insetMm = boundary.edgeOffsets[index] ?? 0
     return {
       wallId: halfEdge.wallId,
-      outwardSide: outwardSideOf(halfEdge.index),
-      outsetMm: isShared ? 0 : (boundary.edgeOffsets[index] ?? 0),
+      outwardSide: halfEdge.index % 2 === 0 ? 'negative' : 'positive',
+      outsetMm: isShared ? 0 : insetMm,
+      insetMm,
+      edgeIndex: Math.floor(halfEdge.index / 2),
+      from: halfEdge.from,
+      start: boundary.polygon[index] as Point,
     }
   })
 }
 
 /**
- * Assemble one room from its boundary. The clear interior insets by every edge's
- * half-thickness. The outer boundary outsets only on perimeter edges; a shared
+ * Assemble one room from its boundary. The clear outline follows the faces of its walls toward the
+ * room. The outer outline follows the other faces only on perimeter edges; a shared
  * edge (its twin belongs to another room face) takes a zero outward offset so it
  * stays on the centerline, where adjacent slabs meet edge to edge instead of
- * overlapping. `outsetPolygon` returns coordinates already snapped to its
- * sub-micrometer grid, so abutting slabs meet on exact coordinates without a snap
+ * overlapping. The outlines are already snapped to the sub-micrometer grid of derived
+ * coordinates, so abutting slabs meet on exact coordinates without a snap
  * in this layer. See
  * [[ADR-0129-floor-slab-shared-interior-edges-stop-at-centerline]] for the
  * shared-edge rule and
- * [[ADR-0134-geometry-primitive-snaps-polygon-offset-corners]] for why the snap
- * lives in the geometry primitive.
+ * [[ADR-0134-geometry-primitive-snaps-polygon-offset-corners]] for the grid.
  */
-function buildRoom(boundary: FaceBoundary, roomFaces: ReadonlySet<number>): Room {
-  const { polygon, edgeOffsets, wallIds } = boundary
-  const outlineWalls = outlineWallsOf(boundary, roomFaces)
-  const clearPolygon = insetPolygon(polygon, edgeOffsets)
+function buildRoom(
+  boundary: FaceBoundary,
+  roomFaces: ReadonlySet<number>,
+  drawn: DrawnWalls,
+): Room {
+  const { polygon, wallIds } = boundary
+  const outlines = drawnOutlines(outlinePiecesOf(boundary, roomFaces), drawn)
   return {
     id: ROOM_ID_PREFIX + roomKey({ wallIds }),
     polygon,
-    clearPolygon,
-    outerPolygon: outsetPolygon(
-      polygon,
-      outlineWalls.map((wall) => wall.outsetMm),
-    ),
-    outlineWalls,
-    area: Math.abs(polygonArea(clearPolygon)),
+    ...outlines,
+    area: Math.abs(polygonArea(outlines.clearPolygon)),
     wallIds,
   }
 }
@@ -201,15 +211,6 @@ function halfEdgeFromB(edgeIndex: number): number {
 /** The index of the half-edge that runs the other way along the same edge. */
 function twinOf(halfEdge: number): number {
   return halfEdge % 2 === 0 ? halfEdge + 1 : halfEdge - 1
-}
-
-/**
- * The side of its wall that looks away from the room along a half-edge. The room lies to the left
- * of the half-edge, and the graph keeps each edge in its wall's direction, so for the half-edge
- * from the `a` end the room is on the positive side.
- */
-function outwardSideOf(halfEdge: number): WallSide {
-  return halfEdge % 2 === 0 ? 'negative' : 'positive'
 }
 
 /** Emit two directed half-edges, one in each direction, for every undirected edge. */
