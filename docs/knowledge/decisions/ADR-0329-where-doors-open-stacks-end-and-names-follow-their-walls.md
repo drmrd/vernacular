@@ -133,15 +133,28 @@ No correction changes the plan file.
    An arrow key moves a room in many small steps, and each step is a command of its own. If
    each one matched the faces again while the room still lies across its copy, the record would take
    over the faces of the copy and lose the name. A command that moves a room, and adds and removes
-   no wall on the floor, also leaves as stored every record there none of whose walls it changed. A
-   command moves a room when it moves the anchor of a record on that floor, or when the walls it
-   changed enclose a room by themselves. A room that passes across a named room then does not take
+   no wall on the floor, also keeps the stored faces of every record there none of whose walls it
+   changed. A command moves a room when it moves the anchor of a record on that floor, or when the
+   walls it changed enclose a room by themselves. A room that passes across a named room then does not take
    the name off it, also when the moving room has no name. A partition is not a room. When one that
    is already drawn moves alone into a named room, the record takes the faces of the half that holds
    its anchor, and the name goes with that half when it moves later. All records left as stored
    still take part in the matching, so no other record gets their rooms. The next command on the
    floor that adds or removes a wall, or that moves walls but no room, matches the faces of every
    record there again, except those of a record whose anchor it moves.
+
+   The moving room can also stop on the anchor of a room that stood still. A closet moved into the
+   middle of a parlor does that. The parlor keeps its stored faces, and its anchor goes to a point of
+   the parlor outside the closet. Left inside the closet, the anchor would take the name off the
+   parlor as soon as a partition divided it, or one of its walls was deleted and drawn again. The rule
+   also holds when the closet has a name of its own, when it stands across a wall of the parlor, and
+   when only a wall of it covers the anchor. The anchor does not go back when the closet moves on.
+
+   The anchor stays where it is while the other room cuts the named room in parts. The room is in
+   parts when the room that the record binds lacks a stored face, or when another room with at least
+   half of the stored faces has the anchor inside the outer faces of its walls. A room of about the
+   same size that passes across does this for a few steps, and the anchor is right again once it has
+   passed.
 
    A partition can also arrive with walls that enclose something, such as a closet. That command
    moves a room by the test above, so the record keeps the faces of the whole room, and they no
@@ -153,6 +166,15 @@ No correction changes the plan file.
    half that then crossed that rest in several commands would be matched with it, and the next second
    try would follow the wrong walls and lose the name. A room that only passes by changes none of the
    named walls, so it cannot take the name this way.
+
+   Three cases are still open. In the first, the named room is the one that
+   moves, and it stops around a closet that stands still. Its anchor moves with its walls and lands in
+   the closet. The name goes to the closet when the room is then divided. In the second, a partition
+   and a closet came into the named room together, so its record still has the faces of the whole room.
+   When another closet stops on the anchor before a wall is added or removed on the floor, that closet
+   takes the name at once. In the third, a room of about the same size stops across a part of the
+   named room and covers the anchor. If a wall of the named room is then deleted, the other room takes
+   the name.
 
 7. **The name stays with the original and not with the copy, when only one of the two is moved.** After
    a paste, the original is the room whose walls the record named before the paste. It keeps the name
