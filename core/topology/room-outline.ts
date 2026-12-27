@@ -2,9 +2,10 @@ import { outsetEdges } from '../geometry/polygon'
 import { type PlanEdge, ringEdges } from '../geometry/ring-edges'
 import { lineIntersection, pointOnSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM, pointsCoincide, snapPointToDerivedGrid } from '../geometry/tolerance'
-import { dot, subtract } from '../geometry/vector'
+import { dot, leftPerp, shift, subtract } from '../geometry/vector'
 import type { Point, WallSide } from '../model/types'
 import type { JunctionFans } from './junction-fans'
+import { projectOntoLine } from './overlapping-endpoints'
 import type { OutlineWall, Room } from './rooms'
 import { isPointFootprint, type WallFootprint } from './wall-footprint'
 import type { GraphEdge } from './wall-graph'
@@ -258,12 +259,27 @@ function wallCornersBetween(
   if (atEnd && atStart) return [atEnd.nearEnd, atStart.nearEnd]
   const [sides, offFaces] = atEnd ? [underEnd, start] : [underStart, end]
   const besideSquareEnd = walls
-    .filter(([one, other]) =>
-      pointOnSegment(offFaces, one.nearEnd, other.nearEnd, LENGTH_TOLERANCE_MM),
-    )
-    .flat()
-    .find((side) => sides.includes(side))
-  return besideSquareEnd && [besideSquareEnd.nearEnd]
+    .flatMap<WallAtCorner>(([one, other]) => [
+      [one, other],
+      [other, one],
+    ])
+    .find(([side, other]) => sides.includes(side) && isOnSquareEnd(offFaces, side, other))
+  return besideSquareEnd && [besideSquareEnd[0].nearEnd]
+}
+
+/**
+ * Whether a point lies on the square end of a wall at the end of the face of `side`: on the line
+ * square to that face, across the thickness of the wall. A wall on the far side can move the end of
+ * the `other` face along the wall, so the line between the two ends can slant.
+ */
+function isOnSquareEnd(point: Point, side: WallSideAtCorner, other: WallSideAtCorner): boolean {
+  const { face, nearEnd } = side
+  const squareToFace = leftPerp(subtract(face.to, face.from))
+  const farCorner = projectOntoLine(other.nearEnd, {
+    start: nearEnd,
+    end: shift(nearEnd, squareToFace, 1),
+  })
+  return pointOnSegment(point, nearEnd, farCorner, LENGTH_TOLERANCE_MM)
 }
 
 /** The points without each one that repeats the point before it. The first and the last differ. */
