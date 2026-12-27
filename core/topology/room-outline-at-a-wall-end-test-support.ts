@@ -8,6 +8,7 @@ export const AREA_TOLERANCE_MM2 = 10
 /** The wall that closes a room lies on this line unless the room says otherwise. */
 const FAR_SIDE_X_MM = 3000
 const WEST_DEGREES = 180
+const HALF_TURN_DEGREES = 180
 
 /** The area of the room polygon that no footprint and no fill of the drawing covers. */
 export const freeFloorArea = (walls: readonly Wall[]): number =>
@@ -30,6 +31,12 @@ export function thickWall({
   const ends: [Point, Point] = [at(0, 0), towards(heading, length)]
   if (towardTheJunction) ends.reverse()
   return wallOf(`thick-${heading}`, ends, thickness)
+}
+
+/** The heading at which a wall from the origin has a face that goes through `point`. */
+export function headingWithFaceThrough({ x, y }: Point, thickness: number): number {
+  const radians = Math.atan2(y, x) + Math.asin(thickness / 2 / Math.hypot(x, y))
+  return (radians * HALF_TURN_DEGREES) / Math.PI
 }
 
 export interface RoomAtTheOrigin {

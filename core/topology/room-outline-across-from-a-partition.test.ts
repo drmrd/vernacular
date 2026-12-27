@@ -7,6 +7,7 @@ import { onlyRoom, spikesAndRepeats } from './room-at-a-wall-step-test-support'
 import {
   AREA_TOLERANCE_MM2,
   freeFloorArea,
+  headingWithFaceThrough,
   roomAtTheOrigin,
   runsThrough,
   thickWall,
@@ -126,3 +127,30 @@ describe.each<{ partition: number; headings: [number, number] }>([
     })
   },
 )
+
+describe('a room beside a slanted wall whose face line crosses that of the square end past it', () => {
+  // A face of the 50 mm wall goes through the point where the face of the room wall at -30 starts.
+  const throughTheFaceStart = at(28.5, 57 * (Math.sqrt(3) / 2))
+  const walls = [
+    thickWall({ thickness: 450 }),
+    wallOf('partition', [at(0, 0), towards(270)]),
+    wallOf(
+      'slanted',
+      [at(0, 0), towards(headingWithFaceThrough(throughTheFaceStart, 50) + 180)],
+      50,
+    ),
+    ...roomAtTheOrigin({ headings: [135, -30], farSideX: 4000 }),
+  ]
+
+  it('has a clear outline that turns off the square end inside the thick wall', () => {
+    const { clearPolygon } = onlyRoom(walls)
+
+    expect(runsThrough(clearPolygon, [at(-144.4, 225), at(0, 225), at(0, 65.8)])).toBe(true)
+  })
+
+  it('has a clear outline without a spike or a repeated point', () => {
+    const { clearPolygon } = onlyRoom(walls)
+
+    expect(spikesAndRepeats(clearPolygon)).toEqual([])
+  })
+})

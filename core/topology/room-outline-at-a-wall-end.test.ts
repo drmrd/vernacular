@@ -13,6 +13,7 @@ import {
 import {
   AREA_TOLERANCE_MM2,
   freeFloorArea,
+  headingWithFaceThrough,
   roomAtTheOrigin,
   runsThrough,
   thickWall,
@@ -106,12 +107,6 @@ const besideASplitWall = (headings: [number, number], faces: readonly Point[]): 
   room: { headings, farSideX: 4000, downThickness: 200 },
   faces,
 })
-
-/** The heading at which a wall from the origin has a face that goes through `point`. */
-function headingWithFaceThrough({ x, y }: Point, thickness: number): number {
-  const radians = Math.atan2(y, x) + Math.asin(thickness / 2 / Math.hypot(x, y))
-  return (radians * 180) / Math.PI
-}
 
 /** Where the face of the room wall at 0 ends, on a face of the 610 mm wall at 30. */
 const SHARED_FACE_END = at(610 - 57 * Math.sqrt(3), -57)
