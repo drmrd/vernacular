@@ -23,7 +23,7 @@ import type { Floor, Opening, Project, Stair, Wall } from '../model/types'
 import { getOrCreate } from '../topology/get-or-create'
 import { createPlanGeometryDeriver, type FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { deriveWallNodesForFloor, type WallNodeDeriver } from './wall-node'
-import { cutWallNode } from './wall-top-cut'
+import { cutWallNode, type WallCoverOnFloor } from './wall-top-cut'
 import type { FacetWall } from '../bay/bay-expansion'
 import type {
   OpeningSceneNode,
@@ -226,18 +226,45 @@ function cachedWallNodes(): WallNodeDeriver {
   }
 }
 
+/** The wall node after the cut, the key of its cut, and what the cut was last read from. */
+interface CachedCutWallNode {
+  elevation: number
+  covers: readonly WallCoverOnFloor[]
+  topCutKey: string
+  node: WallSceneNode
+}
+
+/** Whether both lists hold the same arrays of pieces at the same elevations, in the same order. */
+function sameCovers(
+  before: readonly WallCoverOnFloor[],
+  after: readonly WallCoverOnFloor[],
+): boolean {
+  return (
+    before.length === after.length &&
+    before.every(
+      ({ elevation, pieces }, index) =>
+        elevation === after[index]?.elevation && pieces === after[index]?.pieces,
+    )
+  )
+}
+
 /**
  * Gives a wall node its cut, and keeps the cut node while the node without the cut is the same
- * object and the cut has the same values. The cut comes in new arrays on each derivation.
+ * object and the cut has the same values. The cut is not worked out again while the wall's floor
+ * elevation and the covers are as before. Otherwise it comes in new arrays, so it is compared by
+ * value.
  */
 function cachedCutWallNodes(): SceneNodeDerivations['cutWallNode'] {
-  const cache = new WeakMap<WallSceneNode, { topCutKey: string; node: WallSceneNode }>()
+  const cache = new WeakMap<WallSceneNode, CachedCutWallNode>()
   return (wall, covers) => {
-    const node = cutWallNode(wall, covers)
-    const topCutKey = JSON.stringify(node.topCut ?? null)
     const cached = cache.get(wall.node)
-    if (cached?.topCutKey === topCutKey) return cached.node
-    cache.set(wall.node, { topCutKey, node })
+    if (cached?.elevation === wall.elevation && sameCovers(cached.covers, covers)) {
+      return cached.node
+    }
+    const derived = cutWallNode(wall, covers)
+    const topCutKey = JSON.stringify(derived.topCut ?? null)
+    const node = cached?.topCutKey === topCutKey ? cached.node : derived
+    cache.set(wall.node, { elevation: wall.elevation, covers, topCutKey, node })
     return node
   }
 }

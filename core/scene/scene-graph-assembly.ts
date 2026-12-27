@@ -110,7 +110,10 @@ function wallCoversOf(
   kindDerivers: readonly KindNodeDeriver[],
 ): WallCoverOnFloor[] {
   const coversWithFloorId = kindDerivers.flatMap(({ id, wallCover }) =>
-    (elements[id] ?? []).map((node) => ({ floorId: node.floorId, pieces: wallCover(node) ?? [] })),
+    (elements[id] ?? []).flatMap((node) => {
+      const pieces = wallCover(node)
+      return pieces === undefined ? [] : [{ floorId: node.floorId, pieces }]
+    }),
   )
   return floors.flatMap(({ id, elevation }) =>
     coversWithFloorId
