@@ -36,11 +36,14 @@ const THIRD_HEADER_PARTS = 2
 const PARTS_PER_HEADER = 6
 
 /** The bond with its courses as they are, laid in bricks of another size. */
-export function bondAtSize(motif: BondMotif, { brick, courseHeight }: LaidBrick): BondMotif {
+export function bondAtSize(
+  { courses }: Pick<BondMotif, 'courses'>,
+  { brick, courseHeight }: LaidBrick,
+): BondMotif {
   const stretcherModule = brick.length + brick.joint
   const headers = Math.round(stretcherModule / (brick.width + brick.joint))
   return {
-    ...motif,
+    kind: 'bond',
     stretcherModule,
     headersPerStretcher: Math.min(
       Math.max(headers, MIN_HEADERS_PER_STRETCHER),
@@ -48,6 +51,7 @@ export function bondAtSize(motif: BondMotif, { brick, courseHeight }: LaidBrick)
     ),
     courseHeight,
     jointWidth: brick.joint,
+    courses,
   }
 }
 

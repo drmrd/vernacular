@@ -16,9 +16,6 @@ const moved = (course: BondCourse, ...shift: BondStep[]): BondCourse => ({ ...co
  */
 const STRETCHERS_MOVED_BY_A_HEADER = moved(STRETCHERS, 'half-header', 'half-header')
 
-/** `bondAtSize` replaces each of these lengths. */
-const NO_SIZE = { stretcherModule: 0, headersPerStretcher: 0, courseHeight: 0, jointWidth: 0 }
-
 function brickBond(id: string, name: string, courses: BondMotif['courses']): CladdingPattern {
   return {
     ...surfacePattern({
@@ -26,7 +23,7 @@ function brickBond(id: string, name: string, courses: BondMotif['courses']): Cla
       name,
       hexes: ['#8e4a3a', '#cfc8b8'],
       roughness: 0.9,
-      motif: bondAtSize({ kind: 'bond', ...NO_SIZE, courses }, DEFAULT_BRICK_SIZE),
+      motif: bondAtSize({ courses }, DEFAULT_BRICK_SIZE),
     }),
     material: 'brick',
   }
