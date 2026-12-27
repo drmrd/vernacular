@@ -51,6 +51,15 @@ const GABLE_END: SurfaceRef = {
   side: 'outside',
 }
 
+/** Closes a room against the south side of the garden wall, which is its right side. */
+function closeRoomBesideGarden(session: ReturnType<typeof inspect>['session']) {
+  act(() => {
+    session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 0, y: 9000 }, { x: 0, y: 7000 }))
+    session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 0, y: 7000 }, { x: 4000, y: 7000 }))
+    session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 4000, y: 7000 }, { x: 4000, y: 9000 }))
+  })
+}
+
 describe('the first cladding chosen in the wall inspector', () => {
   it('goes to a story that has none', async () => {
     const { paint } = inspect('south', storyProject())
@@ -183,11 +192,7 @@ describe('the wall inspector under "This story" when a room comes and goes outsi
     await userEvent.setup().click(option('Outside B'))
     expect(surfaces.getActiveSurface()).toEqual(STORY)
 
-    act(() => {
-      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 0, y: 9000 }, { x: 0, y: 7000 }))
-      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 0, y: 7000 }, { x: 4000, y: 7000 }))
-      session.dispatch(addWall(HOUSE_FLOOR_ID, { x: 4000, y: 7000 }, { x: 4000, y: 9000 }))
-    })
+    closeRoomBesideGarden(session)
 
     expect(pressedNames()).toEqual(['Outside'])
 
@@ -195,6 +200,23 @@ describe('the wall inspector under "This story" when a room comes and goes outsi
       session.undo()
     })
 
+    expect(pressedNames()).toEqual(['Outside B'])
+  })
+
+  it('moves to the side of a face picked from outside once the room opens', async () => {
+    const { session, surfaces } = inspect('garden', storyProject())
+    closeRoomBesideGarden(session)
+    await userEvent.setup().click(option('Outside'))
+
+    act(() => surfaces.select(whole('garden', 'right')))
+
+    expect(pressedNames()).toEqual(['B'])
+
+    act(() => {
+      session.undo()
+    })
+
+    expect(surfaces.getActiveSurface()).toEqual(STORY)
     expect(pressedNames()).toEqual(['Outside B'])
   })
 })
