@@ -62,6 +62,13 @@ export function inARow(ring: readonly Point[], [first, second]: readonly [Point,
   })
 }
 
+/** The ring turned to start at its point nearest to `first`; the direction stays. */
+export function startingAt(ring: readonly Point[], first: Point): Point[] {
+  const distances = ring.map((point) => distance(point, first))
+  const offset = distances.indexOf(Math.min(...distances))
+  return [...ring.slice(offset), ...ring.slice(0, offset)]
+}
+
 export const hasPoint = (ring: readonly Point[], wanted: Point): boolean =>
   ring.some((point) => isAt(point, wanted))
 
