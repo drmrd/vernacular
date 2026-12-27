@@ -2,20 +2,15 @@ import { polygonPerimeter } from '../geometry/polygon'
 import { type PlanEdge, ringEdges } from '../geometry/ring-edges'
 import { lineIntersection, pointOnSegment, segmentIntersection } from '../geometry/segment'
 import { FILL_CORNER_MATCH_MM, isDegenerateFace, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import { dot, leftNormal, leftPerp, negate, subtract, unit } from '../geometry/vector'
+import { dot, leftPerp, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { canonicalOuterLoop, signedArea } from '../scene/winding'
 
-import { type FanGraph, type FanMember, standingFan } from './buried-wall-ends'
-import type { GraphEdge, PlanarGraph } from './wall-graph'
-import { type FanOptions, junctionFans } from './junction-fans'
+import { type FanOptions, junctionFans, type JunctionFans } from './junction-fans'
 import { projectOntoLine } from './overlapping-endpoints'
-import { isPointFootprint, type WallFootprint, wallFootprints } from './wall-footprint'
-
-/** Optional input of `junctionFills`: fans and footprints a caller has already derived. */
-interface FillOptions extends FanOptions {
-  readonly footprints?: readonly WallFootprint[]
-}
+import type { JunctionEnds, WallEnd } from './thin-wall-ends'
+import { resolveWallEnds } from './wall-footprint'
+import type { PlanarGraph } from './wall-graph'
 
 /**
  * A part of the plan-space core a junction leaves uncovered, ready to be filled. The core is
@@ -38,18 +33,6 @@ export interface JunctionFill {
   edgeIndexes: number[]
 }
 
-/**
- * One incident edge as seen from a junction vertex: its outgoing unit direction from
- * the vertex, whether the edge meets the fan with its `a` end, the edge's global `+normal`,
- * and the edge's index into the footprint result.
- */
-interface Spoke {
-  edgeIndex: number
-  atA: boolean
-  out: Point
-  normal: Point
-}
-
 /** A junction gets a fill only where this many or more walls meet. */
 const MIN_FILL_INCIDENCE = 3
 
@@ -57,64 +40,49 @@ const MIN_FILL_INCIDENCE = 3
  * The plan-view fill polygons for every junction where three or more walls meet whose
  * uncovered core has area, read from the resolved corners the walls stop at. A free
  * end and a two-way corner yield no fill (the wall prisms already join those solid).
- * An edge that is buried in the other walls does not count as a wall there.
+ * An edge that is buried in the other walls does not count as a wall there, and neither does one
+ * that ends on a face beside the corner. Two such ends that overlap on the face leave a fill of
+ * their own (ADR-0331, decision 3).
  * `thicknessByEdge[i]` is the thickness of the wall on edge `i`. The polygon's points
- * are read from `wallFootprints`, so the fill abuts each wall along its near edge.
+ * are the corners of `wallFootprints`, so the fill abuts each wall along its near edge.
  * With `options.fans`, each junction's order comes from the map; without it the fans
- * are computed here and shared with the footprints. With `options.footprints`, those
- * footprints are read instead of being derived again.
+ * are computed here.
  */
 export function junctionFills(
   graph: PlanarGraph,
   thicknessByEdge: number[],
-  options?: FillOptions,
+  options?: FanOptions,
 ): JunctionFill[] {
   const fans = options?.fans ?? junctionFans(graph)
-  const context: FillContext = {
-    graph,
-    fans,
-    footprints: options?.footprints ?? wallFootprints(graph, thicknessByEdge, { fans }),
-  }
-  const fills: JunctionFill[] = []
-  const isBuried = (edgeIndex: number): boolean =>
-    isPointFootprint(context.footprints[edgeIndex] as WallFootprint)
-  for (const [vertexIndex, edgeIndexes] of fans) {
-    const standing = standingFan(context, vertexIndex, isBuried)
-    if (standing.length < MIN_FILL_INCIDENCE) continue
-    for (const polygon of simpleLoops(coreRing(context, vertexIndex, standing))) {
-      if (isDegenerateFace(Math.abs(signedArea(polygon)), polygonPerimeter(polygon))) continue
-      fills.push({
-        polygon: canonicalOuterLoop(polygon),
-        edgeIndexes: [...edgeIndexes].sort((left, right) => left - right),
-      })
-    }
-  }
-  return fills
+  return fillsOf(fans, resolveWallEnds(graph, thicknessByEdge, fans).endsAt)
 }
 
-/** Per-call lookups shared while reading every junction's core ring. */
-interface FillContext extends FanGraph {
-  footprints: readonly WallFootprint[]
+/** The fills of a floor whose wall ends are resolved. */
+export function fillsOf(
+  fans: JunctionFans,
+  endsAt: ReadonlyMap<number, JunctionEnds>,
+): JunctionFill[] {
+  return [...endsAt].flatMap(([junction, { corner, faceFills }]) => {
+    const cores = corner.length < MIN_FILL_INCIDENCE ? [] : simpleLoops(coreRing(corner))
+    const edgeIndexes = fans.get(junction) as readonly number[]
+    return [...cores, ...faceFills]
+      .filter((ring) => !isDegenerateFace(Math.abs(signedArea(ring)), polygonPerimeter(ring)))
+      .map((ring) => ({
+        polygon: canonicalOuterLoop(ring),
+        edgeIndexes: [...edgeIndexes].sort((left, right) => left - right),
+      }))
+  })
 }
 
 /**
- * The uncovered core ring around a junction vertex: take its incident spokes in
- * counterclockwise fan order, read each wall's near edge (cap) at the vertex, then
- * join each adjacent pair of caps. A pair adds one point where the caps meet and two
- * where they do not, so the ring runs along the caps and never past them.
+ * The uncovered core ring of a corner: take its wall ends in counterclockwise order and
+ * join each adjacent pair of near edges (caps). A pair adds one point where the caps meet and
+ * two where they do not, so the ring runs along the caps and never past them.
  * It can cross itself.
  */
-function coreRing(
-  context: FillContext,
-  vertexIndex: number,
-  members: readonly FanMember[],
-): Point[] {
-  const spokes = members.map((member) => spokeAt(context.graph, member, vertexIndex))
-  const caps = spokes.map((spoke) =>
-    wallCap(context.footprints[spoke.edgeIndex] as WallFootprint, spoke),
-  )
-  return caps.flatMap((cap, index) =>
-    pointsBetweenCaps(cap, caps[(index + 1) % caps.length] as WallCap),
+function coreRing(corner: readonly WallEnd[]): Point[] {
+  return corner.flatMap((end, index) =>
+    pointsBetweenCaps(end, corner[(index + 1) % corner.length] as WallEnd),
   )
 }
 
@@ -140,26 +108,6 @@ export function simpleLoops(points: Point[]): Point[][] {
 }
 
 /**
- * A wall's near edge at a junction vertex: the footprint corners on the spoke's
- * counter-clockwise (`+leftPerp(spoke.out)`) and clockwise (`-leftPerp(spoke.out)`) sides,
- * and the unit direction `out` in which the wall's faces leave the vertex.
- */
-interface WallCap {
-  out: Point
-  ccwCorner: Point
-  cwCorner: Point
-}
-
-/** Read a wall's near edge at the vertex from its footprint corners on each side. */
-function wallCap(footprint: WallFootprint, spoke: Spoke): WallCap {
-  return {
-    out: spoke.out,
-    ccwCorner: cornerOf(footprint, spoke, leftPerp(spoke.out)),
-    cwCorner: cornerOf(footprint, spoke, negate(leftPerp(spoke.out))),
-  }
-}
-
-/**
  * The ring points that join the caps of two angularly-adjacent spokes, with `a` the
  * counter-clockwise-earlier spoke and `b` its counter-clockwise neighbor.
  *
@@ -172,7 +120,7 @@ function wallCap(footprint: WallFootprint, spoke: Spoke): WallCap {
  * face. Elsewhere it goes to one corner straight from the cap of the other wall, or from
  * corner to corner where neither corner lies square to the other cap.
  */
-function pointsBetweenCaps(a: WallCap, b: WallCap): Point[] {
+function pointsBetweenCaps(a: WallEnd, b: WallEnd): Point[] {
   const crossing = lineIntersection(a.ccwCorner, capLine(a), b.ccwCorner, capLine(b))
   if (crossing !== null && isOnCap(crossing, a) && isOnCap(crossing, b)) return [crossing]
   const between = subtract(b.cwCorner, a.ccwCorner)
@@ -183,46 +131,23 @@ function pointsBetweenCaps(a: WallCap, b: WallCap): Point[] {
 }
 
 /** The direction of a cap, from its counter-clockwise-side corner to the other one. */
-function capLine(cap: WallCap): Point {
+function capLine(cap: WallEnd): Point {
   return subtract(cap.cwCorner, cap.ccwCorner)
 }
 
-function isOnCap(point: Point, cap: WallCap): boolean {
+function isOnCap(point: Point, cap: WallEnd): boolean {
   return pointOnSegment(point, cap.ccwCorner, cap.cwCorner, LENGTH_TOLERANCE_MM)
 }
 
 /** Whether a step runs in the direction of the wall's faces, within the length tolerance. */
-function runsAlongFaces(step: Point, cap: WallCap): boolean {
-  return Math.abs(dot(step, leftPerp(cap.out))) <= LENGTH_TOLERANCE_MM
+function runsAlongFaces(step: Point, cap: WallEnd): boolean {
+  return Math.abs(dot(step, leftPerp(cap.spoke.out))) <= LENGTH_TOLERANCE_MM
 }
 
 /** The foot of the perpendicular from `point` to the line of `cap`, or null where it misses the cap. */
-function footOnCap(point: Point, cap: WallCap): Point | null {
+function footOnCap(point: Point, cap: WallEnd): Point | null {
   const foot = projectOntoLine(point, { start: cap.ccwCorner, end: cap.cwCorner })
   return isOnCap(foot, cap) ? foot : null
-}
-
-/** Build one spoke: the edge's outgoing direction from the vertex and its global normal. */
-function spokeAt(graph: PlanarGraph, { edgeIndex, end }: FanMember, vertexIndex: number): Spoke {
-  const edge = graph.edges[edgeIndex] as GraphEdge
-  const atA = edge.a === end
-  const vertex = graph.vertices[vertexIndex] as Point
-  const far = graph.vertices[atA ? edge.b : edge.a] as Point
-  // `a` and `b` are the edge's canonical endpoints, fixing the global `leftNormal(a, b)`.
-  const a = graph.vertices[edge.a] as Point
-  const b = graph.vertices[edge.b] as Point
-  return { edgeIndex, atA, out: unit(subtract(far, vertex)), normal: leftNormal(a, b) }
-}
-
-/**
- * Read the footprint corner on the side `sideDir` selects: whichever of the spoke's
- * `+normal`/`-normal` corners at its vertex end lies on that side. This inverts the
- * footprint pass's corner assignment, so the fill reads the corners the walls committed.
- */
-function cornerOf(footprint: WallFootprint, spoke: Spoke, sideDir: Point): Point {
-  const isPlus = dot(sideDir, spoke.normal) > 0
-  if (spoke.atA) return isPlus ? footprint.aPlus : footprint.aMinus
-  return isPlus ? footprint.bPlus : footprint.bMinus
 }
 
 /** Drop each point equal (within epsilon) to the one before it, and the last if it equals the first. */

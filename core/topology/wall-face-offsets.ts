@@ -7,6 +7,7 @@ import type { Point } from '../model/types'
 import { standingFan } from './buried-wall-ends'
 import { junctionFans } from './junction-fans'
 import { type JunctionFill, junctionFills } from './junction-fill'
+import type { Spoke } from './junction-wedges'
 import { junctionOf } from './wall-cut'
 import type { PlanarGraph } from './wall-graph'
 import {
@@ -15,7 +16,6 @@ import {
   type FanContext,
   isPointFootprint,
   longestMiter,
-  type Spoke,
   squareFootprint,
   wallFootprints,
   type WallFootprint,

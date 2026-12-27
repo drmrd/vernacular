@@ -3,7 +3,7 @@ import type { Point, Wall } from '../model/types'
 import type { ConstructionProfile } from '../registries/construction-profiles'
 import type { Registry } from '../registries/registry'
 import { effectiveWallThickness } from '../scene/construction-profile'
-import { type JunctionFill, junctionFills } from './junction-fill'
+import type { JunctionFill } from './junction-fill'
 import { junctionFans, type JunctionFans } from './junction-fans'
 import type { OpenStretch } from './open-stretches'
 import { roomsOfGraph } from './room-walk'
@@ -13,8 +13,9 @@ import {
   type WallFaceRecord,
   wallFaceRecords,
 } from './wall-face-records'
-import { type WallFootprint, wallFootprints } from './wall-footprint'
+import type { WallFootprint } from './wall-footprint'
 import { buildWallGraph, type PlanarGraph } from './wall-graph'
+import { wallJunctions } from './wall-junctions'
 
 export interface PlanGeometryRegistries {
   readonly constructionProfiles: Registry<ConstructionProfile>
@@ -125,7 +126,7 @@ export function deriveWallNetwork(
   const thickness = new Map(resolved.map((wall) => [wall.id, wall.thickness]))
   const fans = junctionFans(graph)
   const thicknessByEdge = graph.edges.map((edge) => thickness.get(edge.wallId) as number)
-  const footprints = wallFootprints(graph, thicknessByEdge, { fans })
+  const { footprints, fills } = wallJunctions(graph, thicknessByEdge, { fans })
   const edges = networkEdgesOf(graph)
   const walk = roomsOfGraph(graph, thickness, fans)
   const faces = wallFaceRecords({ walls: resolved, edges }, walk)
@@ -136,7 +137,7 @@ export function deriveWallNetwork(
     edges,
     fans,
     footprints,
-    fills: junctionFills(graph, thicknessByEdge, { fans, footprints }),
+    fills,
     faces,
   }
   roomsByNetwork.set(network, planRoomsOf(walk.rooms, faces))

@@ -13,11 +13,11 @@ import {
 import type { Point } from '../model/types'
 import { canonicalOuterLoop } from '../scene/winding'
 
-import { type JunctionFill, junctionFills, simpleLoops } from './junction-fill'
-import { junctionFans } from './junction-fans'
+import { type JunctionFill, simpleLoops } from './junction-fill'
 import { openingFootprint } from './openings'
-import { isPointFootprint, type WallFootprint, wallFootprints } from './wall-footprint'
+import { isPointFootprint, type WallFootprint } from './wall-footprint'
 import type { GraphEdge, PlanarGraph } from './wall-graph'
+import { wallJunctions } from './wall-junctions'
 
 /** The walls of a floor to cut: each list has one entry per edge of the graph, in its order. */
 interface WallCutInput {
@@ -40,13 +40,12 @@ export interface WallCut {
 
 /**
  * Cuts the walls of a floor. The pieces of the walls that meet at a junction can stop short of
- * each other and leave a core open between them. `junctionFills` closes it, here as in the 3D
+ * each other and leave a core open between them. The junction fills close it, here as in the 3D
  * walls (ADR-0082), less the openings that lie across the junction.
  */
 export function cutWalls(input: WallCutInput): WallCut {
   const { graph, thicknessByEdge, gapsByEdge } = input
-  const fans = junctionFans(graph)
-  const footprints = wallFootprints(graph, thicknessByEdge, { fans })
+  const { footprints, fills } = wallJunctions(graph, thicknessByEdge)
   const stretches = graph.edges.map((edge, index) =>
     wallFaceGeometry({
       ...edgeRun(graph, edge),
@@ -55,7 +54,7 @@ export function cutWalls(input: WallCutInput): WallCut {
     }),
   )
   const pieces = stretches.flat().flatMap(({ poche }) => simpleLoops([...poche]))
-  const cores = junctionFills(graph, thicknessByEdge, { fans, footprints }).flatMap((fill) =>
+  const cores = fills.flatMap((fill) =>
     clearOfOpenings({ ...input, footprints, fill, junction: junctionOf(graph, fill) }),
   )
   return { stretches, solid: [...pieces.map(canonicalOuterLoop), ...cores] }

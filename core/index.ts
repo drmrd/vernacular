@@ -1050,6 +1050,7 @@ export { isPointFootprint, MITER_LIMIT, wallFootprints } from './topology/wall-f
 export { wallFaceOffsets } from './topology/wall-face-offsets'
 export type { JunctionFill } from './topology/junction-fill'
 export { junctionFills } from './topology/junction-fill'
+export { wallJunctions } from './topology/wall-junctions'
 export { cutWalls } from './topology/wall-cut'
 export type { OpeningPlacement, ResolvedOpeningEdge } from './topology/opening-edge'
 export { edgeCarriesWall, resolveOpeningEdge } from './topology/opening-edge'

@@ -7,13 +7,12 @@ import {
   dot,
   effectiveWallThickness,
   isPointFootprint,
-  junctionFills,
   linePath,
   pathEnd,
   pathStart,
   subtract,
-  wallFootprints,
   wallHeight,
+  wallJunctions,
   type DrawnIndoorFace,
   type GraphEdge,
   type JunctionFill,
@@ -82,7 +81,7 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
     const node = wallsByModelId.get(edge.wallId)
     return node === undefined ? 0 : effectiveWallThickness(node)
   })
-  const footprints = wallFootprints(input.graph, thicknessByEdge)
+  const { footprints, fills } = wallJunctions(input.graph, thicknessByEdge)
   const cuts = openingsByEdge(input.graph, input.openingsByWall)
   input.graph.edges.forEach((edge, index) => {
     const host = wallsByModelId.get(edge.wallId)
@@ -106,7 +105,7 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
     })
     group.add(mesh)
   })
-  for (const mesh of buildJunctionFills(input, thicknessByEdge, wallsByModelId)) {
+  for (const mesh of buildJunctionFills(input, fills, wallsByModelId)) {
     group.add(mesh)
   }
   addHeadBands(group, { ...input, footprints })
@@ -138,11 +137,11 @@ export function buildFloorWalls({ openings, ...input }: FloorWallsInput): THREE.
  */
 function buildJunctionFills(
   input: WallBuildInput,
-  thicknessByEdge: number[],
+  fills: readonly JunctionFill[],
   wallsByModelId: Map<string, WallSceneNode>,
 ): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = []
-  for (const fill of junctionFills(input.graph, thicknessByEdge)) {
+  for (const fill of fills) {
     const walls = incidentWalls(fill, input.graph, wallsByModelId)
     if (walls.length === 0) continue
     const height = Math.max(...walls.map(wallHeight))
