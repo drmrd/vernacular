@@ -7,6 +7,7 @@ import { getEntry } from '../registries/registry'
 import { openingStoneBoxes, type OpeningStone, type OpeningStoneSite } from './opening-stone-boxes'
 import { openingStoneChoice, type OpeningStoneChoice } from './opening-stone-choice'
 import { outdoorFaceAt, outdoorFaces, type OutdoorFace } from './outdoor-faces'
+import { roofOverStones } from './roof-over-stones'
 import type { OpeningSceneNode, SceneGraph, WallSceneNode } from './scene-graph'
 import { heightBelowWallTop, wallTopOf } from './wall-height'
 import { rawWallId } from './wall-id'
@@ -73,13 +74,15 @@ function isDrawnInWall(node: OpeningSceneNode): boolean {
 
 function stoneSite(
   node: OpeningSceneNode,
-  { face, alongMm }: { face: OutdoorFace; alongMm: number },
+  { wall, face, alongMm }: { wall: WallSceneNode; face: OutdoorFace; alongMm: number },
   openings: readonly OpeningSceneNode[],
 ): OpeningStoneSite {
+  const roofOver = roofOverStones(node, wall)
   return {
     side: face.side,
     reach: { min: face.fromMm - alongMm, max: face.toMm - alongMm },
     topMm: wallTopOf(node),
+    ...(roofOver && { roofOver }),
     neighbors: openings.filter(
       (other) =>
         other.id !== node.id && other.hostWallId === node.hostWallId && isDrawnInWall(other),
@@ -100,7 +103,7 @@ function openingStoneState(
   const masonry = drawsMasonry(face, input)
   const choice = openingStoneChoice(node, masonry)
   const stones = isDrawnInWall(node)
-    ? openingStoneBoxes(node, choice, stoneSite(node, { face, alongMm }, input.openings))
+    ? openingStoneBoxes(node, choice, stoneSite(node, { wall, face, alongMm }, input.openings))
     : []
   return { side: face.side, masonry, choice, stones }
 }

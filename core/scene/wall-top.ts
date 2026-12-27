@@ -20,7 +20,7 @@ interface Cut {
  * The plane of a flat piece of either winding. It sums over the triangles between the origin, one
  * of the corners, and each edge, so a short edge does not decide the slope.
  */
-function planeOf(piece: readonly RoofPoint[], origin: RoofPoint): HeightPlane {
+export function planeOf(piece: readonly RoofPoint[], origin: RoofPoint): HeightPlane {
   let doubleArea = 0
   let slopeX = 0
   let slopeY = 0

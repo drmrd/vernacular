@@ -25,14 +25,16 @@ export interface OpeningStoneSite {
   readonly side: 'left' | 'right'
   /** The ends of the outdoor face, along the wall from the center of the opening. */
   readonly reach: OpeningFillExtent
-  /** The lowest top of the wall above the opening, up from the floor line. */
+  /** The flat top of the wall above the opening, up from the floor line. */
   readonly topMm: number
+  /** The lowest that a roof is over a stone, up from the floor line; absent where none cuts the wall. */
+  readonly roofOver?: (stone: Pick<OpeningStone, 'along' | 'across'>) => number
   /** The other openings of the same host wall. */
   readonly neighbors: readonly OpeningSceneNode[]
 }
 
-/** A lintel that the wall top leaves less than this share of its height is left out. */
-const SMALLEST_LINTEL_SHARE = 0.5
+/** A stone that the top of the wall leaves less than this share of its height is left out. */
+const SMALLEST_SHARE = 0.5
 
 const STONE_PARTS: readonly SillOrLintelPart[] = ['sill', 'lintel']
 
@@ -141,9 +143,12 @@ function stoneOfPart(
     min: -halfLength,
     max: halfLength,
   })
-  const up = part === 'sill' ? plain : { min: plain.min, max: Math.min(plain.max, site.topMm) }
-  if (!hasLength(along) || up.max - up.min < size.height * SMALLEST_LINTEL_SHARE) return []
-  return [{ part, along, up, across: acrossExtent(node.hostThickness, size.projection, site.side) }]
+  if (!hasLength(along)) return []
+  const across = acrossExtent(node.hostThickness, size.projection, site.side)
+  const top = Math.min(site.topMm, site.roofOver?.({ along, across }) ?? Infinity)
+  const up = { min: plain.min, max: Math.min(plain.max, top) }
+  if (up.max - up.min < size.height * SMALLEST_SHARE) return []
+  return [{ part, along, up, across }]
 }
 
 /** The stones of an opening, the sill first; a part that the wall leaves no room for is left out. */
