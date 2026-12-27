@@ -1,6 +1,7 @@
 import { isPorchSurface, type PorchSurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
 import { woundStoredPorch } from '../porch/porch-winding'
+import { porchBaseFallback } from './porch-base-fallback'
 import type { PorchSceneNode } from './porch-scene-node'
 import type { RoofPlaneNode } from './roof-scene-node'
 
@@ -15,7 +16,15 @@ export interface PorchFinishSurfaces {
   roofParts: readonly PorchSurfaceRef[]
 }
 
-function drawnParts(node: PorchSceneNode): PorchSurfaceRef[] {
+type HasFinish = (surface: PorchSurfaceRef) => boolean
+
+// The trim draws the beams, the gables and eaves of a roof, and a base that borrows its finish.
+function drawsTrim(node: PorchSceneNode, hasFinish: HasFinish): boolean {
+  if (node.beams.length > 0 || node.roof !== undefined) return true
+  return porchBaseFallback(node) !== undefined && !hasFinish(node.surfaces.base)
+}
+
+function drawnParts(node: PorchSceneNode, hasFinish: HasFinish): PorchSurfaceRef[] {
   const { surfaces } = node
   const hasDeck = node.deck !== undefined
   const hasTreads = node.flights.some((flight) => flight.treads.length > 0)
@@ -25,7 +34,7 @@ function drawnParts(node: PorchSceneNode): PorchSurfaceRef[] {
     ...(node.columns.length > 0 ? [surfaces.columns] : []),
     ...(node.piers.length > 0 ? [surfaces.piers] : []),
     ...(node.railings.length > 0 ? [surfaces.railing] : []),
-    ...(hasDeck ? [surfaces.trim] : []),
+    ...(drawsTrim(node, hasFinish) ? [surfaces.trim] : []),
     ...(node.ceiling === undefined ? [] : [surfaces.ceiling]),
   ]
 }
@@ -41,9 +50,16 @@ function planesInOutlineOrder(planes: readonly RoofPlaneNode[], porch: Porch): R
   )
 }
 
-/** The surfaces that `node`, the scene node of `porch`, draws. */
-export function porchFinishSurfaces(porch: Porch, node: PorchSceneNode): PorchFinishSurfaces {
-  const parts = drawnParts(node)
+/**
+ * The surfaces that `node`, the scene node of `porch`, draws. `hasFinish` tells whether a surface
+ * has a finish of its own.
+ */
+export function porchFinishSurfaces(
+  porch: Porch,
+  node: PorchSceneNode,
+  hasFinish: HasFinish,
+): PorchFinishSurfaces {
+  const parts = drawnParts(node, hasFinish)
   if (node.roof === undefined) return { parts, roofParts: [] }
   const wholeRoof: PorchSurfaceRef = { kind: 'porch-roof', porchId: porch.id }
   const planes = planesInOutlineOrder(node.roof.planes, porch).map((plane) => plane.surface)

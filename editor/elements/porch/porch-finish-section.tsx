@@ -104,7 +104,8 @@ export function PorchFinishSection({
   dispatch,
 }: PorchFinishSectionProps) {
   const activeSurface = useActiveSurface()
-  const { parts, roofParts } = porchFinishSurfaces(porch, node)
+  const hasFinish = (ref: SurfaceRef) => treatmentFor(ref) !== undefined
+  const { parts, roofParts } = porchFinishSurfaces(porch, node, hasFinish)
   const partOptions = parts.map(partOption)
   // A roof plane belongs to the roof, so it keeps the roof chosen among the parts.
   const activePart = activeSurface === null ? null : wholeSurfaceOf(activeSurface)
