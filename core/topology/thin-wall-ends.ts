@@ -209,9 +209,12 @@ function endsOnFaces(
 ): Pick<JunctionEnds, 'onFaces' | 'faceFills'> {
   const { vertex, fan } = walls
   const start = fan.indexOf(corner[0] as Spoke)
-  const ends = [...fan.slice(start), ...fan.slice(0, start)].map((wall) =>
-    corner.includes(wall) ? null : endOnFaces(walls, corner, wall),
-  )
+  const { ends, insideNeighbors } = withoutWallsInsideNeighbors({
+    ends: [...fan.slice(start), ...fan.slice(0, start)].map((wall) =>
+      corner.includes(wall) ? null : endOnFaces(walls, corner, wall),
+    ),
+    insideNeighbors: [],
+  })
   const shared = ends.map((end, index) => sharedPoint(end, ends[index + 1] ?? null))
   const onFaces = ends.flatMap((end, index) =>
     end === null
@@ -231,7 +234,54 @@ function endsOnFaces(
       .sort((one, other) => leftTurn(vertex, other, one))
     return [[onFace[0] as Point, ...points, onFace.at(-1) as Point]]
   })
-  return { onFaces, faceFills }
+  return { onFaces: [...onFaces, ...insideNeighbors], faceFills }
+}
+
+/** The ends at a junction, in runs of walls side by side, and the ends set apart from their run. */
+interface EndRuns {
+  readonly ends: readonly (WallEnd | null)[]
+  readonly insideNeighbors: readonly WallEnd[]
+}
+
+/**
+ * The runs without each wall that leaves from inside a thicker neighbor and ends on the face of it.
+ * Its two neighbors then stand side by side, so the runs are tested again until none is left.
+ */
+function withoutWallsInsideNeighbors({ ends, insideNeighbors }: EndRuns): EndRuns {
+  const onNeighbors = ends.map((wall, index) =>
+    endOnNeighbor(ends[index - 1] ?? null, wall, ends[index + 1] ?? null),
+  )
+  const place = onNeighbors.findIndex((end) => end !== null)
+  const inside = onNeighbors[place]
+  if (!inside) return { ends, insideNeighbors }
+  return withoutWallsInsideNeighbors({
+    ends: ends.filter((_, index) => index !== place),
+    insideNeighbors: [...insideNeighbors, inside],
+  })
+}
+
+/**
+ * The end of `wall` on the face of the neighbor that hides the point it shares with the other one,
+ * or null where neither does.
+ */
+function endOnNeighbor(
+  before: WallEnd | null,
+  wall: WallEnd | null,
+  next: WallEnd | null,
+): WallEnd | null {
+  const cwCorner = sharedPoint(before, wall)
+  const ccwCorner = sharedPoint(wall, next)
+  if (!before || !wall || !next || !cwCorner || !ccwCorner) return null
+  const { spoke } = wall
+  const crossing = (own: Point, neighbor: Spoke, onFace: Point): Point =>
+    lineIntersection(own, spoke.out, onFace, neighbor.out) as Point
+  const pastBefore = dot(subtract(ccwCorner, before.ccwCorner), leftPerp(before.spoke.out))
+  if (pastBefore < -LENGTH_TOLERANCE_MM) {
+    return { spoke, cwCorner, ccwCorner: crossing(wall.ccwCorner, before.spoke, before.ccwCorner) }
+  }
+  const pastNext = dot(subtract(cwCorner, next.cwCorner), leftPerp(next.spoke.out))
+  if (pastNext <= LENGTH_TOLERANCE_MM) return null
+  return { spoke, cwCorner: crossing(wall.cwCorner, next.spoke, next.cwCorner), ccwCorner }
 }
 
 /**
