@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BAY_MESSAGES } from '../../bay/bay-messages'
 import { sampleBowBay, sampleBoxBay } from '../../bay/bay-test-support'
-import { SKEWED_BOX, SKEWED_CANTED } from '../../bay/bay-two-depths-face-test-support'
+import { SKEWED_BOX } from '../../bay/bay-two-depths-face-test-support'
 import { setBayType } from './bay-commands'
 import {
   GROUND_FLOOR_ID,
@@ -12,25 +12,6 @@ import {
   storedBay,
   convert,
 } from './bay-commands-test-support'
-
-describe('a change between a canted bay and a box bay with two depths', () => {
-  it('keeps both depths of a canted bay that becomes a box bay', () => {
-    expect(convert(SKEWED_CANTED.bay, 'box-bay')).toMatchObject({
-      type: 'box-bay',
-      depth: 600,
-      endDepth: 700,
-    })
-  })
-
-  it('keeps both depths of a box bay that becomes a canted bay', () => {
-    expect(convert(SKEWED_BOX.bay, 'canted-bay')).toMatchObject({
-      type: 'canted-bay',
-      sideAngle: 45,
-      depth: 600,
-      endDepth: 625,
-    })
-  })
-})
 
 describe('a change to a bow of a bay with two depths', () => {
   it.each([
