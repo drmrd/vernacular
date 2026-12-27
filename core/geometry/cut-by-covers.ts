@@ -2,13 +2,15 @@ import type { Point } from '../model/types'
 import type { HalfPlane } from './convex-clip'
 import { halfPlaneLeftOf, signedDistance } from './convex-clip'
 import { nextOf, previousOf } from './convex-loop-rules'
+import { expandBounds, planBoundsOf, planBoundsOverlap, requiredPlanBounds } from './plan-bounds'
 import { meanOfCorners, pointInPolygon } from './polygon'
 import { LENGTH_TOLERANCE_MM, snappedPointBetween } from './tolerance'
 
 export type Triangle = readonly [Point, Point, Point]
 
-/** A list of convex polygons. */
-type Cover = readonly (readonly Point[])[]
+type ConvexPolygon = readonly Point[]
+
+type Cover = readonly ConvexPolygon[]
 
 export interface CoverCells {
   /** The index of the cover in the input, or undefined for what no cover holds. */
@@ -27,10 +29,25 @@ function placedCorner(point: Point, line: HalfPlane): PlacedCorner {
   return { point, distance: Math.abs(distance) <= LENGTH_TOLERANCE_MM ? 0 : distance }
 }
 
-/** The lines along the sides of the covers, each line once. */
-function boundaryLines(covers: readonly Cover[]): HalfPlane[] {
+/**
+ * The pieces of the covers that reach the face. A side cuts along its whole line, so a piece beside
+ * the face would cut it too. The choice holds for the whole face: a choice for each triangle would
+ * leave a corner of one cell in the middle of a side of the next.
+ */
+function piecesOnFace(
+  triangles: readonly Triangle[],
+  covers: readonly Cover[],
+): readonly ConvexPolygon[] {
+  const face = planBoundsOf(triangles.flat())
+  if (face === null) return []
+  const inside = expandBounds(face, -LENGTH_TOLERANCE_MM)
+  return covers.flat().filter((piece) => planBoundsOverlap(inside, requiredPlanBounds(piece)))
+}
+
+/** The lines along the sides of the polygons, each line once. */
+function boundaryLines(polygons: readonly ConvexPolygon[]): HalfPlane[] {
   const lines: HalfPlane[] = []
-  for (const polygon of covers.flat()) {
+  for (const polygon of polygons) {
     for (const [index, start] of polygon.entries()) {
       const end = nextOf(polygon, index, start)
       const isKnown = lines.some((line) =>
@@ -95,8 +112,8 @@ function fanOf([first, ...others]: readonly Point[]): Triangle[] {
 }
 
 /**
- * The triangles cut along the boundary lines of the covers. `covers` are topmost first,
- * each a list of convex polygons. A cell belongs to the first cover that holds its center.
+ * The triangles cut along the boundary lines of the covers that reach them. `covers` are topmost
+ * first, each a list of convex polygons. A cell belongs to the first cover that holds its center.
  * Each line crosses the whole face, so cells that meet share their corners. A cell is kept however
  * small it is, because a cell left out is a hole.
  */
@@ -104,7 +121,8 @@ export function cutTrianglesByCovers(
   triangles: readonly Triangle[],
   covers: readonly Cover[],
 ): CoverCells[] {
-  const cells = boundaryLines(covers).reduce<readonly (readonly Point[])[]>(
+  const lines = boundaryLines(piecesOnFace(triangles, covers))
+  const cells = lines.reduce<readonly ConvexPolygon[]>(
     (current, line) => current.flatMap((cell) => splitAlong(cell, line)),
     triangles,
   )
