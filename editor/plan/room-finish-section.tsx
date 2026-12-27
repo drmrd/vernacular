@@ -10,10 +10,9 @@ import {
 import { Button, SectionLabel, Segmented } from '../design-system'
 import { ColorPicker } from '../paint/color-picker'
 import { finishIdOf } from '../paint/finish-id'
-import { FinishPicker } from '../paint/finish-picker'
 import { PatternPicker } from '../paint/pattern-picker'
 import { InstalledTexturePicker } from '../paint/texture-picker'
-import { PerceivedColorReadout } from '../paint/perceived-color-readout'
+import { PerceivedColorAndFinish } from '../paint/perceived-color-and-finish'
 import { useRoomFinishTarget, type RoomFinishScope } from './use-room-finish-target'
 import './finish-section.css'
 
@@ -36,16 +35,6 @@ const SURFACE_OPTIONS = [
   { value: 'room-floor', label: 'Floor' },
   { value: 'room-ceiling', label: 'Ceiling' },
 ] satisfies { value: RoomSurfaceKind; label: string }[]
-
-type SolidPaint = Extract<SurfaceTreatment, { kind: 'solid' }>
-
-// The solid paint on a surface, or undefined when the surface is unpainted or
-// carries a pattern. Narrowing once here spares the section body from re-testing
-// the treatment kind for each thing it draws from that paint: the picker's finish,
-// the readout's reference color, and the finish picker itself.
-function solidPaint(treatment: SurfaceTreatment | undefined): SolidPaint | undefined {
-  return treatment?.kind === 'solid' ? treatment : undefined
-}
 
 interface RoomScopeSwitchProps {
   scope: RoomFinishScope
@@ -102,7 +91,6 @@ interface RoomFinishPickersProps {
 }
 
 function RoomFinishPickers({ surface, treatment, recent, dispatch }: RoomFinishPickersProps) {
-  const solid = solidPaint(treatment)
   return (
     <>
       <ColorPicker
@@ -112,15 +100,7 @@ function RoomFinishPickers({ surface, treatment, recent, dispatch }: RoomFinishP
         recent={recent}
         dispatch={dispatch}
       />
-      <PerceivedColorReadout surface={surface} reference={solid?.color} />
-      {solid !== undefined ? (
-        <FinishPicker
-          surface={surface}
-          color={solid.color}
-          finishId={solid.finishId}
-          dispatch={dispatch}
-        />
-      ) : null}
+      <PerceivedColorAndFinish surface={surface} treatment={treatment} dispatch={dispatch} />
       <PatternPicker surface={surface} treatment={treatment} dispatch={dispatch} />
       <InstalledTexturePicker surface={surface} treatment={treatment} dispatch={dispatch} />
     </>

@@ -4,9 +4,8 @@ import { SectionLabel, Segmented } from '../design-system'
 import { useWallFaceHighlight } from './use-wall-face-highlight'
 import { ColorPicker } from '../paint/color-picker'
 import { finishIdOf } from '../paint/finish-id'
-import { FinishPicker } from '../paint/finish-picker'
 import { InstalledTexturePicker } from '../paint/texture-picker'
-import { PerceivedColorReadout } from '../paint/perceived-color-readout'
+import { PerceivedColorAndFinish } from '../paint/perceived-color-and-finish'
 import type { OutdoorWall } from './outdoor-wall'
 import { OutsideFinishControls } from './outside-finish-controls'
 import { useWallFaceOption } from './use-wall-face-option'
@@ -86,7 +85,6 @@ function WholeSideControls({
 }: FaceControlsProps & { surface: SurfaceRef }) {
   const treatment = treatmentFor(surface)
   const finishId = finishIdOf(treatment)
-  const reference = treatment?.kind === 'solid' ? treatment.color : undefined
   return (
     <>
       <ColorPicker
@@ -96,15 +94,7 @@ function WholeSideControls({
         recent={recent}
         dispatch={dispatch}
       />
-      <PerceivedColorReadout surface={surface} reference={reference} />
-      {treatment?.kind === 'solid' ? (
-        <FinishPicker
-          surface={surface}
-          color={treatment.color}
-          finishId={treatment.finishId}
-          dispatch={dispatch}
-        />
-      ) : null}
+      <PerceivedColorAndFinish surface={surface} treatment={treatment} dispatch={dispatch} />
       <InstalledTexturePicker surface={surface} treatment={treatment} dispatch={dispatch} />
     </>
   )

@@ -9,9 +9,8 @@ import {
 import { CladdingValues } from '../paint/cladding-values'
 import { ColorPicker } from '../paint/color-picker'
 import { finishIdOf } from '../paint/finish-id'
-import { FinishPicker } from '../paint/finish-picker'
 import { PatternPicker } from '../paint/pattern-picker'
-import { PerceivedColorReadout } from '../paint/perceived-color-readout'
+import { PerceivedColorAndFinish } from '../paint/perceived-color-and-finish'
 import { shownOutdoorTreatment, type OutdoorWallSide } from '../paint/shown-outdoor-treatment'
 import { InstalledTexturePicker } from '../paint/texture-picker'
 
@@ -32,22 +31,13 @@ export function OutsideFinishControls({
   dispatch,
 }: OutsideFinishControlsProps) {
   const treatment = shownOutdoorTreatment(face, treatmentFor)
-  const solid = treatment?.kind === 'solid' ? treatment : undefined
   const target = { surface: exteriorRegionRef(face.wallId, face.side), treatment, dispatch }
   return (
     <>
       <PatternPicker {...target} />
       <ColorPicker {...target} finishId={finishIdOf(treatment)} recent={recent} />
       <CladdingValues {...target} recent={recent} preferences={preferences} />
-      <PerceivedColorReadout surface={target.surface} reference={solid?.color} />
-      {solid && (
-        <FinishPicker
-          surface={target.surface}
-          color={solid.color}
-          finishId={solid.finishId}
-          dispatch={dispatch}
-        />
-      )}
+      <PerceivedColorAndFinish {...target} />
       <InstalledTexturePicker {...target} />
     </>
   )

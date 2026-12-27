@@ -343,6 +343,12 @@ export const UNCOVERED_COMPONENTS: {
     reason:
       'the search field and the color chips that the color picker is made of; the Editor/ColorPicker story shows them in each of their states, so a story of their own would show the same picture twice (permanent allowlist candidate, see ADR-0111).',
   },
+  {
+    component: 'PerceivedColorAndFinish',
+    file: 'editor/paint/perceived-color-and-finish.tsx',
+    reason:
+      'pairs PerceivedColorReadout, which draws nothing without a live scene sample, with FinishPicker, which has its own stories; an isolated story would only repeat those.',
+  },
 
   // --- editor/plan (inspectors, editors, overlays) ------------------------
   {
