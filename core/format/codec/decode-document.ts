@@ -1,19 +1,23 @@
-import { CURRENT_SCHEMA_REVISION } from '../../model/factories'
 import type { Project } from '../../model/types'
 import { checkCurrentSchema } from '../current-schema'
 import type { CodecOptions, DecodeResult } from './codec-types'
 import { withOwnIds } from './own-ids'
 import { readStoredDocument } from './read-stored-document'
-import { checkModeFor, readRevision } from './revision'
+import { checkModeFor, isSavedByNewerBuild, readRevision } from './revision'
 
 function checkRead(project: Project, migratedFrom: number | undefined): DecodeResult {
-  const revision = readRevision(project)
-  const faults = checkCurrentSchema(project, checkModeFor(revision))
+  const faults = checkCurrentSchema(project, checkModeFor(readRevision(project)))
   if (faults.length > 0) {
     return { ok: false, failure: { kind: 'format-rules', faults, document: project, migratedFrom } }
   }
-  const savedByNewerBuild = revision > CURRENT_SCHEMA_REVISION
-  return { ok: true, value: { ...withOwnIds(project), migratedFrom, savedByNewerBuild } }
+  return {
+    ok: true,
+    value: {
+      ...withOwnIds(project),
+      migratedFrom,
+      savedByNewerBuild: isSavedByNewerBuild(project),
+    },
+  }
 }
 
 /**

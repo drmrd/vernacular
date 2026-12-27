@@ -1443,6 +1443,7 @@ export { decodeDocument } from './format/codec/decode-document'
 export { encodeDocument } from './format/codec/encode-document'
 export type { OwnFloorIds } from './format/codec/own-floor-ids'
 export { withOwnIds } from './format/codec/own-ids'
+export { isSavedByNewerBuild } from './format/codec/revision'
 export {
   bestEffortProjectName,
   readStoredFacts,
