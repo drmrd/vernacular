@@ -87,6 +87,7 @@ const CUT_WALLS: readonly (readonly [string, Record<string, number>])[] = [
   ['two-plane-roof-house', NO_WALL],
   ['box-gutter-house', NO_WALL],
   ['edge-courtyard-roof', each(['yard-west', 'yard-east'], UNDER_AN_EAVE)],
+  ['shed-roof-upper-porch', NO_WALL],
   ['story-joint', NO_WALL],
   ['story-joint-interior', NO_WALL],
   ['story-joint-painted', NO_WALL],
