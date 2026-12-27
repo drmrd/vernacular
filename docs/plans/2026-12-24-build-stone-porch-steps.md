@@ -457,8 +457,11 @@ With `pierHeight: 750` the edge of the solid deck is at y = 10. Each top line th
     porchId: string
     flight: PorchSteps
     units: UnitSystem
-    /** The height of one riser, which is all the room a level wall has below the deck. */
-    riserHeight: number
+    /**
+     * The height of one riser, which is all the room a level wall has below the deck. Absent when
+     * the flights have no tread and so draw no walls.
+     */
+    riserHeight: number | undefined
     /** A value of a field, sent through `apply`, the live edit of that field. */
     onCommitFlight: (flight: PorchSteps, apply: ApplyCommand) => CommitOutcome
     /** A press of the checkbox or of a choice. Never throws. */
@@ -469,8 +472,11 @@ With `pierHeight: 750` the edge of the solid deck is at y = 10. Each top line th
   // editor/elements/porch/porch-steps-list.tsx
   export interface PorchStepsListProps {
     // the props so far
-    /** The height of one riser, the same for every flight of a porch. 0 with no riser. */
-    riserHeight: number
+    /**
+     * The height of one riser, the same for every flight of a porch. Absent when the flights have
+     * no tread and so draw no walls.
+     */
+    riserHeight: number | undefined
   }
   ```
 
@@ -490,7 +496,7 @@ With `pierHeight: 750` the edge of the solid deck is at y = 10. Each top line th
   - choosing "Wood" for a stone flight with walls hides the controls and keeps `cheekWalls` in the project, and choosing "Stone" again shows the same values;
   - with two stone flights, a change in one leaves the other as it was.
 - **Sweeps and fixtures in the same RED step:** grep the tests of `editor/elements/porch` that count or order the controls of a flight group; a masonry flight now has one checkbox more. The props fixture of `porch-steps-list.test.tsx` gains `riserHeight: 187.5`, and the args of its stories gain it in the GREEN step.
-- **GREEN approach:** the layout of `PorchPartGroup` (`<div role="group">`, `Stack` with `space-2`, a `<label>` around a checkbox) and the controls of `PorchSupportsGroup` (`Segmented` with `changedChoice`, `LiveLengthField` from a small list of keys). The gate is `porchMaterialFor(flight.material).takesCheekWalls`. The note is the `notice` of the thickness field, shown when `cheekWallThickness(flight, walls)` is less than the stored thickness by more than the length tolerance. The `notice` of the height field is shown when the top is `level` and the stored height is more than `riserHeight` by more than that tolerance. `porchStepsListProps` already derives the flights for `noRisers`: derive them once there and take both values from them (every flight of a porch has the same `riserHeight`; 0 when there is none). Remove the field by copying the flight and deleting the key, as `porchParametersWithout` does. `PorchFlightGroup` gets one more line, below `PorchMaterialField`; if it passes 40 lines, split it. Add a story of the steps list with a stone flight and level cheek walls.
+- **GREEN approach:** the layout of `PorchPartGroup` (`<div role="group">`, `Stack` with `space-2`, a `<label>` around a checkbox) and the controls of `PorchSupportsGroup` (`Segmented` with `changedChoice`, `LiveLengthField` from a small list of keys). The gate is `porchMaterialFor(flight.material).takesCheekWalls`. The note is the `notice` of the thickness field, shown when `cheekWallThickness(flight, walls)` is less than the stored thickness by more than the length tolerance. The `notice` of the height field is shown when `riserHeight` is defined, the top is `level`, and the stored height is more than `riserHeight` by more than that tolerance. `porchStepsListProps` already derives the flights for `noRisers`: derive them once there and take both values from them (every flight of a porch has the same `riserHeight`; absent when no flight has a tread). Remove the field by copying the flight and deleting the key, as `porchParametersWithout` does. `PorchFlightGroup` gets one more line, below `PorchMaterialField`; if it passes 40 lines, split it. Add a story of the steps list with a stone flight and level cheek walls.
 - **Commit subjects:**
   - `test: pin that the porch inspector turns the cheek walls of a flight on and sets them`
   - `feat: set the cheek walls of a flight of porch steps in the inspector`
