@@ -46,6 +46,7 @@ const THIRD: BondMotif = { ...bond(course([S]), course([S], THIRD_S)), stretcher
 const LONG = { stretcherModule: 600, headersPerStretcher: 3 }
 const LONG_FLEMISH: BondMotif = { ...FLEMISH, ...LONG }
 const LONG_ENGLISH: BondMotif = { ...ENGLISH, ...LONG }
+const THREE_COURSES = bond(course([S]), course([S], HALF_S), course([H], HALF_H))
 
 const MOTIFS: [string, BondMotif][] = [
   ['HALF', HALF],
@@ -92,6 +93,15 @@ const PASSING_SAMPLES: Sample[] = [
   ...[11, 49, 111].map((x): Sample => [x, 100, false]),
 ]
 
+const THREE_COURSE_SAMPLES: Sample[] = [
+  [0, 50, true],
+  ...[100, 200].map((x): Sample => [x, 50, false]),
+  [200, 150, true],
+  ...[0, 100].map((x): Sample => [x, 150, false]),
+  ...[100, 300].map((x): Sample => [x, 250, true]),
+  ...[0, 200].map((x): Sample => [x, 250, false]),
+]
+
 type Offset = readonly [dxMm: number, dyMm: number]
 
 function answers(motif: BondMotif, samples: Sample[], [dx, dy]: Offset = [0, 0]): Sample[] {
@@ -108,6 +118,7 @@ describe('the cell of a bond', () => {
     ['THIRD', THIRD, { width: 600, height: 200 }],
     ['LONG_FLEMISH', LONG_FLEMISH, { width: 800, height: 200 }],
     ['LONG_ENGLISH', LONG_ENGLISH, { width: 600, height: 200 }],
+    ['THREE_COURSES', THREE_COURSES, { width: 400, height: 300 }],
   ])('holds a whole number of each course of %s', (_name, motif, cell) => {
     expect(bondCellSize(motif)).toEqual(cell)
     expect(patternShape(motif).cell).toEqual(bondCellSize(motif))
@@ -134,6 +145,12 @@ describe('the bricks of a bond course', () => {
     expect(bondCourseBricks(ENGLISH, 1)).toEqual([header(100, 200), header(300, 200)])
     expect(bondCourseBricks(LONG_ENGLISH, 1)).toEqual([100, 300, 500].map((x) => header(x, 200)))
     expect(bondCourseBricks(LONG_FLEMISH, 1)).toEqual([header(200, 200), stretcher(400, 600)])
+    expect(bondCourseBricks(MIXED, 0)).toEqual([
+      stretcher(0, 400),
+      header(400, 200),
+      stretcher(600, 400),
+      header(1000, 200),
+    ])
   })
 
   it('move a third of a stretcher, however many headers fill it', () => {
@@ -181,15 +198,20 @@ describe('the joints of a bond', () => {
   })
 
   it('go on at the left edge of the cell when they pass the right one', () => {
-    expect(bondCellSize(PASSING).width).toBe(100)
+    expect(bondCellSize(PASSING)).toEqual({ width: 100, height: 200 })
     expect(startsOf(PASSING, 0)).toEqual([50])
     expect(answers(PASSING, PASSING_SAMPLES)).toEqual(PASSING_SAMPLES)
+  })
+
+  it('take each course of a repeat of three from its own height', () => {
+    expect(answers(THREE_COURSES, THREE_COURSE_SAMPLES)).toEqual(THREE_COURSE_SAMPLES)
   })
 
   it.each([
     ['bed joints', FLEMISH, BED_SAMPLES],
     ['vertical joints', FLEMISH, VERTICAL_SAMPLES],
     ['a joint past the edge', PASSING, PASSING_SAMPLES],
+    ['a repeat of three courses', THREE_COURSES, THREE_COURSE_SAMPLES],
   ])('repeat with the cell in both directions: %s', (_name, motif, samples) => {
     const { width, height } = bondCellSize(motif)
 
