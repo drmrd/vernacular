@@ -57,14 +57,16 @@ function boxBay(overrides: Partial<Bay> = {}): Bay {
 }
 
 /**
- * A roof with a gable on its south edge, which runs along `south` from `west` to `east`, and on its
- * north edge. The east and west edges are eaves, unless `sides` makes them gables too.
+ * A roof with a gable on its south edge, which runs along `south` from `west` to `east`. The east
+ * and west edges are eaves and the north edge is a gable, unless `sides` makes the east and west
+ * edges gables: the north edge is then the eave that every roof needs.
  */
 function gableRoof({ west, east, south }: Outline, sides: RoofEdgeKind = 'eave'): Roof {
+  const north: RoofEdgeKind = sides === 'gable' ? 'eave' : 'gable'
   return roofOfCorners(ROOF_ID, [
     { point: { x: west, y: south }, kind: 'gable' },
     { point: { x: east, y: south }, kind: sides },
-    { point: { x: east, y: RIDGE_END_Y_MM }, kind: 'gable' },
+    { point: { x: east, y: RIDGE_END_Y_MM }, kind: north },
     { point: { x: west, y: RIDGE_END_Y_MM }, kind: sides },
   ])
 }
