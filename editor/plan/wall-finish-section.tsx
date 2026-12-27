@@ -31,10 +31,10 @@ interface WallFinishSectionProps {
 
 /**
  * The option to preview while no chip is under the pointer: the one of the plan-highlighted side of
- * this wall when that differs from the selected side, otherwise undefined. The selected side is already shown as
- * active, so only an external highlight on the OTHER side previews a chip, which keeps the reverse
- * link (plan -> chip) from echoing the section's own forward highlight (chip -> plan, which always
- * points at the selected side) back as a preview.
+ * this wall when that differs from the selected side, otherwise undefined. The selected side is
+ * already shown as active, so only an external highlight on the OTHER side previews a chip, which
+ * keeps the reverse link (plan -> chip) from echoing the section's own forward highlight (chip ->
+ * plan, which always points at the selected side) back as a preview.
  */
 function previewedOption(
   options: WallFaceOptions,
@@ -52,8 +52,8 @@ interface WallFaceSwitchProps {
 
 /**
  * The switch between the faces of the wall. The chip under the pointer goes before the plan
- * highlight, which names a side only and so cannot tell its Outside option from its letter. It
- * drops the previewValue prop entirely when there is no preview, which is what
+ * highlight, which names a side only and so cannot tell its Outside option from its letter. The
+ * switch drops the previewValue prop entirely when there is no preview, which is what
  * `exactOptionalPropertyTypes` requires of Segmented's optional prop.
  */
 function WallFaceSwitch({ wallId, options, shown }: WallFaceSwitchProps) {
