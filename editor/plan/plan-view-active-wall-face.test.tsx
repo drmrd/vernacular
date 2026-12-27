@@ -9,25 +9,25 @@ import {
   WALL_THICKNESS_MM,
   rectangleWalls,
 } from '../elements/roof/roof-tool-test-support'
-import { markedAt } from './cladding-on-the-plan-test-support'
+import { ACCENT_HEX, markedAt } from './cladding-on-the-plan-test-support'
 import { recordingContext } from './draw-plan-test-fixtures'
 import { lastDrawingOf, viewportOf } from './live-cladding-test-support'
 import { PLAN_INK_OVERLAY_WIDTH } from './plan-ink'
 import { OPEN_FLOOR, STACK_ID, mountStory, stackOf } from './selection-turn-test-support'
 import { strokedPaths } from './stroked-paths-test-support'
 
-// The brass line along the wall that a paint would go onto; the selection color is another brass.
-// A selected wall also gets an accent mark beside its face, but that is a fill and no stroke.
-const ACCENT_COLOR = '#b5894a'
-
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
 })
 
+/**
+ * The brass lines along the wall that a paint would go onto; the selection color is another brass.
+ * A selected wall also gets an accent mark beside its face, but that is a fill and no stroke.
+ */
 function activeFaceLines(recorder: ReturnType<typeof recordingContext>) {
   return strokedPaths(recorder).filter(
-    (stroke) => stroke.style === ACCENT_COLOR && stroke.width === PLAN_INK_OVERLAY_WIDTH,
+    (stroke) => stroke.style === ACCENT_HEX && stroke.width === PLAN_INK_OVERLAY_WIDTH,
   )
 }
 
