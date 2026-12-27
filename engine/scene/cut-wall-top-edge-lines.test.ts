@@ -21,12 +21,16 @@ import {
   placedWall,
   REACH,
   square,
+  turnedBy,
   UNDER_THE_ROOF,
   type Placement,
 } from './wall-top-cut-test-support'
 
 /** Mesh corners are 32-bit numbers, so places are compared to a hundredth of a millimeter. */
 const NEAR_MM = 0.01
+
+/** So far out that the rounding of a thin upright face to 32 bits turns the normals of its triangles. */
+const FAR_FROM_THE_ORIGIN = turnedBy(Math.PI / 12, { x: 20000, y: 15000 })
 
 /** The height of the roof over a place in the frame of the wall; none where no roof is over it. */
 type RoofHeight = (x: number, y: number) => number | undefined
@@ -82,6 +86,7 @@ function linesBetween(lines: readonly OverlayLine[], one: RoofPoint, other: Roof
 describe.each([
   { where: 'along x', placement: ALONG_X },
   { where: 'at a slant', placement: AT_A_SLANT },
+  { where: 'at a slant far from the plan origin', placement: FAR_FROM_THE_ORIGIN },
 ])('the edge overlay on a wall $where that a roof cuts', ({ placement }) => {
   it('draws no line along the cut and keeps the other edges of the wall', () => {
     const run = { ...alongX(0, WALL_LENGTH), footprint: square(0, WALL_LENGTH) }
