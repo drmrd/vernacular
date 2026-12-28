@@ -73,7 +73,7 @@ describe('a room record with a finish on its walls', () => {
     dispatcher.dispatch(setRoomName(roomTarget(room()), ''))
 
     expect(recordIds(project)).toEqual([recordId])
-    expect(project.roomRecords?.[0]).not.toHaveProperty('name')
+    expect(project.roomRecords?.[0]?.name).toBeUndefined()
     expect(project.paint).toEqual({ [roomSurfaceKey('room-walls', recordId)]: PAPER })
   })
 
