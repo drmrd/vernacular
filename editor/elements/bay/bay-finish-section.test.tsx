@@ -310,6 +310,17 @@ describe('the facet chosen on one bay', () => {
     expect(pressedScope()).toEqual(['This story'])
     expect(pressedFacet()).toEqual(['Right side'])
   })
+
+  it('stays active when another bay is selected', async () => {
+    const floor = houseFloor([southBay(), southBay({ id: 'bay-2', hostWallId: 'north' })])
+    const { select, surfaceSelection } = renderBayInspector(southBay(), undefined, floor)
+    await press(scopeOption('This facet'))
+    await press(facetOption('Left side'))
+
+    select({ kind: BAY_KIND_ID, id: 'bay-2' })
+
+    expect(surfaceSelection.getActiveSurface()).toEqual(outsideOf(LEFT))
+  })
 })
 
 /** A room built against the south wall, round the whole sample bay. */
