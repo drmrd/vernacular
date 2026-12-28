@@ -1,14 +1,19 @@
 import { convexParts } from '../geometry/convex-parts'
 import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { ringEdges } from '../geometry/ring-edges'
+import { pointOnSegment } from '../geometry/segment'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { type WallFaceGap, wallFaceGeometry, type WallFaceStretch } from '../geometry/wall-face'
 import type { Point } from '../model/types'
 import { canonicalOuterLoop } from '../scene/winding'
 
+import { farEnd } from './buried-wall-ends'
 import {
+  type BodiesAt,
   bodiesMeeting,
   type FaceLine,
   partWithoutMouths,
+  reachingPast,
   type WallBody,
   type WallEnd,
   withoutHiddenEnds,
@@ -93,42 +98,98 @@ interface CutMaterial {
 
 /** The face lines of each edge, open where other cut material near it stands on them or hides an end. */
 function strokedFaceLines(cut: CutMaterial): FaceLine[][] {
+  const bodiesByEdge = bodiesReachingFaces(cut)
   return cut.footprints.map(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) => {
-    const bodies = bodiesBeside(cut, edgeIndex)
-    const sides = bodies.flatMap(ringEdges).map(({ from, to }): WallEnd => [from, to])
-    const hiding = bodiesMeeting(bodies)
-    const stroked = (face: FaceLine, part: FaceLine): readonly FaceLine[] =>
-      withoutHiddenEnds(part, hiding).flatMap((shown) => partWithoutMouths(face, shown, sides))
+    const bodiesAt = bodiesByEdge.get(edgeIndex) as BodiesAt
+    const strokedPlus = strokesBeside([aPlus, bPlus], bodiesAt([aPlus, bPlus]))
+    const strokedMinus = strokesBeside([aMinus, bMinus], bodiesAt([bMinus, aMinus]))
     return (cut.stretches[edgeIndex] as WallFaceStretch[]).flatMap(({ plusFace, minusFace }) => [
-      ...stroked([aPlus, bPlus], plusFace),
-      ...stroked([aMinus, bMinus], minusFace),
+      ...strokedPlus(plusFace),
+      ...strokedMinus(minusFace),
     ])
   })
 }
 
+/** What the bodies leave to stroke of a part of `face`. */
+function strokesBeside(
+  face: FaceLine,
+  bodies: readonly WallBody[],
+): (part: FaceLine) => readonly FaceLine[] {
+  const sides = bodies.flatMap(ringEdges).map(({ from, to }): WallEnd => [from, to])
+  return (part) =>
+    withoutHiddenEnds(part, () => bodies).flatMap((shown) => partWithoutMouths(face, shown, sides))
+}
+
 /**
- * The thinner walls and the fills that meet an edge at its junctions, or meet the next piece of the
- * same wall: a wall that ends on the far side can split the thick wall inside the mouth of a thin
- * one, and the thin wall then meets only one of the two pieces. A wall no thinner than the edge is
- * not looked at, so walls of one thickness cost one comparison each. The pieces held in an opening
- * are left out: they can be part of the wall of the edge itself.
+ * For each edge, the bodies that reach out past a face of it. The face has to run with the wall on
+ * its right. The pieces of one straight run share their bodies, so each run is looked up once.
  */
-function bodiesBeside(cut: CutMaterial, edgeIndex: number): WallBody[] {
-  const { graph, thicknessByEdge, fans, stretches, cores } = cut
-  const { wallId } = graph.edges[edgeIndex] as GraphEdge
-  const thickness = thicknessByEdge[edgeIndex] as number
-  const meeting = (index: number): readonly number[] => {
-    const { a, b } = graph.edges[index] as GraphEdge
-    return [a, b].flatMap((junction) => fans.get(junction) as readonly number[])
+function bodiesReachingFaces(cut: CutMaterial): ReadonlyMap<number, BodiesAt> {
+  const bodiesByEdge = new Map<number, BodiesAt>()
+  for (const edgeIndex of cut.graph.edges.keys()) {
+    if (bodiesByEdge.has(edgeIndex)) continue
+    const run = straightRun(cut, edgeIndex)
+    const bodiesAt = reachingPast(bodiesMeeting(bodiesBeside(cut, run)))
+    for (const piece of run) bodiesByEdge.set(piece, bodiesAt)
   }
-  const run = meeting(edgeIndex).filter((other) => graph.edges[other]?.wallId === wallId)
-  const thinner = [...new Set(run.flatMap(meeting))].filter(
-    (other) => (thicknessByEdge[other] as number) < thickness,
-  )
+  return bodiesByEdge
+}
+
+/**
+ * The edges of one thickness that go on from each other in a straight line, `first` among them.
+ * Walls that end on the far side can split a thick wall before or inside the mouth of a thin one,
+ * and the thin wall then meets only one of the pieces.
+ */
+function straightRun(cut: CutMaterial, first: number): ReadonlySet<number> {
+  const run = new Set([first])
+  // The loop also visits the pieces that it adds.
+  for (const edgeIndex of run) {
+    for (const next of piecesGoingOnFrom(cut, edgeIndex)) run.add(next)
+  }
+  return run
+}
+
+/** The edges as thick as this one that leave one of its junctions in line with it. */
+function piecesGoingOnFrom(cut: CutMaterial, edgeIndex: number): number[] {
+  const { graph, thicknessByEdge, fans } = cut
+  const { a, b } = graph.edges[edgeIndex] as GraphEdge
+  return [a, b].flatMap((junction) => {
+    const farPoint = (index: number): Point =>
+      graph.vertices[farEnd(cut, { edgeIndex: index, end: junction })] as Point
+    return (fans.get(junction) as readonly number[])
+      .filter((other) => thicknessByEdge[other] === thicknessByEdge[edgeIndex])
+      .filter((other) =>
+        pointOnSegment(
+          graph.vertices[junction] as Point,
+          farPoint(edgeIndex),
+          farPoint(other),
+          LENGTH_TOLERANCE_MM,
+        ),
+      )
+  })
+}
+
+/**
+ * The thinner walls and the fills that meet a straight run at its junctions. A wall no thinner than
+ * the run is not looked at. The pieces held in an opening are left out: they can be part of the wall
+ * of the run itself.
+ */
+function bodiesBeside(cut: CutMaterial, run: ReadonlySet<number>): WallBody[] {
+  const { graph, thicknessByEdge, fans, stretches, cores } = cut
+  const meeting = [...run].flatMap((piece) => {
+    const { a, b } = graph.edges[piece] as GraphEdge
+    return [a, b].flatMap((junction) =>
+      (fans.get(junction) as readonly number[]).filter(
+        (other) => (thicknessByEdge[other] as number) < (thicknessByEdge[piece] as number),
+      ),
+    )
+  })
   return [
-    ...thinner.flatMap((other) => stretches[other] as WallFaceStretch[]).map(({ poche }) => poche),
+    ...[...new Set(meeting)]
+      .flatMap((other) => stretches[other] as WallFaceStretch[])
+      .map(({ poche }) => poche),
     ...cores
-      .filter(({ edgeIndexes }) => run.some((piece) => edgeIndexes.includes(piece)))
+      .filter(({ edgeIndexes }) => edgeIndexes.some((index) => run.has(index)))
       .flatMap(({ clear }) => clear)
       .flatMap(convexParts),
   ]
