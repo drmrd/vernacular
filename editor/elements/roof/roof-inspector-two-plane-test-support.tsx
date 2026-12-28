@@ -86,6 +86,14 @@ export function pressedForms(): (string | null)[] {
     .map((button) => button.textContent)
 }
 
+/** What the status lines of the inspector say; a region that stands empty says nothing. */
+export function statusLines(): string[] {
+  return screen
+    .queryAllByRole('status')
+    .map((region) => region.textContent)
+    .filter((text) => text !== '')
+}
+
 /** The sentence the roof rules give for a refused roof, which the inspector shows at the field. */
 export function ruleSentenceFor(refused: Roof): string {
   try {
