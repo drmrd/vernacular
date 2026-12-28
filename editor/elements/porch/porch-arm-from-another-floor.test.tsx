@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import {
   inMillimeters,
+  liveRegionText,
   nudgeCandidateBy,
   press,
   pressEscape,
@@ -12,6 +13,7 @@ import {
   addArmButton,
   ARM_FIRST,
   ARM_SECOND,
+  ARMED_SENTENCE,
   clickAddArm,
   JOINED_CORNERS,
 } from './porch-arm-tool-test-support'
@@ -54,6 +56,7 @@ describe('"Add arm" pressed by pointer on a porch of another floor', () => {
     await clickAddArm()
 
     expectArmedOnTheFloorOfThePorch(mounted)
+    expect(liveRegionText()).toBe(ARMED_SENTENCE)
   })
 
   it('adds an arm to that porch with the next two clicks', async () => {
@@ -87,6 +90,7 @@ describe('Enter on "Add arm" for a porch of another floor', () => {
 
     expectArmedOnTheFloorOfThePorch(mounted)
     expect(screen.getByRole('option', { name: /^Porch 1/ })).toHaveFocus()
+    expect(liveRegionText()).toBe(ARMED_SENTENCE)
   })
 
   it('adds an arm to that porch with the arrow keys and two more Enters', async () => {
