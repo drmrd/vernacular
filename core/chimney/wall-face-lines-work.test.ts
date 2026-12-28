@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it, vi } from 'vitest'
 import { distance } from '../geometry/point'
+import { pointInPolygon } from '../geometry/polygon'
 import { pointOnSegment } from '../geometry/segment'
 import type * as Segment from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
@@ -26,6 +27,7 @@ const LONG_WALL_MM = 30000
 const STUB_SPACING_MM = 300
 const MOST_GROWTH_FOR_TWICE_THE_WALLS = 2.5
 const RANDOM_PLANS = 50
+const PROBE_IN_MM = 1
 const SEED = 20261228
 
 const THICK_MM = 450
@@ -124,6 +126,24 @@ const twoThinWallsOnOneFace = (): Wall[] => [
   wallOf('east', [at(THICK_LENGTH_MM, 0), at(THICK_LENGTH_MM - 707.107, 707.107)], THIN_MM),
 ]
 
+/**
+ * Whether a piece stands over one end of a plain line, on the open side of the face. The plain way
+ * knows only the ends that lie on a face whole, so such a floor has less to draw than it finds.
+ */
+function hidesAnEndOfSomeLine(floor: ReturnType<typeof floorOf>): boolean {
+  const rings = standingPieces(floor).map((p) => [p.aPlus, p.bPlus, p.bMinus, p.aMinus])
+  return plainFaceLines(floor).some(({ start, end }) => {
+    const length = distance(start, end)
+    const along = at((end.x - start.x) / length, (end.y - start.y) / length)
+    const inward = Math.min(PROBE_IN_MM, length / 2)
+    return [inward, length - inward].some((t) => {
+      const x = start.x + along.x * t - along.y * LENGTH_TOLERANCE_MM
+      const y = start.y + along.y * t + along.x * LENGTH_TOLERANCE_MM
+      return rings.some((ring) => pointInPolygon(at(x, y), ring))
+    })
+  })
+}
+
 /** Each line, turned back by `degrees` and rounded to the millimeter, sorted. */
 function lineKeys(lines: readonly WallFaceLine[], degrees = 0): string[] {
   const back = turned(-degrees)
@@ -179,6 +199,7 @@ describe('the wall face lines of a floor beside testing every face against every
     fc.assert(
       fc.property(planArbitrary(), ({ walls }) => {
         const floor = floorOf(walls)
+        fc.pre(!hidesAnEndOfSomeLine(floor))
 
         expect(wallFaceLines(floor)).toEqual(plainFaceLines(floor))
       }),
