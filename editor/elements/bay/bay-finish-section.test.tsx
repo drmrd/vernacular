@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   BAY_KIND_ID,
   MAX_BOW_SEGMENTS,
+  addWall,
   deriveFloorPlanGeometry,
   exteriorRegionRef,
   facetWallId,
@@ -235,6 +236,12 @@ describe('the Finish section of a bay after a click in 3D', () => {
 })
 
 const NINE_FACET_BOW = sampleBowBay({ side: 'negative', segments: MAX_BOW_SEGMENTS })
+/** A room built against the south wall, round the left side of the sample bay alone. */
+const NEIGHBOR_ROOM = [
+  houseWall('next-west', { x: 4600, y: -600 }, { x: 4600, y: -1200 }),
+  houseWall('next-south', { x: 4600, y: -1200 }, { x: 6000, y: -1200 }),
+  houseWall('next-east', { x: 6000, y: -1200 }, { x: 6000, y: 0 }),
+]
 
 describe('the facets that the Finish section of a bay offers', () => {
   it('are all nine of the widest bow, in a group that wraps', () => {
@@ -246,15 +253,35 @@ describe('the facets that the Finish section of a bay offers', () => {
   })
 
   it('include the one shown after a bow loses the facet that was chosen', async () => {
-    const { session, stored } = renderSection(NINE_FACET_BOW)
+    const { session, stored, active } = renderSection(NINE_FACET_BOW)
     await press(scopeOption('This facet'))
     await press(facetOption('Facet 1'))
 
     act(() => void session.dispatch(setBay(HOUSE_FLOOR_ID, 'bay-1', { segments: 5 })))
 
     expect(pressedFacet()).toEqual(['Facet 5'])
+    expect(active()).toEqual(outsideOf(0))
     await choose('Stucco')
     expect(stored()).toEqual(patterns([outsideOf(0), 'stucco']))
+  })
+
+  it('include the one shown after a neighbor room closes in the facet that was chosen', async () => {
+    const { session, stored, active } = renderSection()
+    await press(scopeOption('This facet'))
+    await press(facetOption('Left side'))
+    expect(active()).toEqual(outsideOf(LEFT))
+
+    act(() => {
+      for (const { start, end } of NEIGHBOR_ROOM) {
+        session.dispatch(addWall(HOUSE_FLOOR_ID, start, end))
+      }
+    })
+
+    expect(facetNames()).toEqual(['Front', 'Right side'])
+    expect(pressedFacet()).toEqual(['Right side'])
+    expect(active()).toEqual(outsideOf(RIGHT))
+    await choose('Stucco')
+    expect(stored()).toEqual(patterns([outsideOf(RIGHT), 'stucco']))
   })
 
   it('include the one shown after a canted bay becomes a box bay', async () => {
