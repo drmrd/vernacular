@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { shadowColor } from '../color/operations'
 import { colorFromHex } from '../color/color'
 import { builtinCladdingPatterns } from '../registries/claddings'
+import { builtinInteriorWallCoverings } from '../registries/interior-wall-coverings'
 import { patternInColor, type PatternFinish } from './pattern-colors'
 
 const OLD_FIELD = colorFromHex('#8a3b2e')
@@ -13,6 +14,10 @@ const SCALE_MM = 321
 const WOOD_CLADDINGS = Object.values(builtinCladdingPatterns.entries)
   .filter((cladding) => cladding.material === 'wood')
   .map((cladding) => cladding.id)
+
+const WOOD_COVERINGS = Object.values(builtinInteriorWallCoverings.entries)
+  .filter((covering) => covering.material === 'wood')
+  .map((covering) => covering.id)
 
 function finish(patternId: string, colors: PatternFinish['colors']): PatternFinish {
   return { kind: 'pattern', patternId, scale: SCALE_MM, colors }
@@ -28,6 +33,27 @@ describe('patternInColor', () => {
   it.each(WOOD_CLADDINGS)('makes the line of %s the shadow of the new color', (patternId) => {
     expect(patternInColor(finish(patternId, [OLD_FIELD, LINE]), CHOSEN)).toEqual(
       finish(patternId, [CHOSEN, shadowColor(CHOSEN)]),
+    )
+  })
+
+  it.each(WOOD_COVERINGS)('makes the line of %s the shadow of the new color', (patternId) => {
+    expect(patternInColor(finish(patternId, [OLD_FIELD, LINE]), CHOSEN)).toEqual(
+      finish(patternId, [CHOSEN, shadowColor(CHOSEN)]),
+    )
+  })
+
+  it.each(['striped-wallpaper', 'diamond-wallpaper', 'subway-tile', 'square-wall-tile'])(
+    'keeps the second color of %s',
+    (patternId) => {
+      expect(patternInColor(finish(patternId, [OLD_FIELD, LINE]), CHOSEN)).toEqual(
+        finish(patternId, [CHOSEN, LINE]),
+      )
+    },
+  )
+
+  it('keeps the one color of plaster as one color', () => {
+    expect(patternInColor(finish('plaster', [OLD_FIELD]), CHOSEN)).toEqual(
+      finish('plaster', [CHOSEN]),
     )
   })
 

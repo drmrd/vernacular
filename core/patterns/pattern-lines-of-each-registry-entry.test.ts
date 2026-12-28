@@ -20,7 +20,11 @@ const TRUE_WIDTH = { width: 0, height: 0 }
 
 const lineKey = colorBytes(LINE).join()
 const patterns = Object.values(builtinSurfacePatterns.entries)
-const linedPatterns = patterns.filter(({ motif }) => motif.kind !== 'plain')
+// A cell of diamonds holds only the tips of its figures where the lines are read; the
+// diamonds raster tests hold the figure in place.
+const linedPatterns = patterns.filter(
+  ({ motif }) => motif.kind !== 'plain' && motif.kind !== 'diamonds',
+)
 
 /** One row or column of a raster, beside the line test of the motif along the same path. */
 interface Scan {
@@ -183,6 +187,16 @@ describe('patternShape line width', () => {
     [{ kind: 'battens', spacing: 256, battenWidth: 64, shadowWidth: 8 }, 8],
     [
       {
+        kind: 'diamonds',
+        repeatWidth: 256,
+        repeatHeight: 256,
+        figureWidth: 40,
+        figureHeight: 64,
+      },
+      40,
+    ],
+    [
+      {
         kind: 'bond',
         stretcherModule: 400,
         headersPerStretcher: 2,
@@ -197,7 +211,10 @@ describe('patternShape line width', () => {
     ],
   ]
 
-  it.each(motifs)('is the joint, seam, slat, or shadow line of %o', (motif, lineWidth) => {
-    expect(patternShape(motif).lineWidth).toBe(lineWidth)
-  })
+  it.each(motifs)(
+    'is the joint, seam, slat, shadow line, or small figure of %o',
+    (motif, lineWidth) => {
+      expect(patternShape(motif).lineWidth).toBe(lineWidth)
+    },
+  )
 })

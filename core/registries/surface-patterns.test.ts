@@ -3,6 +3,7 @@ import { exteriorRegionRef } from '../paint/outdoor-face-surfaces'
 import type { SurfaceRef } from '../model/paint'
 import { builtinCladdingPatterns } from './claddings'
 import { builtinFloorPatterns } from './floor-patterns'
+import { builtinInteriorWallCoverings } from './interior-wall-coverings'
 import { getEntry } from './registry'
 import { builtinRoofingPatterns } from './roofing'
 import { builtinSurfacePatterns, patternFamilyFor } from './surface-patterns'
@@ -16,7 +17,7 @@ const room = { floorId, roomId: 'room-1' }
 const gable = { kind: 'gable-wall', roofId, edgeId: 'edge-1' } as const
 
 describe('builtinSurfacePatterns', () => {
-  it('finds a floor pattern, a roofing pattern, and a cladding by id', () => {
+  it('finds a floor pattern, a roofing pattern, a cladding, and a wall covering by id', () => {
     expect(getEntry(builtinSurfacePatterns, 'plank')).toBe(getEntry(builtinFloorPatterns, 'plank'))
     expect(getEntry(builtinSurfacePatterns, 'slate')).toBe(
       getEntry(builtinRoofingPatterns, 'slate'),
@@ -24,12 +25,19 @@ describe('builtinSurfacePatterns', () => {
     expect(getEntry(builtinSurfacePatterns, 'clapboard')).toBe(
       getEntry(builtinCladdingPatterns, 'clapboard'),
     )
+    expect(getEntry(builtinSurfacePatterns, 'beadboard')).toBe(
+      getEntry(builtinInteriorWallCoverings, 'beadboard'),
+    )
   })
 
   it('keeps ids unique across families', () => {
-    const ids = [builtinFloorPatterns, builtinRoofingPatterns, builtinCladdingPatterns].flatMap(
-      (family) => Object.keys(family.entries),
-    )
+    const families = [
+      builtinFloorPatterns,
+      builtinRoofingPatterns,
+      builtinCladdingPatterns,
+      builtinInteriorWallCoverings,
+    ]
+    const ids = families.flatMap((family) => Object.keys(family.entries))
 
     expect(new Set(ids).size).toBe(ids.length)
     expect(Object.keys(builtinSurfacePatterns.entries)).toHaveLength(ids.length)
@@ -66,8 +74,13 @@ describe('patternFamilyFor', () => {
 
   it.each<[string, SurfaceRef]>([
     ['a whole wall side', { kind: 'wall-face', wallId, side: 'left' }],
-    ['another region of a wall', { kind: 'wall-face', wallId, side: 'left', region: 'wainscot' }],
     ['the inside of a gable wall', { ...gable, side: 'inside' }],
+  ])('offers interior wall coverings for %s', (_, surface) => {
+    expect(patternFamilyFor(surface)).toBe(builtinInteriorWallCoverings)
+  })
+
+  it.each<[string, SurfaceRef]>([
+    ['another region of a wall', { kind: 'wall-face', wallId, side: 'left', region: 'wainscot' }],
     ['a ceiling', { kind: 'ceiling', floorId }],
     ['the ceiling of a room', { kind: 'room-ceiling', ...room }],
     ['the trim of a roof', { kind: 'roof-trim', roofId }],
