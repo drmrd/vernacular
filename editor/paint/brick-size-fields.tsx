@@ -21,7 +21,7 @@ import { CLADDING_FIELD_UNITS } from './cladding-field-units'
 import { CladdingSizeField } from './cladding-size-field'
 
 const CUSTOM_SIZE_ID = 'custom'
-const CUSTOM_SIZE_NOTE = 'The lengths below. Measure a few bricks and ten courses of the wall.'
+const CUSTOM_SIZE_NOTE = 'The lengths below. Measure a few bricks and ten courses.'
 
 interface BrickSizeOptionsProps {
   label: string
