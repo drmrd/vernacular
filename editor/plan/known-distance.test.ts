@@ -92,6 +92,16 @@ describe('a change of the unit of a known distance', () => {
     expect(readKnownDistance(inInches, 'imperial')).toEqual(read(TYPED_INCHES_MM))
   })
 
+  it('still refuses a length over the limit that it wrote in the new unit', () => {
+    const changed = inUnit({ text: '250' }, 'metric', 'cm')
+
+    expect(changed.text).toBe('25000')
+    expect(readKnownDistance(changed, 'metric')).toEqual({
+      status: 'refused',
+      sentence: LIMIT_SENTENCE,
+    })
+  })
+
   it.each(['', 'abc'])('keeps the text "%s", which holds no length', (text) => {
     expect(inUnit({ text }, 'metric', 'cm')).toMatchObject({ text, pickedUnit: 'cm' })
   })
