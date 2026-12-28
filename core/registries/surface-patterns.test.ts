@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exteriorRegionRef } from '../paint/outdoor-face-surfaces'
 import type { SurfaceRef } from '../model/paint'
-import { builtinCladdingPatterns } from './claddings'
+import { builtinCladdingPatterns, builtinMasonryCladdings } from './claddings'
 import { builtinFloorPatterns } from './floor-patterns'
 import { builtinInteriorWallCoverings } from './interior-wall-coverings'
 import { getEntry } from './registry'
@@ -72,6 +72,13 @@ describe('patternFamilyFor', () => {
     expect(patternFamilyFor(surface)).toBe(builtinCladdingPatterns)
   })
 
+  it('offers the masonry claddings for a chimney stack', () => {
+    const family = patternFamilyFor({ kind: 'chimney', chimneyId: 'chimney-1' })
+
+    expect(family).toBeDefined()
+    expect(family).toBe(builtinMasonryCladdings)
+  })
+
   it.each<[string, SurfaceRef]>([
     ['a whole wall side', { kind: 'wall-face', wallId, side: 'left' }],
     ['the walls of a room', { kind: 'room-walls', ...room }],
@@ -87,12 +94,15 @@ describe('patternFamilyFor', () => {
     ['the ceiling of a room', { kind: 'room-ceiling', ...room }],
     ['the trim of a roof', { kind: 'roof-trim', roofId }],
     ['the gutter of a roof', { kind: 'roof-gutter', roofId }],
-    ['a chimney', { kind: 'chimney', chimneyId: 'chimney-1' }],
     ['the floor of a porch', { kind: 'porch-floor', porchId }],
     ['the ceiling of a porch', { kind: 'porch-ceiling', porchId }],
     ['the roof of a porch', { kind: 'porch-roof', porchId }],
     ['the roof deck of a porch', { kind: 'porch-roof-deck', porchId }],
+    ['the columns of a porch', { kind: 'porch-part', porchId, part: 'columns' }],
     ['the piers of a porch', { kind: 'porch-part', porchId, part: 'piers' }],
+    ['the steps of a porch', { kind: 'porch-part', porchId, part: 'steps' }],
+    ['the railing of a porch', { kind: 'porch-part', porchId, part: 'railing' }],
+    ['the trim of a porch', { kind: 'porch-part', porchId, part: 'trim' }],
   ])('has no pattern family for %s', (_, surface) => {
     expect(patternFamilyFor(surface)).toBeUndefined()
   })
