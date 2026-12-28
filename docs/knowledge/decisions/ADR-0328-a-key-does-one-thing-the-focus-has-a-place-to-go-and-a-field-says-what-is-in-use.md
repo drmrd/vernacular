@@ -110,10 +110,11 @@ into three groups.
    is armed. The feedback of another armed tool holds its own work, such as the corners of a roof
    outline, and a sentence from elsewhere would replace it.
 
-10. **A list shows a stored choice that it does not hold.** It reads "Unknown (dutch-door)", with the
-    stored id in parentheses, after the known choices. Nothing is stored until the user picks another
-    one. A known type that the list leaves out only here, such as a garden window on a bay facet,
-    shows its own name. This adds to the rule for bay types, which showed the bare id.
+10. **A list shows a stored choice that it does not hold.** It reads
+    "Unknown (door-from-a-plugin)", with the stored id in parentheses, after the known choices.
+    Nothing is stored until the user picks another one. A known type that the list leaves out only
+    here, such as a garden window on a bay facet, shows its own name. This adds to the rule for bay
+    types, which showed the bare id.
 
 11. **A chord goes to the editor unless a text field has the focus.** A chord is Cmd or Ctrl without
     Alt, with a key that is one printable character other than Space. In a list, a checkbox, a radio
