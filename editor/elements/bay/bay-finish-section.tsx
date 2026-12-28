@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import {
+  exteriorRegionRef,
   rawWallId,
   resolveSurfacePaint,
   setSurfaceEntries,
@@ -10,6 +11,7 @@ import { Button, SectionLabel, Segmented } from '../../design-system'
 import { outdoorWallOf } from '../../plan/outdoor-wall'
 import { OutsideFinishControls } from '../../plan/outside-finish-controls'
 import { useOutdoorFaces } from '../../plan/use-story-outdoor-faces'
+import { useWallFaceHighlight } from '../../plan/use-wall-face-highlight'
 import type { ElementInspectorProps } from '../element-editor'
 import {
   claddableFacets,
@@ -22,20 +24,26 @@ import '../../plan/finish-section.css'
 
 interface BayFacetSwitchProps {
   facets: readonly CladdableFacet[]
-  shown: CladdableFacet
+  shown: ShownFacet
   onSelect: (facet: CladdableFacet) => void
 }
 
+/** The switch between the facets of the bay. The plan highlights the outdoor face of the shown one, or
+ *  of the one whose option is under the pointer. */
 function BayFacetSwitch({ facets, shown, onSelect }: BayFacetSwitchProps): ReactElement {
+  const facetOf = (value: string) => facets.find(({ wallId }) => wallId === value) as CladdableFacet
+  const highlightOption = useWallFaceHighlight(
+    exteriorRegionRef(shown.facet.wallId, shown.side),
+    (value) => exteriorRegionRef(value, facetOf(value).sides[0]),
+  )
   return (
     <Segmented
       label="Bay facet"
       wrap
       options={facets.map(({ wallId, name }) => ({ value: wallId, label: name }))}
-      value={shown.wallId}
-      onSelect={(value) =>
-        onSelect(facets.find(({ wallId }) => wallId === value) as CladdableFacet)
-      }
+      value={shown.facet.wallId}
+      onSelect={(value) => onSelect(facetOf(value))}
+      onHover={highlightOption}
     />
   )
 }
@@ -93,7 +101,7 @@ export function BayFinishSection({
       <SectionLabel>Finish</SectionLabel>
       <BayFacetSwitch
         facets={facets}
-        shown={facet}
+        shown={shown}
         onSelect={(chosen) => selectFacet(chosen, outdoor.story.hasCladding)}
       />
       <OutsideFinishControls
