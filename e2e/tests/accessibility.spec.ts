@@ -1,12 +1,24 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { gotoEditor } from './journeys/support'
+import { drawWall, expectWallCount, gotoEditor } from './journeys/support'
 
 test.describe('Home page accessibility', () => {
   test('has no axe-core violations when the shell shows', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1, name: 'Vernacular' })).toBeVisible()
     const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+  })
+
+  test('has no axe-core violations in the group of the plan elements', async ({ page }) => {
+    await gotoEditor(page)
+    await drawWall(page, { x: 120, y: 200 }, { x: 520, y: 200 })
+    await expectWallCount(page, 1)
+    const group = page.getByRole('group', { name: 'Plan elements' })
+    await expect(group.getByRole('option')).toHaveCount(1)
+
+    const results = await new AxeBuilder({ page }).include('.plan-overlay').analyze()
+
     expect(results.violations).toEqual([])
   })
 

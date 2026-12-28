@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
 import { webFontsSettled } from './journeys/support'
 import { chooseDrafting } from './live-pane-frames'
 import { drawnRoomCanvas, stableFrame } from './scene-helpers'
@@ -27,12 +28,16 @@ test.describe('Live three-dimensional accessibility', () => {
     const before = await stableFrame(canvas)
 
     const region = page.getByRole('region', { name: /3d preview/i })
-    const option = region.getByRole('option').first()
+    const group = region.getByRole('group', { name: '3D elements' })
+    const option = group.getByRole('option').first()
     await option.focus()
     await page.keyboard.press('Enter')
 
     await expect(option).toHaveAttribute('aria-selected', 'true')
     const after = await stableFrame(canvas)
     expect(after.equals(before)).toBe(false)
+
+    const audit = await new AxeBuilder({ page }).include('[aria-label="3D elements"]').analyze()
+    expect(audit.violations).toEqual([])
   })
 })
