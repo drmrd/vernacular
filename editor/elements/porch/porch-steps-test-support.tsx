@@ -323,6 +323,10 @@ export function mountSelectedPorch(
     porchFloorId,
     /** The commands dispatched since the mount, in order. */
     dispatched: sent.commands,
+    /** The floor the plan shows. */
+    activeFloorId: (): string | null => activeFloor.getActiveFloorId(),
+    /** Calls `listener` each time another floor becomes the active one. */
+    onFloorChange: (listener: () => void) => activeFloor.subscribe(listener),
     /** The porch as the session stores it. */
     storedPorch: (): Porch | undefined =>
       session.getProject().floors.find((floor) => floor.id === porchFloorId)?.porches?.[0],
