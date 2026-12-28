@@ -15,27 +15,37 @@ import { wallHeight } from './wall-height'
 import { planeOf, wallTopOver } from './wall-top'
 import { passesOver } from './wall-top-cut'
 
+/** The rectangle on plan of a wall under the two extents, the one along it and the one across it. */
+function groundOnWall(
+  node: OpeningSceneNode,
+  along: OpeningFillExtent,
+  across: OpeningFillExtent,
+): Point[] {
+  const middleOnCenterline = shift(node.center, node.along, (along.min + along.max) / 2)
+  const middle = shift(middleOnCenterline, node.normal, (across.min + across.max) / 2)
+  return rectangleOutline(middle, node.along, {
+    along: along.max - along.min,
+    across: across.max - across.min,
+  })
+}
+
 /** The ground behind a stone: as far into the wall from its face as the stone stands out from it. */
 function groundBehind(
   node: OpeningSceneNode,
   along: OpeningFillExtent,
   [faceMm, frontMm]: readonly [number, number],
 ): Point[] {
-  const middleOnCenterline = shift(node.center, node.along, (along.min + along.max) / 2)
-  const middle = shift(middleOnCenterline, node.normal, faceMm - (frontMm - faceMm) / 2)
-  return rectangleOutline(middle, node.along, {
-    along: along.max - along.min,
-    across: Math.abs(frontMm - faceMm),
+  const backMm = faceMm - (frontMm - faceMm)
+  return groundOnWall(node, along, {
+    min: Math.min(faceMm, backMm),
+    max: Math.max(faceMm, backMm),
   })
 }
 
 /** The ground of the wall behind a stone, from one face of the wall to the other. */
 function wallBehind(node: OpeningSceneNode, along: OpeningFillExtent): Point[] {
-  const middle = shift(node.center, node.along, (along.min + along.max) / 2)
-  return rectangleOutline(middle, node.along, {
-    along: along.max - along.min,
-    across: node.hostThickness,
-  })
+  const halfMm = node.hostThickness / 2
+  return groundOnWall(node, along, { min: -halfMm, max: halfMm })
 }
 
 type StoneOnPlan = Pick<OpeningStone, 'along' | 'across'>
