@@ -3,7 +3,8 @@ import fc from 'fast-check'
 import { pointInPolygon } from '../geometry/polygon'
 import { pointOnSegment } from '../geometry/segment'
 import type { Point, Wall } from '../model/types'
-import { at, deriveDrawing, drawnRings, wallOf } from './partition-end-test-support'
+import { at, deriveDrawing, drawnRings } from './partition-end-test-support'
+import { armsOfLength, type Line } from './wall-cut-test-support'
 import { isPointFootprint } from './wall-footprint'
 
 /** A wall that leaves the origin, `degrees` counterclockwise from the x axis. */
@@ -13,7 +14,6 @@ export interface StarArm {
 }
 
 const STAR_WALL_MM = 1500
-const HALF_TURN_DEGREES = 180
 const GRID_DEGREES = 15
 const GRID_STEPS = 24
 /** Neighbors at least this many grid steps apart are at least 30 degrees apart. */
@@ -31,12 +31,10 @@ const SAMPLE_MARGIN_MM = 1
 const BESIDE_MM = 0.1
 const ON_LINE_MM = 0.5
 
+const starArm = armsOfLength(STAR_WALL_MM)
+
 export function starWalls(arms: readonly StarArm[]): Wall[] {
-  return arms.map(({ thickness, degrees }, index) => {
-    const angle = (degrees * Math.PI) / HALF_TURN_DEGREES
-    const far = at(STAR_WALL_MM * Math.cos(angle), STAR_WALL_MM * Math.sin(angle))
-    return wallOf(`arm-${index}`, [at(0, 0), far], thickness)
-  })
+  return arms.map(({ thickness, degrees }, index) => starArm(`arm-${index}`, thickness, degrees))
 }
 
 function farEnoughApart(arms: readonly { step: number }[]): boolean {
@@ -65,8 +63,6 @@ export function starArbitrary(): fc.Arbitrary<StarArm[]> {
       chosen.map(({ thickness, step }) => ({ thickness, degrees: step * GRID_DEGREES + turn })),
     )
 }
-
-type Line = readonly [Point, Point]
 
 /** Both long faces of every wall piece, each with the wall on its right. */
 function facesOf(walls: readonly Wall[]): Line[] {
