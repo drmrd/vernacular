@@ -4,7 +4,7 @@ import { distance, midpoint, pointBetween } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
 import { pointOnSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import { crossProduct, dot, subtract } from '../geometry/vector'
+import { dot, leftTurn, subtract } from '../geometry/vector'
 import type { Point, Wall } from '../model/types'
 import { at, deriveDrawing, drawnRings, wallOf } from './partition-end-test-support'
 import { armsOfLength, type Line } from './wall-cut-test-support'
@@ -21,6 +21,7 @@ const GRID_DEGREES = 15
 const GRID_STEPS = 24
 /** Neighbors at least this many grid steps apart are at least 30 degrees apart. */
 const LEAST_STEPS_APART = 2
+const MOST_ARMS = 5
 const STUD_MM = 75
 const PARTITION_MM = 114
 const BLOCK_MM = 150
@@ -60,7 +61,7 @@ export function starArbitrary(): fc.Arbitrary<StarArm[]> {
     step: fc.integer({ min: 0, max: GRID_STEPS - 1 }),
   })
   const arms = fc
-    .uniqueArray(arm, { minLength: 2, maxLength: 5, selector: ({ step }) => step })
+    .uniqueArray(arm, { minLength: 2, maxLength: MOST_ARMS, selector: ({ step }) => step })
     .filter(farEnoughApart)
   return fc
     .tuple(arms, fc.integer({ min: 0, max: GRID_DEGREES - 1 }))
@@ -71,7 +72,6 @@ export function starArbitrary(): fc.Arbitrary<StarArm[]> {
 
 const LEAST_STUB_MM = 30
 const MOST_STUB_MM = 180
-const MOST_ARMS = 5
 
 /** A star with one arm split into a stub at the origin and a wall that goes on from it. */
 export interface SplitStar {
@@ -181,11 +181,9 @@ function endsOf(footprints: readonly WallFootprint[]): PieceEnd[] {
  * opens no mouth there.
  */
 function endsFromOutside({ corners, far }: PieceEnd, [from, to]: Line, across: Point): boolean {
-  const along = subtract(to, from)
-  const sideOf = (point: Point): number => crossProduct(along, subtract(point, from))
   return (
     corners.every((corner) => pointOnSegment(corner, from, to, LENGTH_TOLERANCE_MM)) &&
-    sideOf(far) * sideOf(across) < 0
+    leftTurn(from, to, far) * leftTurn(from, to, across) < 0
   )
 }
 
