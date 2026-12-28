@@ -1,23 +1,8 @@
 import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-  BAY_KIND_ID,
-  MAX_BOW_SEGMENTS,
-  deriveFloorPlanGeometry,
-  exteriorRegionRef,
-  facetWallId,
-  outdoorFaces,
-  setBay,
-  storyExteriorRef,
-  type SurfaceRef,
-} from '../../../core'
-import {
-  HOUSE_FLOOR_ID,
-  houseFloor,
-  houseWalls,
-  southBay,
-} from '../../../core/bay/bay-house-test-support'
+import { BAY_KIND_ID, MAX_BOW_SEGMENTS, facetWallId, setBay, type SurfaceRef } from '../../../core'
+import { HOUSE_FLOOR_ID, houseFloor, southBay } from '../../../core/bay/bay-house-test-support'
 import { sampleBowBay } from '../../../core/bay/bay-test-support'
 import { claddingOf, paintOf } from '../../paint/cladding-values-fixtures-test-support'
 import { expectInOrder } from '../../plan/document-order-test-support'
@@ -26,15 +11,19 @@ import {
   scopeNames,
   scopeOption,
 } from '../../plan/wall-finish-section-outside-fixtures-test-support'
-import { claddableFacets } from './bay-facet-finish'
 import {
+  CLAD_STORY,
+  FRONT,
+  LEFT,
   NEIGHBOR_ROOM,
-  SHED,
+  RIGHT,
+  STORY,
   choose,
   drawWalls,
   facetNames,
   facetOption,
   finishLabel,
+  outsideOf,
   patterns,
   press,
   pressedFacet,
@@ -45,24 +34,11 @@ import { renderBayInspector } from './bay-inspector-test-support'
 
 afterEach(cleanup)
 
-/** The indexes of the three facets of the sample bay, which count from the start of its wall. */
-const RIGHT = 0
-const FRONT = 1
-const LEFT = 2
-
-const outsideOf = (index: number) => exteriorRegionRef(facetWallId('bay-1', index), 'right')
-const wholeOutsideOf = (index: number): SurfaceRef => ({
-  kind: 'wall-face',
-  wallId: facetWallId('bay-1', index),
-  side: 'right',
-})
 const roomSideOf = (index: number): SurfaceRef => ({
   kind: 'wall-face',
   wallId: facetWallId('bay-1', index),
   side: 'left',
 })
-const STORY = storyExteriorRef(HOUSE_FLOOR_ID)
-const CLAD_STORY = paintOf([STORY, claddingOf('clapboard')])
 const LINE = 'This facet shows the cladding of its story.'
 const USE_STORY = "Use the story's cladding"
 
@@ -242,6 +218,7 @@ describe('the Finish section of a bay after a click in 3D', () => {
 })
 
 const NINE_FACET_BOW = sampleBowBay({ side: 'negative', segments: MAX_BOW_SEGMENTS })
+
 describe('the facets that the Finish section of a bay offers', () => {
   it('are all nine of the widest bow, in a group that wraps', () => {
     renderSection(NINE_FACET_BOW)
@@ -315,48 +292,5 @@ describe('the facet chosen on one bay', () => {
     select({ kind: BAY_KIND_ID, id: 'bay-2' })
 
     expect(surfaceSelection.getActiveSurface()).toEqual(outsideOf(LEFT))
-  })
-})
-
-describe('a bay with no outdoor face', () => {
-  it.each([
-    { what: 'a room is built round it', bay: southBay(), shed: SHED, facetWalls: 3 },
-    { what: 'it is set aside', bay: southBay({ width: 9000 }), shed: [], facetWalls: 0 },
-  ])('has no Finish section when $what', ({ bay, shed, facetWalls }) => {
-    const floor = houseFloor([bay], { walls: [...houseWalls(), ...shed] })
-    expect(claddableFacets(bay, outdoorFaces(deriveFloorPlanGeometry(floor)))).toEqual([])
-
-    const { session } = renderBayInspector(bay, undefined, floor)
-
-    const ids = session.getSceneGraph().walls.map((wall) => wall.id)
-    expect(ids.filter((id) => id.includes('bay:bay-1:facet:'))).toHaveLength(facetWalls)
-    expect(finishLabel()).not.toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Bay facet' })).not.toBeInTheDocument()
-  })
-
-  it('hands the chosen facet its whole side when a room is built round the bay', async () => {
-    const { session, active } = renderSection()
-    await press(scopeOption('This facet'))
-    await press(facetOption('Left side'))
-
-    drawWalls(session, SHED)
-
-    expect(finishLabel()).not.toBeInTheDocument()
-    expect(active()).toEqual(wholeOutsideOf(LEFT))
-  })
-
-  it('takes the chosen facet back from its whole side when that room is undone', async () => {
-    const { session, active, undo } = renderSection(southBay(), CLAD_STORY)
-    await press(scopeOption('This facet'))
-    await press(facetOption('Left side'))
-    drawWalls(session, SHED)
-    expect(active()).toEqual(wholeOutsideOf(LEFT))
-
-    SHED.forEach(() => undo())
-    await act(async () => {})
-
-    expect(pressedFacet()).toEqual(['Left side'])
-    expect(pressedScope()).toEqual(['This facet'])
-    expect(active()).toEqual(outsideOf(LEFT))
   })
 })

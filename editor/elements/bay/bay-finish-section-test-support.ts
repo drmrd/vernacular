@@ -1,16 +1,47 @@
 // Test-only support for the suites of the Finish section of a bay, read through its inspector.
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { addWall, surfaceKey, type Bay, type Project, type SurfaceRef } from '../../../core'
+import {
+  addWall,
+  exteriorRegionRef,
+  facetWallId,
+  storyExteriorRef,
+  surfaceKey,
+  type Bay,
+  type Project,
+  type SurfaceRef,
+} from '../../../core'
 import { HOUSE_FLOOR_ID, houseWall, southBay } from '../../../core/bay/bay-house-test-support'
 import type { EditorSession } from '../../../session'
+import { claddingOf, paintOf } from '../../paint/cladding-values-fixtures-test-support'
 import { renderBayInspector, selectBay } from './bay-inspector-test-support'
+
+/** The indexes of the three facets of the sample bay, which count from the start of its wall. */
+export const RIGHT = 0
+export const FRONT = 1
+export const LEFT = 2
+
+export const outsideOf = (index: number) => exteriorRegionRef(facetWallId('bay-1', index), 'right')
+export const wholeOutsideOf = (index: number): SurfaceRef => ({
+  kind: 'wall-face',
+  wallId: facetWallId('bay-1', index),
+  side: 'right',
+})
+export const STORY = storyExteriorRef(HOUSE_FLOOR_ID)
+export const CLAD_STORY = paintOf([STORY, claddingOf('clapboard')])
 
 /** A room built against the south wall, round the left side of the sample bay alone. */
 export const NEIGHBOR_ROOM = [
   houseWall('next-west', { x: 4600, y: -600 }, { x: 4600, y: -1200 }),
   houseWall('next-south', { x: 4600, y: -1200 }, { x: 6000, y: -1200 }),
   houseWall('next-east', { x: 6000, y: -1200 }, { x: 6000, y: 0 }),
+]
+
+/** A room built against the south wall that meets the front of the sample bay in its middle. */
+export const HALF_ROOM = [
+  houseWall('half-west', { x: 4000, y: -600 }, { x: 4000, y: -1200 }),
+  houseWall('half-south', { x: 4000, y: -1200 }, { x: 6000, y: -1200 }),
+  houseWall('half-east', { x: 6000, y: -1200 }, { x: 6000, y: 0 }),
 ]
 
 /** A room built against the south wall, round the whole sample bay. */
