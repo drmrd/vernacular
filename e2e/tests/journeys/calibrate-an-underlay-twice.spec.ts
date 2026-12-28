@@ -31,6 +31,7 @@ async function expectTheUnitPickerWhole(page: Page): Promise<void> {
   const railBody = page.locator('.ds-app-frame__rail .ds-app-frame__pane-body')
   await railBody.evaluate((body) => (body.scrollLeft = 0))
   await expect(unitPicker(page)).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('textbox', { name: 'Known distance' })).toBeInViewport({ ratio: 1 })
 }
 
 // Starts a calibration from the flyout, then closes the flyout, which can cover the marks.
