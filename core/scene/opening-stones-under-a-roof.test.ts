@@ -169,6 +169,23 @@ describe('the stones of a window under a roof that starts at the outer face of i
   })
 })
 
+/** A roof from the outer faces of the walls over the east end of the house only. */
+function roofOverTheEastEnd(): Roof {
+  const end = { westMm: 4500, southMm: -75, widthMm: 3575, depthMm: 6150 }
+  return { ...boxRoof('roof', { ...end, pitch: 0.5, overhang: 400 }), plateHeight: 2700 }
+}
+
+describe('the stones of a window in a wall that a roof passes over at one end only', () => {
+  it.each([
+    { where: 'under the roof', position: 6300, lintelTop: 2690 },
+    { where: 'clear of the roof', position: 2000, lintelTop: 2700 },
+  ])('end at $lintelTop $where', ({ position, lintelTop }) => {
+    const stones = stonesUnder([roofOverTheEastEnd()], { height: 1600, position })
+
+    expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2500, lintelTop]])
+  })
+})
+
 /** The floor above the ground floor of the house, which stands on its 2700 walls. */
 function upperFloor(changes: Partial<Floor>): Floor {
   return houseFloor([], { id: UPPER, elevation: 2700, walls: [], ...changes })
@@ -224,22 +241,28 @@ function wallsWithTheSouthWallRunOn(): Wall[] {
   return houseWalls().map((wall) => (wall.id === south.id ? south : wall))
 }
 
-describe('the stones of a window by a porch that wraps a corner of the house', () => {
-  it.each([
-    { where: 'on the south wall', hostWallId: 'south', position: 4000, walls: houseWalls() },
-    { where: 'on the east wall', hostWallId: 'east', position: 3000, walls: houseWalls() },
-    {
-      where: 'on a south wall that runs on under the other arm',
-      hostWallId: 'south',
-      position: 4000,
-      walls: wallsWithTheSouthWallRunOn(),
-    },
-  ])('are as in a plain wall $where', ({ hostWallId, position, walls }) => {
-    const openings = [windowWith({ hostWallId, position })]
-    const porches = [porchAroundTheSouthEastCorner(400)]
+describe.each([
+  { porch: 'below the sill', plateHeight: 400 },
+  { porch: 'above the sill', plateHeight: 1900 },
+])(
+  'the stones of a window by a porch $porch that wraps a corner of the house',
+  ({ plateHeight }) => {
+    it.each([
+      { where: 'on the south wall', hostWallId: 'south', position: 4000, walls: houseWalls() },
+      { where: 'on the east wall', hostWallId: 'east', position: 3000, walls: houseWalls() },
+      {
+        where: 'on a south wall that runs on under the other arm',
+        hostWallId: 'south',
+        position: 4000,
+        walls: wallsWithTheSouthWallRunOn(),
+      },
+    ])('are as in a plain wall $where', ({ hostWallId, position, walls }) => {
+      const openings = [windowWith({ hostWallId, position })]
+      const porches = [porchAroundTheSouthEastCorner(plateHeight)]
 
-    const stones = stonesOf([houseFloor([], { walls, openings, porches })])
+      const stones = stonesOf([houseFloor([], { walls, openings, porches })])
 
-    expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2100, 2303]])
-  })
-})
+      expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2100, 2303]])
+    })
+  },
+)
