@@ -190,6 +190,18 @@ describe('a stone that a roof lowers along a part of its top', () => {
       clearEnd: [2200],
     },
     {
+      // Less than half is left at the south end, so the lintel starts at y 1043 and not at 1000.
+      where: 'under a rake that takes the low end of the lintel',
+      part: 'lintel',
+      roofs: [roofThatRisesAlongTheEastWall(1680)],
+      window: { hostWallId: 'east', position: 1600 },
+      top: 2201.5,
+      along: 'y',
+      front: 8095,
+      clear: [[1053, 2200]],
+      clearEnd: [2200],
+    },
+    {
       // The roof starts at x 4500 and its gable end reaches 400 farther west.
       where: 'under a roof that ends over the lintel',
       part: 'lintel',
