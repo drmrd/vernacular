@@ -4,10 +4,12 @@ import {
   DEFAULT_METRIC_PREFERENCES,
   effectiveWallThickness,
   linePath,
+  openingSpansAlong,
   pathEnd,
   pathStart,
   standingFaces,
   uncoveredPartsOf,
+  type HostWallRun,
   type OpeningSceneNode,
   type PlacedPlanPrimitive,
   type PlanBounds,
@@ -33,7 +35,6 @@ import { LABEL_FONT_SIZE_PX } from './label-constants'
 import { jambThicknessFor } from './opening-jamb-thickness'
 import { openingCorners, openingJambs } from './opening-geometry'
 import { inSelectedElement, selectedStretchFaces } from './selected-open-stretches'
-import { openingSpansAlong, type HostWallRun } from './opening-spans'
 import { visibleGridLines } from './grid'
 import {
   centerOf,

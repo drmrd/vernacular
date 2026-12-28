@@ -839,6 +839,8 @@ export {
   resolveConstructionProfile,
 } from './scene/construction-profile'
 export type { ResolvedConstruction } from './scene/construction-profile'
+export type { HostWallRun } from './scene/wall-cut-of-floor'
+export { cutWallsOfFloor, openingSpansAlong } from './scene/wall-cut-of-floor'
 export {
   openingFill,
   LEAF_REVEAL_GAP_MM,
