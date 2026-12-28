@@ -285,6 +285,8 @@ export function useArmPorchTool(
 
 ### Cycle 8: A tracing image appears as soon as it is decoded
 
+**Changed on 2026-12-28:** `main` got this correction first, in `07259c48d`, so the cases below are not part of this branch. The branch adds what `main` does not do: after an unmount no further image is read, and an image whose bytes arrive after the unmount is not decoded.
+
 - **Behavior:** an image whose decode began before an edit is painted when the decode ends, without another edit.
 - **Test file:** `editor/plan/use-resolve-underlays.test.ts`.
 - **Public signature** (unchanged): `useResolveUnderlaysOnOpen({ graph, assets, cache, notify }): number`. The number goes up when an image is ready.
