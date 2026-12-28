@@ -442,7 +442,7 @@
   5. Pitch table, both unit systems give the same value: `6/12`, `6:12`, `6 / 12`, `6 in 12`, `6in12`, `6 IN 12` are 0.5; `7.5/12` is 0.625; `35°`, `35 °`, `35 deg`, `35 degrees` are tan 35. A bare `6` is a rise in 12 in imperial and degrees in metric, as today.
   6. `4/10` is 0.4: any run above 0 is read. `6/0`, `6/`, `/12`, `6/12/3`, `6 in`, `6,5`, `0x10`, `1e1` are unreadable: `isPitchText` is false. `-6`, `-6/12`, and `-35°` read as numbers out of range: `parsePitch` gives null, `isPitchText` is true, and the field shows the range sentence. So do `-135` in metric and `-135°` in both systems, whose tangent is 1 and in range.
   7. `0/12` and `0°` are level in a field that takes a level plane, and out of range in one that does not.
-  8. Field, imperial: `6/12{Enter}` stores 0.5 and the field shows "6". `abc{Enter}` stores nothing and shows the hint. `70/12{Enter}` shows the range sentence. The same three in metric with `35°`, `abc`, and `85°`. With 0.5 stored, `6/12{Enter}` sends nothing and shows "6".
+  8. Field, imperial: `6/12{Enter}` stores 0.5 and the field shows "6". `abc{Enter}` stores nothing and shows the hint. `70/12{Enter}` shows the range sentence. The same three in metric with `35°`, `abc`, and `85°`: the field then shows "35.0", because `formatPitch` prints degrees with one decimal and this cycle keeps that. With 0.5 stored, `6/12{Enter}` sends nothing and shows "6".
   9. An emptied field at Enter or blur shows the hint.
   10. Live field: while `6/` is typed nothing is sent and nothing is said; `6/12` is sent after the pause; `6/` at blur shows the hint. An emptied field stays silent while it is typed in.
   11. The hint goes when a readable pitch is applied, and when the stored pitch changes from elsewhere.
