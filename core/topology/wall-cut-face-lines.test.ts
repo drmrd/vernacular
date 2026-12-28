@@ -134,6 +134,16 @@ describe('the face lines of a wall with an opening beside the end of a thinner w
     expect(cut['thin']!.stroked).toEqual(cut['thin']!.standing)
   })
 
+  it('stop at what is left of the mouth where a door starts between the corners of the end', () => {
+    const cut = cutLines([thick, thin], [{ wall: thin, from: 300, to: 1500 }])
+
+    expect(cut['thick']!.stroked).toEqual([
+      line([0, HALF_THICK], [MOUTH_NEAR_X, HALF_THICK]),
+      line([199.3, HALF_THICK], [RUN_MM, HALF_THICK]),
+      WHOLE_MINUS_FACE,
+    ])
+  })
+
   it('open beside a side of a junction fill that stands on a face because a door cut the fill', () => {
     const half = MIDDLE_MM / 2
     const slanted = arm('slanted', MIDDLE_MM, -20)
