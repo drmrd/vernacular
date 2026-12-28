@@ -4,6 +4,7 @@ import { Mesh, sceneOnce } from '../../engine/testing'
 import { surfaceKey, type SurfaceRef } from '../../core'
 import type { Porch } from '../../core/model/porch'
 import { PORCH_GUTTER, withPorchGutters } from '../../core/porch/porch-gutter-samples-test-support'
+import { unwalled, walled } from '../../core/porch/porch-cheek-walls-test-support'
 import {
   entryBayPorch,
   wrapAroundPorch,
@@ -52,11 +53,18 @@ const FLAT_TOPPED_MANSARD = {
   profile: { breaks: [{ height: 600, pitchAbove: 0 }] },
 }
 
+function masonryWalled(): Porch {
+  return walled({ material: 'masonry', cheekWalls: { top: 'level', height: 100, thickness: 200 } })
+}
+
 // Each porch with the surfaces that it is here for, so that a porch which stops drawing them fails.
 const PORCHES: [string, Porch, string[]][] = [
   ['the sample porch', samplePorch(), [FRONT_FLIGHT, SOUTH_PLANE, 'porch-ceiling:porch-sample']],
   ['a wood stoop', stoop(), [FRONT_FLIGHT]],
   ['a masonry stoop', { ...stoop(), deckMaterial: 'masonry' }, [FRONT_FLIGHT]],
+  ['a porch with a stone flight', unwalled(walled()), [FRONT_FLIGHT]],
+  ['a porch with a stone flight between cheek walls', walled(), [FRONT_FLIGHT]],
+  ['a porch with a masonry flight between level cheek walls', masonryWalled(), [FRONT_FLIGHT]],
   ['a porch with no roof', porchWithoutRoof(), ['porch-part:porch-sample:trim']],
   [
     'a porch with two flights and a gutter',
@@ -83,5 +91,18 @@ describe('the finish lists of a porch', () => {
     const base = `porch-part:${porch.id}:base`
     expect(reached).toEqual(expect.arrayContaining([base, ...drawn]))
     expect(reached.filter((key) => !listed.has(key))).toStrictEqual([])
+  })
+
+  // The slabs and the cheek walls have the surface of their flight, so the keys do not show them.
+  it('are checked on porches that draw stone slabs and cheek walls', () => {
+    const drawnOn = (porch: Porch) => {
+      const [flight] = nodeOf(porch).flights
+      const slabs = (flight?.treads ?? []).filter(({ slab }) => slab !== undefined)
+      return { hasSlabs: slabs.length > 0, walls: flight?.cheekWalls.length }
+    }
+
+    expect(drawnOn(unwalled(walled()))).toEqual({ hasSlabs: true, walls: 0 })
+    expect(drawnOn(walled())).toEqual({ hasSlabs: true, walls: 2 })
+    expect(drawnOn(masonryWalled())).toEqual({ hasSlabs: false, walls: 2 })
   })
 })
