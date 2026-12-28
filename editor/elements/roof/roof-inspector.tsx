@@ -36,6 +36,8 @@ import {
   type RoofShapeChoice,
 } from './roof-shape-change'
 import { RoofWallSides } from './roof-wall-sides'
+import { useRoofPress } from './use-roof-press'
+import './roof-turn-ridge.css'
 
 // Mansard follows Hip and Gambrel follows Gable, wherever the outline can take the plain form.
 function shapesFor(forms: readonly RoofForm[]): RoofShapeChoice[] {
@@ -58,16 +60,16 @@ function hostedRoof({ element, nodes, activeFloorId, project }: ElementInspector
   return { floor, roof, node }
 }
 
-type InspectorDispatch = ElementInspectorProps['dispatch']
-
-interface RoofShapeControlsProps {
+interface RoofShapeControlsProps extends Pick<
+  ElementInspectorProps,
+  'project' | 'graph' | 'dispatch'
+> {
   roof: Roof
   floor: Floor
-  project: ElementInspectorProps['project']
-  dispatch: InspectorDispatch
 }
 
-function RoofShapeControls({ roof, floor, project, dispatch }: RoofShapeControlsProps) {
+function RoofShapeControls({ roof, floor, project, graph, dispatch }: RoofShapeControlsProps) {
+  const { press, changes } = useRoofPress({ floorId: floor.id, roof, graph, dispatch })
   const ends = useMemo(() => roofEndsOnFloor(roof, floor), [roof, floor])
   const shapes = shapesFor(roofFormsFor(roof.outline, ends))
   const shapeRead = roofShapeOf(roof, ends.joined)
@@ -78,16 +80,23 @@ function RoofShapeControls({ roof, floor, project, dispatch }: RoofShapeControls
       shape === currentShape
         ? currentShapePressCommand(host, shape)
         : roofShapeChangeCommand(host, shape)
-    if (command !== undefined) dispatch(command)
+    if (command !== undefined) press(command)
   }
   const turned = edgeKindsWithRidgeTurned(roof.outline, ends.joined)
-  const turnRidge = () => dispatch(setRoofEdgeKinds(floor.id, roof.id, turned))
+  const turnRidge = () => press(setRoofEdgeKinds(floor.id, roof.id, turned))
   return (
     <>
       <RoofFormButtons label="Form" shapes={shapes} currentShape={currentShape} onChoose={choose} />
-      <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
-        Turn ridge
-      </Button>
+      <div className="roof-turn-ridge">
+        <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
+          Turn ridge
+        </Button>
+        <div role="status">
+          {changes.map((sentence) => (
+            <p key={sentence}>{sentence}</p>
+          ))}
+        </div>
+      </div>
     </>
   )
 }
@@ -116,7 +125,7 @@ export function RoofInspector(props: ElementInspectorProps) {
     dispatch(setRoofParameters(floor.id, roof.id, roofParametersWithoutPlateHeight(roof)))
   return (
     <Stack gap="space-2">
-      <RoofShapeControls roof={roof} floor={floor} project={project} dispatch={dispatch} />
+      <RoofShapeControls key={`shape-${roof.id}`} {...props} roof={roof} floor={floor} />
       <RoofWallSides roof={roof} floorId={floor.id} project={project} dispatch={dispatch} />
       <RoofParameterFields
         key={roof.id}
