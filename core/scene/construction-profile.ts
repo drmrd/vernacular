@@ -47,6 +47,14 @@ export function resolveConstructionProfile(
   return { layers: entry.layers, totalThickness: constructionTotalThickness(entry.layers) }
 }
 
+function constructionOf(
+  { constructionProfile }: { constructionProfile?: string },
+  constructionProfiles: Registry<ConstructionProfile>,
+): ResolvedConstruction | undefined {
+  if (constructionProfile === undefined) return undefined
+  return resolveConstructionProfile(constructionProfile, constructionProfiles)
+}
+
 /**
  * The footprint thickness a wall node draws to: the resolved assembly total when
  * the node references a registry-known construction profile, otherwise the node's
@@ -58,9 +66,10 @@ export function effectiveWallThickness(
   node: { thickness: number; constructionProfile?: string },
   constructionProfiles: Registry<ConstructionProfile> = builtinConstructionProfiles,
 ): number {
-  if (node.constructionProfile === undefined) return node.thickness
-  return (
-    resolveConstructionProfile(node.constructionProfile, constructionProfiles)?.totalThickness ??
-    node.thickness
-  )
+  return constructionOf(node, constructionProfiles)?.totalThickness ?? node.thickness
+}
+
+/** A profile that the registry does not know sets nothing: the wall is drawn at its own thickness. */
+export function profileSetsThickness(node: { constructionProfile?: string }): boolean {
+  return constructionOf(node, builtinConstructionProfiles) !== undefined
 }

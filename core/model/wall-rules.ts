@@ -1,6 +1,6 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { pathLength, wallPath } from '../geometry/wall-path'
-import { resolveConstructionProfile } from '../scene/construction-profile'
+import { profileSetsThickness } from '../scene/construction-profile'
 import { assertPositiveLength } from '../units/length-bounds'
 import { requireRule } from './require-rule'
 import type { Wall } from './types'
@@ -18,16 +18,6 @@ export function requireWallLength(wall: Wall): void {
 
 export function requireWallThickness(thickness: number): void {
   assertPositiveLength(thickness, 'Thickness')
-}
-
-/** A profile that the registry does not know sets nothing: the wall is drawn at its own thickness. */
-export function profileSetsThickness({
-  constructionProfile,
-}: Pick<Wall, 'constructionProfile'>): boolean {
-  return (
-    constructionProfile !== undefined &&
-    resolveConstructionProfile(constructionProfile) !== undefined
-  )
 }
 
 export function requireOwnThickness(wall: Pick<Wall, 'constructionProfile'>): void {
