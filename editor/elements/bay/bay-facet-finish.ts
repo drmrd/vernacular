@@ -2,6 +2,7 @@ import {
   exteriorRegionRef,
   facetWallId,
   outdoorSidesOf,
+  sameContentAtEveryDepth,
   storyExteriorRef,
   surfaceKey,
   type Bay,
@@ -9,7 +10,6 @@ import {
   type Project,
   type SurfaceEntryChange,
   type SurfaceRef,
-  type SurfaceTreatment,
 } from '../../../core'
 import { sideOnWall } from '../../plan/wall-face-options'
 import { facetsFromTheLeft, type NamedBayFacet } from './bay-facet-names'
@@ -71,13 +71,6 @@ export function facetTarget(
     : exteriorRegionRef(facet.wallId, side)
 }
 
-function hasSameValue(
-  one: SurfaceTreatment | undefined,
-  other: SurfaceTreatment | undefined,
-): boolean {
-  return JSON.stringify(one) === JSON.stringify(other)
-}
-
 /**
  * The changes that give every facet of a bay the cladding of the shown one on the same side, or take
  * their own off them when it has none. Facets that are indoors now are among them, and facets that
@@ -91,6 +84,6 @@ export function matchingFacetEntries(
   const treatment = paint?.[surfaceKey(exteriorRegionRef(facet.wallId, side))]
   return facetsFromTheLeft(bay)
     .map(({ index }) => exteriorRegionRef(facetWallId(bay.id, index), side))
-    .filter((surface) => !hasSameValue(paint?.[surfaceKey(surface)], treatment))
+    .filter((surface) => !sameContentAtEveryDepth(paint?.[surfaceKey(surface)], treatment))
     .map((surface) => (treatment === undefined ? { surface } : { surface, treatment }))
 }
