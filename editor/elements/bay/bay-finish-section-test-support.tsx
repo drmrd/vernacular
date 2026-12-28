@@ -1,9 +1,30 @@
 // Test-only support for the suites of the Finish section of a bay, read through its inspector.
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { surfaceKey, type Bay, type Project, type SurfaceRef } from '../../../core'
-import { southBay } from '../../../core/bay/bay-house-test-support'
+import { addWall, surfaceKey, type Bay, type Project, type SurfaceRef } from '../../../core'
+import { HOUSE_FLOOR_ID, houseWall, southBay } from '../../../core/bay/bay-house-test-support'
+import type { EditorSession } from '../../../session'
 import { renderBayInspector, selectBay } from './bay-inspector-test-support'
+
+/** A room built against the south wall, round the left side of the sample bay alone. */
+export const NEIGHBOR_ROOM = [
+  houseWall('next-west', { x: 4600, y: -600 }, { x: 4600, y: -1200 }),
+  houseWall('next-south', { x: 4600, y: -1200 }, { x: 6000, y: -1200 }),
+  houseWall('next-east', { x: 6000, y: -1200 }, { x: 6000, y: 0 }),
+]
+
+/** A room built against the south wall, round the whole sample bay. */
+export const SHED = [
+  houseWall('shed-west', { x: 2000, y: 0 }, { x: 2000, y: -2000 }),
+  houseWall('shed-south', { x: 2000, y: -2000 }, { x: 6000, y: -2000 }),
+  houseWall('shed-east', { x: 6000, y: -2000 }, { x: 6000, y: 0 }),
+]
+
+/** Draws the walls of a room on the floor of the sample house, all in one update of the screen. */
+export const drawWalls = (session: EditorSession, walls: typeof SHED) =>
+  act(() => {
+    for (const { start, end } of walls) session.dispatch(addWall(HOUSE_FLOOR_ID, start, end))
+  })
 
 const facetSwitch = () => within(screen.getByRole('group', { name: 'Bay facet' }))
 const textOf = (element: HTMLElement) => element.textContent

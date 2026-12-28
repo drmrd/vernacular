@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   BAY_KIND_ID,
   MAX_BOW_SEGMENTS,
-  addWall,
   deriveFloorPlanGeometry,
   exteriorRegionRef,
   facetWallId,
@@ -16,7 +15,6 @@ import {
 import {
   HOUSE_FLOOR_ID,
   houseFloor,
-  houseWall,
   houseWalls,
   southBay,
 } from '../../../core/bay/bay-house-test-support'
@@ -30,7 +28,10 @@ import {
 } from '../../plan/wall-finish-section-outside-fixtures-test-support'
 import { claddableFacets } from './bay-facet-finish'
 import {
+  NEIGHBOR_ROOM,
+  SHED,
   choose,
+  drawWalls,
   facetNames,
   facetOption,
   finishLabel,
@@ -50,6 +51,11 @@ const FRONT = 1
 const LEFT = 2
 
 const outsideOf = (index: number) => exteriorRegionRef(facetWallId('bay-1', index), 'right')
+const wholeOutsideOf = (index: number): SurfaceRef => ({
+  kind: 'wall-face',
+  wallId: facetWallId('bay-1', index),
+  side: 'right',
+})
 const roomSideOf = (index: number): SurfaceRef => ({
   kind: 'wall-face',
   wallId: facetWallId('bay-1', index),
@@ -236,13 +242,6 @@ describe('the Finish section of a bay after a click in 3D', () => {
 })
 
 const NINE_FACET_BOW = sampleBowBay({ side: 'negative', segments: MAX_BOW_SEGMENTS })
-/** A room built against the south wall, round the left side of the sample bay alone. */
-const NEIGHBOR_ROOM = [
-  houseWall('next-west', { x: 4600, y: -600 }, { x: 4600, y: -1200 }),
-  houseWall('next-south', { x: 4600, y: -1200 }, { x: 6000, y: -1200 }),
-  houseWall('next-east', { x: 6000, y: -1200 }, { x: 6000, y: 0 }),
-]
-
 describe('the facets that the Finish section of a bay offers', () => {
   it('are all nine of the widest bow, in a group that wraps', () => {
     renderSection(NINE_FACET_BOW)
@@ -271,11 +270,7 @@ describe('the facets that the Finish section of a bay offers', () => {
     await press(facetOption('Left side'))
     expect(active()).toEqual(outsideOf(LEFT))
 
-    act(() => {
-      for (const { start, end } of NEIGHBOR_ROOM) {
-        session.dispatch(addWall(HOUSE_FLOOR_ID, start, end))
-      }
-    })
+    drawWalls(session, NEIGHBOR_ROOM)
 
     expect(facetNames()).toEqual(['Front', 'Right side'])
     expect(pressedFacet()).toEqual(['Right side'])
@@ -323,13 +318,6 @@ describe('the facet chosen on one bay', () => {
   })
 })
 
-/** A room built against the south wall, round the whole sample bay. */
-const SHED = [
-  houseWall('shed-west', { x: 2000, y: 0 }, { x: 2000, y: -2000 }),
-  houseWall('shed-south', { x: 2000, y: -2000 }, { x: 6000, y: -2000 }),
-  houseWall('shed-east', { x: 6000, y: -2000 }, { x: 6000, y: 0 }),
-]
-
 describe('a bay with no outdoor face', () => {
   it.each([
     { what: 'a room is built round it', bay: southBay(), shed: SHED, facetWalls: 3 },
@@ -351,14 +339,24 @@ describe('a bay with no outdoor face', () => {
     await press(scopeOption('This facet'))
     await press(facetOption('Left side'))
 
-    act(() => {
-      for (const { start, end } of SHED) {
-        session.dispatch(addWall(HOUSE_FLOOR_ID, start, end))
-      }
-    })
+    drawWalls(session, SHED)
 
     expect(finishLabel()).not.toBeInTheDocument()
-    const wallId = facetWallId('bay-1', LEFT)
-    expect(active()).toEqual({ kind: 'wall-face', wallId, side: 'right' })
+    expect(active()).toEqual(wholeOutsideOf(LEFT))
+  })
+
+  it('takes the chosen facet back from its whole side when that room is undone', async () => {
+    const { session, active, undo } = renderSection(southBay(), CLAD_STORY)
+    await press(scopeOption('This facet'))
+    await press(facetOption('Left side'))
+    drawWalls(session, SHED)
+    expect(active()).toEqual(wholeOutsideOf(LEFT))
+
+    SHED.forEach(() => undo())
+    await act(async () => {})
+
+    expect(pressedFacet()).toEqual(['Left side'])
+    expect(pressedScope()).toEqual(['This facet'])
+    expect(active()).toEqual(outsideOf(LEFT))
   })
 })
