@@ -34,7 +34,12 @@ describe('the inspector of a bay of a type that the registry does not hold', () 
     renderBayInspector(unknownBay())
 
     expect(screen.getByLabelText('Type')).toHaveValue(UNKNOWN_TYPE)
-    expect(typeOptions()).toEqual(['Canted bay', 'Box bay', 'Bow window', UNKNOWN_TYPE])
+    expect(typeOptions()).toEqual([
+      'Canted bay',
+      'Box bay',
+      'Bow window',
+      `Unknown (${UNKNOWN_TYPE})`,
+    ])
     expect(screen.getByLabelText('Depth')).toBeInTheDocument()
     expect(screen.getByLabelText('Width')).toBeInTheDocument()
   })
@@ -86,7 +91,7 @@ describe('the inspector of a bay of a type that the registry does not hold', () 
     await userEvent.setup().selectOptions(screen.getByLabelText('Type'), 'Bow window')
 
     expect(storedBay(session)?.type).toBe('bow-window')
-    expect(typeOptions()).not.toContain(UNKNOWN_TYPE)
+    expect(typeOptions()).toEqual(['Canted bay', 'Box bay', 'Bow window'])
     act(() => session.undo())
     expect(storedBay(session)).toEqual(before)
     expect(session.canUndo()).toBe(false)
