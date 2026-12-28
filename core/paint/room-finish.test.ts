@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { roomRecordHasFinish, shownSurfaceKey, type PaintMap } from './room-finish'
 import { colorFromHex } from '../color/color'
-import { roomSurfaceRef, solidTreatment, surfaceKey, type SurfaceRef } from '../model/paint'
+import {
+  roomSurfaceKey,
+  roomSurfaceRef,
+  solidTreatment,
+  surfaceKey,
+  type SurfaceRef,
+} from '../model/paint'
 
 const A = solidTreatment(colorFromHex('#9aa583'), 'satin')
 const B = solidTreatment(colorFromHex('#c8b89a'), 'matte')
@@ -111,5 +117,12 @@ describe('whether a room record has a finish', () => {
 
   it('has none from the entry of a record whose id only starts with its own', () => {
     expect(roomRecordHasFinish({ [ROOM_FLOOR_KEY]: A }, 'r')).toBe(false)
+  })
+
+  it('has one under its whole id when the id holds a colon, and none under a part of it', () => {
+    const paint: PaintMap = { [roomSurfaceKey('room-walls', 'a|b:c')]: A }
+
+    expect(roomRecordHasFinish(paint, 'a|b:c')).toBe(true)
+    expect(roomRecordHasFinish(paint, 'a|b')).toBe(false)
   })
 })
