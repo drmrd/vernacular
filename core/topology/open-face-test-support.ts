@@ -1,12 +1,12 @@
 import fc from 'fast-check'
 
-import { distance, midpoint } from '../geometry/point'
+import { distance, midpoint, pointBetween } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
 import { pointOnSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import { crossProduct, subtract } from '../geometry/vector'
+import { crossProduct, dot, subtract } from '../geometry/vector'
 import type { Point, Wall } from '../model/types'
-import { at, deriveDrawing, drawnRings } from './partition-end-test-support'
+import { at, deriveDrawing, drawnRings, wallOf } from './partition-end-test-support'
 import { armsOfLength, type Line } from './wall-cut-test-support'
 import { isPointFootprint, type WallFootprint } from './wall-footprint'
 
@@ -67,6 +67,57 @@ export function starArbitrary(): fc.Arbitrary<StarArm[]> {
     .map(([chosen, turn]) =>
       chosen.map(({ thickness, step }) => ({ thickness, degrees: step * GRID_DEGREES + turn })),
     )
+}
+
+const LEAST_STUB_MM = 30
+const MOST_STUB_MM = 180
+const MOST_ARMS = 5
+
+/** A star with one arm split into a stub at the origin and a wall that goes on from it. */
+export interface SplitStar {
+  readonly arms: readonly StarArm[]
+  /** Counts around the arms, so any number names one of them. */
+  readonly splitArm: number
+  readonly stubMm: number
+  /** The stub keeps the thickness of its arm, and the wall that goes on takes this one. */
+  readonly onwardThickness: number
+}
+
+export function splitStarWalls({ arms, splitArm, stubMm, onwardThickness }: SplitStar): Wall[] {
+  return starWalls(arms).flatMap((whole, index) => {
+    if (index !== splitArm % arms.length) return [whole]
+    const joint = pointBetween(whole.start, whole.end, stubMm / STAR_WALL_MM)
+    return [
+      wallOf(`${whole.id}-stub`, [whole.start, joint], whole.thickness),
+      wallOf(`${whole.id}-onward`, [joint, whole.end], onwardThickness),
+    ]
+  })
+}
+
+/** A short piece can lose more than its length to the walls at its ends, and a face runs backward. */
+function hasBackwardFace(walls: readonly Wall[]): boolean {
+  const { graph, footprints } = deriveDrawing(walls)
+  return footprints.some(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) => {
+    const { a, b } = graph.edges[edgeIndex]!
+    const along = subtract(graph.vertices[b]!, graph.vertices[a]!)
+    return dot(subtract(bPlus, aPlus), along) < 0 || dot(subtract(bMinus, aMinus), along) < 0
+  })
+}
+
+/** Split stars whose faces all run along their walls. */
+export function splitStarArbitrary(): fc.Arbitrary<SplitStar> {
+  return fc
+    .record({
+      arms: starArbitrary(),
+      splitArm: fc.nat({ max: MOST_ARMS - 1 }),
+      stubMm: fc.integer({ min: LEAST_STUB_MM, max: MOST_STUB_MM }),
+      onwardThickness: fc.constantFrom(...THICKNESSES),
+    })
+    .filter(
+      ({ arms, splitArm, onwardThickness }) =>
+        arms[splitArm % arms.length]!.thickness !== onwardThickness,
+    )
+    .filter((star) => !hasBackwardFace(splitStarWalls(star)))
 }
 
 /** Both long faces of every wall piece, each with the wall on its right. */
