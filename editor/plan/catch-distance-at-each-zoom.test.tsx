@@ -189,7 +189,13 @@ function highlightedSide(scale: number, offset: number): string | null {
   const store = createSurfaceSelectionStore()
   const selectedWall = wallNode(600)
   const { result } = renderHook(
-    () => useWallFacePlanHighlight({ selectedWall, tool: 'select', viewport: { scale } }),
+    () =>
+      useWallFacePlanHighlight({
+        selectedWall,
+        tool: 'select',
+        viewport: { scale },
+        outdoorFaces: [],
+      }),
     {
       wrapper: ({ children }: { children: ReactNode }) => (
         <SurfaceSelectionProvider store={store}>{children}</SurfaceSelectionProvider>

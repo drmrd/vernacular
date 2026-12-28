@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { act, cleanup, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   exteriorRegionRef,
@@ -18,7 +18,6 @@ import {
   optionNames,
   wallOnACladStory,
   pressedNames,
-  previewedNames,
 } from './wall-finish-section-outside-fixtures-test-support'
 import { renderOutsideSection } from './wall-finish-section-outside-test-support'
 
@@ -230,66 +229,6 @@ describe('an active surface that has no option now', () => {
 
       expect(pressedNames()).toEqual([pressed])
       expect(surfaces.getActiveSurface()).toEqual(next)
-    },
-  )
-})
-
-interface PreviewCase {
-  extents: Extents
-  active: SurfaceRef | null
-  highlighted: SurfaceRef
-  previewed: string
-}
-
-describe('the plan highlight of a wall with an outdoor face', () => {
-  it('is the whole side for Outside, on mount and under the pointer', async () => {
-    const user = userEvent.setup()
-    const { surfaces } = renderOutsideSection({ outdoor: wallOnACladStory('none', 'whole') })
-    expect(surfaces.getHighlightedSurface()).toEqual(WHOLE_RIGHT)
-
-    await user.hover(option('A'))
-    expect(surfaces.getHighlightedSurface()).toEqual(WHOLE_LEFT)
-
-    await user.hover(option('Outside'))
-    expect(surfaces.getHighlightedSurface()).toEqual(WHOLE_RIGHT)
-  })
-
-  it('outlines the chip under the pointer, and none when that chip is the shown one', async () => {
-    const user = userEvent.setup()
-    const outdoor = wallOnACladStory('none', 'part')
-    const { surfaces } = renderOutsideSection({ outdoor, active: WHOLE_LEFT })
-    await user.hover(option('A'))
-    expect(previewedNames()).toEqual([])
-
-    await user.hover(option('B'))
-    expect(previewedNames()).toEqual(['B'])
-    expect(surfaces.getHighlightedSurface()).toEqual(WHOLE_RIGHT)
-
-    await user.unhover(screen.getByRole('group', { name: 'Wall face' }))
-    expect(previewedNames()).toEqual([])
-
-    await user.click(option('B'))
-    await user.hover(option('Outside'))
-    expect(previewedNames()).toEqual(['Outside'])
-  })
-
-  it.each<PreviewCase>([
-    { extents: ['whole', 'whole'], active: null, highlighted: WHOLE_RIGHT, previewed: 'Outside B' },
-    {
-      extents: ['part', 'whole'],
-      active: WHOLE_LEFT,
-      highlighted: WHOLE_RIGHT,
-      previewed: 'Outside B',
-    },
-    { extents: ['part', 'none'], active: null, highlighted: WHOLE_RIGHT, previewed: 'B' },
-  ])(
-    'from the plan, on sides outdoors $extents, previews $previewed',
-    ({ extents, active, highlighted, previewed }) => {
-      const { surfaces } = renderOutsideSection({ outdoor: wallOnACladStory(...extents), active })
-
-      act(() => surfaces.highlight(highlighted))
-
-      expect(previewedNames()).toEqual([previewed])
     },
   )
 })

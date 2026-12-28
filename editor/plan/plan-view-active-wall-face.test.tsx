@@ -7,12 +7,14 @@ import {
   GROUND_FLOOR_ID,
   NORTH_MM,
   WALL_THICKNESS_MM,
+  mountRoofTool,
   rectangleWalls,
 } from '../elements/roof/roof-tool-test-support'
 import { ACCENT_HEX, markedAt } from './cladding-on-the-plan-test-support'
 import { recordingContext } from './draw-plan-test-fixtures'
 import { lastDrawingOf, viewportOf } from './live-cladding-test-support'
 import { PLAN_INK_OVERLAY_WIDTH } from './plan-ink'
+import { recordThePaint } from './record-the-paint-test-support'
 import { OPEN_FLOOR, STACK_ID, mountStory, stackOf } from './selection-turn-test-support'
 import { strokedPaths } from './stroked-paths-test-support'
 
@@ -63,11 +65,21 @@ describe('the plan view marks the face of a wall that a paint would go onto', ()
 
 // The middle of the mark beside an outer wall, 4.25 to 6.25 px past its face, on the screen.
 const MARK_MIDDLE_PX = 5.25
+// Past the reach of that mark, where only the heavier mark of a highlighted face lies.
+const HEAVY_MARK_ONLY_PX = 6.75
 
 /** The outer walls, by the side of the house, that a brass strip runs beside in the last drawing. */
-function markedOuterWalls({ story, recorder }: ReturnType<typeof mountPlanOverAHouseWithAStack>) {
+function markedOuterWalls({
+  story,
+  recorder,
+  pastFacePx = MARK_MIDDLE_PX,
+}: {
+  story: Parameters<typeof viewportOf>[0]
+  recorder: ReturnType<typeof recordingContext>
+  pastFacePx?: number
+}) {
   const viewport = viewportOf(story)
-  const out = WALL_THICKNESS_MM / 2 + MARK_MIDDLE_PX / viewport.scale
+  const out = WALL_THICKNESS_MM / 2 + pastFacePx / viewport.scale
   const places = {
     south: { x: 2000, y: -out },
     east: { x: EAST_MM + out, y: 3000 },
@@ -89,6 +101,17 @@ describe('the plan view marks the outdoor faces that a cladding choice reaches',
 
     expect(markedOuterWalls(plan)).toEqual(['south'])
     expect(activeFaceLines(plan.recorder)).toHaveLength(0)
+  })
+
+  it('marks the outdoor face of the selected wall heavily while the pointer is over it', () => {
+    const recorder = recordThePaint()
+    const plan = { story: mountRoofTool(), recorder, pastFacePx: HEAVY_MARK_ONLY_PX }
+    act(() => plan.story.selection.setSelection([elementRefOf('wall:wall-0')]))
+    expect(markedOuterWalls(plan)).toEqual([])
+
+    plan.story.moveTo({ x: 2000, y: -WALL_THICKNESS_MM / 2 })
+
+    expect(markedOuterWalls(plan)).toEqual(['south'])
   })
 
   it('marks every outdoor face for the active story', () => {
