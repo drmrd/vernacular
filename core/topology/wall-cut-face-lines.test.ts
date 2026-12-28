@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { standingFaces } from '../geometry/wall-face'
-import type { Point, Wall } from '../model/types'
 import { at, wallOf } from './partition-end-test-support'
-import type { ClearSpan } from './wall-cover-test-support'
 import { cutWalls } from './wall-cut'
-import { cutInputOf } from './wall-cut-test-support'
+import { arm, cutInputOf, cutLines, line, type Line } from './wall-cut-test-support'
 
 const RUN_MM = 3000
 const THICK_MM = 450
@@ -16,44 +14,6 @@ const HALF_THICK = THICK_MM / 2
 /** A 114 mm wall that leaves the origin at 45 degrees ends on that face between these. */
 const MOUTH_NEAR_X = 144.4
 const MOUTH_FAR_X = 305.6
-const TENTHS_PER_MM = 10
-
-type Line = readonly [Point, Point]
-
-function arm(id: string, thickness: number, degrees: number): Wall {
-  const angle = (degrees * Math.PI) / 180
-  const far = at(RUN_MM * Math.cos(angle), RUN_MM * Math.sin(angle))
-  return wallOf(id, [at(0, 0), far], thickness)
-}
-
-// Adding zero turns a negative zero into zero, which `toEqual` tells apart.
-const tenth = (value: number): number => Math.round(value * TENTHS_PER_MM) / TENTHS_PER_MM + 0
-
-const rounded = (lines: readonly Line[]): Line[] =>
-  lines.map(
-    ([start, end]): Line => [at(tenth(start.x), tenth(start.y)), at(tenth(end.x), tenth(end.y))],
-  )
-
-const line = (start: [number, number], end: [number, number]): Line => [at(...start), at(...end)]
-
-/** For each wall, the lines that the cut gives to stroke and the standing faces of its stretches. */
-function cutLines(walls: readonly Wall[], clear: readonly ClearSpan[] = []) {
-  const input = cutInputOf(walls, clear)
-  const { faceLines, stretches } = cutWalls(input)
-  const piecesOf = (wallId: string): number[] =>
-    input.graph.edges.flatMap((edge, index) => (edge.wallId === wallId ? [index] : []))
-  return Object.fromEntries(
-    walls.map(({ id }) => [
-      id,
-      {
-        stroked: rounded(piecesOf(id).flatMap((index) => faceLines[index]!)),
-        standing: rounded(
-          piecesOf(id).flatMap((index) => stretches[index]!.flatMap(standingFaces)),
-        ),
-      },
-    ]),
-  )
-}
 
 /** A 450 mm wall along the x axis and a 114 mm wall that leaves its start at 45 degrees. */
 const thick = arm('thick', THICK_MM, 0)

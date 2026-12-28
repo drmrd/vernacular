@@ -1,5 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it, vi } from 'vitest'
+import { signedDistance } from '../geometry/convex-clip'
+import type * as ConvexClip from '../geometry/convex-clip'
 import { distance } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
 import { pointOnSegment } from '../geometry/segment'
@@ -18,11 +20,18 @@ vi.mock('../geometry/segment', async (importOriginal) => {
   return { ...real, pointOnSegment: vi.fn(real.pointOnSegment) }
 })
 
+vi.mock('../geometry/convex-clip', async (importOriginal) => {
+  const real = await importOriginal<typeof ConvexClip>()
+  return { ...real, signedDistance: vi.fn(real.signedDistance) }
+})
+
 const ROOM_MM = 3000
 const NODES_ACROSS = 6
 const BUILDING_WALLS = 100
 const MOST_TESTS_PER_FACE = 12
 const MOST_TESTS_PER_FACE_BESIDE_A_LONG_WALL = 3
+const MOST_DISTANCES_PER_FACE = 30
+const MOST_DISTANCES_PER_FACE_BESIDE_A_LONG_WALL = 170
 const LONG_WALL_MM = 30000
 const STUB_SPACING_MM = 300
 const MOST_GROWTH_FOR_TWICE_THE_WALLS = 2.5
@@ -71,13 +80,21 @@ function standingPieces(floor: ReturnType<typeof floorOf>): WallFootprint[] {
   return floorNetworkFor(floor).footprints.filter((piece) => !isPointFootprint(piece))
 }
 
-/** How often the face lines of these walls ask whether a point lies on a segment. */
+/**
+ * How often the face lines of these walls ask whether a point lies on a segment, and how far a
+ * point is from a side of a half-plane.
+ */
 function exactTestsFor(walls: readonly Wall[]) {
   const floor = floorOf(walls)
   const faces = 2 * standingPieces(floor).length
   vi.mocked(pointOnSegment).mockClear()
+  vi.mocked(signedDistance).mockClear()
   wallFaceLines(floor)
-  return { calls: vi.mocked(pointOnSegment).mock.calls.length, faces }
+  return {
+    calls: vi.mocked(pointOnSegment).mock.calls.length,
+    distances: vi.mocked(signedDistance).mock.calls.length,
+    faces,
+  }
 }
 
 type End = readonly [Point, Point]
@@ -156,21 +173,25 @@ function lineKeys(lines: readonly WallFaceLine[], degrees = 0): string[] {
 }
 
 describe('the work of finding the wall face lines of a floor', () => {
-  it('tests at most 12 points against a face for each face of a building of 100 walls', () => {
-    const { calls, faces } = exactTestsFor(buildingOf(BUILDING_WALLS))
+  it('does at most 12 point tests and 30 distances for each face of a building of 100 walls', () => {
+    const { calls, distances, faces } = exactTestsFor(buildingOf(BUILDING_WALLS))
 
     expect(faces).toBeGreaterThanOrEqual(2 * BUILDING_WALLS)
     expect(calls).toBeGreaterThan(0)
     expect(calls).toBeLessThanOrEqual(MOST_TESTS_PER_FACE * faces)
+    expect(distances).toBeGreaterThan(0)
+    expect(distances).toBeLessThanOrEqual(MOST_DISTANCES_PER_FACE * faces)
   })
 
-  it('tests at most 3 points for each face where many walls stand beside a long slanted wall', () => {
+  it('does at most 3 point tests and 170 distances for each face beside a long slanted wall', () => {
     // Turned by 45 degrees, the box of each face of the long wall holds the short walls beside it.
-    const { calls, faces } = exactTestsFor(turned(45).walls(stubsBesideALongWall()))
+    const { calls, distances, faces } = exactTestsFor(turned(45).walls(stubsBesideALongWall()))
 
     expect(faces).toBeGreaterThanOrEqual(2 * BUILDING_WALLS)
     expect(calls).toBeGreaterThan(0)
     expect(calls).toBeLessThanOrEqual(MOST_TESTS_PER_FACE_BESIDE_A_LONG_WALL * faces)
+    expect(distances).toBeGreaterThan(0)
+    expect(distances).toBeLessThanOrEqual(MOST_DISTANCES_PER_FACE_BESIDE_A_LONG_WALL * faces)
   })
 
   it('does at most 2.5 times the tests for a building with twice the walls', () => {
@@ -178,6 +199,7 @@ describe('the work of finding the wall face lines of a floor', () => {
     const large = exactTestsFor(buildingOf(2 * BUILDING_WALLS))
 
     expect(large.calls).toBeLessThanOrEqual(MOST_GROWTH_FOR_TWICE_THE_WALLS * small.calls)
+    expect(large.distances).toBeLessThanOrEqual(MOST_GROWTH_FOR_TWICE_THE_WALLS * small.distances)
   })
 })
 
