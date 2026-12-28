@@ -22,6 +22,7 @@ export type RuleNameWithoutDetail =
   | 'site/location'
   | 'site/timezone'
   | 'wall/minimum-length'
+  | 'wall/thickness-from-profile'
   | 'session/closed'
   | 'session/transaction-ended'
   | 'stair/floor-above'

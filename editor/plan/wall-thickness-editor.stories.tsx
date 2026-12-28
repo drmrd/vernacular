@@ -49,3 +49,24 @@ export const Default: Story = {
     })
   },
 }
+
+// The layers of a brick wall add up to this thickness.
+const MASONRY_THICKNESS_MM = 231
+
+export const SetByConstructionProfile: Story = {
+  args: {
+    floorId: FLOOR_ID,
+    wallId: WALL_ID,
+    thickness: MASONRY_THICKNESS_MM,
+    fromProfile: true,
+    dispatch: fn(),
+    preferences: DEFAULT_METRIC_PREFERENCES,
+  },
+  play: async ({ canvasElement }) => {
+    const input = within(canvasElement).getByLabelText(/thickness/i)
+    await expect(input).toHaveAttribute('readonly')
+    await expect(input).toHaveAccessibleDescription(
+      'The construction profile of the wall sets its thickness.',
+    )
+  },
+}

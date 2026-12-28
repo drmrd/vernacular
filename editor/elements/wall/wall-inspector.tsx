@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 import {
   drawnIndoorFacesOfStory,
+  effectiveWallThickness,
   gableWallsOfStory,
   preferencesForUnits,
+  profileSetsThickness,
   resolveSurfacePaint,
   type OutdoorFace,
   type WallSceneNode,
@@ -81,7 +83,8 @@ export function WallInspector({
         key={wallNode.id}
         floorId={wallNode.floorId}
         wallId={element.id}
-        thickness={wallNode.thickness}
+        thickness={effectiveWallThickness(wallNode)}
+        fromProfile={profileSetsThickness(wallNode)}
         dispatch={dispatch}
         preferences={preferencesForUnits(project.meta.units)}
       />
