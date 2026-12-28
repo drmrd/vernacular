@@ -88,12 +88,12 @@ function graphMissingTheArmedUnderlay(): SceneGraph {
 
 // Commits one calibration and hands back the two effects a user can observe:
 // what was dispatched and what they were told.
-function attemptCalibration(graph: SceneGraph, knownDistanceText: string) {
+function attemptCalibration(graph: SceneGraph, knownDistanceText: string, measured = segment) {
   const dispatch = vi.fn()
   const notify = vi.fn()
   const session = { dispatch } as unknown as CalibrationCommit['session']
 
-  const committed = commitCalibration(segment, {
+  const committed = commitCalibration(measured, {
     session,
     graph,
     armedUnderlayId: ARMED_ID,
@@ -169,6 +169,21 @@ describe('commitCalibration consumes the entered known distance', () => {
     expect(dispatch).not.toHaveBeenCalled()
     expect(notify).toHaveBeenCalledTimes(1)
     expect(notify).toHaveBeenCalledWith(sentence)
+  })
+
+  it('asks only for two different points when both clicks are on one pixel', () => {
+    const samePixel = { start: segment.start, end: segment.start }
+
+    const { dispatch, notify, committed } = attemptCalibration(
+      calibrationGraph(),
+      KNOWN_DISTANCE,
+      samePixel,
+    )
+
+    expect(committed).toBe(false)
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(notify).toHaveBeenCalledWith('Click two different points on the underlay.')
   })
 
   it('tells the user the underlay is gone when the graph holds no node for the armed id', () => {
