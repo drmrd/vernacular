@@ -23,13 +23,19 @@ export interface GableWallNode {
   inside: SurfaceRef
   /** The references that follow the gable's own on the outside, the preferred one first. */
   outsideFallbacks: readonly SurfaceRef[]
+  /** The frame of the outside face. */
   frame: SurfaceFrame
+  /** The frame of the inside face: the same origin and height, with `uAxis` the other way. */
+  insideFrame: SurfaceFrame
 }
 
-/** The second axis counts from world height zero, so courses line up across floors. */
-function gableFrame(wall: GableEndWall, floor: Floor): SurfaceFrame {
+/**
+ * The first axis runs from `leftEnd` to `rightEnd`, as a viewer of the face sees them. The second
+ * counts from world height zero, so courses line up across floors.
+ */
+function gableFrame(leftEnd: Point, rightEnd: Point, floor: Floor): SurfaceFrame {
   return {
-    ...edgeLineFrameBase(wall.from, wall.to, -floor.elevation),
+    ...edgeLineFrameBase(leftEnd, rightEnd, -floor.elevation),
     vAxis: { x: 0, y: 0, height: 1 },
   }
 }
@@ -67,7 +73,8 @@ function gableWallNode(
       under === undefined
         ? [storyExteriorRef(floor.id)]
         : outdoorFaceDrawList(under.wallId, under.exteriorSide, floor.id),
-    frame: gableFrame(wall, floor),
+    frame: gableFrame(wall.from, wall.to, floor),
+    insideFrame: gableFrame(wall.to, wall.from, floor),
   }
 }
 
