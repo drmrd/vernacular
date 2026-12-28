@@ -20,27 +20,41 @@ export interface ShownBayFacet extends ShownFacet {
   readonly selectFacet: (facet: CladdableFacet, hasCladding: boolean) => void
 }
 
+type WallFaceRef = Extract<SurfaceRef, { kind: 'wall-face' }>
+
 /** Whether a surface is the outside of a facet of the bay, also of one that is gone or indoors. */
-function isFacetRegionOfBay(surface: SurfaceRef | null, bay: Bay): surface is SurfaceRef {
+function isFacetRegionOfBay(surface: SurfaceRef | null, bay: Bay): surface is WallFaceRef {
   return surface !== null && isFacetFaceOfBay(surface, bay.id) && takesCladding(surface)
+}
+
+/** The surface to make active in place of a facet region that the section does not show, or
+ *  undefined when the active surface can stay. */
+function replacementFor(
+  active: SurfaceRef | null,
+  bay: Bay,
+  shownSurface: SurfaceRef | undefined,
+): SurfaceRef | undefined {
+  if (!isFacetRegionOfBay(active, bay)) return undefined
+  if (shownSurface === undefined) {
+    return { kind: 'wall-face', wallId: active.wallId, side: active.side }
+  }
+  return surfaceKey(active) === surfaceKey(shownSurface) ? undefined : shownSurface
 }
 
 /**
  * Makes the surface that the section shows active in place of the outside of a facet of this bay
  * that the section offers no more, as after a bow lost segments, because "Apply texture" writes to
- * the active surface. A room side of a facet stays active, as after a click on it in 3D. A face of
- * another wall or bay stays too: the selection may be about to change it.
+ * the active surface. When no facet stands outdoors, the whole side of the same facet takes over. A
+ * room side of a facet stays active, as after a click on it in 3D. A face of another wall or bay
+ * stays too: the selection may be about to change it.
  */
 function useReplaceLostRegion(bay: Bay, shownSurface: SurfaceRef | undefined): void {
   const active = useActiveSurface()
   const surfaceSelection = useSurfaceSelection()
-  const hasLostRegion =
-    shownSurface !== undefined &&
-    isFacetRegionOfBay(active, bay) &&
-    surfaceKey(active) !== surfaceKey(shownSurface)
+  const replacement = replacementFor(active, bay, shownSurface)
   useEffect(() => {
-    if (hasLostRegion) surfaceSelection.select(shownSurface)
-  }, [hasLostRegion, surfaceSelection, shownSurface])
+    if (replacement !== undefined) surfaceSelection.select(replacement)
+  }, [surfaceSelection, replacement])
 }
 
 /**
