@@ -8,7 +8,7 @@ import { leftPerp, shift, subtract, unit } from '../geometry/vector'
 import { normalizedGaps, type WallFaceGap } from '../geometry/wall-face'
 import type { Point } from '../model/types'
 
-import type { JunctionFill } from './junction-fill'
+import { type JunctionFill, simpleLoops } from './junction-fill'
 import { openingFootprint } from './openings'
 import { isPointFootprint, type WallFootprint } from './wall-footprint'
 import type { GraphEdge, PlanarGraph } from './wall-graph'
@@ -76,10 +76,13 @@ export function openingGroundAt(input: JunctionOpeningInput): OpeningGround[] {
   })
 }
 
-/** The convex parts of the outline that an edge draws without its openings. */
+/**
+ * The convex parts of the outline that an edge draws without its openings. The mitered ends of a
+ * short wall can cross, so its outline can have two loops.
+ */
 function drawnParts({ footprints }: Core, edgeIndex: number): Point[][] {
   const { aPlus, aMinus, bPlus, bMinus } = footprints[edgeIndex] as WallFootprint
-  return convexParts([aPlus, bPlus, bMinus, aMinus])
+  return simpleLoops([aPlus, bPlus, bMinus, aMinus]).flatMap(convexParts)
 }
 
 /** The junction of a fill: the one vertex that all its edges share. */
