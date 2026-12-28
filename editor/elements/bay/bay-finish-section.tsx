@@ -40,13 +40,18 @@ function BayFacetSwitch({ facets, shown, onSelect }: BayFacetSwitchProps): React
   )
 }
 
-interface ApplyToAllFacetsProps extends Pick<ElementInspectorProps, 'project' | 'dispatch'> {
+interface ApplyFinishToAllFacetsProps extends Pick<ElementInspectorProps, 'project' | 'dispatch'> {
   bay: Bay
   shown: ShownFacet
 }
 
 /** The button that gives every facet of a bay the finish of the shown one, in one undo step. */
-function ApplyToAllFacets({ bay, shown, project, dispatch }: ApplyToAllFacetsProps): ReactElement {
+function ApplyFinishToAllFacets({
+  bay,
+  shown,
+  project,
+  dispatch,
+}: ApplyFinishToAllFacetsProps): ReactElement {
   const changes = matchingFacetEntries(shown, bay, project.paint)
   return (
     <Button
@@ -100,7 +105,7 @@ export function BayFinishSection({
         recent={[]}
       />
       {surface.kind !== 'story-exterior' && (
-        <ApplyToAllFacets {...{ bay, shown, project, dispatch }} />
+        <ApplyFinishToAllFacets {...{ bay, shown, project, dispatch }} />
       )}
     </section>
   )
