@@ -1,16 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_CHIMNEY_HEIGHT_ABOVE_ROOF_MM,
+  pathStart,
+  rawWallId,
   type CameraPose,
   type ChimneySceneNode,
   type Point,
+  type WallSceneNode,
 } from '../core'
 import { HARNESS_FIXTURES } from '../bridge/react/harness-fixtures'
 import { harnessEnvironmentState, resolveHarnessScene } from './harness-environment'
 
+function imageTexturesWall(id: string): WallSceneNode {
+  const wall = HARNESS_FIXTURES['image-textures'].walls.find((node) => rawWallId(node) === id)
+  if (wall === undefined) throw new Error(`the image-textures room has no "${id}" wall`)
+  return wall
+}
+
+const south = imageTexturesWall('south')
+const east = imageTexturesWall('east')
+
 // Outer faces of the south and east walls of the image-textures room, in world millimeters.
-const SOUTH_FACE_Z = 57
-const EAST_FACE_X = 6057
+const SOUTH_FACE_Z = -pathStart(south.path).y + south.thickness / 2
+const EAST_FACE_X = pathStart(east.path).x + east.thickness / 2
 
 // The part of the south face clear of the door, the corners, the ground, and the top of the wall.
 const CLEAR_X = [2100, 5900] as const
