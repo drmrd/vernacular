@@ -109,6 +109,20 @@ describe('collectReferencedAssets for finishes', () => {
     expect(references).toEqual(expect.arrayContaining([BRICK, stone]))
   })
 
+  it('the textures of the walls of a room and of a story are referenced assets', () => {
+    const paper: AssetReference = { scope: BRICK.scope, contentHash: 'c'.repeat(64) }
+    const walls = { kind: 'room-walls' as const, floorId: 'g', roomId: 'r', roomRecordId: 'parlor' }
+    const project = projectPainted([
+      [walls, tiledImageTreatment(BRICK, { tint: TINT })],
+      [{ kind: 'story-walls', floorId: 'g' }, tiledImageTreatment(paper, { tint: TINT })],
+    ])
+
+    expect(Object.keys(project.paint ?? {})).toEqual(['room-walls:parlor', 'story-walls:g'])
+    const references = collectReferencedAssets(project)
+    expect(references).toHaveLength(2)
+    expect(references).toEqual(expect.arrayContaining([BRICK, paper]))
+  })
+
   it('a project with only solid finishes references no texture', () => {
     const project = projectPainted([[{ kind: 'floor', floorId: 'g' }, solidTreatment(TINT, 'oak')]])
 

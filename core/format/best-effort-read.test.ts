@@ -235,6 +235,8 @@ describe('reading the textures of the finishes of a stored project', () => {
   const FLOOR_KEY = 'floor:g'
   const WALL_KEY = 'wall-face:w1:left'
   const ROOM_FLOOR_KEY = 'room-floor:parlor'
+  const ROOM_WALLS_KEY = 'room-walls:parlor'
+  const STORY_WALLS_KEY = 'story-walls:g'
   const WALL_CLADDING_KEY = 'wall-face:w1:left:exterior'
   const STORY_CLADDING_KEY = 'story-exterior:g'
   const tint = { srgbHex: '#aa6644' }
@@ -275,6 +277,19 @@ describe('reading the textures of the finishes of a stored project', () => {
       'hash-kept',
       'hash-story-cladding',
       'hash-wall-cladding',
+    ])
+  })
+
+  it('lists the textures of the walls of a room and of a story', () => {
+    const document = withPaint({
+      [ROOM_WALLS_KEY]: tiledImage('hash-room-walls'),
+      [STORY_WALLS_KEY]: tiledImage('hash-story-walls'),
+    })
+
+    expect(factsOf(document).assetHashes).toEqual([
+      'hash-kept',
+      'hash-room-walls',
+      'hash-story-walls',
     ])
   })
 
