@@ -1,17 +1,15 @@
 import { useContext } from 'react'
-import { PORCH_KIND_ID, type Porch } from '../../../core'
+import { PORCH_KIND_ID } from '../../../core'
 import { ActiveFloorContext, SelectionContext } from '../../../bridge'
+import type { PorchOnFloor } from './use-selected-porch'
 
-export interface HostedPorch {
-  readonly floorId: string
-  readonly porch: Porch
-}
+export type PorchFloorRef = Pick<PorchOnFloor, 'floorId' | 'porch'>
 
 /**
  * Makes the floor of the porch the active one and keeps the porch selected. On the active floor, or
  * without a provider of floors, it does nothing.
  */
-export function useShowFloorOfPorch({ floorId, porch }: HostedPorch): () => void {
+export function useShowFloorOfPorch({ floorId, porch }: PorchFloorRef): () => void {
   const activeFloor = useContext(ActiveFloorContext)
   const selection = useContext(SelectionContext)
   return () => {

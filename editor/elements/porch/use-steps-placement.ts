@@ -3,7 +3,7 @@ import { startingFlightPoint, type PorchContext } from '../../../core'
 import { ActiveToolContext } from '../../tools/active-tool-context'
 import { useArmTool } from '../../tools/tool-feedback-context'
 import { PLACE_PORCH_STEPS_TOOL_ID } from './porch-steps-tool'
-import { useShowFloorOfPorch, type HostedPorch } from './use-floor-of-porch'
+import { useShowFloorOfPorch, type PorchFloorRef } from './use-show-floor-of-porch'
 
 export interface StepsPlacement {
   /**
@@ -25,10 +25,13 @@ export interface StepsPlacement {
  * The placement of steps on the porch as its inspector sees it. Either way to arm it shows the floor
  * of the porch first.
  */
-export function useStepsPlacement(hosted: HostedPorch, context: PorchContext): StepsPlacement {
+export function useStepsPlacement(
+  porchFloorRef: PorchFloorRef,
+  context: PorchContext,
+): StepsPlacement {
   const activeTool = useContext(ActiveToolContext)
   const setTool = activeTool?.setTool
-  const showFloor = useShowFloorOfPorch(hosted)
+  const showFloor = useShowFloorOfPorch(porchFloorRef)
   const arm =
     setTool &&
     (() => {
@@ -37,7 +40,7 @@ export function useStepsPlacement(hosted: HostedPorch, context: PorchContext): S
     })
   const armTool = useArmTool()
   const placementArmed = activeTool?.tool === PLACE_PORCH_STEPS_TOOL_ID
-  const start = startingFlightPoint(hosted.porch, context)
+  const start = startingFlightPoint(porchFloorRef.porch, context)
 
   return {
     arm,
