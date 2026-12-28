@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { houseFloor, houseProject, upperWalls } from '../bay/bay-house-test-support'
+import {
+  houseFloor,
+  houseProject,
+  houseWall,
+  houseWalls,
+  upperWalls,
+} from '../bay/bay-house-test-support'
 import { boxRoof } from '../commands/testing/box-roof'
 import { openingStoneStatesOfGraph } from '../index'
 import type { OpeningStone } from '../index'
+import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
-import type { Floor, Opening } from '../model/types'
+import type { Floor, Opening, Wall } from '../model/types'
+import { createPorch } from '../porch/create-porch'
 import { createRoof } from '../roof/create-roof'
 import {
   UPPER,
@@ -184,6 +192,53 @@ describe('the stones of a window and a roof of another story', () => {
     ]
 
     const stones = stonesOf(floors, storyPaint(cladding('coursed-stone'), UPPER))
+
+    expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2100, 2303]])
+  })
+})
+
+/**
+ * A porch that wraps the south east corner of the house. Its roof ends against the south wall and
+ * the east wall, and the low eave of each arm runs past the line of the other wall.
+ */
+function porchAroundTheSouthEastCorner(plateHeight: number): Porch {
+  return createPorch({
+    id: 'porch',
+    edges: [
+      { id: 'porch-south', start: { x: 1000, y: -1600 } },
+      { id: 'porch-east', start: { x: 9600, y: -1600 } },
+      { id: 'porch-north', start: { x: 9600, y: 5000 } },
+      { id: 'porch-east-wall', start: { x: 8075, y: 5000 }, kind: 'attached' },
+      { id: 'porch-south-wall', start: { x: 8075, y: -75 }, kind: 'attached' },
+      { id: 'porch-west', start: { x: 1000, y: -75 } },
+    ],
+    deckDrop: 150,
+    plateHeight,
+    roof: { pitch: 0.25, overhang: 300 },
+  })
+}
+
+/** The walls of the house with the south wall run on past the corner, under the east arm. */
+function wallsWithTheSouthWallRunOn(): Wall[] {
+  const south = houseWall('south', { x: 0, y: 0 }, { x: 9000, y: 0 })
+  return houseWalls().map((wall) => (wall.id === south.id ? south : wall))
+}
+
+describe('the stones of a window by a porch that wraps a corner of the house', () => {
+  it.each([
+    { where: 'on the south wall', hostWallId: 'south', position: 4000, walls: houseWalls() },
+    { where: 'on the east wall', hostWallId: 'east', position: 3000, walls: houseWalls() },
+    {
+      where: 'on a south wall that runs on under the other arm',
+      hostWallId: 'south',
+      position: 4000,
+      walls: wallsWithTheSouthWallRunOn(),
+    },
+  ])('are as in a plain wall $where', ({ hostWallId, position, walls }) => {
+    const openings = [windowWith({ hostWallId, position })]
+    const porches = [porchAroundTheSouthEastCorner(400)]
+
+    const stones = stonesOf([houseFloor([], { walls, openings, porches })])
 
     expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2100, 2303]])
   })
