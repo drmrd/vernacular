@@ -289,10 +289,11 @@ it answers for one point where a wall top needs areas.
    wall, of the fills at its junctions, and of its open stretches, where a head band can stand. It
    comes from the wall network of the floor, which has the same pieces and fills as the 3D view. A
    piece that stays is not trimmed: the corners of a trimmed one round differently, and the wall
-   under it then gets other triangles. A wall that no piece cuts has no such field, so its node is
-   the same as today. That includes a wall under an eave that only passes its corner, as in a house
-   with the plate line of its roof on the outer wall faces. `height` keeps its meaning, the flat
-   height, and `wallHeight` does not change.
+   under it then gets other triangles. A wall that no piece cuts has no `topCut`, and its mesh is
+   unchanged, though its node can still carry `roofBelowTop` (ADR-0310, decision 8). That includes
+   a wall under an eave that only passes its corner, as in a house with the plate line of its roof
+   on the outer wall faces. `height` keeps its meaning, the flat height, and `wallHeight` does not
+   change.
 
    Until 2026-12-28 every piece in the rectangle stayed. The walls of such a house carried pieces
    past their ends, which drew nothing but changed with the pitch and the plate height, and each

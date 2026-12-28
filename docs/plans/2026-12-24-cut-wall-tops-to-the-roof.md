@@ -49,7 +49,7 @@ With the cut, no mesh of the 20 fixtures stands above the cover over it. Without
 1. Clause B is a geometric clip, not a per-wall exemption: at the corner of a wrap-around porch the end of the neighbor wall inside the attached wall keeps its flat top (Task 3).
 2. A cap piece must not span a valley: the invariant test checks the whole of each top triangle against the cover, not only its corners (Task 9).
 3. The cap and the faces share corners: no T-junction along a long face, on the prism path and on the opening path (Tasks 5 and 6).
-4. A wall that no roof lowers builds a mesh equal to today's, vertex for vertex. Its node has no `topCut`, unless a roof cuts the fill at one of its junctions (decision 8). Such a `topCut` changes only the fill (Tasks 4, 5, 9).
+4. A wall that no roof lowers builds a mesh equal to today's, vertex for vertex. Its node has no `topCut`, unless a roof cuts the ground of the wall (decision 8). That ground is a convex outline, with the fills at its junctions, and it counts for a covered wall too, so such a `topCut` can change only a fill or draw nothing (Tasks 4, 5, 9).
 5. A furniture move or an edit to a roof that covers no part of a wall keeps that wall node object, so the floor's wall group is not rebuilt (Task 10).
 
 ---
