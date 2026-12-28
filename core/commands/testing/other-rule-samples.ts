@@ -16,7 +16,7 @@ import { addStair } from '../handlers/stair-commands'
 import { renameProject, setFloorCeilingHeight, setStoryHeight } from '../handlers/project-commands'
 import { calibrateUnderlay, setUnderlayOpacity } from '../handlers/underlay-commands'
 import { assignSurfaceTreatment } from '../handlers/paint-commands'
-import { addWall } from '../handlers/wall-commands'
+import { addWall, setWallThickness } from '../handlers/wall-commands'
 import {
   createChimney,
   createDimension,
@@ -48,6 +48,7 @@ const CLEAR_OF_THE_WALLS = { x: -5000, y: -5000 }
 const INTO_THE_UPPER_FLOOR_MM = 2951
 const SAMPLE_STORY_HEIGHT_MM = 3000
 const JOINT_THICKER_THAN_A_COURSE_MM = 80
+const TYPED_THICKNESS_MM = 300
 
 const OPENING_ON_NO_WALL = createOpening({
   id: 'opening-added',
@@ -148,6 +149,9 @@ export const OTHER_RULE_SAMPLES = [
   entry('opening/minimum-width', () => placeOpening(ids.groundFloor, TOO_NARROW_OPENING)),
   entry('wall/minimum-length', () =>
     addWall(ids.groundFloor, CLEAR_OF_THE_WALLS, CLEAR_OF_THE_WALLS),
+  ),
+  entry('wall/thickness-from-profile', () =>
+    setWallThickness(ids.groundFloor, ids.sideWall, TYPED_THICKNESS_MM),
   ),
   entry('dimension/minimum-length', () => addDimension(ids.groundFloor, DIMENSION_OF_NO_LENGTH)),
   entry('stair/floor-above', () => addStair(STAIR_FROM_THE_TOP_FLOOR)),

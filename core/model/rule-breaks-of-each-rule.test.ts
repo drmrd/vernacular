@@ -57,6 +57,7 @@ const CANNOT_BE_STORED = new Map<RuleName, string>([
   ['element/translation-finite', 'judges the distance that a command moves elements'],
   ['floor/missing', 'judges the floor that a command names'],
   ['floor/no-floor-above', 'judges the floor whose story height a command sets'],
+  ['wall/thickness-from-profile', 'judges the thickness that a command sets'],
   ['roof/none-given', 'judges the list of roofs that a command adds'],
   ['roof/not-on-floor', 'judges the roof that a command names'],
   ['roof/no-such-edge', 'judges the edge that a command names'],

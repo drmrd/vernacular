@@ -35,6 +35,23 @@ function renderEditor(dispatch: (command: unknown) => void) {
   )
 }
 
+// The total of a solid masonry wall, 231 mm, which is 0.231 m.
+const PROFILE_THICKNESS_MM = 231
+const FROM_PROFILE_NOTICE = 'The construction profile of the wall sets its thickness.'
+
+function renderProfileEditor(dispatch: (command: unknown) => void) {
+  render(
+    <WallThicknessEditor
+      floorId={FLOOR_ID}
+      wallId={WALL_ID}
+      thickness={PROFILE_THICKNESS_MM}
+      fromProfile
+      dispatch={dispatch}
+      preferences={PREFERENCES}
+    />,
+  )
+}
+
 function unitPicker() {
   return screen.getByRole('group', { name: `${LABEL} unit` })
 }
@@ -173,5 +190,36 @@ describe('WallThicknessEditor', () => {
     // The control is marked invalid and points at the error text.
     expect(input).toHaveAttribute('aria-invalid', 'true')
     expect(input).toHaveAttribute('aria-describedby', hint?.getAttribute('id') ?? '')
+  })
+})
+
+describe('WallThicknessEditor of a wall with a construction profile', () => {
+  it('cannot be typed in when the construction profile sets the thickness, and says why', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    renderProfileEditor(dispatch)
+
+    const input = screen.getByLabelText(LABEL)
+    await user.type(input, '9{Enter}')
+    await user.tab()
+
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(input).toHaveValue('0.231')
+    expect(input).toHaveAttribute('readonly')
+    expect(input).not.toBeDisabled()
+    expect(input).toHaveAccessibleDescription(FROM_PROFILE_NOTICE)
+    expect(input).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('still changes the unit that a thickness from a profile is shown in', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    renderProfileEditor(dispatch)
+
+    await user.click(within(unitPicker()).getByRole('button', { name: 'mm' }))
+
+    expect(screen.getByLabelText(LABEL)).toHaveValue('231')
+    expect(screen.getByLabelText(LABEL)).toHaveAttribute('readonly')
+    expect(dispatch).not.toHaveBeenCalled()
   })
 })
