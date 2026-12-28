@@ -94,15 +94,14 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
       openings.length === 0 || isPointFootprint(footprint)
         ? wallPrismSections(node, footprint)
         : openingPieceSections({ edge, wall: node, openings, footprint }, input.graph)
-    const edgePath = node.path
-    const piece = { host, path: edgePath }
+    const piece = { host, path: node.path }
     const clad = withOutdoorFaces(plain, piece, input.outdoor)
     const finished = withIndoorFaces(clad, piece, input.indoor)
     const sections = withFinishRegions(finished, piece, input.regions ?? [])
     const mesh = buildWallSectionMesh(node, sections, input.materials)
     markWallSpan(mesh, pathStart(host.path), {
-      start: pathStart(edgePath),
-      end: pathEnd(edgePath),
+      start: pathStart(piece.path),
+      end: pathEnd(piece.path),
     })
     group.add(mesh)
   })

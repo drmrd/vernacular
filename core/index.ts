@@ -943,7 +943,13 @@ export { applyCalibration, calibrationScale, isUnderlayScale } from './geometry/
 export type { DimensionGeometry } from './geometry/dimension'
 export { dimensionGeometry, dimensionLength } from './geometry/dimension'
 export type { HalfPlane } from './geometry/convex-clip'
-export { clipConvexPolygon, halfPlaneLeftOf } from './geometry/convex-clip'
+export {
+  clipConvexPolygon,
+  clipToHalfPlanes,
+  halfPlaneLeftOf,
+  insideHalfPlanes,
+  reversed,
+} from './geometry/convex-clip'
 export type { CoverCells, Triangle } from './geometry/cut-by-covers'
 export { cutTrianglesByCovers } from './geometry/cut-by-covers'
 export { convexHull } from './geometry/convex-hull'

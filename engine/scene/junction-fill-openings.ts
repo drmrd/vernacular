@@ -3,10 +3,12 @@ import type * as THREE from 'three'
 import {
   WALL_BOUNDARY_MATCH_MM,
   clipConvexPolygon,
+  clipToHalfPlanes,
   dot,
-  halfPlaneLeftOf,
+  insideHalfPlanes,
   openingGroundAt,
   openingVoidContour,
+  reversed,
   subtract,
   subtractConvexPolygon,
   subtractConvexPolygons,
@@ -16,6 +18,7 @@ import {
   type OpeningSceneNode,
   type PlanarGraph,
   type Point,
+  type WallFaceGap,
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
@@ -34,8 +37,8 @@ import {
 } from './junction-fill-builder'
 import { voidHoleLoop } from './wall-opening-outline'
 
-/** The void of an opening along one edge of the graph. */
-export interface EdgeVoid {
+/** The void of an opening along one edge of the graph, with the stretch of the edge that it spans. */
+export interface EdgeVoid extends Readonly<WallFaceGap> {
   /** The `a` end of the edge. */
   readonly start: Point
   readonly along: Point
@@ -82,7 +85,8 @@ export function voidsByEdge(
       .flatMap((wallId) => openingsByWall.get(wallId) ?? [])
       .map((opening) => {
         const position = dot(subtract(opening.center, start), along)
-        return { start, along, loop: voidHoleLoop(openingVoidContour(opening), position) }
+        const loop = voidHoleLoop(openingVoidContour(opening), position)
+        return { start, along, loop, ...spanOf(loop) }
       })
   })
 }
@@ -96,8 +100,7 @@ export function buildJunctionFillBesideOpenings(
   height: number,
 ): THREE.Mesh {
   const { fill, materials } = input
-  const gapsByEdge = input.voidsByEdge.map((voids) => voids.map(spanOf))
-  const grounds = openingGroundAt({ ...input, gapsByEdge })
+  const grounds = openingGroundAt({ ...input, gapsByEdge: input.voidsByEdge })
   const voidOver = ({ edgeIndex, gapIndex }: OpeningGround): EdgeVoid =>
     input.voidsByEdge[edgeIndex]?.[gapIndex] as EdgeVoid
   const clear = grounds.flatMap((ground) =>
@@ -117,7 +120,7 @@ export function buildJunctionFillBesideOpenings(
   return junctionFillMesh(fill, solidSections([...standing, ...held]), materials)
 }
 
-function spanOf({ loop }: EdgeVoid): { from: number; to: number } {
+function spanOf(loop: EdgeVoid['loop']): WallFaceGap {
   const stations = loop.map((point) => point.x)
   return { from: Math.min(...stations), to: Math.max(...stations) }
 }
@@ -135,11 +138,7 @@ function groundPieces(polygon: Point[], clear: readonly GroundPiece[]): GroundPi
 }
 
 function splitAt(piece: GroundPiece, clear: GroundPiece): GroundPiece[] {
-  const shared = clear.ground.reduce(
-    (region, corner, index) =>
-      clipConvexPolygon(region, halfPlaneLeftOf(corner, cornerAfter(clear.ground, index))),
-    piece.ground,
-  )
+  const shared = clipToHalfPlanes(piece.ground, insideHalfPlanes(clear.ground))
   if (shared.length === 0) return [piece]
   return [
     ...subtractConvexPolygon(piece.ground, clear.ground).map((ground) => ({ ...piece, ground })),
@@ -208,9 +207,8 @@ function heightWithin({ bottom, top }: SolidCorner, height: number): number {
 function stripsUnder(ground: Point[], { start, along, loop }: EdgeVoid): Point[][] {
   return loop.reduce(
     (pieces, { x: station }) => {
-      const offset = dot(start, along) + station
-      const ahead = { normal: along, offset }
-      const behind = { normal: { x: -along.x, y: -along.y }, offset: -offset }
+      const ahead = { normal: along, offset: dot(start, along) + station }
+      const behind = reversed(ahead)
       return pieces
         .flatMap((piece) => [clipConvexPolygon(piece, behind), clipConvexPolygon(piece, ahead)])
         .filter((piece) => piece.length > 0)
