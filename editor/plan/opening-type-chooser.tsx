@@ -26,9 +26,24 @@ export function OpeningOptionGroup({ label, types }: OpeningOptionGroupProps): R
   )
 }
 
-/** The option for the stored type of an opening when the registry does not hold it. */
-export function UnknownOpeningType({ type }: { type: string }): ReactElement {
-  return <UnknownOption value={type} known={getEntry(builtinElementTypes, type) !== undefined} />
+interface StoredOpeningTypeOptionProps {
+  type: string
+  listed: readonly ElementType[]
+}
+
+/** The option for a stored opening type that the list leaves out, with its name when the registry holds it. */
+export function StoredOpeningTypeOption({
+  type,
+  listed,
+}: StoredOpeningTypeOptionProps): ReactElement {
+  const entry = getEntry(builtinElementTypes, type)
+  return (
+    <UnknownOption
+      value={type}
+      known={listed.some(({ id }) => id === type)}
+      label={entry && openingTypeLabel(entry)}
+    />
+  )
 }
 
 /**

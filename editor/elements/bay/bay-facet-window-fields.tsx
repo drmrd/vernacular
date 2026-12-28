@@ -1,11 +1,9 @@
 import { useState, type ReactElement } from 'react'
 import {
   BAY_MESSAGES,
-  builtinElementTypes,
   bayRejection,
   defaultFacetWindow,
   facetLengths,
-  getEntry,
   openingTypeProjects,
   type Bay,
   type BayFace,
@@ -14,9 +12,10 @@ import {
   type FacetWindowChange,
   type UnitPreferences,
 } from '../../../core'
-import { Field, UnknownOption } from '../../design-system'
+import { Field } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
+import { StoredOpeningTypeOption } from '../../plan/opening-type-chooser'
 import { groupedOpeningTypes, openingTypeLabel } from '../../plan/opening-type-options'
 import { facetsFromTheLeft } from './bay-facet-names'
 import { windowOffset, windowPosition, type FacetAtFace } from './bay-window-position'
@@ -74,7 +73,6 @@ export function WindowTypeField({
   onChoose,
 }: WindowTypeFieldProps): ReactElement {
   const windowTypes = groupedOpeningTypes().windows.filter(fitsInAFacet)
-  const storedType = getEntry(builtinElementTypes, type)
   return (
     <Field htmlFor={inputId} label={label}>
       <select id={inputId} value={type} onChange={(event) => onChoose(event.target.value)}>
@@ -83,11 +81,7 @@ export function WindowTypeField({
             {openingTypeLabel(windowType)}
           </option>
         ))}
-        <UnknownOption
-          value={type}
-          known={windowTypes.some((windowType) => windowType.id === type)}
-          label={storedType && openingTypeLabel(storedType)}
-        />
+        <StoredOpeningTypeOption type={type} listed={windowTypes} />
       </select>
     </Field>
   )
