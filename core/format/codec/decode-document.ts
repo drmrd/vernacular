@@ -2,7 +2,7 @@ import { CURRENT_SCHEMA_REVISION } from '../../model/factories'
 import type { Project } from '../../model/types'
 import { checkCurrentSchema } from '../current-schema'
 import type { CodecOptions, DecodeResult } from './codec-types'
-import { withOwnFloorIds } from './own-floor-ids'
+import { withOwnIds } from './own-ids'
 import { readStoredDocument } from './read-stored-document'
 import { checkModeFor, readRevision } from './revision'
 
@@ -13,7 +13,7 @@ function checkRead(project: Project, migratedFrom: number | undefined): DecodeRe
     return { ok: false, failure: { kind: 'format-rules', faults, document: project, migratedFrom } }
   }
   const savedByNewerBuild = revision > CURRENT_SCHEMA_REVISION
-  return { ok: true, value: { ...withOwnFloorIds(project), migratedFrom, savedByNewerBuild } }
+  return { ok: true, value: { ...withOwnIds(project), migratedFrom, savedByNewerBuild } }
 }
 
 /**

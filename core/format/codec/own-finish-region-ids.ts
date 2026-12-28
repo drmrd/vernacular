@@ -1,7 +1,7 @@
-import type { FinishRegion } from '../../model/finish-regions'
 import type { Project } from '../../model/types'
-import { takeFreeIdFrom } from './free-id'
-import { REGION_PAINT_KEYS, paintedIds, withPaintOfCopies, type CopiedId } from './painted-ids'
+import { copiedIdsOf, separateRepeats } from './free-id'
+import { REGION_PAINT_KEYS, paintedIds, withPaintOfCopies } from './painted-ids'
+import { regionIdsInUse } from './region-ids-in-use'
 
 /**
  * Gives each finish region that repeats the id of an earlier one an id of its own, since a command
@@ -11,26 +11,9 @@ import { REGION_PAINT_KEYS, paintedIds, withPaintOfCopies, type CopiedId } from 
  */
 export function withOwnFinishRegionIds(project: Project): Project {
   const { paint, finishRegions = [] } = project
-  const { regions, copies } = separateRegions(finishRegions, paintedIds(paint, REGION_PAINT_KEYS))
-  if (copies.length === 0) return project
+  const taken = regionIdsInUse(finishRegions, paintedIds(paint, REGION_PAINT_KEYS))
+  const { items: regions, repeated } = separateRepeats(finishRegions, taken)
+  if (repeated.length === 0) return project
+  const copies = copiedIdsOf(repeated)
   return withPaintOfCopies({ ...project, finishRegions: regions }, copies, REGION_PAINT_KEYS)
-}
-
-function separateRegions(
-  regions: readonly FinishRegion[],
-  paintedRegionIds: readonly string[],
-): { readonly regions: FinishRegion[]; readonly copies: readonly CopiedId[] } {
-  const taken = new Set<string | undefined>([...regions.map(({ id }) => id), ...paintedRegionIds])
-  const seen = new Set<string>()
-  const copies: CopiedId[] = []
-  const separated = regions.map((region): FinishRegion => {
-    if (!seen.has(region.id)) {
-      seen.add(region.id)
-      return region
-    }
-    const copyId = takeFreeIdFrom(region.id, taken)
-    copies.push({ originalId: region.id, copyId })
-    return { ...region, id: copyId }
-  })
-  return { regions: separated, copies }
 }

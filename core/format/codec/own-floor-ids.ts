@@ -1,8 +1,7 @@
-import type { Floor, Project } from '../../model/types'
+import type { Project } from '../../model/types'
 import { finishRegionsOnEachFloor, type CopiedOwners } from './finish-regions-on-each-floor'
 import { floorIdsInUse } from './floor-ids-in-use'
-import { takeFreeIdFrom } from './free-id'
-import { withOwnFinishRegionIds } from './own-finish-region-ids'
+import { copiedIdsOf, separateRepeats } from './free-id'
 import {
   FLOOR_PAINT_KEYS,
   REGION_PAINT_KEYS,
@@ -13,10 +12,7 @@ import {
 } from './painted-ids'
 import { roomRecordsOnEachFloor, type RepeatedFloor } from './room-records-on-each-floor'
 
-/**
- * A project whose floors have different ids, and whose finish regions have too, and whether a floor
- * needed a new id for that.
- */
+/** A project whose floors have different ids, and whether a floor needed a new id for that. */
 export interface OwnFloorIds {
   readonly project: Project
   readonly floorIdsReplaced: boolean
@@ -28,18 +24,13 @@ export interface OwnFloorIds {
  * refers to that floor, with these exceptions: each floor gets the finishes and the finish regions of
  * the whole floor, and the room records that belong to it with the finishes and the finish regions of
  * those rooms. The new ids follow from the document, so each read of one file gives the same ids.
- * The finish regions get ids of their own first, so that a copy of a region has one original.
  */
-export function withOwnFloorIds(document: Project): OwnFloorIds {
-  const project = withOwnFinishRegionIds(document)
-  const { floors, repeated } = separateFloors(project)
+export function withOwnFloorIds(project: Project): OwnFloorIds {
+  const { items: floors, repeated } = separateRepeats(project.floors, floorIdsInUse(project))
   if (repeated.length === 0) {
     return { project, floorIdsReplaced: false }
   }
-  const floorCopies = repeated.map(({ first, later }) => ({
-    originalId: first.id,
-    copyId: later.id,
-  }))
+  const floorCopies = copiedIdsOf(repeated)
   const { project: recordsPlaced, recordCopies } = withRecordsOnEachFloor(project, repeated)
   const owners = { floors: floorCopies, roomRecords: recordCopies }
   const regionsPlaced = withRegionsOnEachFloor(recordsPlaced, owners)
@@ -70,24 +61,4 @@ function withRegionsOnEachFloor(project: Project, owners: CopiedOwners): Project
   const paintedRegionIds = paintedIds(paint, REGION_PAINT_KEYS)
   const { regions, copies } = finishRegionsOnEachFloor(finishRegions, owners, paintedRegionIds)
   return withPaintOfCopies({ ...project, finishRegions: regions }, copies, REGION_PAINT_KEYS)
-}
-
-function separateFloors(project: Project): {
-  readonly floors: Floor[]
-  readonly repeated: readonly RepeatedFloor[]
-} {
-  const taken = floorIdsInUse(project)
-  const firstById = new Map<string, Floor>()
-  const repeated: RepeatedFloor[] = []
-  const floors = project.floors.map((floor): Floor => {
-    const first = firstById.get(floor.id)
-    if (first === undefined) {
-      firstById.set(floor.id, floor)
-      return floor
-    }
-    const later = { ...floor, id: takeFreeIdFrom(floor.id, taken) }
-    repeated.push({ first, later })
-    return later
-  })
-  return { floors, repeated }
 }

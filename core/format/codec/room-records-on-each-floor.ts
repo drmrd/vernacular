@@ -1,13 +1,10 @@
 import type { Floor, RoomRecord } from '../../model/types'
 import { deriveFloorPlanGeometry } from '../../topology/floor-plan-geometry'
-import { takeFreeIdFrom } from './free-id'
+import { takeFreeIdFrom, type Repeat } from './free-id'
 import type { CopiedId } from './painted-ids'
 
 /** A floor that got a new id, with the first floor of the id that both had. */
-export interface RepeatedFloor {
-  readonly first: Floor
-  readonly later: Floor
-}
+export type RepeatedFloor = Repeat<Floor>
 
 /** A floor under its own id, with the records that name a room of it under the id it shared. */
 interface Story {
