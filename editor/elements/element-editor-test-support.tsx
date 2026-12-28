@@ -33,7 +33,8 @@ export function builtinMoveGhostOf(...nodes: ElementSceneNode[]): readonly Previ
 
 /**
  * Renders the entry's section on a session of the project, and renders again on a change. `select`
- * shows the same section for another element, as a new selection does.
+ * shows the same section for another element, as a new selection does. `surfaceSelection` holds
+ * the active paint surface, so selecting on it stands for a click on a surface in 3D.
  */
 export function renderElementInspector(
   editor: ElementEditor,
@@ -43,7 +44,11 @@ export function renderElementInspector(
     activeFloorId?: string | null
     dispatch?: EditorSession['dispatch']
   },
-): { session: EditorSession; select: (element: ElementRef) => void } {
+): {
+  session: EditorSession
+  select: (element: ElementRef) => void
+  surfaceSelection: ReturnType<typeof createSurfaceSelectionStore>
+} {
   const session = createEditorSession(scene.project)
   const surfaceSelection = createSurfaceSelectionStore()
   const activeFloorId =
@@ -62,5 +67,5 @@ export function renderElementInspector(
     </EditorSessionProvider>
   )
   const { rerender } = render(sectionFor(scene.element))
-  return { session, select: (element) => rerender(sectionFor(element)) }
+  return { session, select: (element) => rerender(sectionFor(element)), surfaceSelection }
 }

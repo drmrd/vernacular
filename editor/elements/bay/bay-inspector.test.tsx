@@ -37,6 +37,25 @@ function controlNamed(name: string): HTMLElement {
   return name === LOCK_NAME ? lockButton() : screen.getByLabelText(name)
 }
 
+describe('the parts of the inspector of a bay', () => {
+  it('has its Finish section after everything else about the bay', () => {
+    renderBayInspector()
+
+    const label = screen.getByText('Finish', { selector: '.ds-section-label' })
+    const section = label.closest('.finish-section') as HTMLElement
+    const roles = ['button', 'textbox', 'combobox']
+    const others = roles
+      .flatMap((role) => screen.queryAllByRole(role))
+      .filter((control) => !section.contains(control))
+    expect(others).toContain(screen.getByLabelText('Right side angle'))
+    for (const control of others) {
+      expect(
+        control.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    }
+  })
+})
+
 describe('the inspector of a bay', () => {
   it('shows the type, the depth, the sides and their lock, the front, the width, and the side angles in that order', () => {
     renderBayInspector()
