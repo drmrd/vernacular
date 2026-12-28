@@ -35,8 +35,14 @@ function activeFaceLines(recorder: ReturnType<typeof recordingContext>) {
 
 function mountPlanOverAHouseWithAStack() {
   const recorder = recordingContext()
-  // The recorder stands in for the 2D context jsdom lacks; getContext's overloads need the cast.
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recorder.ctx as never)
+  // The recorder stands in for the 2D context of the plan, which jsdom lacks. The swatch of a
+  // masonry choice in the inspector of a stack is a canvas too: it gets no context, as in jsdom,
+  // and paints nothing. getContext's overloads need the cast.
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+    this: HTMLCanvasElement,
+  ) {
+    return (this.getAttribute('aria-label') === 'Floor plan' ? recorder.ctx : null) as never
+  })
   // A wall inside the house, from the middle of the south wall to the middle of the north one.
   const partition = createWall(
     { x: 4000, y: 0 },
