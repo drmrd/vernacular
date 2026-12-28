@@ -1,5 +1,6 @@
 import { requireStackApart } from '../chimney/chimney-overlap'
 import { assertValidChimney } from '../chimney/chimney-rules'
+import { requirePatternSize } from '../paint/pattern-length-rules'
 import { roomIdFromRecord } from '../topology/room-ids'
 import { roomElementOf } from '../topology/room-key'
 import { requireDimensionLength } from './dimension-rules'
@@ -86,6 +87,12 @@ function roomBreaks({ roomRecords = [] }: Project): RuleBreak[] {
   )
 }
 
+function paintBreaks({ paint = {} }: Project): RuleBreak[] {
+  return Object.values(paint).flatMap((treatment) =>
+    breaksOf([], () => requirePatternSize(treatment, undefined)),
+  )
+}
+
 /** The breaks of the stairs and the chimney stacks, which belong to no floor. */
 function buildingBreaks(project: Project): RuleBreak[] {
   const { floors, stairs, chimneys = [] } = project
@@ -121,5 +128,6 @@ export function ruleBreaksOf(project: Project): readonly RuleBreak[] {
     ]),
     ...roomBreaks(project),
     ...buildingBreaks(project),
+    ...paintBreaks(project),
   ]
 }

@@ -2,6 +2,7 @@ import type { Color } from '../color/color'
 import { patternTreatment, type SurfaceRef, type SurfaceTreatment } from '../model/paint'
 import type { PatternMotif } from '../patterns/pattern-motif'
 import { motifUnitSize } from '../patterns/pattern-tiling'
+import { DEFAULT_BRICK_SIZE } from './brick-sizes'
 import { builtinCladdingPatterns } from './claddings'
 import { builtinFloorPatterns } from './floor-patterns'
 import { mergeRegistries, type Registry, type RegistryEntry } from './registry'
@@ -55,7 +56,13 @@ export function patternFamilyFor(surface: SurfaceRef): Registry<SurfacePattern> 
   return undefined
 }
 
-/** The treatment that finishes a surface in `pattern` at the motif's own unit size. */
+/**
+ * The treatment that finishes a surface in `pattern` at the motif's own unit size. For a bond, it
+ * holds the default brick and its course height.
+ */
 export function treatmentForPattern(pattern: SurfacePattern): SurfaceTreatment {
-  return patternTreatment(pattern.id, motifUnitSize(pattern.motif), pattern.colors)
+  const { id, motif, colors } = pattern
+  if (motif.kind !== 'bond') return patternTreatment(id, motifUnitSize(motif), colors)
+  const { brick, courseHeight } = DEFAULT_BRICK_SIZE
+  return { kind: 'pattern', patternId: id, scale: courseHeight, colors, brick }
 }

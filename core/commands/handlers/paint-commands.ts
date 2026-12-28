@@ -12,12 +12,14 @@ import {
   withoutPaintEntry,
 } from '../../model/paint'
 import type { Project } from '../../model/types'
-import { assertPositiveLength } from '../../units/length-bounds'
+import { requirePatternSize } from '../../paint/pattern-length-rules'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { replacePaint } from './replace-paint'
 import { roomTarget, type RoomTarget } from './room-commands'
 import { dropUnusedRoomRecord, ensureRoomRecord } from './room-finish-record'
+
+export { requirePatternSize }
 
 /** The finish a surface takes when none is named explicitly. */
 const DEFAULT_FINISH_ID = 'matte'
@@ -55,20 +57,6 @@ export function assignSurfacePaint(
   finishId: string = DEFAULT_FINISH_ID,
 ): CommandOf<PaintCommands, typeof ASSIGN_SURFACE_TREATMENT> {
   return assignSurfaceTreatment(ref, solidTreatment(color, finishId))
-}
-
-/**
- * A size out of range is taken when an entry of the project, under any key, already holds the same
- * pattern at that size, so an old file can still be edited: a surface that shows an inherited
- * pattern gets its own copy when one value changes. `stored` is the paint before the command.
- */
-export function requirePatternSize(treatment: SurfaceTreatment, stored: Project['paint']): void {
-  if (treatment.kind !== 'pattern') return
-  const { patternId, scale } = treatment
-  const isStored = Object.values(stored ?? {}).some(
-    (entry) => entry.kind === 'pattern' && entry.patternId === patternId && entry.scale === scale,
-  )
-  if (!isStored) assertPositiveLength(scale, 'Size')
 }
 
 function namesMissingRegion(state: Project, key: string): boolean {

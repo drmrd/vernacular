@@ -5,7 +5,7 @@ import {
   patternFamilyFor,
   surfaceTint,
   takesCladding,
-  treatmentForPattern,
+  treatmentInPattern,
   type Color,
   type PatternFinish,
   type ProjectCommand,
@@ -74,7 +74,7 @@ export function PatternPicker({ surface, treatment, dispatch }: PatternPickerPro
               group={group}
               checked={chosen !== undefined}
               onChoose={() =>
-                dispatch(assignSurfaceTreatment(surface, treatmentForPattern(pattern)))
+                dispatch(assignSurfaceTreatment(surface, treatmentInPattern(pattern, treatment)))
               }
             />
           )

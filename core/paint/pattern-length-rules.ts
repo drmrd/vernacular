@@ -1,0 +1,54 @@
+import type { BrickSize, SurfaceTreatment } from '../model/paint'
+import { requireRule } from '../model/require-rule'
+import type { Project } from '../model/types'
+import { DEFAULT_BRICK_SIZE } from '../registries/brick-sizes'
+import { assertPositiveLength } from '../units/length-bounds'
+import { isBrickBond } from './brick-size'
+import type { PatternFinish } from './pattern-colors'
+
+const BRICK_LENGTH_LABELS: readonly (readonly [keyof BrickSize, string])[] = [
+  ['length', 'Brick length'],
+  ['width', 'Brick width'],
+  ['joint', 'Joint width'],
+]
+
+function brickOf({ brick }: PatternFinish): BrickSize {
+  return brick ?? DEFAULT_BRICK_SIZE.brick
+}
+
+function requireBrickSize(treatment: PatternFinish, stored: readonly PatternFinish[]): void {
+  if (!isBrickBond(treatment)) return
+  const { scale } = treatment
+  const brick = brickOf(treatment)
+  const storedBonds = stored.filter(isBrickBond)
+  for (const [name, label] of BRICK_LENGTH_LABELS) {
+    const isStored = storedBonds.some((bond) => brickOf(bond)[name] === brick[name])
+    if (!isStored) assertPositiveLength(brick[name], label)
+  }
+  const isFitStored = storedBonds.some((bond) => {
+    const { length, joint } = brickOf(bond)
+    return bond.scale === scale && length === brick.length && joint === brick.joint
+  })
+  requireRule(
+    isFitStored || (brick.joint < scale && brick.joint < brick.length),
+    'brick/joint-fits',
+    'The joint must be thinner than a course and shorter than a brick',
+  )
+}
+
+/**
+ * A size out of range is taken when an entry of the project, under any key, already holds the same
+ * pattern at that size, so an old file can still be edited: a surface that shows an inherited
+ * pattern gets its own copy when one value changes. The lengths of a brick are taken in the same
+ * way from an entry in any bond. `stored` is the paint before the command.
+ */
+export function requirePatternSize(treatment: SurfaceTreatment, stored: Project['paint']): void {
+  if (treatment.kind !== 'pattern') return
+  const { patternId, scale } = treatment
+  const storedPatterns = Object.values(stored ?? {}).filter((entry) => entry.kind === 'pattern')
+  const isStored = storedPatterns.some(
+    (entry) => entry.patternId === patternId && entry.scale === scale,
+  )
+  if (!isStored) assertPositiveLength(scale, 'Size')
+  requireBrickSize(treatment, storedPatterns)
+}

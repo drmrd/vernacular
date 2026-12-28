@@ -5,6 +5,7 @@ export type RuleNameWithoutDetail =
   | PorchRuleName
   | BayRuleName
   | ChimneyRuleName
+  | 'brick/joint-fits'
   | 'dimension/minimum-length'
   | 'element/translation-finite'
   | 'floor/height'

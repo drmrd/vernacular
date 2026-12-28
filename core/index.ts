@@ -1215,6 +1215,13 @@ export { ownCladdingCount, ownCladdingsOnStory, storyHasCladding } from './paint
 export { wholeSurfaceOf } from './paint/whole-surface'
 export type { PatternFinish } from './paint/pattern-colors'
 export { patternInColor } from './paint/pattern-colors'
+export {
+  drawnMotif,
+  inBrickSize,
+  laidBrickOf,
+  namedBrickSizeOf,
+  treatmentInPattern,
+} from './paint/brick-size'
 export type { LatLong, Obstruction, Site } from './model/site'
 export { DEFAULT_GRADE_ELEVATION_MM, resolveGradeElevation } from './model/site'
 export { isSiteLocation, SITE_LOCATION_MESSAGE } from './model/site-rules'
