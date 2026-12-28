@@ -5,13 +5,17 @@ import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
   assignSurfaceTreatment,
+  builtinBrickSizes,
   builtinCladdingPatterns,
   builtinPalettes,
   createEmptyProject,
   exteriorRegionRef,
   getEntry,
+  inBrickSize,
   motifUnitSize,
   patternTreatment,
+  treatmentForPattern,
+  type PatternFinish,
   type ProjectCommand,
 } from '../../core'
 import { createEditorSession } from '../../session/testing'
@@ -24,6 +28,11 @@ function finishOf(id: string) {
   const entry = getEntry(builtinCladdingPatterns, id)!
   return patternTreatment(id, motifUnitSize(entry.motif), entry.colors)
 }
+
+/** Flemish bond as a first pick stores it, in the modular brick. */
+const FLEMISH = treatmentForPattern(
+  getEntry(builtinCladdingPatterns, 'brick-flemish-bond')!,
+) as PatternFinish
 
 function newSession() {
   return createEditorSession(
@@ -89,5 +98,46 @@ export const Clapboard: Story = {
 
     await expect(screen.getByRole('textbox', { name: 'Exposure' })).toHaveValue('4.49')
     await expect(screen.queryByRole('group', { name: 'Mortar' })).not.toBeInTheDocument()
+  },
+}
+
+export const FlemishBond: Story = {
+  args: {
+    surface: SURFACE,
+    treatment: FLEMISH,
+    recent: [],
+    preferences: DEFAULT_METRIC_PREFERENCES,
+    dispatch: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const screen = within(canvasElement)
+    const sizes = screen.getByRole('combobox', { name: 'Brick size' })
+    await expect(sizes).toHaveDisplayValue('Modular')
+    await expect(screen.getByRole('textbox', { name: 'Brick length' })).toHaveValue('194')
+    await expect(screen.getByRole('textbox', { name: 'Course height' })).toHaveValue('68')
+    await expect(screen.getByRole('textbox', { name: 'Joint width' })).toHaveValue('10')
+
+    await userEvent.selectOptions(sizes, 'Norman')
+
+    await expect(args.dispatch).toHaveBeenCalledTimes(1)
+  },
+}
+
+export const OlderBrick: Story = {
+  args: {
+    surface: SURFACE,
+    treatment: inBrickSize(FLEMISH, getEntry(builtinBrickSizes, 'roman-1889')!),
+    recent: [],
+    preferences: DEFAULT_IMPERIAL_PREFERENCES,
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+
+    await expect(screen.getByRole('combobox', { name: 'Brick size' })).toHaveDisplayValue(
+      'Roman, 1889',
+    )
+    await expect(screen.getByRole('textbox', { name: 'Course height' })).toHaveValue('1.75')
+    await expect(screen.getByRole('textbox', { name: 'Joint width' })).toHaveValue('0.25')
   },
 }
