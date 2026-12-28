@@ -16,7 +16,7 @@ export interface CladdingSizeFieldProps {
   preferences: UnitPreferences
 }
 
-/** The size of one unit of a cladding: a course, an exposure, or the space between battens. */
+/** The unit size of a cladding or an interior covering, under the name that its pattern gives it. */
 export function CladdingSizeField({
   surface,
   treatment,
