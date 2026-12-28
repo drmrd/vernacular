@@ -27,7 +27,7 @@ sourceFiles:
     engine/scene/porch-deck-builder.ts,
   ]
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # ADR-0301: A porch takes a finish for each part, and its roof is one of them
@@ -74,8 +74,9 @@ on an old house each part often has its own color and sheen.
 4. **Names.** A plane is named by the compass side it faces, "South plane", with "(lower)" and
    "(upper)" on a roof with a profile. The porch inspector already names its edges and steps this
    way. A plane with no finish of its own shows the roof's, and "Same as the roof" clears its own.
-5. **Patterns.** The deck offers the floor patterns and the roof offers the roofing. The ceiling
-   and the five parts take a color only.
+5. **Patterns.** The deck offers the floor patterns and the roof offers the roofing. The other
+   parts take a color only: Base, Steps and each of its flights, Columns, Piers, Railing, Trim,
+   Ceiling, and Gutter lining.
 6. **Sheen.** A part with a solid color offers the sheen control that walls and rooms have.
 7. **Deck boards run out from the house.** The deck pattern is turned so that its boards are
    square to the first attached edge. One direction covers the whole deck, also where the porch
