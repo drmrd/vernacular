@@ -419,7 +419,7 @@ jobs:
     # The image is pinned by number so that a move to a newer one is a deliberate change.
     # macOS minutes bill at 10x linux, so the job shares the e2e gate: it runs only when the
     # PR touches a path that can move the live frame (ADR-0171).
-    # The same adapter also runs six journeys under the chromium project. The perceived-color
+    # The same adapter also runs nine journeys under the chromium project. The perceived-color
     # journey clicks a painted wall face in the live pane and checks that the inspector shows the
     # sampled color for that face. The close-openings journey opens doors and windows in walk
     # mode, closes them from the 3D toolbar, and reads the opening's region of the live canvas on
@@ -435,9 +435,13 @@ jobs:
     # wall-number journey checks that a wall has the same number in the plan and in the list of 3D
     # entities. The box gutter journey puts gutters on a roof in the inspector and checks that the
     # live canvas changes, and that undo brings back the first frame; its other test needs no
-    # adapter. Every test that draws in the live pane self-skips on the linux e2e runner, so this
-    # job is where those tests actually run, and each step sets E2E_REQUIRE_WEBGPU so that a runner
-    # with no adapter fails it instead of skipping it.
+    # adapter. The doorway journey turns the wheel and drags from the Doorway preset and checks
+    # that the view moves. The orbit-after-a-walk journey turns the wheel one step in and out
+    # after a walk and checks that the walker's view comes back. The walk-keys journey holds E
+    # and presses R in the split view and checks that the door stays open. Every test that draws
+    # in the live pane self-skips on the linux e2e runner, so this job is where those tests
+    # actually run, and each step sets E2E_REQUIRE_WEBGPU so that a runner with no adapter fails
+    # it instead of skipping it.
     # The specs take the scene-webgl project's browser channel and GPU flags themselves, so they
     # run under the chromium project with the browsers installed below.
     # The live-view start-up spec runs here too, in the scene-webgl project. Its last test is the
@@ -532,6 +536,27 @@ jobs:
           E2E_REQUIRE_WEBGPU: '1'
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-box-gutters.json
         run: pnpm exec playwright test --project=chromium e2e/tests/journeys/add-box-gutters-to-a-roof-in-the-inspector.spec.ts --reporter=list,json --output=test-results/box-gutters
+      - name: Look around from the doorway journey (chromium project)
+        # One test with a limit of 90 s and up to two retries.
+        timeout-minutes: 6
+        env:
+          E2E_REQUIRE_WEBGPU: '1'
+          PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-doorway-look-around.json
+        run: pnpm exec playwright test --project=chromium e2e/tests/journeys/look-around-from-the-doorway.spec.ts --reporter=list,json --output=test-results/doorway-look-around
+      - name: Orbit after a walk journey (chromium project)
+        # Two tests, each with a limit of 90 s and up to two retries.
+        timeout-minutes: 11
+        env:
+          E2E_REQUIRE_WEBGPU: '1'
+          PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-orbit-after-a-walk.json
+        run: pnpm exec playwright test --project=chromium e2e/tests/journeys/orbit-after-a-walk.spec.ts --reporter=list,json --output=test-results/orbit-after-a-walk
+      - name: Keys during a walk beside the plan journey (chromium project)
+        # One test with a limit of 90 s and up to two retries.
+        timeout-minutes: 6
+        env:
+          E2E_REQUIRE_WEBGPU: '1'
+          PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-walk-keys.json
+        run: pnpm exec playwright test --project=chromium e2e/tests/journeys/keys-during-a-walk-beside-the-plan.spec.ts --reporter=list,json --output=test-results/walk-keys
       - name: Live-view start-up spec (scene-webgl project)
         # The run takes about eight seconds on the development Mac. The visual-regression step
         # and the perceived-color journey step take 10 to 21 seconds on this runner. Each test
@@ -561,7 +586,7 @@ jobs:
           E2E_REQUIRE_WEBGPU: '1'
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-view-switch.json
         run: pnpm exec playwright test --project=scene-webgl e2e/tests/journeys/scene-view-switch-keeps-state.spec.ts --reporter=list,json --output=test-results/view-switch
-      # In a green run with no retry pass, the summary of this step must say `Reports read: 10`, one
+      # In a green run with no retry pass, the summary of this step must say `Reports read: 13`, one
       # report for each test step above. A smaller number there means a step wrote no JSON report.
       # In a red run, the steps after the failed one are skipped, so the count is lower.
       # The condition names the first test step only. If it was skipped, no test step ran
