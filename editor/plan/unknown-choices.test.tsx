@@ -93,6 +93,18 @@ describe('the type list of an opening', () => {
     expect(session.canUndo()).toBe(false)
   })
 
+  it('names a registered type of another category after the known ones and sends nothing', () => {
+    const { session, storedType, list } = showDoor('straight-stair')
+
+    expect(list).toHaveValue('straight-stair')
+    expect(list).toHaveDisplayValue('Straight Stair')
+    const last = optionsOf(list).at(-1)
+    expect(last).toHaveTextContent(/^Straight Stair$/)
+    expect(last?.parentElement).toBe(list)
+    expect(storedType()).toBe('straight-stair')
+    expect(session.canUndo()).toBe(false)
+  })
+
   it('adds no option for a type that it holds', () => {
     const { list } = showDoor('single-swing-door')
 
