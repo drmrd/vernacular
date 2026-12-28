@@ -8,6 +8,8 @@ const B = solidTreatment(colorFromHex('#c8b89a'), 'matte')
 
 const ROOM_FLOOR_KEY = 'room-floor:r1'
 const ROOM_CEILING_KEY = 'room-ceiling:r1'
+const ROOM_WALLS_KEY = 'room-walls:r1'
+const STORY_WALLS_KEY = 'story-walls:f1'
 const OTHER_ROOM_KEY = 'room-floor:r2'
 const FLOOR_KEY = 'floor:f1'
 const FLOOR_KEY_ENDING_IN_RECORD_ID = 'floor:r1'
@@ -16,6 +18,7 @@ const CEILING_KEY = 'ceiling:f1'
 const recordedRoom = { id: 'room:record:r1', floorId: 'f1', recordId: 'r1' }
 const roomFloor = roomSurfaceRef('room-floor', recordedRoom)
 const roomCeiling = roomSurfaceRef('room-ceiling', recordedRoom)
+const roomWalls = roomSurfaceRef('room-walls', recordedRoom)
 const unrecordedFloor = roomSurfaceRef('room-floor', { id: 'room:faces:x', floorId: 'f1' })
 
 describe('the paint entry a room surface shows', () => {
@@ -51,6 +54,18 @@ describe('the paint entry a room surface shows', () => {
     expect(shownSurfaceKey(paint, roomCeiling)).toBe('ceiling:f1')
   })
 
+  it('is the entry of the walls of the room when the room has one', () => {
+    const paint: PaintMap = { [ROOM_WALLS_KEY]: A, [STORY_WALLS_KEY]: B }
+
+    expect(shownSurfaceKey(paint, roomWalls)).toBe('room-walls:r1')
+  })
+
+  it('is the entry of the walls of the story when the walls of the room have none', () => {
+    const paint: PaintMap = { [ROOM_FLOOR_KEY]: A, [STORY_WALLS_KEY]: B }
+
+    expect(shownSurfaceKey(paint, roomWalls)).toBe('story-walls:f1')
+  })
+
   it('is not taken from the finish of another room', () => {
     const paint: PaintMap = { [OTHER_ROOM_KEY]: A, [FLOOR_KEY]: B }
 
@@ -79,9 +94,12 @@ describe('the paint entry any other surface shows', () => {
 })
 
 describe('whether a room record has a finish', () => {
-  it.each([ROOM_FLOOR_KEY, ROOM_CEILING_KEY])('has one when the map holds %s', (key) => {
-    expect(roomRecordHasFinish({ [key]: A }, 'r1')).toBe(true)
-  })
+  it.each([ROOM_FLOOR_KEY, ROOM_CEILING_KEY, ROOM_WALLS_KEY])(
+    'has one when the map holds %s',
+    (key) => {
+      expect(roomRecordHasFinish({ [key]: A }, 'r1')).toBe(true)
+    },
+  )
 
   it('has none from a story floor entry that ends in the same id', () => {
     expect(roomRecordHasFinish({ [FLOOR_KEY_ENDING_IN_RECORD_ID]: A }, 'r1')).toBe(false)

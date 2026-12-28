@@ -26,6 +26,10 @@ function claddingKey(floorId: string): string {
   return surfaceKey({ kind: 'story-exterior', floorId })
 }
 
+function storyWallsKey(floorId: string): string {
+  return surfaceKey({ kind: 'story-walls', floorId })
+}
+
 /** The paint of a file with three stories of one id, and the ids that the upper two get. */
 function paintRead(paint: Record<string, SurfaceTreatment>) {
   const stories = projectWithFloors(groundStory(), upperStory(), upperStory('Attic'))
@@ -70,6 +74,16 @@ describe('decoding the finishes of floors that share an id', () => {
       [claddingKey(SHARED_FLOOR_ID)]: BRICK_RED,
       [claddingKey(upper)]: BRICK_RED,
       [claddingKey(attic)]: BRICK_RED,
+    })
+  })
+
+  it('gives each later story the covering of the walls inside', () => {
+    const { read, upper, attic } = paintRead({ [storyWallsKey(SHARED_FLOOR_ID)]: CREAM })
+
+    expect(read).toStrictEqual({
+      [storyWallsKey(SHARED_FLOOR_ID)]: CREAM,
+      [storyWallsKey(upper)]: CREAM,
+      [storyWallsKey(attic)]: CREAM,
     })
   })
 

@@ -23,7 +23,7 @@ function stairBetween(fromFloorId: string, toFloorId: string): Partial<Project> 
   return { stairs: [createStair({ position: POSITION, connection: { fromFloorId, toFloorId } })] }
 }
 
-function finishOf(kind: 'floor' | 'ceiling' | 'story-exterior'): Partial<Project> {
+function finishOf(kind: 'floor' | 'ceiling' | 'story-exterior' | 'story-walls'): Partial<Project> {
   return { paint: { [surfaceKey({ kind, floorId: REMOVED_FLOOR_ID })]: OAK } }
 }
 
@@ -39,6 +39,7 @@ describe('the new id of a floor that repeats one, in a file that still names a r
     ['the finish of a floor', finishOf('floor')],
     ['the finish of a ceiling', finishOf('ceiling')],
     ['the cladding of a story', finishOf('story-exterior')],
+    ['the covering of the walls of a story', finishOf('story-walls')],
     [
       'a finish region outside a story',
       { finishRegions: [storedRegion('base', exteriorScope(REMOVED_FLOOR_ID))] },

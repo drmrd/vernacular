@@ -33,10 +33,12 @@ describe('the key of a room surface', () => {
   it('is the surface kind and the room record id', () => {
     expect(surfaceKey(roomSurfaceRef('room-floor', recordedRoom))).toBe('room-floor:r1')
     expect(surfaceKey(roomSurfaceRef('room-ceiling', recordedRoom))).toBe('room-ceiling:r1')
+    expect(surfaceKey(roomSurfaceRef('room-walls', recordedRoom))).toBe('room-walls:r1')
   })
 
   it('falls back to the room id for a room without a record', () => {
     expect(surfaceKey(roomSurfaceRef('room-floor', unrecordedRoom))).toBe('room-floor:room:faces:x')
+    expect(surfaceKey(roomSurfaceRef('room-walls', unrecordedRoom))).toBe('room-walls:room:faces:x')
   })
 
   it('differs between two rooms without records', () => {
@@ -55,7 +57,7 @@ describe('the key of a room surface', () => {
     expect(roomSurfaceKey('room-floor', 'a|b:c')).toBe('room-floor:a|b:c')
   })
 
-  it.each(['room-floor', 'room-ceiling'] as const)(
+  it.each(['room-floor', 'room-ceiling', 'room-walls'] as const)(
     'is the same for a %s built from a reference or from the record id',
     (kind) => {
       const room = { id: 'room:record:a|b:c', floorId: 'f1', recordId: 'a|b:c' }
@@ -72,7 +74,7 @@ describe('the key of a room surface', () => {
     )
   })
 
-  it.each(['room-floor:a|b:c', 'room-ceiling:a|b:c'])(
+  it.each(['room-floor:a|b:c', 'room-ceiling:a|b:c', 'room-walls:a|b:c'])(
     'reads the whole record id as the owner of %s',
     (key) => {
       expect(surfaceKeyOwnerId(key)).toBe('a|b:c')
@@ -80,15 +82,28 @@ describe('the key of a room surface', () => {
   )
 })
 
-describe('telling room surfaces from other surfaces', () => {
-  it.each(['room-floor', 'room-ceiling'] as const)('counts a %s as a room surface', (kind) => {
-    expect(isRoomSurface(roomSurfaceRef(kind, recordedRoom))).toBe(true)
+describe('the key of the walls of a story', () => {
+  it('is the surface kind and the floor id, which is also the owner', () => {
+    const key = surfaceKey({ kind: 'story-walls', floorId: 'g' })
+
+    expect(key).toBe('story-walls:g')
+    expect(surfaceKeyOwnerId(key)).toBe('g')
   })
+})
+
+describe('telling room surfaces from other surfaces', () => {
+  it.each(['room-floor', 'room-ceiling', 'room-walls'] as const)(
+    'counts a %s as a room surface',
+    (kind) => {
+      expect(isRoomSurface(roomSurfaceRef(kind, recordedRoom))).toBe(true)
+    },
+  )
 
   const otherSurfaces: SurfaceRef[] = [
     { kind: 'wall-face', wallId: 'w1', side: 'left' },
     { kind: 'floor', floorId: 'f1' },
     { kind: 'ceiling', floorId: 'f1' },
+    { kind: 'story-walls', floorId: 'f1' },
     { kind: 'roof-plane', roofId: 'roof1' },
     { kind: 'chimney', chimneyId: 'c1' },
     { kind: 'porch-floor', porchId: 'p1' },
@@ -111,6 +126,13 @@ describe('the story surface a room surface falls back to', () => {
   it('is the story ceiling for a room ceiling', () => {
     expect(storySurfaceOf(roomSurfaceRef('room-ceiling', recordedRoom))).toStrictEqual({
       kind: 'ceiling',
+      floorId: 'f1',
+    })
+  })
+
+  it('is the walls of the story for the walls of a room', () => {
+    expect(storySurfaceOf(roomSurfaceRef('room-walls', recordedRoom))).toStrictEqual({
+      kind: 'story-walls',
       floorId: 'f1',
     })
   })

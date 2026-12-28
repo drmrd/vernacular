@@ -74,6 +74,8 @@ describe('patternFamilyFor', () => {
 
   it.each<[string, SurfaceRef]>([
     ['a whole wall side', { kind: 'wall-face', wallId, side: 'left' }],
+    ['the walls of a room', { kind: 'room-walls', ...room }],
+    ['the walls of a story', { kind: 'story-walls', floorId }],
     ['the inside of a gable wall', { ...gable, side: 'inside' }],
   ])('offers interior wall coverings for %s', (_, surface) => {
     expect(patternFamilyFor(surface)).toBe(builtinInteriorWallCoverings)

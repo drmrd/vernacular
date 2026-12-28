@@ -46,10 +46,15 @@ const ROOM_CEILING_KEY = 'room-ceiling:r1'
 const OTHER_ROOM_KEY = 'room-floor:r2'
 const FLOOR_KEY = 'floor:f1'
 const CEILING_KEY = 'ceiling:f1'
+const ROOM_WALLS_KEY = 'room-walls:r1'
+const OTHER_ROOM_WALLS_KEY = 'room-walls:r2'
+const STORY_WALLS_KEY = 'story-walls:f1'
 
 const recordedRoom = { id: 'room:record:r1', floorId: 'f1', recordId: 'r1' }
 const roomFloor = roomSurfaceRef('room-floor', recordedRoom)
 const roomCeiling = roomSurfaceRef('room-ceiling', recordedRoom)
+const roomWalls = roomSurfaceRef('room-walls', recordedRoom)
+const unrecordedWalls = roomSurfaceRef('room-walls', { id: 'room:faces:x', floorId: 'f1' })
 const unrecordedFloor = roomSurfaceRef('room-floor', { id: 'room:faces:x', floorId: 'f1' })
 
 function paintedProject(paint: Record<string, SurfaceTreatment>): Project {
@@ -109,11 +114,60 @@ describe('the paint of a room surface', () => {
   })
 })
 
+describe('the paint of the walls of a room', () => {
+  it('is the finish of the walls of the room when they have their own', () => {
+    const project = paintedProject({ [ROOM_WALLS_KEY]: A, [STORY_WALLS_KEY]: B })
+
+    expect(resolveSurfacePaint(project, roomWalls)).toEqual(A)
+    expect(ownSurfacePaint(project, roomWalls)).toEqual(A)
+  })
+
+  it('is the finish of the walls of the story when the room has none of its own', () => {
+    const project = paintedProject({ [STORY_WALLS_KEY]: B })
+
+    expect(resolveSurfacePaint(project, roomWalls)).toEqual(B)
+    expect(ownSurfacePaint(project, roomWalls)).toBeUndefined()
+  })
+
+  it('does not take the finish of the walls of another room', () => {
+    const project = paintedProject({ [OTHER_ROOM_WALLS_KEY]: A, [STORY_WALLS_KEY]: B })
+
+    expect(resolveSurfacePaint(project, roomWalls)).toEqual(B)
+  })
+
+  it('never takes a finish of the floor or the ceiling', () => {
+    const project = paintedProject({
+      [ROOM_FLOOR_KEY]: A,
+      [ROOM_CEILING_KEY]: A,
+      [FLOOR_KEY]: B,
+      [CEILING_KEY]: C,
+    })
+
+    expect(resolveSurfacePaint(project, roomWalls)).toBeUndefined()
+  })
+
+  it('never shows on the floor or the ceiling', () => {
+    const project = paintedProject({ [ROOM_WALLS_KEY]: A, [STORY_WALLS_KEY]: B })
+
+    expect(resolveSurfacePaint(project, roomFloor)).toBeUndefined()
+    expect(resolveSurfacePaint(project, roomCeiling)).toBeUndefined()
+  })
+
+  it('never reads the own key of a room without a record', () => {
+    const paint = { [surfaceKey(unrecordedWalls)]: A, [STORY_WALLS_KEY]: B }
+    const project = paintedProject(paint)
+
+    expect(resolveSurfacePaint(project, unrecordedWalls)).toEqual(B)
+    expect(ownSurfacePaint(project, unrecordedWalls)).toBeUndefined()
+  })
+})
+
 describe('the paint of any other surface', () => {
   const plainSurfaces: SurfaceRef[] = [
     { kind: 'wall-face', wallId: 'w1', side: 'left' },
     { kind: 'floor', floorId: 'f1' },
     { kind: 'ceiling', floorId: 'f1' },
+    { kind: 'story-walls', floorId: 'f1' },
     { kind: 'roof-plane', roofId: 'roof1', edgeId: 'e1' },
   ]
 
