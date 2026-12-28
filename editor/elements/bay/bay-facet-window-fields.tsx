@@ -86,7 +86,7 @@ export function WindowTypeField({
         <UnknownOption
           value={type}
           known={windowTypes.some((windowType) => windowType.id === type)}
-          {...(storedType === undefined ? {} : { label: openingTypeLabel(storedType) })}
+          label={storedType && openingTypeLabel(storedType)}
         />
       </select>
     </Field>
