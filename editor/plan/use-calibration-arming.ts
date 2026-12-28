@@ -34,7 +34,7 @@ function useCalibrationCancel(
   setToolState: (state: CalibrationToolState) => void,
 ): void {
   useArmedToolKeydown(tool === 'calibrate', (event) => {
-    if (event.key !== 'Escape' || ownsKeystroke(event.target, event.key)) {
+    if (event.key !== 'Escape' || ownsKeystroke(event)) {
       return
     }
     if (toolState.phase === 'measuring') {

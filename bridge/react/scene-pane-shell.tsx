@@ -1,12 +1,14 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { aimReticleStyle } from './aim-reticle-style'
 import { CameraControlsHint } from './camera-controls-hint'
+import { dropMarkedText } from './marked-text'
 import { SceneChrome } from './scene-chrome'
 import { useSceneChromeHidden } from './scene-chrome-context'
 import type { NavMode } from './scene-nav-toolbar'
 import { useHeldScenePlacement } from './scene-placement-context'
 import { placementHintMode, placementTakesPointer } from './scene-placement-gate'
 import { usePointerLockedWithin } from './use-pointer-locked-within'
+import './scene-pane-shell.css'
 
 // Tracks whether a pointer drag is underway on the preview pane so the cursor can switch
 // between grab and grabbing. Native canvas pointer events bubble to the pane wrapper, so
@@ -68,6 +70,7 @@ export function ScenePaneShell({
         minHeight: CAMERA_PANE_MIN_HEIGHT_SHARE,
         cursor: paneCursor(chromeHidden, dragging),
       }}
+      onPointerDownCapture={dropMarkedText}
       {...paneHandlers}
     >
       {children}

@@ -41,11 +41,14 @@
  * container), and the size observer measures it; the Canvas is absolutely positioned
  * inside it so the Canvas size cannot hold the stage open.
  */
+/* A drag on the plan draws, moves, or pans, so it marks no text. */
 .plan-stage {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: clip;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .plan-stage > .plan-view {

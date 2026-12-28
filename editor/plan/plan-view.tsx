@@ -15,6 +15,7 @@ import {
 } from '../../core'
 import {
   createClipboardStore,
+  dropMarkedText,
   useActiveFloorId,
   useEditorSession,
   useSceneGraph,
@@ -614,6 +615,7 @@ export function PlanView() {
       ref={stageRef}
       className="plan-stage"
       style={{ minWidth: MIN_PLAN_STAGE_WIDTH, minHeight: MIN_PLAN_STAGE_HEIGHT }}
+      onPointerDownCapture={dropMarkedText}
     >
       <canvas
         ref={canvasRef}

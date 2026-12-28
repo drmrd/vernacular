@@ -25,7 +25,7 @@ interface WallKeyboardDeps {
 export function useWallKeyboard({ tool, finish, backspace, cancel }: WallKeyboardDeps): void {
   useArmedToolKeydown(tool === 'draw-wall', (event) => {
     if (
-      ownsKeystroke(event.target, event.key) ||
+      ownsKeystroke(event) ||
       buttonOwnsEnter(event.target, event.key) ||
       isActivationPressAlreadyHandled(event)
     ) {

@@ -33,7 +33,7 @@ export function useKeybindings(commands: EditorCommand[], context: CommandContex
 
   useLayoutEffect(() => {
     function findCommand(event: KeyboardEvent): EditorCommand | null {
-      if (ownsKeystroke(event.target, event.key)) {
+      if (ownsKeystroke(event)) {
         return null
       }
       return resolveCommandForEvent(commandsRef.current, event, isMacPlatform(), contextRef.current)

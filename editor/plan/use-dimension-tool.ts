@@ -61,7 +61,7 @@ interface DimensionCancelDeps {
  */
 function useDimensionCancel({ tool, toolState, setToolState }: DimensionCancelDeps): void {
   useArmedToolKeydown(tool === 'dimension', (event) => {
-    if (ownsKeystroke(event.target, event.key) || event.key !== ESCAPE_KEY) {
+    if (ownsKeystroke(event) || event.key !== ESCAPE_KEY) {
       return
     }
     if (toolState.phase !== 'measuring') {

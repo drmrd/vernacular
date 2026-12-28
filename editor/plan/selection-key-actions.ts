@@ -17,6 +17,7 @@ import {
   type PreparedPaste,
 } from '../../core'
 import {
+  hasMarkedText,
   readSystemClipboard,
   writeSystemClipboard,
   type ClipboardStore,
@@ -173,9 +174,17 @@ async function pasteSelection(ctx: SelectionKeyContext, floor: Floor): Promise<v
   }
 }
 
+// Marked text is the browser's to copy (ADR-0328). An entry of the plan list or of the 3D list that
+// has the focus stands for an element, so there the key stays with the plan.
+function browserCopiesMarkedText(target: EventTarget | null): boolean {
+  const isListEntry = target instanceof Element && target.matches('[role="option"]')
+  return !isListEntry && hasMarkedText()
+}
+
 function handleClipboardKey(event: KeyboardEvent, ctx: SelectionKeyContext, floor: Floor): void {
   const key = event.key.toLowerCase()
   if (key === 'c') {
+    if (browserCopiesMarkedText(event.target)) return
     event.preventDefault()
     copySelection(ctx)
   } else if (key === 'x' && ctx.selection.getSelectedElements().length > 0) {
@@ -200,7 +209,7 @@ function handleNudgeKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
 
 /** One keydown under the select tool: an arrow key nudges; copy, cut, and paste use the clipboard. */
 export function handleSelectionKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
-  if (ownsKeystroke(event.target, event.key)) {
+  if (ownsKeystroke(event)) {
     return
   }
   if (!event.metaKey && !event.ctrlKey) {

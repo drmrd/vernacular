@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { isTextEntry, isToggleInput } from '../../bridge'
+import { isChoiceControl, isTextEntry, isToggleInput } from '../../bridge'
 import { isActivationKey, isActivationPressAlreadyHandled } from './activation-keys'
 
 // The keys a focused button answers to itself. The tool rail and the tools panel
@@ -28,14 +28,30 @@ export function fieldOwnsKey(target: EventTarget | null, key: string): boolean {
   return isTextEntry(target) && !(key === 'Escape' && isToggleInput(target))
 }
 
+export type KeyPress = Pick<KeyboardEvent, 'target' | 'key' | 'altKey' | 'ctrlKey' | 'metaKey'>
+
+/**
+ * Whether a press is Ctrl or Cmd with one printable character other than Space. AltGr arrives as
+ * Ctrl and Alt and types a character, so a press with Alt is no chord. Neither are Backspace and
+ * Escape, which several tools read without looking at the modifiers.
+ */
+function isChord({ key, altKey, ctrlKey, metaKey }: KeyPress): boolean {
+  return (ctrlKey || metaKey) && !altKey && key.length === 1 && key !== ' '
+}
+
 /**
  * The editor's keyboard guard: true when the focused control owns this particular
- * keystroke, so every window-level shortcut can leave it alone. A field owns every
- * key, though a radio or checkbox leaves Escape. A button owns only the arrows and
- * Home/End it roves with, which keeps Escape, Delete, and the rest alive while a tool
- * chip still holds focus after a click.
+ * keystroke, so every window-level shortcut can leave it alone. A text field owns every
+ * key. A list, a checkbox, a radio button, and a slider leave the chords, which none of
+ * them uses (ADR-0328), and a radio or checkbox leaves Escape too. A button owns only the
+ * arrows and Home/End it roves with, which keeps Escape, Delete, and the rest alive while
+ * a tool chip still holds focus after a click.
  */
-export function ownsKeystroke(target: EventTarget | null, key: string): boolean {
+export function ownsKeystroke(press: KeyPress): boolean {
+  const { target, key } = press
+  if (isChoiceControl(target) && isChord(press)) {
+    return false
+  }
   if (fieldOwnsKey(target, key)) {
     return true
   }
