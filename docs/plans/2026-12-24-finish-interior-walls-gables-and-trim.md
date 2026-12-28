@@ -1,6 +1,6 @@
 # Finish Interior Walls, Gables, and Trim Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. In this repository each cycle runs as red-green-blue: `/test-first` (test-author), `/implement` (implementer), `/clean-code-review` with `pnpm green:proof --commit HEAD` in the background, then `/refactor` or an empty marker commit.
+> **For agentic workers:** Steps use checkbox (`- [ ]`) syntax for tracking. Each cycle runs as red-green-blue: a failing test (`/test-first`, test-author), the least code that passes it (`/implement`, implementer), then a review (`/clean-code-review`) with a green proof of the commit, and a refactor commit or an empty marker commit (`/refactor`). The test author sees only the public signatures of this plan. The main thread runs the green proof of each `feat:` and `fix:` commit; the test author, the implementer, and the refactorer never run `pnpm green:proof` or Stryker.
 
 **Goal:** A user papers a whole room in one choice from a list of interior coverings, whether the room or one of its walls is selected, and narrows the choice to one wall with one switch (issue #378, and the owner's answer of 2026-12-25). A selected roof gives each gable wall and its trim a finish from the inspector (issue #1616).
 
@@ -12,9 +12,10 @@
 
 ## Global Constraints
 
-- `core/` imports no React and no Three.js; `engine/` is the only Three.js importer; `editor/` does not import `engine/`. Every change to the project is a command passed to `dispatch`. No new command.
+- `core/` imports no React and no Three.js; `engine/` is the only Three.js importer; `editor/` does not import `engine/`; `bridge/` imports no `editor/`. Every change to the project is a command passed to `dispatch`. This plan adds no command: it uses `paint/assign`, `paint/clear`, and, in cycles 8 and 10, the `paint/set-entries` command of the cladding lane (`setSurfaceEntries`).
 - The owner's rule of 2026-12-25: all walls of the room is the default target when a room or one of its walls is chosen, and one wall is one switch away. Where a case below seems to say otherwise, this rule wins; stop and report.
 - ESLint limits: 40-line functions, 300-line files, 3 parameters, complexity 10, no magic numbers. A component file exports components only.
+- A new `.tsx` file under `editor/`, `bridge/`, or `app/` that exports a component needs a `<name>.stories.tsx` beside it in the RED commit, or an entry in `scripts/story-coverage/uncovered-components.ts` in the GREEN commit that names the story that shows it. The story coverage guard fails without one of the two.
 - Reuse `SectionLabel`, `Segmented` (with `wrap`), `Button`, `ColorPicker`, `FinishPicker`, `PatternPicker`, `InstalledTexturePicker`, and the classes of `editor/plan/finish-section.css`. No new style rule.
 - No em-dashes in new text; US spelling; no names of other planner products; invented test buildings only.
 - Conventional Commits, subject at most 100 characters, no milestone tags, no trailers. Author `Dan Moore <9156191+drmrd@users.noreply.github.com>`.
@@ -25,39 +26,57 @@
 
 ## What must be merged first, and in which order
 
-This branch holds documents only and starts from `main`. The code is built on `feat/clad-and-finish-surfaces`, after these, in this order:
+This branch (`feat/finish-interior-walls`) holds documents only. The code is built on the group branch `feat/clad-and-finish-surfaces-on-0-5-1`. On 2026-12-26 that branch holds:
 
-1. `fix/cut-wall-tops-to-the-roof` (#1342): the wall builders.
-2. `feat/show-pattern-swatches` (#1618, #1652): `lineTest` in `pattern-shape.ts`, the swatches, and `PatternPicker` with the prop `treatment`.
-3. `feat/finish-one-room` (#1560), then `feat/give-a-room-its-own-finish` (#1561): `room-floor`, `room-ceiling`, `shownSurfaceKey`, the room record rules, the two switches of the room section, and `sameElementAfterChange`.
-4. `feat/draw-the-outdoor-faces-of-a-wall` (#1407, #1788): `outdoorFaces`, `surfaceDrawnAs` over a list, `pickRef`, `GableWallNode.outsideFallbacks`.
-5. `feat/clad-an-exterior-wall` (#1408 and #1412): `patternFamilyFor(surface)`, the motifs `plain` and `laps`, the claddings, `shadowColor`, "Plain color", `patternInColor`, `CladdingValues` (Mortar and the size), the letters and Outside of the wall section, `outdoorFacesOfStory`, `setSurfaceEntries`, and `PaintTargetScene`. The strip on the plan along outdoor faces (`feat/draw-cladding-on-the-plan`, #1409) merges with it.
-6. #1410 (`feat/add-brick-bonds`): the brick bonds and their sizes. It has a plan and changes `CladdingValues`, the shape of a stored pattern, and the schema revision, so cycles 3 and 7 read its merged form first.
-7. This work. Cycles 9 and 10 need steps 3 to 5. Cycle 11 needs steps 4 and 5 and cycles 1 and 7. Cycle 12 needs only step 4.
-8. `feat/divide-finishes-on-walls-and-ceilings` (#1790, ADR-0326) builds on this work. It needs `indoorFaces` of cycle 4 with the open stretch of a bay as a face of its own, the hit point of cycle 9, and the list of options of cycle 10. Nothing here waits for it.
+- the pattern swatches (#1618, #1652): `patternShape` with `lineTest`, the swatches, and `PatternPicker` with the prop `treatment`;
+- the room finishes (#1560, #1561): `room-floor`, `room-ceiling`, `shownSurfaceKey`, `ownSurfacePaint`, the room record rules with the record that is set aside, the two switches of the room section, and `isSameElementAfterChange`;
+- the outdoor faces (#1407, #1788): `outdoorFaces`, `surfaceDrawnAs` over a list, `pickRef`, `GableWallNode.outsideFallbacks`, and the filled strips beside the wall faces on the plan (`editor/plan/wall-face-strips.ts`);
+- the first part of the stone sills (#1651), with schema revision 8;
+- the repair of a file that repeats a floor id (0.5.1): `withOwnFloorIds`, `FLOOR_SURFACE_KINDS` in `core/format/codec/floor-ids-in-use.ts`, and a copy of each room record for each story that has its room.
 
-Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lines, the line "Architecture decisions", and the interior section. At the merge the interior section keeps the text of this branch, with the sentence of the other branch that points to its section "Finish regions" in place of the bare number of the record. The line of decisions names both records.
+These lanes join the group branch before this work or beside it:
 
-`feat/finish-a-porch-from-the-inspector` (#1615) is in the other group and edits `patternFamilyFor`, the legends of the pattern picker, `wholeSurfaceOf`, `paintTargetForSelection`, and `paintTargetFor` in `bridge/react/scene-selection.tsx`. All but the last are separate rows; the second of the two groups to merge keeps both. `paintTargetFor` is one function that the porch branch and #1412 both rewrite, and cycle 11 rests on the rule of the porch branch: a click on a plane of a selected roof keeps the plane only while the roof covering is the target. The merge must keep that rule. Cycle 9 adds a rule for a wall to the same function.
+1. `feat/clad-an-exterior-wall` (#1408, #1412). Its cycles 1 to 4 are built: `patternFamilyFor(surface)`, the motifs `plain`, `laps`, and `battens`, the claddings, `shadowColor`, "Plain color", `patternInColor`, and `CladdingValues` (Mortar and the size). Its cycles 5 to 10 are in build: schema revision 9, `outdoorFacesOfStory`, `PaintTargetScene`, Outside in the "Wall face" switch, `shownOutdoorTreatment`, `setSurfaceEntries`, "Applies to" with "This story" and "This wall", and `readScene`.
+2. `feat/draw-cladding-on-the-plan` (#1409, #1789, ADR-0315): `wallFaceFinish`, `markOf`, and the marks of the active and the highlighted face. Its cycles 2 to 10 start after the cladding lane.
+3. `fix/cut-wall-tops-to-the-roof` (#1342): the wall builders under a roof.
+4. `feat/add-brick-bonds` (#1410, #1411, #1697) and `feat/divide-finishes-on-walls-and-ceilings` (#1790, ADR-0326). Neither has to come first: each of the three lanes takes its schema revision at its join (cycle 3), and cycle 7 fits the `CladdingValues` that is on the branch. The areas of ADR-0326 build on this work: they need `indoorFaces` of cycle 4 with the open stretch of a bay as a face of its own, the place of a click of cycle 9, and the list of options of cycle 10. Nothing here waits for them.
 
-**Check before the first cycle.** #1408 and #1412 have a plan, `docs/plans/2026-12-24-clad-an-exterior-wall.md` on `feat/clad-an-exterior-wall` (93600b58d), and the names here follow it. #1409 has a plan and ADR-0315 on `feat/draw-cladding-on-the-plan`, with its first code (the facing lines of the footprints); cycle 6 follows that plan. #1410 has a plan on `feat/add-brick-bonds`. The outdoor faces (#1407, #1788) are built on `feat/draw-the-outdoor-faces-of-a-wall`. #1408, #1412, and #1410 have no code yet (2026-12-25). Compare the signatures with the group branch and correct this file in a `docs:` commit before the test author starts.
+What each cycle needs on its branch, and the files it shares with a lane that could run at the same time (two lanes never edit one file at the same time):
 
-## Facts this plan rests on (checked in the code, 2026-12-24)
+- Cycles 1 and 2: cladding cycles 1 to 4 and the room finishes with the set-aside record. They share only rows of `core/index.ts` with cladding cycles 5 to 10 and with the stone sills. With the brick bonds they share `core/patterns/pattern-motif.ts`, `core/patterns/pattern-shape.ts`, `core/registries/claddings.ts`, `core/registries/surface-pattern-builder.ts`, `core/registries/surface-patterns.ts`, `core/paint/pattern-colors.ts`, and `core/model/paint.ts`; with the areas, `core/model/paint.ts`.
+- Cycle 3: cycle 2, and cladding cycle 5. It shares every schema file with the first cycle of the areas and with the schema cycle of the brick bonds, so the three run one after the other. No later cycle reads its result, so it can also run last.
+- Cycle 3b: cycle 2. It shares `core/format/codec/floor-ids-in-use.ts` with the fixes of the group branch and with cycle 2b of the areas.
+- Cycle 4: the outdoor faces only. It shares `core/index.ts` rows.
+- Cycle 5: cycles 2 and 4. It shares `engine/scene/wall-builder.ts` with the wall tops and with the areas, and `app/harness-paint.ts` with the brick bonds and the stone sills.
+- Cycle 6: cycles 2 and 4, and cycles 1b to 4 of the plan of #1409, whose files it edits.
+- Cycle 7: cycle 1. It shares `editor/paint/cladding-values.tsx` with the brick bonds.
+- Cycles 8 to 11: the cycles before them, and cladding cycles 5 to 10 whole. They edit `editor/paint/entity-surface.ts`, `bridge/react/scene-selection.tsx`, `editor/plan/wall-finish-section.tsx` with the modules beside it, `editor/library/use-texture-apply.ts`, and `editor/paint/pattern-picker.tsx`, which the cladding lane, the brick bonds, and the areas edit too.
+- Cycle 12: the outdoor faces only. It shares no file with another lane.
+
+This branch and `feat/divide-finishes-on-walls-and-ceilings` both changed `docs/specs/2026-06-29-finishes-system.md`: the status lines, the line "Architecture decisions", and the interior section. At the merge the interior section keeps the text of this branch, with the sentence of the other branch that points to its section "Finish regions" in place of the bare number of the record. The line of decisions names both records.
+
+`feat/finish-a-porch-from-the-inspector` (#1615) is in the other group and edits `patternFamilyFor`, the legends of the pattern picker, `wholeSurfaceOf`, `paintTargetForSelection`, and `paintTargetFor` in `bridge/react/scene-selection.tsx`. All but the last are separate rows; the second of the two groups to merge keeps both. `paintTargetFor` is one function that the porch branch, #1412, and cycles 9 and 11 of this plan all edit. Cycle 9 adds a rule for a wall. Cycle 11 needs a rule for a roof that the porch branch has too: a click on a plane of a selected roof keeps the plane only while the roof covering or a part of it is the target, or while nothing is. Cycle 11 states that rule in its own cases and builds it when it is not on the branch. The merge of the two groups keeps one copy of it.
+
+**Check before the first cycle.** The plans of the other lanes are `docs/plans/2026-12-24-clad-an-exterior-wall.md` on `feat/clad-an-exterior-wall`, the plan and ADR-0315 on `feat/draw-cladding-on-the-plan`, and the plan on `feat/add-brick-bonds`; the names here follow them. Where a name of cladding cycles 5 to 10 differs on the branch from the one here, the branch wins: correct this file in a `docs:` commit before the test author of that cycle starts.
+
+## Facts this plan rests on (checked in the code, 2026-12-26)
 
 - `patternParameters` (`engine/materials/surface-material-provider.ts`) finds a pattern of any family by id, and `withWallFaceUvs` gives a wall face coordinates for it. A pattern stored on a `wall-face` draws in 3D now. Only the family and the controls are missing.
-- `drawWallBands` (`editor/plan/draw-surface-paint.ts`) strokes a painted side in `surfaceTintHex`, which is the first color of a pattern. A covering stored on a whole side has its band now, and #1409 turns that stroke into a filled strip. The band of a room finish does not exist.
+- `drawFinishes` (`editor/plan/draw-surface-paint.ts`) fills a strip beside a painted side in `surfaceTintHex`, which is the first color of a pattern. It asks `treatmentForFace(wallId, side)`, which `useSurfacePaintLayer` answers from the entry of the whole side alone. A covering stored on a whole side has its strip now; the strip of a room finish does not exist. #1409 turns the lookup into `wallFaceFinish(paint, outdoor)` and the marks into `markOf(surface, outdoor, role)`.
 - One wall is drawn as one mesh for each edge between junctions, so a side that passes two rooms is split where the partition meets it. No geometry has to be cut (#1788 rests on the same fact).
-- `isOutdoors` of `core/scene/outdoor-faces.ts` (lane of #1407) already asks everything needed: the room along a side, the room behind it, and whether the middle of a piece lies in a roofed room.
+- `isOutdoors` of `core/scene/outdoor-faces.ts` already asks everything needed: the room along a side, the room behind it, and whether the middle of a piece lies in a roofed room. It is private there, with `wallPieces`, `roofedRoomTest`, and `joinedPieces`.
 - `roofPaintTarget` (`editor/paint/entity-surface.ts`) keeps only a plane, the deck, or the lining. A click on a gable or on the trim is replaced by the whole roof. `wholeSurfaceOf` returns both refs unchanged.
-- `isSurfaceOfSelection` in the same file gives false for every roof, so "apply texture" in the library is off for a gable.
-- `useTextureApply` (`editor/library/use-texture-apply.ts`) reads the entry of the active surface itself, and through `shownSurfaceKey` that of a room's story once #1561 is in. It knows nothing of the finish that a wall face takes from its room, nor of the list of a gable.
-- `paintTargetFor` (`bridge/react/scene-selection.tsx`) on `main` keeps a clicked plane whenever its roof is selected, whatever the target was before.
-- `floorImagesOf` (`engine/scene-view/floor-build.ts`) keeps images by owner id. A gable key is owned by the roof id, and a `story-walls` key by the floor id. #1561 adds the room record ids.
+- `isSurfaceOfSelection` in the same file gives false for every roof, so "apply texture" in the library is off for a gable. It takes the walls and the rooms of the graph; cladding cycle 10 adds `planGeometry`.
+- `useTextureApply` (`editor/library/use-texture-apply.ts`) reads the entry of the active surface itself, and through `shownSurfaceKey` that of a room's story. It knows nothing of the finish that a wall face takes from its room, nor of the list of a gable.
+- `paintTargetFor` (`bridge/react/scene-selection.tsx`) keeps a clicked plane whenever its roof is selected, whatever the target was before. It lives in `bridge/`, which reads `core/` and `engine/` and not `editor/`, so every rule it needs is a function of `core/`.
+- `floorImagesOf` (`engine/scene-view/floor-build.ts`) keeps images by owner id. A gable key is owned by the roof id, a `story-walls` key by the floor id, and a room key by the rest of the key after its kind (`surfaceKeyOwnerId`).
 - `gableFrame` gives one frame for both faces. Its `uAxis` runs along the edge, which is to the right for a viewer outside and to the left for one inside. `wallFaceUv` always runs to the right of the viewer. So the inside is mirrored against the wall below it.
 - The chimney part of #1616 is built (`editor/elements/chimney/chimney-finish-section.tsx`), and #1697 adds its masonry.
 - `room.id` of the plan geometry is the id of the room's scene node (`core/scene/room-nodes.ts`).
-- `pickScene` (`engine/scene/pick-scene.ts`) returns `{ element, surface }` and no place. `surface` for a wall is the whole side, so a click cannot tell which of two rooms along one side was meant. `hit.point` is there and is not passed on.
-- On a clad story, #1412 sends a click on an outdoor face to the wall and not to the story. Indoors the owner asked for the room each time, so cycle 9 does not copy that rule.
+- `pickScene` (`engine/scene/pick-scene.ts`) returns `{ element, surface }` and no place. `surface` for a wall is the whole side, or its exterior region on an outdoor face, so a click cannot tell which of two rooms along one side was meant. `hit.point` is there and is not passed on; `worldToPlan` (`core/scene/plan-to-world.ts`) turns it into a plan point, and `distanceAlongWall(wall, point)` (`core/scene/wall-room-sides.ts`) into a distance along the wall.
+- The cladding lane sets the target of a wall with an outdoor face. A wall that is selected with no target of its own takes its outdoor face: the story while the story has no cladding, else the exterior region of that wall. A click on an outdoor face in the 3D view gives the same. A partition takes its whole left side. A click on a face toward a room passes the whole side through. Cycles 9 and 10 change only the last two; the owner asked for the room each time indoors, with no condition on what the room has.
+- `Segmented` (`editor/design-system/segmented.tsx`) is a group of buttons with `aria-pressed`. Each option is a stop of the Tab key, and it has no arrow keys.
+- The trim that a roof draws is its soffits, fascias, and eave ends (`engine/scene/roof-trim-builder.ts`, one ref `trimSurface` on the roof node). Rake boards, frieze boards, and corner boards are not modeled.
 
 ## Review Focus
 
@@ -80,11 +99,11 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
 
 - **Behavior:** decisions 1 and 2. A family of seven coverings, one of them drawn by the new motif kind `diamonds`. Wall faces toward a room, the walls of a room or a story, and the inside of a gable list it.
 - **Kind:** red-green-blue. Hard (the motif).
-- **Test files:** `core/patterns/diamonds-raster.test.ts` (new), `core/registries/interior-wall-coverings.test.ts` (new), `core/registries/surface-patterns.test.ts`, `core/paint/pattern-colors.test.ts`.
+- **Test files:** `core/patterns/diamonds-raster.test.ts` (new), `core/registries/interior-wall-coverings.test.ts` (new), `core/registries/surface-patterns.test.ts`, `core/paint/pattern-colors.test.ts`, `core/patterns/pattern-lines-of-each-registry-entry.test.ts`, `core/patterns/pattern-swatch-registries.test.ts`.
 - **Public signatures** (exported from `core/index.ts`):
 
   ```ts
-  // PatternMotif gains
+  // PatternMotif gains (the type DiamondsMotif of core/patterns/diamonds-raster.ts)
   | { kind: 'diamonds'; repeatWidth: number; repeatHeight: number; figureWidth: number; figureHeight: number }
 
   export type InteriorWallMaterial = 'plaster' | 'paper' | 'wood' | 'tile'
@@ -94,7 +113,10 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
   export const builtinInteriorWallCoverings: Registry<InteriorWallCovering>
 
   // exist
-  rasterPattern(motif: PatternMotif, colors: readonly Color[]): PatternRaster // 256 square, row 0 at the bottom
+  // Square, row 0 at the bottom, each pixel read at its center. A side is the smallest power of two
+  // from 256 to 2048 whose pixels are no wider than the narrowest line of the motif.
+  rasterPattern(motif: PatternMotif, colors: readonly Color[]): PatternRaster
+  patternShape(motif: PatternMotif): PatternShape // { cell, lineTest(leastLine), lineWidth, unitSize }
   motifUnitSize(motif: PatternMotif): number
   patternTiling(motif: PatternMotif, unitSize: number): PatternTiling
   patternFamilyFor(surface: SurfaceRef): Registry<SurfacePattern> | undefined
@@ -103,17 +125,21 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
   ```
 
 - **RED cases:**
-  1. `diamonds` with a repeat of 2560 by 2560 and a figure of 400 by 800 (10 mm for each pixel): in row 128 the line columns are 108 to 147; in column 128 the line rows are 89 to 166; in row 0 the line columns are 0 to 19 and 236 to 255; row 64 has none.
+  1. `diamonds` with a repeat of 2560 by 2560 and a figure of 400 by 800: the raster is 256 on a side (10 mm for each pixel). In row 128 the line columns are 108 to 147; in column 128 the line rows are 89 to 166; in row 0 the line columns are 0 to 19 and 236 to 255; row 64 has none.
   2. The cell is seamless: row 0 equals row 255, and column 0 equals column 255.
-  3. A figure of 1 by 1 mm in that repeat still colors at least one pixel at the center.
-  4. `motifUnitSize` gives `repeatHeight`. `patternTiling` with a unit of 200 for a repeat of 50 by 100 gives 100 by 200.
+  3. A figure of 1 by 1 mm in that repeat gives a raster of 2048 on a side, and at least one of the four pixels around the center of the cell has the figure color.
+  4. `motifUnitSize` gives `repeatHeight`. `patternTiling` with a unit of 200 for a repeat of 50 by 100 gives 100 by 200. `patternShape` gives the repeat as the cell and the smaller figure size as `lineWidth`.
   5. The ids in order: `plaster`, `striped-wallpaper`, `diamond-wallpaper`, `beadboard`, `horizontal-boards`, `subway-tile`, `square-wall-tile`. Names, materials, and motifs equal the table of the specification. Plaster has one color and every other entry two. Every roughness is above 0 and at most 1.
   6. In a `wood` entry the second color equals `shadowColor` of the first.
-  7. `patternFamilyFor` gives the family for a `wall-face` with no region and for a `gable-wall` with side `inside`. It still gives claddings for the exterior region and for side `outside`. (Cycle 2 adds the rows of its two new kinds.)
+  7. `patternFamilyFor` gives the family for a `wall-face` with no region and for a `gable-wall` with side `inside`. It still gives claddings for the exterior region and for side `outside`, and no family for a `wall-face` with any other region. (Cycle 2 adds the rows of its two new kinds.)
   8. `patternInColor` gives beadboard and horizontal boards the shadow of the new color. A paper and a tile keep their second color, and plaster keeps one color. The id and the scale stay.
-- **Sweeps and fixtures in the same step:** `surface-patterns.test.ts`: the uniqueness test counts a fourth family, and `wall-face` and the inside of a gable leave the list of surfaces with no family. The family sweeps of `core/patterns/pattern-swatch-registries.test.ts` gain the family; between 2 and 40 percent of the pixels of each entry are in the line color, and the table was chosen for that.
-- **Implementer may touch:** `core/patterns/pattern-motif.ts`, `core/patterns/pattern-shape.ts`, `core/patterns/diamonds-raster.ts` (new), `core/registries/interior-wall-coverings.ts` (new), `core/registries/surface-patterns.ts`, `core/paint/pattern-colors.ts`, `core/index.ts`.
-- **GREEN approach:** a point is on a figure when `|dx| / (width / 2) + |dy| / (height / 2) <= 1` for the center of the cell or for a corner. Fold the point into the cell first, so one distance to the nearest corner serves all four. Take the larger of each figure size and twice the least line. The center of a cell falls between pixels, so a diamond one pixel wide holds no pixel center. For wood use `shadowColor` and the builder that #1408 made for claddings. `patternInColor` reads the material of the claddings only; let it read that of the coverings too.
+- **Sweeps and fixtures in the same step:**
+  - `core/registries/surface-patterns.test.ts`: the case that finds a pattern of each family by id and the uniqueness case gain the fourth family. The rows of a whole wall side and of the inside of a gable leave the table of surfaces with no family; the row of another region of a wall stays.
+  - `core/patterns/pattern-swatch-registries.test.ts`: the table of families gains the coverings. The share case runs over `builtinSurfacePatterns` and so over the new entries with no edit: between 2 and 40 percent of the pixels of each entry with two colors are in the line color, and the table of the specification was chosen for that.
+  - `core/patterns/pattern-lines-of-each-registry-entry.test.ts` runs over every entry of `builtinSurfacePatterns`. Its line sweep reads the rows and the columns at one quarter and at three quarters of the cell, where a cell of diamonds holds only the tips of its figures, so `linedPatterns` leaves out the kind `diamonds` beside `plain`; cases 1 to 3 above hold the figure in its place. Its sweep of raster sizes keeps the entry: the diamond paper has a raster of 256 on a side.
+  - `core/paint/pattern-colors.test.ts`: the sweep of the wood claddings stays, and the wood coverings get the same sweep.
+- **Implementer may touch:** `core/patterns/pattern-motif.ts`, `core/patterns/pattern-shape.ts`, `core/patterns/diamonds-raster.ts` (new), `core/registries/interior-wall-coverings.ts` (new), `core/registries/surface-pattern-builder.ts`, `core/registries/claddings.ts` (only to move the wood helper out), `core/registries/surface-patterns.ts`, `core/paint/pattern-colors.ts`, `core/index.ts`. `pattern-raster.ts`, `pattern-tiling.ts`, and `pattern-swatch.ts` read the shape and need no edit.
+- **GREEN approach:** `diamonds-raster.ts` exports `DiamondsMotif`, `diamondsCellSize(motif)`, and `diamondsLineTest(motif, leastLine)`, as the raster module of every other kind does, and `patternShape` gains the case in its switch: the cell is the repeat, `lineWidth` is the smaller of `figureWidth` and `figureHeight`, and `unitSize` is `repeatHeight`. A point is on a figure when `|dx| / (width / 2) + |dy| / (height / 2) <= 1` for the center of the cell or for a corner. Fold the point into the cell first, so one distance to the nearest corner serves all four. For the width take the larger of `figureWidth` and twice `leastLine.width`, and for the height the larger of `figureHeight` and twice `leastLine.height`. The center of a cell falls between pixels, so a diamond one pixel wide holds no pixel center. For wood, `woodSiding` in `claddings.ts` derives the second color with `shadowColor` and is private: move that step to `surface-pattern-builder.ts` beside `surfacePattern` and use it in both families. `builtinSurfacePatterns` merges the fourth family. `patternInColor` reads the material of the claddings only; let it read that of the coverings too. `PatternPicker` shows nothing for a surface with no legend, so no control changes before cycles 8, 10, and 11 add the legend.
 - **Commits:** `test: list coverings for the inside of a wall`, `feat: add plaster, papers, boards, and tile for the inside of a wall`.
 - [ ] RED, GREEN, BLUE
 
@@ -139,13 +165,14 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
 - **RED cases:**
   1. Keys: `room-walls:<record id>`, also with a colon and a bar in the record id, and `story-walls:g`. `surfaceKeyOwnerId` gives the whole record id and the floor id.
   2. `storySurfaceOf` of a room's walls is the `story-walls` ref of its floor. `resolveSurfacePaint` gives the room's own entry, else the story's, else nothing. Entries of the floor or the ceiling never show on the walls, and the reverse.
-  3. On `twoRoomProject()`: a covering on the walls of the left room makes its record and one entry in one undo step; the right room shows nothing; undo removes both.
+  3. On `twoRoomProject()` of `core/commands/testing/room-finish-fixtures.ts` (with `leftRoomSession`, `roomSurfaceAt`, `LEFT_POINT`, and `RIGHT_POINT`): a covering on the walls of the left room makes its record and one entry in one undo step; the right room shows nothing; undo removes both.
   4. A record with a wall finish alone stays when its name is cleared. Clearing the wall finish drops a record that holds nothing else and keeps one that has a floor finish.
   5. A partition that is removed and drawn again gives each room its wall finish back.
   6. `patternFamilyFor` gives the coverings for both kinds.
-- **Sweeps and fixtures in the same step:** any case that lists every room surface kind; grep `'room-ceiling'` in `core`, `engine`, `bridge`, and `editor` before writing. No new command, so no command sample.
+  7. `isRoomSurface` is true for a `room-walls` ref and false for a `story-walls` ref. A `room-walls` ref of a room with no record has a key to compare by and no entry of its own, as the floor of such a room has.
+- **Sweeps and fixtures in the same step:** `core/model/room-surface.test.ts`: its three `it.each` lists over the room kinds gain the third, the list of other surfaces gains a `story-walls` ref, and the group of the story surface gains the walls. `core/paint/room-finish.test.ts`: the group "whether a room record has a finish" gains a wall entry. `core/registries/surface-patterns.test.ts`: the two kinds join the rows of the coverings. The cases of a record that was set aside (`core/commands/room-finish-commands.test.ts`) run the same handler for every kind and need no copy. Grep `'room-ceiling'` in the tests of `core` before writing; the tests of `engine`, `bridge`, and `editor` that name it stay green, because nothing there changes before cycles 5 and 8. No new command, so no command sample.
 - **Implementer may touch:** `core/model/paint.ts`, `core/paint/room-finish.ts`, `core/registries/surface-patterns.ts`, `core/index.ts`.
-- **GREEN approach:** add the kind to the union and let the `satisfies Record<RoomSurfaceKind, true>` table and the type checker show the places. `storySurfaceOf` and `roomRecordHasFinish` read a table by kind in place of a condition on two kinds.
+- **GREEN approach:** add the kind to the union and let the `satisfies Record<RoomSurfaceKind, true>` table and the type checker show the places. `storySurfaceOf` and `roomRecordHasFinish` read a table by kind in place of a condition on two kinds. `story-walls` joins `floor`, `ceiling`, and `story-exterior` in the switch of `surfaceKeyParts`. The handlers of `paint/assign` and `paint/clear` and `ensureRoomRecord` read the kind from the ref and need no edit. The editor still names two kinds (`targetKindForRoom`, the switch "Surface"), and that is right until cycle 8.
 - **Commits:** `test: give the walls of one room a finish in one undo step`, `feat: store a finish for the walls of a room and of a story`.
 - [ ] RED, GREEN, BLUE
 
@@ -153,16 +180,39 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
 
 - **Behavior:** the description of `paint` names `room-walls:<room record id>` and `story-walls:<floor id>`, and a save and a reload keep them.
 - **Kind:** red-green-blue. Hard (stored data).
-- **Test files:** `tests/format/schema-drift.test.ts`, `core/format/codec/encode-document-room-finishes.test.ts`, `core/format/best-effort-read.test.ts`.
-- **Public signatures (exist):** `CURRENT_SCHEMA_REVISION`, `SCHEMA_VERSION`, `schemaPath(version, revision)`, and the encode and decode functions that `encode-document-room-finishes.test.ts` uses.
+- **The number:** the next free one on the branch at the join of this cycle. The cladding lane takes 9; the areas of ADR-0326 and the brick bonds each take the next one in the order of their joins, and so does this cycle. Read `CURRENT_SCHEMA_REVISION` first. The number stands in one constant of the new test, in `tests/format/schema-drift.test.ts`, in `core/model/factories.ts`, in `schema/README.md`, in one sentence of the format specification, and in the folder name. Nowhere else, this plan's other cycles included. A key that only the description of `paint` names takes a revision, as the room keys (7) and the cladding keys (9) did: an older build then says that a newer build wrote the file. Never edit a schema folder that exists.
+- **Test files:** `core/format/codec/encode-document-room-walls.test.ts` (new), `tests/format/schema-drift.test.ts`, `core/format/best-effort-read.test.ts` and `storage/project-files/referenced-assets.test.ts` (one case each).
+- **Public signatures:** none new. `encodeDocument`, `decodeDocument`, `CURRENT_SCHEMA_REVISION`, `publishedSchema(version, revision)`, and the helpers of `tests/format/schema-revision-test-support.ts`. Models: `core/format/codec/encode-document-room-finishes.test.ts` and the test of the cladding keys beside it.
 - **RED cases:**
-  1. The revision of this build is the next free one, and its published schema equals that of the revision before it in all but the revision number, the `$id`, and the description of `paint`. The new description holds both key forms.
-  2. A document with a covering under each key survives a save and a reload. An entry whose room record is missing is kept.
-  3. A document of the revision before opens with no repair, and its walls look as before.
-- **The number:** use one more than `CURRENT_SCHEMA_REVISION` on the group branch. If that revision is not yet on `main`, it is not published: extend its text and raise nothing, and case 1 compares with the last revision on `main`. The number stands in four places only: `CURRENT_SCHEMA_REVISION`, the reminder case of `schema-drift.test.ts`, the new folder below `schema/19/`, and one sentence of `schema/README.md`. Never edit a folder that is on `main`.
-- **Implementer may touch:** `core/model/types.ts` (the comment on `Project.paint`), `core/model/factories.ts`, `core/format/generated/*` (by the generator), the new schema folder, `schema/README.md`, `docs/specs/2026-06-10-vernacular-floor-plan-format.md` (the `SurfaceTreatment` entry of section 4.1).
-- **GREEN approach:** follow the commit `feat: publish schema version 19 revision 7 with a room's own floor and ceiling finish` step by step, with `pnpm schema:generate`.
-- **Commits:** `test: store and reload a finish for the walls of a room`, `feat: publish the paint keys of the walls of a room and of a story`.
+  1. `CURRENT_SCHEMA_REVISION` is at least the new number. The description of `paint` in that schema contains `room-walls:<roomRecordId>` and `story-walls:<floorId>`, and still every key form that the revision before names. Nothing else differs from the revision before.
+  2. A project with a covering on the walls of one room and one on the walls of its story comes back equal from an encode and a decode. An entry whose room record is missing is kept.
+  3. A document that states the revision before, with both keys in it, opens with no repair and keeps them.
+  4. A covering id that no registry holds opens, and a second write holds the same entry with its colors and its scale.
+  5. An image under each of the two keys counts as a referenced asset, and a best-effort read keeps both entries.
+- **Sweeps and fixtures in the same step:** the drift test names the number.
+- **Implementer may touch:** `core/model/factories.ts` (the constant and its comment), `core/model/types.ts` (the comment on `Project.paint`), `schema/19/revision-<n>/` (new, from `pnpm schema:generate`), `core/format/generated/*.js`, `schema/README.md`.
+- **GREEN approach:** reword the comment on `Project.paint`, raise the constant, generate. The comment names the two keys and the draw order of a stretch toward a room: the whole side, then the walls of its room, then the walls of its story. It says that an entry whose room record is missing is kept and shows nowhere.
+- **Then one `docs:` commit** (after a pass with the `humanizer` skill): the `SurfaceTreatment` entry of section 4.1 of `docs/specs/2026-06-10-vernacular-floor-plan-format.md` names the two keys, the draw order, what a reader does with an entry whose room record or story is gone, and the revision, and cites ADR-0314. Subject: `docs: describe the two wall keys of a room in the file format`.
+- **Commits:** `test: store and reload a finish for the walls of a room`, `feat: publish a schema revision with the walls of a room and of a story`.
+- [ ] RED, GREEN, BLUE, format commit
+
+### Cycle 3b: A file whose stories share an id keeps the wall coverings of each story
+
+- **Behavior:** a file in which two floors have one id is read with an id of its own for each later floor (`withOwnFloorIds`, `core/format/codec/own-floor-ids.ts`, on the base since the 0.5.1 fixes). Each later story gets the floor finish, the ceiling finish, and the cladding of the shared id, and each copy of a room record gets the finishes of the record. The two wall keys follow the same rule.
+- **Kind:** red-green-blue. Standard (stored data, one table and one list).
+- **Needs:** cycle 2, and a base that holds `core/format/codec/floor-ids-in-use.ts` and the copy of the room finishes (test `core/format/codec/decode-document-shared-floor-id-room-finishes.test.ts`). It does not wait for cycle 3 and names no revision.
+- **Test files:** `core/format/codec/decode-document-shared-floor-id-wall-coverings.test.ts` (new). Models: `decode-document-shared-floor-id-finishes.test.ts` and `decode-document-shared-floor-id-room-finishes.test.ts` beside it.
+- **Public signatures:** none new. `projectRead`, `roomOn`, and `withRoomWalls` of `core/format/codec/shared-floor-id-read-test-support.ts`; `SHARED_FLOOR_ID`, `groundStory`, `upperStory`, and `projectWithFloors` of `core/model/shared-floor-id-test-support.ts`; `surfaceKey` and `roomSurfaceKey`.
+- **RED cases:**
+  1. Three stories of one id and a `story-walls` entry of that id: each later story has an equal entry under its own id, and the first keeps its own.
+  2. Stories with the same walls and a record with a `room-walls` entry: each copy of the record has an equal entry under its own id, beside the copies of `room-floor` and `room-ceiling`.
+  3. A record that moves to a later floor, with no copy, keeps its `room-walls` entry under its id.
+  4. A floor id that only a `story-walls` key names counts as taken: with an entry `story-walls:floor-ground-2` and no such floor, the later story becomes `floor-ground-3`.
+  5. A file with neither key reads as before, and no key of the two is added.
+- **Sweeps and fixtures in the same step:** none. Run the other `decode-document-shared-floor-id*.test.ts` files, which must pass unchanged.
+- **Implementer may touch:** `core/format/codec/floor-ids-in-use.ts` (`FLOOR_SURFACE_KINDS` gains `story-walls`), and the module of the base that copies the finishes of a copied record, if it lists the kinds by name.
+- **GREEN approach:** one entry in `FLOOR_SURFACE_KINDS` gives cases 1 and 4, because `withFinishesOnEachFloor` and `floorIdsInUse` both read that list. Case 2 needs `room-walls` in the list of kinds that the copy of a record carries; where that list is `RoomSurfaceKind` itself, cycle 2 already gave it, and the case then passes in the RED step beside the failing cases 1 and 4.
+- **Commits:** `test: keep the wall coverings of each story when a file repeats a floor id`, `fix: copy the wall coverings to each story that shared a floor id`.
 - [ ] RED, GREEN, BLUE
 
 ### Cycle 4: Each stretch of a wall side knows its room and what it draws
@@ -197,7 +247,7 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
   ): DrawnIndoorFace[]
   ```
 
-- **RED cases for `indoorFaces`,** on the house of `core/scene/outdoor-faces.test.ts` (walls 100 mm thick, 6000 by 4000 mm, drawn counterclockwise). Distances to the nearest millimeter:
+- **RED cases for `indoorFaces`,** on the house of `core/scene/outdoor-faces-test-support.ts` (`HOUSE_WALLS`: 100 mm thick, 6000 by 4000 mm, drawn counterclockwise; with `wall`, `ringWalls`, `roomRecord`, and `geometryWithRecord`). Distances to the nearest millimeter. The faces come in the order of the walls in the geometry; within a wall the `left` faces come first and then the `right`, each from the start of the wall. A face of a bay facet has the wall id of the facet (`bay:<bay id>:facet:<index>`), as its outdoor face has, and `room.floorId` is `geometry.floorId`:
 
   | Case                                                                 | Indoor faces                                                                                       |
   | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -219,8 +269,8 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
   The stretch of an open bay is always a face of its own. Then for every case: the outdoor and the indoor faces of a side do not overlap, and together they cover each edge of the wall.
 
 - **RED cases for `drawnIndoorFaces`,** on the house with the partition: with an entry for the whole side, the room walls, and the story walls, each alone and all together, the first in that order wins. The room walls of the left room do not reach the right one. A room with no record draws the story walls. No paint gives the whole side. The entry of the exterior region or of the story cladding changes nothing.
-- **Sweeps and fixtures in the same step:** none. `outdoor-faces.test.ts` and its neighbors stay green with no edit. A record binds only when its boundary names every wall of the room and no other.
-- **Implementer may touch:** `core/scene/indoor-faces.ts` (new), `core/scene/outdoor-faces.ts` (move what both share), one new module beside them for the shared pieces, `core/index.ts`.
+- **Sweeps and fixtures in the same step:** none. `outdoor-faces.test.ts` and its neighbors stay green with no edit. A record binds only when its boundary names every wall of the room and no other. A support file `core/scene/indoor-faces-test-support.ts` with a line for each face (as `faceLines` gives for the outdoor faces) lands in the RED commit.
+- **Implementer may touch:** `core/scene/indoor-faces.ts` (new), `core/scene/outdoor-faces.ts` (only to move what both share: `wallPieces`, `roofedRoomTest`, `joinedPieces`), one new module beside them for the shared pieces, `core/index.ts`.
 - **GREEN approach:** share `wallPieces` and the room test with the outdoor faces, so one rule decides both. Give each side of a piece a verdict: outdoors, or the roofed room it belongs to. The point test returns the room and not only true. Add one piece for each `openStretches` entry of the network wall, with no room beside it, and give both of its sides the point test. Join neighbors that meet and have the same room. The draw list is the whole side, the `room-walls` ref when the room has a record, and the `story-walls` ref, through `surfaceDrawnAs`.
 - **Commits:** `test: name the room along each stretch of a wall side`, `feat: name the room along each stretch of a wall side and the finish it draws`.
 - [ ] RED, GREEN, BLUE
@@ -235,13 +285,14 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
 - **Public signatures:**
 
   ```ts
-  // engine/scene/wall-builder.ts: WallBuildInput and FloorWallsInput gain
+  // engine/scene/wall-builder.ts: WallBuildInput and FloorWallsInput gain, and HeadBandInput of wall-head-band.ts too
   indoor?: readonly DrawnIndoorFace[]
-  // exist: buildFloorWalls(input), sceneOnce(graph, { paint, images }), pickScene(raycaster, root), surfaceTableOf(mesh)
+  // exist: buildFloorWalls(input), sceneOnce(graph, { paint, images }), pickScene(raycaster, root), surfaceTableOf(mesh),
+  // OutdoorWalls { faces, paint } as the field `outdoor` of the same inputs
   // app/harness-paint.ts: resolveHarnessPaint('wall-covering:<id>') gives one entry, story-walls:demo
   ```
 
-- **RED cases for the builder,** with nodes and faces of one derived project and `RecordingProvider`:
+- **RED cases for the builder,** with nodes and faces of one derived project and `RecordingProvider`. `engine/scene/outdoor-wall-faces-test-support.ts` has `paintOn`, `clicked`, `seen`, and the looks; its `cladWalls` passes no indoor faces, so a support file `engine/scene/indoor-wall-faces-test-support.ts` with a builder that passes `outdoor` and `indoor` of one geometry lands in the RED commit:
   1. In the house with the partition, the two parts of the inner side of `south` draw the finishes of their own rooms, and so do the two sides of the partition.
   2. A whole-side entry wins on its side for both rooms.
   3. A wall with a window and a door: the pieces over and under the openings draw the finish. Reveals, tops, ends, and junction fills stay neutral.
@@ -256,9 +307,9 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
   3. The first name of a room, which makes its record, keeps the wall group the same object.
   4. A `tiled-image` on `room-walls`, with its image ready, draws on the walls of that room.
 - **RED cases for the harness:** `wall-covering:beadboard` gives `treatmentForPattern` of the entry; an unknown id, no id, and `slate` give `undefined`.
-- **Sweeps and fixtures in the same step:** none expected. Tests that build walls with images and no paint pass no faces.
-- **Implementer may touch:** `engine/scene/outdoor-wall-sections.ts` (rename it if both joins live there), `engine/scene/wall-builder.ts`, `engine/scene/wall-head-band.ts`, `engine/scene/wall-cut-top.ts` and `engine/scene/wall-opening-cut-top.ts` (the call of the join only), `engine/scene-view/wall-element-builder.ts`, `app/harness-paint.ts` (one row in its table of prefixes).
-- **GREEN approach:** extend the join that finds the outdoor face at the middle of an edge. A section with a whole-side ref takes `ref: face.surface` and `pickRef: section.pickRef ?? section.ref`, so that the pick and the texture coordinates still read the whole side. The band over a bay takes the indoor join and not the outdoor one. In the reuse check compare wall id, side, the two distances, and `surfaceKey(surface)`, never the room or the record id. `withWallFaceUvs` reads the side from `pickRef ?? ref` since #1788.
+- **Sweeps and fixtures in the same step:** none expected. Tests that build walls with images and no paint pass no faces, and `wall-head-band.test.ts` and `wall-builder-bay-head.test.ts` pass no `indoor`.
+- **Implementer may touch:** `engine/scene/indoor-wall-sections.ts` (new, beside `engine/scene/outdoor-wall-sections.ts`), `engine/scene/outdoor-wall-sections.ts` (only to export what both joins share), `engine/scene/wall-builder.ts` (one call, and `'indoor'` in the `Pick` of `FloorWallsInput`), `engine/scene/wall-head-band.ts`, `engine/scene-view/wall-element-builder.ts`, `app/harness-paint.ts` (one row in `PREFIXED_PAINT_STORES`) and one new module beside it for the store, because the file is near the limit of 300 lines. When the wall tops (#1342) are on the branch, also `engine/scene/wall-cut-top.ts` and `engine/scene/wall-opening-cut-top.ts` (the call of the join only).
+- **GREEN approach:** `withIndoorFaces(sections, { host, path }, indoor)` in the new module follows `withOutdoorFaces`: it finds the drawn indoor face at the middle of the piece. A section with a whole-side ref takes `ref: face.surface` and `pickRef: section.pickRef ?? section.ref`, so that the pick and the texture coordinates still read the whole side. `buildWalls` calls it after `withOutdoorFaces`; no stretch is in both lists. The band over a bay builds its sections with `wallPrismSections` and `buildWallSectionMesh`, and takes the indoor join and not the outdoor one. `wallBuilder` passes `drawnIndoorFaces(planGeometry, paint)`, and `WallBuildRecord` keeps them: in the reuse check, beside `sameFaces`, compare wall id, side, the two distances, and `surfaceKey(surface)`, never the room or the record id. `withWallFaceUvs` reads the side from `pickRef ?? ref` since #1788. The harness store follows `floorPatternPaintStore`.
 - **Commits:** `test: draw the finish of a room on its walls in the 3D view`, `feat: draw the finish of a room on its walls in the 3D view`.
 - [ ] RED, GREEN, BLUE
 
@@ -267,18 +318,18 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
 - **Behavior:** each stretch toward a room has a strip in the first color of what it draws. The active room or story walls are marked.
 - **Kind:** red-green-blue.
 - **Test files:** `editor/plan/use-surface-paint-layer-rooms.test.tsx` (new), `tests/cross-layer/room-finish-in-every-view.test.ts` (one case).
-- **Public signatures (from #1409; compare them first):** `useSurfacePaintLayer(planGeometry)`; `drawPlan` with the option `surfacePaint`; `fillsOf(recorder, style): Point[][]` in `editor/plan/face-strip-test-support.ts`, which gives the filled rings of one color in plan millimeters. Pass the layer of the hook on unopened. A finish strip reaches 4.25 px from the face, and the mark of the active surface is brass from 4.25 to 6.25 px.
+- **Public signatures (from cycles 1b to 4 of the plan of #1409, which must be on the branch; compare them first):** `useSurfacePaintLayer(planGeometry)`; `drawPlan` with the option `surfacePaint`; `wallFaceFinish(paint, outdoor)` and `StoryOutdoorFaces` in `editor/plan/wall-face-finish.ts`; `markOf(surface, outdoor, role)` in `editor/plan/marked-faces.ts`; `fillsOf(recorder, style, viewport): Point[][]` in `editor/plan/face-strip-test-support.ts`, which gives the filled rings of one color in plan millimeters. Pass the layer of the hook on unopened. A finish strip reaches 4.25 px from the face, and the mark of the active surface is brass from 4.25 to 6.25 px. New here: `StoryOutdoorFaces` gains the optional field `indoor?: readonly DrawnIndoorFace[]`, so the two functions keep their parameters.
 - **RED cases,** on a session with the partitioned house:
   1. A finish on the left room: strips along its four walls, on its side only, and along `south` only from 0 to 3000. Nothing on the right.
   2. A door in one of those walls cuts the strip at its jambs.
   3. A whole-side entry replaces the color of the room on its side. A pattern gives its first color, and an image its tint.
   4. The outer side keeps the strip of its cladding.
-  5. With `room-walls` of the left room active, the mark runs along the stretches of that room, and the finish strip under it stays in view. With `story-walls` active it runs along every stretch toward a room, and none is marked for the walls of another story.
+  5. With `room-walls` of the left room active, the mark runs along the stretches of that room, and the finish strip under it stays in view. With `story-walls` active it runs along every stretch toward a room, and none is marked for the walls of another story. Neither draws the centerline of a wall.
   6. A paint dispatch and its undo change the strips at once. A pan of the plan builds no new layer.
   7. Cross-layer: the hex of each strip equals the color of the same stretch in 3D for a plain color.
-- **Sweeps and fixtures in the same step:** tests that call `wallFaceFinish` or `markOf` with their arguments spelled out, if those grow a field. Keep the new field optional, and the literals of the layer in the tests and in `tests/performance/reference-plan-scene.ts` need no edit.
+- **Sweeps and fixtures in the same step:** the cases of `editor/plan/marked-faces.test.ts` and `editor/plan/wall-face-finish.test.ts` that build a `StoryOutdoorFaces` stay as they are, because the new field is optional, and so do the literals of the layer in the tests and in `tests/performance/reference-plan-scene.ts`. The case of `use-surface-paint-layer.test.tsx` that counts the calls of `outdoorFaces` for each geometry stays; the new faces are built once for each pair of paint and geometry.
 - **Implementer may touch:** `editor/plan/use-surface-paint-layer.ts`, `editor/plan/wall-face-finish.ts`, `editor/plan/marked-faces.ts`, `editor/plan/draw-surface-paint.ts`.
-- **GREEN approach:** `wallFaceFinish` of #1409 already answers by the distance along a side. Off the outdoor faces it gives the whole-side entry; let it give the entry of the `drawnIndoorFaces` stretch at that distance. `useActiveWallFace` lets the two new kinds through, and `markOf` marks the stretches of the room or of the story. Memoize the faces on the paint and the plan geometry.
+- **GREEN approach:** `wallFaceFinish` of #1409 already answers by the distance along a side. Off the outdoor faces it gives the whole-side entry; let it give the entry of the `indoor` stretch at that distance. `useActiveWallFace`, a private function of `use-surface-paint-layer.ts`, lets the two new kinds through, and `markOf` marks the stretches of the room (by `room.id`) or of the story. The hook memoizes `drawnIndoorFaces(planGeometry, paint)` on the paint and the plan geometry and puts it in the `outdoor` object of the layer.
 - **Commits:** `test: show the wall finish of a room in the plan`, `feat: draw the wall finish of a room along its walls in the plan`.
 - [ ] RED, GREEN, BLUE
 
@@ -289,16 +340,16 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
 - **Behavior:** the control that sets the mortar and the size of a cladding does the same for a covering, under the names of the specification.
 - **Kind:** red-green-blue.
 - **Test files:** `editor/paint/cladding-values-coverings.test.tsx` (new), `editor/paint/cladding-values.stories.tsx`.
-- **Public signature (exists):** `<CladdingValues surface treatment recent preferences dispatch />` in `editor/paint/cladding-values.tsx`. It keeps its name and its props. The size field needs an `EditorSessionProvider`.
+- **Public signature (exists):** `<CladdingValues surface treatment recent preferences dispatch />` in `editor/paint/cladding-values.tsx`. It keeps its name and its props. The size field needs an `EditorSessionProvider`; `editor/paint/cladding-values-test-support.tsx` and `cladding-values-size.test.tsx` show the setup.
 - **RED cases,** with `treatmentForPattern` of each entry on a whole wall side:
   1. A paper has a group named "Pattern color" with a search field labeled "Search pattern colors". A tile has "Grout" with "Search grout colors". The chip of the stored second color is pressed. A click dispatches one `paint/assign` that changes `colors[1]` alone.
   2. Beadboard and horizontal boards have no color group.
-  3. The size field is labeled Repeat for both papers, Bead spacing for beadboard, Board width for horizontal boards, and Tile height for both tiles. It shows `scale` in the units of the project, and over a live session a typed value changes `scale` alone in one undo step.
+  3. The size field is labeled Repeat for both papers, Bead spacing for beadboard, Board width for horizontal boards, and Tile height for both tiles. It shows `scale` in millimeters or in inches by the units of the project, and over a live session a typed value changes `scale` alone in one undo step. A value that the field refuses leaves the stored `scale`.
   4. Plaster renders nothing.
   5. Clapboard still reads Exposure, though it is wood with a `laps` motif as horizontal boards are. Coursed stone still reads Mortar and Course height.
-- **Sweeps and fixtures in the same step:** none; `cladding-values.test.tsx` stays green with no edit. New stories: `StripedWallpaper`, `SubwayTile`, `Beadboard`.
+- **Sweeps and fixtures in the same step:** none; `cladding-values.test.tsx` and `cladding-values-size.test.tsx` stay green with no edit. New stories: `StripedWallpaper`, `SubwayTile`, `Beadboard`.
 - **Implementer may touch:** `editor/paint/cladding-values.tsx`, and one new module beside it for the names if the component file may not hold them.
-- **GREEN approach:** look the id up in the claddings and then in the coverings. `wood` is a material of both families, so keep one table of names for each family: the group, the search field, and the size. In the table of the coverings wood parts Bead spacing (`seams`) from Board width (`laps`) by motif, as the claddings part Board spacing from Exposure.
+- **GREEN approach:** the control finds its entry in `builtinCladdingPatterns` alone today; look the id up there and then in the coverings. `wood` is a material of both families, so keep one table of names for each family: the group, the search field, and the size. In the table of the coverings wood parts Bead spacing (`seams`) from Board width (`laps`) by motif, as `sizeLabelFor` parts Board spacing from Exposure for the claddings. The color group of `MortarColor` takes its legend and its search label from the table.
 - **Commits:** `test: set the pattern color, the grout, and the size of a wall covering`, `feat: set the pattern color, the grout, and the size of a wall covering`.
 - [ ] RED, GREEN, BLUE
 
@@ -310,7 +361,8 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
 - **Public signatures:**
 
   ```ts
-  // RoomFinishSectionProps: `room` also picks `openToSky`, and three props are new
+  // editor/plan/room-finish-section.tsx: RoomFinishSectionProps holds room (id, floorId, recordId),
+  // treatmentFor, ownTreatmentFor, recent, and dispatch. `room` also picks `openToSky`, and three props are new
   preferences: UnitPreferences
   /** The whole sides toward this room, or toward any room of the story, that have a finish of their own. */
   ownWallFaces: (scope: 'room' | 'story') => readonly SurfaceRef[]
@@ -329,8 +381,15 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
     story: StoryWallPaint,
   ): SurfaceEntryChange[]
 
-  // exist: renderInspectorOn(project), twoRoomProject(), setSurfaceEntries(changes, description),
-  // outdoorFacesOfStory(graph, floorId), exteriorRegionRef(wallId, side)
+  // editor/paint/entity-surface.ts: the room also gives `openToSky`, and the result can be 'room-walls'
+  export function targetKindForRoom(
+    active: SurfaceRef | null,
+    room: Pick<RoomSceneNode, 'floorId' | 'openToSky'>,
+  ): RoomSurfaceKind
+
+  // exist: renderInspectorOn(project) of editor/shell/inspector-test-support.tsx, twoRoomProject(),
+  // setSurfaceEntries(changes: readonly SurfaceEntryChange[], description), isSurfaceOfStory(surface, floorId),
+  // outdoorFacesOfStory(graph, floorId), exteriorRegionRef(wallId, side), useRoomFinishTarget(room)
   // paintTargetForSelection(selectedIds, active, scene: PaintTargetScene) // { graph, paint, selectedBefore? }
   // isSurfaceOfSelection(surface, selectedIds, graph: Pick<SceneGraph, 'walls' | 'rooms' | 'planGeometry'>)
   ```
@@ -343,14 +402,15 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
   5. With Walls chosen and faces with their own finish: "1 wall face keeps its own finish." or "3 wall faces keep their own finish.", and a button "Reset them". Neither shows for the floor, or with no such face.
   6. Over a session: striped wallpaper on the left room stores one `room-walls:` entry and one record, and "This room" and "Walls" stay chosen. "Same as all rooms" removes both.
   7. Over a session: two faces toward the left room and one toward the right have entries. "Reset them" in "This room" removes the two in one undo step and leaves the third; in "All rooms on this floor" it removes all three. A side with no stretch toward a room is never counted.
-  8. `paintTargetForSelection`: with the walls of room A or of the story active, selecting room B of the same story gives B's walls. A room of another story, or one open to the sky, gives its floor. `isSurfaceOfSelection` is true for B's walls and those of its story and false for A's. For a room open to the sky it is false for its `room-walls` ref and for the `story-walls` ref.
+  8. `paintTargetForSelection`: with the walls of room A or of the story active, selecting room B of the same story gives B's walls. A room of another story, or one open to the sky, gives its floor. `targetKindForRoom` gives `'room-walls'` for those two active surfaces and a roofed room of that story, and `'room-floor'` for the same room when it is open to the sky. `isSurfaceOfStory` is true for the `story-walls` ref of the floor and false for that of another floor. `isSurfaceOfSelection` is true for B's walls and those of its story and false for A's. For a room open to the sky it is false for its `room-walls` ref and for the `story-walls` ref.
   9. Walls in striped wallpaper show Pattern color and Repeat, and in subway tile Grout and Tile height. A change writes the `room-walls` or `story-walls` entry with that one value changed. A room that shows the paper of its story writes a copy for the room and leaves the entry of the story. The floor and the ceiling show neither.
   10. Over a session with `houseFloor([southBay()])` and a color on the whole side `south` right, which is outdoors beside the bay and in the room over it: the line reads "1 wall face keeps its own finish." "Reset them" removes the whole-side entry and stores its treatment under `wall-face:south:right:exterior`. One undo brings the whole-side entry back alone.
   11. With Walls chosen, a line under the pickers reads "For one wall, select the wall and choose This wall." It does not show for the floor or the ceiling.
+  12. "Reset them" and "Same as all rooms" take their own button away. After each, the focus is on the pressed option of "Applies to". The line with the count has `role="status"`, so a screen reader says the new count.
 - **RED cases for `withoutOwnFinish`:** a side with no outdoor face gives one removal. A side with one that draws the whole-side entry gives the removal and the same treatment under its `exteriorRegionRef`. A side whose outdoor face draws its own or its story's cladding gives the removal only. A side with no entry gives nothing.
-- **Sweeps and fixtures in the same step:** room section tests that list the buttons of "Surface"; render sites of `RoomFinishSection` in tests and stories get the new props, and those that show a paper or a tile stand in an `EditorSessionProvider`, because the size field needs one. New stories: `WallsOfTheRoom`, `WallsWithFacesOfTheirOwn`.
-- **Implementer may touch:** `editor/plan/room-finish-section.tsx`, `editor/plan/use-room-finish-target.ts`, `editor/elements/room/room-inspector.tsx`, `editor/paint/without-own-finish.ts` (new), `editor/paint/entity-surface.ts`, `editor/paint/pattern-picker.tsx` (the legend rows of `room-walls` and `story-walls`).
-- **GREEN approach:** the inspector reads the faces from `indoorFaces` of the room's story and keeps the sides that have an own entry, each side once. "Reset them" dispatches one `setSurfaceEntries(withoutOwnFinish(...), description)`. That command throws for the surface of a room, so it may only get `wall-face` refs. The section mounts `CladdingValues` with the finish it shows and the edited ref. A room can become a courtyard while its walls are the target. The section then shows Floor, so `isSurfaceOfSelection` must be false, or the library stores an image on walls that nothing shows. The kind of the active surface maps to the kind of the next room through one table: floor, walls, or ceiling.
+- **Sweeps and fixtures in the same step:** the cases that list the buttons of "Surface" (grep `Ceiling` in `editor/plan/room-finish-section*.test.tsx` and `editor/elements/room/room-inspector-finish.test.tsx`); the render sites of `RoomFinishSection` get the three props: `editor/plan/room-finish-section-test-support.tsx`, `room-finish-section.stories.tsx`, and each of `room-finish-section.test.tsx`, `room-finish-section-scope.test.tsx`, `room-finish-section-clear.test.tsx`, and `room-finish-section-pattern-swatches.test.tsx` that renders the section itself. Those that show a paper or a tile stand in an `EditorSessionProvider`, because the size field needs one. The calls of `targetKindForRoom` in `entity-surface-rooms.test.ts` keep their results, because a room that does not say `openToSky` counts as roofed. `use-entity-surface-bridge-rooms.test.tsx` stays green with no edit. New stories: `WallsOfTheRoom`, `WallsWithFacesOfTheirOwn`.
+- **Implementer may touch:** `editor/plan/room-finish-section.tsx`, new `editor/plan/own-wall-faces.tsx` (the line with the count and "Reset them") with one entry in `scripts/story-coverage/uncovered-components.ts` that names the story `WallsWithFacesOfTheirOwn`, `editor/plan/use-room-finish-target.ts`, `editor/elements/room/room-inspector.tsx`, `editor/paint/without-own-finish.ts` (new), `editor/paint/entity-surface.ts`, `editor/paint/pattern-picker.tsx` (the legend rows of `room-walls` and `story-walls`).
+- **GREEN approach:** the inspector takes the plan geometry of the room's story from `useSceneGraph().planGeometry`, the entry with the `floorId` of the room, and derives the faces in a `useMemo` on it, as the wall inspector does for the outdoor faces. It reads the faces from `indoorFaces` and keeps the sides that have an own entry, each side once. It already has the unit preferences, from `preferencesForUnits(project.meta.units)`. `useRoomFinishTarget` gets the third kind from `targetKindForRoom`, and `isSurfaceOfStory` knows the `story-walls` ref, so the two switches need no state of their own. "Reset them" dispatches one `setSurfaceEntries(withoutOwnFinish(...), description)`. That command throws for the surface of a room, so it may only get `wall-face` refs. The section mounts `CladdingValues` with the finish it shows and the edited ref. A room can become a courtyard while its walls are the target. The section then shows Floor, so `isSurfaceOfSelection` must be false, or the library stores an image on walls that nothing shows. The kind of the active surface maps to the kind of the next room through one table: floor, walls, or ceiling. The focus of case 12 moves in the handler of the click, as `editor/elements/porch/porch-steps-list.tsx` moves it after a step is removed.
 - **Commits:** `test: finish the walls of a room from its inspector`, `feat: finish the walls of one room or of every room on a floor from the inspector`.
 - [ ] RED, GREEN, BLUE
 
@@ -358,7 +418,7 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
 
 - **Behavior:** decision 7, for the click in the 3D view and for the selection.
 - **Kind:** red-green-blue. Hard (the paint target).
-- **Test files:** `engine/scene/pick-scene.test.ts`, `core/scene/indoor-face-at.test.ts` (new), `core/paint/indoor-face-surfaces.test.ts` (new), `bridge/react/scene-selection-walls.test.ts` (new), `editor/paint/entity-surface-walls.test.ts` (new).
+- **Test files:** `engine/scene/pick-scene.test.ts`, `core/scene/indoor-face-at.test.ts` (new), `core/paint/indoor-face-surfaces.test.ts` (new), `bridge/react/scene-selection-room-walls.test.ts` (new), `editor/paint/entity-surface-walls.test.ts` (new).
 - **Public signatures:**
 
   ```ts
@@ -377,7 +437,9 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
   /** The surface a wall in a room starts on: its whole side when that has an entry, else the walls of the room. */
   export function indoorFaceStartSurface(face: IndoorFace, paint: PaintMap | undefined): SurfaceRef
 
-  // exist: roomSurfaceRef(kind, room), distanceAlongWall, commitSelectionAt(event, deps),
+  // exist: roomSurfaceRef(kind, room), worldToPlan(world), distanceAlongWall(wall, point),
+  // commitSelectionAt(event, deps) with the optional dep readScene(): { graph, paint },
+  // surfaceSelection.getActiveSurface(), pickIn(root) and centerClick() of bridge/react/scene-pick-test-support.ts,
   // paintTargetForSelection(selectedIds, active, scene: PaintTargetScene), isSurfaceOfSelection(surface, selectedIds, graph)
   ```
 
@@ -385,7 +447,7 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
   1. `pickScene` gives the hit on a wall as a point in plan millimeters, on a story with an elevation too, and `null` with no hit.
   2. `indoorFaceAt` on the house with the partition: 1000 along `south` left gives the stretch of the first room and 4000 that of the second. A place on an outdoor stretch gives `undefined`. With no place it gives the stretch from 0.
   3. `indoorFaceStartSurface` gives the `room-walls` ref of the room, with the record id when the room has one and without it when it has none. With an entry under the whole side it gives the whole side. An entry of the room or of the story does not change the answer.
-- **RED cases for the click,** over a session with `twoRoomProject()` and its 3D view:
+- **RED cases for the click,** with `commitSelectionAt`, a stub `pick` that gives the wall, the whole side that was hit, and the point of the hit, and a `readScene` over a session with `twoRoomProject()` (`core/commands/testing/room-finish-fixtures.ts`; `LEFT_POINT` and `RIGHT_POINT` lie in its two rooms):
   1. With nothing selected, a click on the long wall inside the left room selects the wall and makes the walls of the left room the paint target. The same wall clicked inside the right room gives the walls of the right room.
   2. A second click on the same wall in the same room, while the walls of that room are the target, gives the whole side of the wall. A third click keeps it.
   3. A click on another wall of the same room after that gives the walls of the room again.
@@ -394,13 +456,15 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
   6. A free-standing wall in a room gives the walls of the room from either side. The band over the head of a bay gives the walls of the room behind it.
   7. The perceived color of a first click is asked for with the whole side that was hit, and not with the walls of the room.
   8. A color picked right after case 1 stores one `room-walls:` entry and the record of the room in one undo step, and no `wall-face` entry.
+  9. A wall that is one of several selected counts as not selected: a click on it gives the walls of the room, also when they are the target already.
+  10. With no `readScene`, or with a point of `null`, the whole side passes through as it is.
 - **RED cases for the selection:**
-  1. `paintTargetForSelection` keeps the walls of a room as the target when the selected wall has a stretch toward that room, and drops them for a wall that has none.
+  1. `paintTargetForSelection` keeps the walls of a room as the target when the selected wall has a stretch toward that room. For a wall that has none, case 3 answers.
   2. `isSurfaceOfSelection` is true for the `room-walls` ref of each room that the selected wall faces, and false for another room, for a room that is open to the sky, and for the `story-walls` ref.
-  3. A wall selected on the plan with nothing active makes nothing active, as in #1412. Cycle 10 says what the section shows.
-- **Sweeps and fixtures in the same step:** tests that build a `ScenePick` literal or a `pick` stub get `point`, and those that compare a whole pick with `toEqual` either gain it or compare `element` and `surface`: in `engine/scene`, `pick-scene`, `pick-wall-face`, `pick-wall-occlusion`, `pick-through-faded-wall`, `pick-through-faded-parts`, and `room-slab-band-test-support.ts`; `engine/scene-view/story-band-pick.test.ts`; in `bridge/react`, `scene-pick-test-support.ts`, `scene-selection.test.ts`, and `scene-selection-component.test.tsx`; the cross-layer tests that pick (grep `pickScene` and `pick(` once more on the merged branch); the case of cycle 5 "a pick on a face toward a room gives the whole side of the wall" stays true for `surface` and gains the point. Tests of `scene-selection` that expect the whole side after a first click on a wall in a room: they now expect the walls of the room.
-- **Implementer may touch:** `engine/scene/pick-scene.ts`, `core/scene/indoor-faces.ts`, `core/paint/indoor-face-surfaces.ts` (new), `core/index.ts`, `bridge/react/scene-selection.tsx`, `editor/paint/entity-surface.ts`.
-- **GREEN approach:** `pickScene` maps `hit.point` with the function that turns a world position into a plan point. In `paintTargetFor`, a picked whole wall side asks `indoorFaceAt` with `distanceAlongWall` of the point. With a stretch, the target is `indoorFaceStartSurface`, except when the wall is selected already and that surface is the active one: then it is the whole side. This is the rule of a roof and its planes (ADR-0271) for a room and its walls. With no stretch, the rule of #1412 answers. A wall owns the `room-walls` refs of the rooms along it in `paintTargetForSelection` and `isSurfaceOfSelection`.
+  3. A wall selected with no surface of its own active, on the house with the partition of cycle 4. A wall with an outdoor face follows the rows of #1412 with no change: its story on a bare story, its exterior region on a clad one. A wall with no outdoor face and a stretch toward a room gives `indoorFaceStartSurface` of the first stretch of its left side, or of its right side when the left has none: the partition gives the walls of the room on its left, and its whole left side when that side has an entry. A wall with no outdoor face and no stretch toward a room, as in a graph with no plan geometry, gives the whole left side. A bay follows the rows of #1412 with no change. The story ref of #1412 that is active on a wall with no outdoor face gives the same surface as a wall with nothing active.
+- **Sweeps and fixtures in the same step:** tests that compare a whole pick with `toEqual` gain the point or compare `element` and `surface`: in `engine/scene`, `pick-scene.test.ts`, `pick-through-faded-parts.test.ts`, `pick-through-faded-wall.test.ts`, `pick-wall-occlusion.test.ts`, and `room-slab-band-test-support.ts`; `engine/scene-view/story-band-pick.test.ts`. Each stub of `pick` gets a `point`: `bridge/react/scene-selection.test.ts`, and the stubs that #1412 put in `scene-selection-paint-target.test.ts`, `scene-selection-story.test.ts`, and `tests/cross-layer/cladding-paint-target.test.tsx` (grep `pick:` and `toEqual({ element` once more on the merged branch). The case of cycle 5 "a pick on a face toward a room gives the whole side of the wall" stays true for `surface` and gains the point. A whole side keeps passing through where a stub gives `point: null` or the test passes no `readScene`, so `scene-selection-wall.test.ts`, `scene-selection-component.test.tsx`, and `tests/cross-layer/story-band-paint-target.test.tsx` stay green. In a test of #1412 with a `readScene` and a point, a click on a whole side toward a room now gives the walls of the room. The rows of #1412 that select the whole left side of a partition, in `entity-surface-outdoors.test.ts`, `entity-surface-stories.test.ts`, and `use-entity-surface-bridge-outdoors.test.tsx`, expect the walls of the room on its left where the partition stands in a room; a wall of a graph with no plan geometry keeps the whole left side.
+- **Implementer may touch:** `engine/scene/pick-scene.ts`, `core/scene/indoor-faces.ts`, `core/paint/indoor-face-surfaces.ts` (new), `core/index.ts`, `bridge/react/scene-selection.tsx`, new `bridge/react/room-walls-click-target.ts` (the rule of a click on a wall in a room, so that `scene-selection.tsx` stays under 300 lines), `editor/paint/entity-surface.ts`, `editor/paint/outdoor-paint-target.ts` (the row that gave the whole left side), new `editor/paint/indoor-paint-target.ts` (the rows of a wall in a room).
+- **GREEN approach:** `pickScene` maps `hit.point` with `worldToPlan`. In `paintTargetFor`, a picked whole wall side with a point and a `readScene` asks `indoorFaceAt` over `indoorFaces` of the plan geometry of the wall's story (the entry of `graph.planGeometry` with the `floorId` of the wall node), with `distanceAlongWall` of the wall node and the point. With a stretch, the target is `indoorFaceStartSurface`, except when the wall is the one selected entity and the active surface is that start surface or the whole side that was hit: then it is the whole side. This is the rule of a roof and its planes (ADR-0271) for a room and its walls. With no stretch, no point, or no `readScene`, the rule of #1412 answers, and it passes a whole side through. `SceneSelection` already passes `readScene` since #1412. A wall owns the `room-walls` refs of the rooms along it in `paintTargetForSelection` and `isSurfaceOfSelection`. The rows of selection case 3 replace the row of #1412 that gives the whole left side; the hook `useEntitySurfaceBridge` needs no edit, because it already passes the graph and the paint.
 - **Commits:** `test: start a click on a wall on the walls of its room`, `feat: start a click on a wall in a room on the walls of that room`.
 - [ ] RED, GREEN, BLUE
 
@@ -422,16 +486,31 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
   /** The options of "Applies to" under a letter, in order. A later feature adds to the end. */
   export function indoorAppliesToOptions(face: IndoorFace): AppliesToOption[]
 
+  // editor/plan/indoor-wall.ts (new)
+  export interface IndoorWall {
+    /** The stretches of this wall toward rooms and what each draws, in the order of `drawnIndoorFaces`. */
+    readonly faces: readonly DrawnIndoorFace[]
+    /** The paint and the outdoor faces of the story of the wall, as `withoutOwnFinish` takes them. */
+    readonly story: StoryWallPaint
+    readonly preferences: UnitPreferences
+  }
+
+  // editor/plan/wall-finish-section.tsx: WallFinishSectionProps holds wallId, treatmentFor, recent,
+  // dispatch, and outdoor?: OutdoorWall, and gains
+  /** Absent for a wall with no stretch toward a room. */
+  indoor?: IndoorWall | undefined
+
   // exist: renderInspectorOn(project), with the wall selected; treatmentForPattern(pattern);
-  // useTextureApply(), which gives canApply, activeTexture, and apply(item)
+  // useTextureApply(), which gives canApply, activeTexture, and apply(item);
+  // outdoorWall(overrides) of editor/plan/outdoor-wall-test-support.ts
   ```
 
   Look at the screen and at `session.getProject().paint`, not at props.
 
 - **RED cases for the options:** a face in a room gives "All walls of the room" with the `room-walls` ref and then "This wall" with the whole side, in that order and with stable ids.
 - **RED cases for the inspector:**
-  1. A partition shows A and B. Under each letter, "Applies to" is the first control and reads "All walls of the room" and "This wall". Both list the group "Wall covering" with every covering. The outside of an outer wall keeps "This story" and "This wall" and lists claddings and no paper; its letter lists papers and no brick.
-  2. A wall selected on the plan, with nothing active: the letter shows "All walls of the room" as pressed, for the room along the first stretch of that side, and the controls show the finish of that room. Nothing becomes active until a choice or a click on an option.
+  1. A partition shows A and B. Under each letter, "Applies to" is the first control and reads "All walls of the room" and "This wall". Both list the group "Wall covering" with every covering. The outside of an outer wall keeps "This story" and "This wall" and lists claddings and no paper; its letter lists papers and no brick. A letter whose side has no stretch toward a room, as on a section with no `indoor`, has no "Applies to", and its controls work on the whole side.
+  2. With no active surface, or with a surface of another wall, the section shows its first option, as in #1412. When that is a letter, "All walls of the room" is pressed for the room along the first stretch of that side, the controls show and write the finish of that room, and nothing becomes active until a choice or a click on an option. A click on a letter makes `indoorFaceStartSurface` of the first stretch of that side active, or the whole side when the side has no stretch. In the app, the selection rule of cycle 9 has made that surface active before the section shows.
   3. A covering chosen there, over a session with `twoRoomProject()`, stores one `room-walls:` entry and the record of that room in one undo step. No `wall-face` entry is stored, the other room has nothing, and "All walls of the room" stays pressed.
   4. "This wall" makes the whole side active and stores nothing. A covering chosen then goes under the whole side in one undo step, and the entry of the room and the other face stay as they were.
   5. A side with an entry of its own starts on "This wall". The button "Same as the room" shows there and removes the entry, and "All walls of the room" is pressed after it.
@@ -442,15 +521,17 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
   10. A paper shows Pattern color and Repeat, and a tile Grout and Tile height, under both options. A change writes the entry of the option that is pressed, with that one value changed. A room that shows the paper of its story gets a copy, and the entry of the story stays.
   11. The button "Same as the room" shows for every side with an entry of its own. On `south` right of `houseFloor([southBay()])`, with a color on that whole side and no cladding, it removes the whole-side entry and stores its treatment under `wall-face:south:right:exterior`, in one undo step. With a cladding on the story only the whole-side entry goes.
   12. The picker for a whole wall side and for the walls of a room is a group named "Wall covering". For a ceiling it renders nothing.
-  13. "Applies to" is reached with Tab right after "Wall face", and the arrow keys move between its options.
+  13. "Applies to" is a group with that name. Tab reaches its options right after those of "Wall face", Enter or Space presses the option in focus, and the pressed option says so with `aria-pressed`.
   14. "Under this light" shows for a click on the face under both options, because the readout stays on the whole side of the letter, as it stays on the exterior region under Outside (#1412). Its reference is the color that the option shows.
+  15. A wall that stands free in a room has that room on both sides. With the walls of that room active, the letter that was chosen last is pressed, and A when none was chosen.
+  16. "Same as the room" takes its own button away. After it, the focus is on the pressed option of "Applies to". The lines of cases 6, 7, and 8 have `role="status"`, so a screen reader says them when they appear.
 - **RED cases for the library,** with `useTextureApply`:
   1. With the walls of a room active from a selected wall, `canApply` is true and `activeTexture` is the image of the room. Applying an image stores it under the `room-walls` key with the record in one undo step.
   2. Under "This wall", on a face that shows the image of its room, `activeTexture` is that image, and applying it again dispatches nothing. Over the color of a room, applying an image stores it on the side with that color as its tint.
   3. Under "This wall", on a side along two rooms with different finishes, `activeTexture` is `null`.
-- **Sweeps and fixtures in the same step:** tests of the wall section that expect no pattern group under a letter, and those that expect the whole side as the surface of a letter with nothing active. In `pattern-picker.test.tsx`, the case "renders nothing for a surface kind that has no pattern family" and the case of #1408 in which the whole side renders nothing both use a whole wall side: they take a `ceiling` ref. New stories: `WallThatStartsOnItsRoom`, `PaperedWall`, `WallThatFollowsItsRoom`.
-- **Implementer may touch:** `editor/plan/wall-applies-to.ts` (new), `editor/plan/wall-finish-section.tsx` and the modules that #1408 and #1412 made beside it, `editor/elements/wall/wall-inspector.tsx`, `editor/paint/shown-indoor-treatment.ts` (new), `editor/paint/pattern-picker.tsx` (the legend row of a `wall-face` with no region), `editor/library/use-texture-apply.ts`.
-- **GREEN approach:** render "Applies to" under a letter from `indoorAppliesToOptions` with the `Segmented` that Outside uses, and give the Outside options the same list form if that costs no test of #1412. The face of a letter is `indoorFaceAt` for the active `room-walls` ref when there is one, else the first stretch. The option that starts pressed is the one whose surface `indoorFaceStartSurface` gives. Under "All walls of the room" the section reads and writes as the room section of cycle 8 does, through the same hook, so the record rule lives in one place. Under "This wall" the shown finish is the own entry, else the one surface that `drawnIndoorFaces` gives for every stretch of the side, else none. Put that in `shownIndoorTreatment`, beside `shownOutdoorTreatment` of #1408, and let the section and `useTextureApply` both ask it. "Same as the room" dispatches `setSurfaceEntries` with `withoutOwnFinish` of cycle 8 for the one side. The prop `outdoor` of the section is absent for a partition, so the unit preferences and the faces toward rooms come in props of their own.
+- **Sweeps and fixtures in the same step:** a render site of `WallFinishSection` that passes no `indoor` keeps the whole side under a letter, so the tests of #1408 and #1412 change only as follows. The cases that expect no pattern group under a letter (`wall-finish-section-outside.test.tsx`) now find "Wall covering". The case of `wall-finish-section-applies-to.test.tsx` in which "Applies to" is absent under a letter stays true for a letter with no stretch toward a room. In the inspector tests over a live session (`wall-inspector.test.tsx`, `wall-inspector-outside.test.tsx`, `wall-inspector-story.test.tsx`), a click on the letter of a wall in a room, and the story ref on a wall that has no outdoor face, give the walls of the room where they gave the whole side. `wall-finish-section.test.tsx`, `wall-finish-section-active-surface.test.tsx`, and `wall-finish-section-textures.test.tsx` render with no `indoor`: check each for a case that counts the groups under a letter. In `pattern-picker.test.tsx`, the row "a wall face" leaves the table "renders nothing for %s, which has no pattern family", which keeps the ceiling of one room. New stories: `WallThatStartsOnItsRoom`, `PaperedWall`, `WallThatFollowsItsRoom`.
+- **Implementer may touch:** `editor/plan/wall-applies-to.ts` (new), `editor/plan/indoor-wall.ts` (new), `editor/plan/wall-finish-section.tsx`, `editor/plan/wall-face-options.ts`, `editor/plan/use-wall-face-option.ts`, `editor/plan/outside-finish-controls.tsx` (only for the list form of its options), new `editor/plan/inside-finish-controls.tsx` (the controls under a letter) with one entry in `scripts/story-coverage/uncovered-components.ts` that names the story `WallThatStartsOnItsRoom`, `editor/elements/wall/wall-inspector.tsx`, `editor/paint/shown-indoor-treatment.ts` (new), `editor/paint/pattern-picker.tsx` (the legend row of a `wall-face` with no region), `editor/library/use-texture-apply.ts`.
+- **GREEN approach:** render "Applies to" under a letter from `indoorAppliesToOptions` with the `Segmented` that Outside uses, and give the Outside options the same list form if that costs no test of #1412. The wall inspector builds `indoor` beside `outdoor`, in a `useMemo` on the plan geometry and the paint: the faces of this wall from `drawnIndoorFaces`, the outdoor faces from `outdoorFacesOfStory`, and the unit preferences. The face of a letter is the stretch of that side whose room the active `room-walls` ref names, else the first stretch (`indoorFaceAt` with no place). The option that starts pressed is the one whose surface `indoorFaceStartSurface` gives. A click on a letter gives that same surface in `wall-face-options.ts`, where #1408 gave the whole side. Under "All walls of the room" the pickers get `roomSurfaceRef('room-walls', face.room)`, as the room section of cycle 8 gives it to them, so the record rule stays in the paint commands. Under "This wall" the shown finish is the own entry, else the one surface that every stretch of the side draws, else none. Put that in `shownIndoorTreatment`, beside `shownOutdoorTreatment` of #1408, and let the section and `useTextureApply` both ask it; the hook takes the faces from `drawnIndoorFaces` over `useSceneGraph()` and `useProjectPaint()`. "Same as the room" dispatches `setSurfaceEntries` with `withoutOwnFinish` of cycle 8 for the one side and `indoor.story`, and moves the focus in the handler of the click. The letter that was chosen last is state of `use-wall-face-option.ts`.
 - **Commits:** `test: start the wall inspector on the walls of the room and narrow it to one wall`, `feat: finish all walls of a room or one wall from the wall inspector`.
 - [ ] RED, GREEN, BLUE
 
@@ -464,35 +545,47 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
 - **Public signatures:**
 
   ```ts
-  // RoofFinishSectionProps gains
-  /** The gable walls of the roof's scene node. */
-  gableWalls?: readonly GableWallNode[]
-  /** Whether the roof draws a soffit, a fascia, or an eave end. */
-  hasTrim?: boolean
-  northBearing?: number | undefined
-  preferences: UnitPreferences
-  // `isSurfaceOfSelection` takes Pick<SceneGraph, 'walls' | 'rooms' | 'planGeometry'> and gains the optional `elements`
+  // editor/elements/roof/roof-finish-options.ts (new)
+  export interface RoofFinishParts {
+    /** The gable walls of the roof's scene node. */
+    readonly gableWalls: readonly GableWallNode[]
+    /** Whether the roof draws a soffit, a fascia, or an eave end. */
+    readonly hasTrim: boolean
+    readonly northBearing: number | undefined
+    readonly preferences: UnitPreferences
+  }
+  // editor/elements/roof/roof-finish-section.tsx: RoofFinishSectionProps holds roof, treatmentFor,
+  // recent, and dispatch, and gains
+  /** The gable walls and the trim that the roof draws. Absent, the section offers the roof alone. */
+  parts?: RoofFinishParts | undefined
+  // editor/paint/entity-surface.ts: the third argument of `isSurfaceOfSelection` is
+  // Pick<SceneGraph, 'walls' | 'rooms' | 'planGeometry'> and gains the optional `elements`
   // exist: paintTargetForSelection(selectedIds, active, scene: PaintTargetScene), useTextureApply(),
-  // commitSelectionAt(event, deps), namesBySide(sides, 'gable')
+  // commitSelectionAt(event, deps), surfaceSelection.getActiveSurface(), wholeSurfaceOf(ref),
+  // namesBySide(parts: readonly PartOnSide[], 'gable') of editor/elements/compass-side-names.ts,
+  // roofEdgeFacing(roof, edgeId, northBearing), sampleRoof and GABLE_KINDS of core/roof/roof-samples-test-support.ts,
+  // RoofSceneNode.gableWalls, .soffits, .fascias, .eaveEnds, and .trimSurface
   ```
 
 - **RED cases for the section:**
-  1. "Applies to" ends with one button for each gable wall and then "Trim": "East gable" and "West gable" on the sample gable roof. Two gables on one side are "East gable 1" and "East gable 2". A north bearing of a quarter turn renames them. A gable wall with no height anywhere has no button, a hip roof has none, and `hasTrim` false removes "Trim".
+  1. With `parts`, "Applies to" ends with one button for each gable wall and then "Trim": "East gable" and "West gable" on the sample gable roof. Two gables on one side are "East gable 1" and "East gable 2". A north bearing of a quarter turn renames them. A gable wall with no height anywhere has no button, one whose edge the roof does not have has none, a hip roof has none, and `hasTrim` false removes "Trim". A section with no `parts` offers the roof alone, as today.
   2. A gable shows the second switch "Gable side" with Outside and Inside. It starts on Outside, follows the active surface, and keeps the side when another gable is chosen. No other choice shows it.
-  3. Outside lists the claddings, Inside the wall coverings. Both show the installed images, and the sheen for a plain color. Choosing dispatches one `paint/assign` on the exact `gable-wall` ref.
+  3. Outside lists the claddings in the group "Cladding", Inside the wall coverings in the group "Wall covering". Both show the installed images, and the sheen for a plain color. Choosing dispatches one `paint/assign` on the exact `gable-wall` ref.
   4. The outside with no finish of its own shows the first of its `outsideFallbacks` that has one, and a color pick there stores a copy with the new color. With its own finish a button "Same as the wall below" clears it; the button reads "Same as the story" when no wall stands under the gable. The inside shows only its own finish, and its button reads "No finish".
   5. Trim takes a color and a sheen. It has no pattern group and no images. "No finish" clears it.
   6. An active gable whose side is now an eave shows "Whole roof". The controls of the whole roof, the planes, the deck, and the lining are as before, with no sheen.
   7. The outside in coursed stone shows Mortar and Course height, and the inside in a paper shows Pattern color and Repeat. Trim shows neither. A change on an outside that shows the cladding of its story stores a copy on the gable and leaves the entry of the story.
+  8. The two switches are groups named "Applies to" and "Gable side". Every option is a button with `aria-pressed`, reached with the Tab key and pressed with Enter or Space. "Same as the wall below", "Same as the story", and "No finish" show only while the surface has a finish of its own. After a click on one of them the button is gone and the focus is on the pressed option of "Applies to".
 - **RED cases for the target:**
   1. One selected roof keeps a gable side and the trim of its own id as the target, and replaces those of another roof, also when one id starts with the other.
-  2. A first 3D click on a gable, and one on the trim, gives that ref and it survives the selection change. A click on a plane after it, with the roof still selected, gives the whole roof, and a second click on the plane gives the plane.
-  3. `isSurfaceOfSelection` is true for a gable side that the selected roof draws, and false for one it does not draw, for the trim, and for the planes.
+  2. A first 3D click on a gable, and one on the trim, gives that ref, and it survives the selection change. A click on a gable or on the trim of the selected roof gives that ref too, whatever was active.
+  3. A click on a plane of the selected roof, with `commitSelectionAt` and a surface store that holds a target before the click: with a gable side or the trim of that roof active, and with a surface of another element active, it gives the whole roof. With the whole roof, a plane, the deck, or the gutter lining of that roof active it gives the plane, and with nothing active it gives the plane, as today. So a click on a plane after a gable gives the whole roof, and a second click gives the plane.
+  4. `isSurfaceOfSelection` is true for a gable side that the selected roof draws, and false for one it does not draw, for a gable side of another roof, for the trim, and for the planes. On a graph with no `elements` it is false for every surface of a roof.
 - **RED cases for the library,** with `useTextureApply`: with the outside of a gable that shows the image of its story, `activeTexture` is that image. Over a color from its `outsideFallbacks`, applying an image stores it on the gable with that color as its tint. The inside reads its own entry only. With the trim active `canApply` is false.
 - **RED cases for the inspector:** over a session with a gable roof on a clad story, the outside of the east gable shows the cladding of the story; shingles there store `gable-wall:<roof>:<edge>:outside` and nothing else; undo brings the story's cladding back.
-- **Sweeps and fixtures in the same step:** the case of `entity-surface.test.ts` that has a gable or trim target replaced by the whole roof, if there is one; render sites of `RoofFinishSection` get `preferences`; the picture stories of the roof inspector gain buttons. New stories: `GableOutside`, `GableInside`, `Trim`.
-- **Implementer may touch:** `editor/elements/roof/roof-finish-section.tsx`, `editor/elements/roof/roof-finish-options.ts` (new: options, labels, and fallbacks, because the section has no room for them), `editor/elements/roof/roof-inspector.tsx`, `editor/paint/entity-surface.ts`, `editor/paint/pattern-picker.tsx` (legend rows, if they are not there by kind and side), `editor/library/use-texture-apply.ts`, `bridge/react/scene-selection.tsx`: on a selected roof, a click on a plane keeps that plane only when the active surface is already the roof covering or a part of it, or when nothing is active, else the whole roof. The porch finishes branch has this rule (835db710c); if it is merged, no edit is needed.
-- **GREEN approach:** `roofPaintTarget` keeps any ref that carries the roof's id. The gable list is the node's gable walls with at least one piece whose top is above its bottom, each edge once. The second color and the size are `CladdingValues`. What the outside shows is `surfaceDrawnAs` over the own ref and the `outsideFallbacks`; the section and `useTextureApply` ask one function for it. `paintTargetFor` compares `wholeSurfaceOf` of the active surface with that of the picked one. The second argument of `isSurfaceOfSelection` already gives the roof; read its node from `graph.elements`, and take that field as optional so that callers with walls and rooms alone still compile.
+- **Sweeps and fixtures in the same step:** no present case names a gable side or the trim as a target, so `entity-surface.test.ts` and the three cases of `bridge/react/scene-selection-roof.test.ts` stay green with no edit: their clicks start with nothing active. The prop `parts` is optional, so the present render sites of `RoofFinishSection` (the section tests, `renderSection` of `roof-finish-section-two-plane-test-support.ts`, and the stories) need no edit and stay green. The picture stories of the roof inspector gain buttons. New stories: `GableOutside`, `GableInside`, `Trim`.
+- **Implementer may touch:** `editor/elements/roof/roof-finish-section.tsx`, `editor/elements/roof/roof-finish-options.ts` (new: options, labels, and fallbacks, because the section has no room for them), `editor/elements/roof/roof-inspector.tsx`, `editor/paint/entity-surface.ts`, new `editor/elements/roof/roof-gable-finish-controls.tsx` if the section passes its line limit (the switch "Gable side" with its pickers, with one entry in `scripts/story-coverage/uncovered-components.ts` that names the story `GableOutside`), `editor/paint/pattern-picker.tsx` (the legend of the inside of a gable, "Wall covering"; the outside has "Cladding" through `takesCladding`), `editor/library/use-texture-apply.ts`, `bridge/react/scene-selection.tsx` (the rule of target case 3 in `paintTargetFor`; when the porch finishes branch is on the branch already, the rule is there and the cases pass with no edit to this function).
+- **GREEN approach:** the roof inspector has the scene node of the roof already (`hostedRoof`). It passes `parts` with the node's `gableWalls`, `hasTrim` as whether `soffits`, `fascias`, or `eaveEnds` holds a piece, `project.site?.northBearing`, and `preferencesForUnits(project.meta.units)`. `roofPaintTarget` keeps any ref that carries the roof's id. The gable list is the node's gable walls with at least one piece whose top is above its bottom, each edge once, and without an edge for which `roofEdgeFacing` gives no side, as in the notices. The buttons that clear a finish move the focus in the handler of the click, as `editor/elements/porch/porch-steps-list.tsx` does. The second color and the size are `CladdingValues`. What the outside shows is `surfaceDrawnAs` over the own ref and the `outsideFallbacks`; the section and `useTextureApply` ask one function for it. For a click on a selected element that the wall rules of #1412 and of cycle 9 do not take, `paintTargetFor` keeps the picked surface when nothing is active or when `wholeSurfaceOf` of the active surface has the key of `wholeSurfaceOf` of the picked one, and gives the whole surface otherwise. `wholeSurfaceOf` returns a gable side and the trim unchanged, so both rules of target cases 2 and 3 follow from it. The second argument of `isSurfaceOfSelection` already gives the roof; read its node from `graph.elements`, and take that field as optional so that callers with walls and rooms alone still compile.
 - **Commits:** `test: finish a gable wall and the trim of a roof from its inspector`, `feat: finish a gable wall and the trim of a roof from its inspector`.
 - [ ] RED, GREEN, BLUE
 
@@ -500,7 +593,7 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
 
 - **Behavior:** decision 11. A pattern or an image on either face of a gable wall runs on from the same finish on that side of the wall below, and it is not mirrored.
 - **Kind:** red-green-blue. Hard (geometry).
-- **Test files:** `core/scene/roof-gable-walls.test.ts`, `engine/scene/roof-gable-builder.test.ts`.
+- **Test files:** `core/scene/roof-gable-walls.test.ts`, `core/scene/porch-roof-node.test.ts`, `engine/scene/roof-gable-builder.test.ts`.
 - **Public signatures:**
 
   ```ts
@@ -511,16 +604,18 @@ Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lin
     insideFrame: SurfaceFrame
     // the rest is unchanged
   }
-  // exists: wallFaceUv(point: { plan: Point; height: number }, outwardNormal: Point, tiling: SurfaceTiling): Uv
+  // exist: wallFaceUv(point: WallFacePoint, outwardNormal: Point, tiling: SurfaceTiling): Uv of core/scene/surface-uv.ts,
+  // edgeLineFrameBase(start, end, height) and frameSurfaceUv(point, frame, tiling) of core/scene/surface-frame.ts,
+  // acceptedPorchRoofNode(porch, floor) of core/scene/porch-roof-node.ts
   ```
 
 - **RED cases:**
   1. The east gable on a story at an elevation: `frame` as today; `insideFrame` has the same origin and `vAxis` and the opposite `uAxis`.
   2. With one image on both faces, every texture coordinate of the outside group equals `wallFaceUv` of the same point with the normal that points out of the roof, and of the inside group with the normal that points in. The height is the height above the world datum. Do this for an edge along an axis and for an edge at an angle.
-  3. A porch gable has both frames and still draws its trim on both faces.
-- **Sweeps and fixtures in the same step:** the case "writes texture coordinates on both faces from the frame of the gable wall" and the two after it in `roof-gable-builder.test.ts`; hand-built `GableWallNode` literals. Grep `gableWalls` and `GableWallNode` in `core`, `engine`, and `bridge`.
+  3. A gable wall of a porch roof (`porch-roof-node.test.ts`) has both frames, and both faces still name the trim of the porch.
+- **Sweeps and fixtures in the same step:** the case "writes texture coordinates on both faces from the frame of the gable wall" and the two after it in `roof-gable-builder.test.ts` (the inside coordinates change; the outside ones stay). Hand-built `GableWallNode` literals gain `insideFrame`: they are in `core/scene/roof-gable-walls.test.ts`, `core/scene/porch-roof-node.test.ts`, `engine/scene/roof-gable-builder.test.ts`, and `engine/scene/roof-gable-cladding.test.ts`. Grep `outsideFallbacks` in `core`, `engine`, and `bridge` to find one that was added since.
 - **Implementer may touch:** `core/scene/roof-gable-walls.ts`, `engine/scene/roof-gable-builder.ts`.
-- **GREEN approach:** `edgeLineFrameBase(to, from, height)` gives the inside frame. `withFrameUvs` takes the frame of the face.
+- **GREEN approach:** `gableFrame(wall, floor)`, private in `core/scene/roof-gable-walls.ts`, builds the frame from `edgeLineFrameBase(wall.from, wall.to, -floor.elevation)`. The same call with `to` and `from` changed over gives the inside frame. `withFrameUvs`, private in `engine/scene/roof-gable-builder.ts`, reads `wall.frame` for both faces today; it takes the frame of the face. `porchGableWall` spreads the node, so a porch gable keeps both frames with no edit.
 - **Commits:** `test: read the finish inside a gable from the inside`, `fix: stop mirroring the finish on the inside of a gable wall`.
 - [ ] RED, GREEN, BLUE
 
@@ -552,7 +647,7 @@ Run the present journeys `finish-a-roof`, `image-texture-finish`, `edit-color`, 
 
 ## Room for the areas of a wall (ADR-0326)
 
-The owner's answer has three steps: all walls of a room, one wall, and then a part of a wall or a ceiling with its own finish. This plan builds the first two. The third is ADR-0326, and it must fit on top with no rework. Three things here are built for it:
+The owner's answer has three steps: all walls of a room, one wall, and then a part of a wall or a ceiling with its own finish. This plan builds the first two. The third is ADR-0326, and it must fit on top with no rework. Four things here are built for it:
 
 - "Applies to" under a letter is a list of options (cycle 10). "An area" joins as its last option.
 - A click passes its place on (cycle 9). The area that a click hits, and later the handles in the 3D view, need it.
@@ -575,11 +670,22 @@ Nothing in this plan stores a height or a part of a wall, and no key of this pla
 10. The trim of a roof is one surface: soffits, fascias, and eave ends together. A box gutter keeps its lining apart.
 11. A garden wall, a courtyard side, and every other outdoor face take a cladding only.
 12. The strip on the plan is the first color of a covering, with no pattern.
-13. A click on a wall of a room that already has a wall finish still starts on the room. Outdoors a clad story sends the click to the wall (#1412); indoors the owner asked for the room as the default with no such condition.
+13. A click on a wall of a room that already has a wall finish still starts on the room, and a wall with a finish of its own starts on itself. Outdoors a clad story sends the click to the wall (#1412); indoors the owner chose the room each time (the answer of 2026-12-25).
 14. On the plan, a selected wall has no clicked stretch. A letter then stands for the room along the first stretch of its side.
 15. "Applies to" under a letter has no option for all rooms of the story. That choice stays in the room inspector.
+16. A wall with an outdoor face that is selected on the plan keeps the outdoor target of #1412. Its room side is one click away, on its letter.
+17. A wall with no outdoor face that is selected on the plan starts on the walls of the room along the first stretch of its left side, or of its right side when the left has none. A wall with no room on either side keeps its whole left side. A bay keeps the rule of #1412.
+18. A click on a letter gives the surface that the side starts on: the walls of its room, or the side itself when it has a finish of its own.
+19. In 3D, a click on the selected wall gives the whole side while the walls of its room or that side are the target. A click on one of several selected walls counts as a first click.
+20. A free-standing wall with one room on both sides shows the letter that was chosen last, and A before any choice.
+21. The options of every switch are reached with the Tab key and pressed with Enter or Space. The switch has no arrow keys, here as in the rest of the inspector.
+22. After a button that clears a finish and then leaves the inspector, the focus goes to the pressed option of "Applies to". The lines of the room and the wall inspector that report what a change did are status lines.
+23. The two wall keys take a schema revision of their own (cycle 3), also when another lane takes one near it.
+24. A click on a gable or on the trim of a selected roof gives that part. A click on a plane after it gives the whole roof first and the plane on the next click.
+25. No timing budget is added. The indoor faces of a story are computed when the paint or the plan changes and once for a click, as the outdoor faces are, and nothing in this plan runs for each frame.
+26. When a file repeats a floor id, each later story gets the wall covering of the story and each copy of a room record the one of its room, as with the floor, the ceiling, and the cladding (cycle 3b).
 
-There is no open question for the owner in this plan. Default 13 is asked together with the questions of `docs/plans/2026-12-25-divide-finishes-on-walls-and-ceilings.md`.
+There is no open question for the owner in this plan.
 
 ## Left out
 
@@ -589,5 +695,6 @@ There is no open question for the owner in this plan. Default 13 is asked togeth
 - Ceilings of beadboard or tile. `ceiling` has no family.
 - Finishes for the trim inside a room (baseboards, casings), which are not modeled.
 - A separate finish for the soffit and the fascia.
+- Rake boards, frieze boards, and corner boards, which are not modeled.
 - Gable finishes of a porch, which take the porch trim (ADR-0301).
 - Patterns drawn on the plan or in the exported plan.
