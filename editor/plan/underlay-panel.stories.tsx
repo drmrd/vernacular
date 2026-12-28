@@ -76,3 +76,22 @@ export const Default: Story = {
     await expect(command.params).toEqual({ floorId: FLOOR_ID, underlayId: UNDERLAY.id })
   },
 }
+
+export const WhileCalibrating: Story = {
+  args: {
+    ...Default.args,
+    calibrating: true,
+    knownDistance: { value: { text: '12' }, units: 'imperial', onChange: fn() },
+  },
+  play: async ({ args, canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('textbox', { name: 'Known distance' })).toHaveValue('12')
+
+    // A pick of another unit hands on the same length, and it edits no project.
+    await userEvent.click(screen.getByRole('button', { name: 'in' }))
+    await expect(args.knownDistance?.onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ text: '144', pickedUnit: 'in' }),
+    )
+    await expect(args.dispatch).not.toHaveBeenCalled()
+  },
+}
