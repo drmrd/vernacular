@@ -57,7 +57,7 @@ export function cutWalls(input: WallCutInput): WallCut {
       ...pieces.map(canonicalOuterLoop),
       ...cores.flatMap(({ clear, held }) => [...clear, ...held]),
     ],
-    faceLines: strokedFaceLines({ graph, fans, footprints, stretches, cores }),
+    faceLines: strokedFaceLines({ graph, thicknessByEdge, fans, footprints, stretches, cores }),
   }
 }
 
@@ -77,6 +77,7 @@ interface JunctionCore extends ClearedFill {
 /** The cut material of a floor by edge and by junction. */
 interface CutMaterial {
   readonly graph: PlanarGraph
+  readonly thicknessByEdge: readonly number[]
   readonly fans: JunctionFans
   readonly footprints: readonly WallFootprint[]
   readonly stretches: readonly WallFaceStretch[][]
@@ -95,16 +96,19 @@ function strokedFaceLines(cut: CutMaterial): FaceLine[][] {
 }
 
 /**
- * The sides of the walls and the fills that meet an edge at its junctions. The pieces held in an
- * opening are left out: they can be part of the wall of the edge itself.
+ * The sides of the thinner walls and of the fills that meet an edge at its junctions. A wall no
+ * thinner than the edge is not looked at, so walls of one thickness cost one comparison each. The
+ * pieces held in an opening are left out: they can be part of the wall of the edge itself.
  */
-function sidesBeside({ graph, fans, stretches, cores }: CutMaterial, edgeIndex: number): WallEnd[] {
+function sidesBeside(cut: CutMaterial, edgeIndex: number): WallEnd[] {
+  const { graph, thicknessByEdge, fans, stretches, cores } = cut
   const { a, b } = graph.edges[edgeIndex] as GraphEdge
-  const neighbors = [a, b]
+  const thickness = thicknessByEdge[edgeIndex] as number
+  const thinnerNeighbors = [a, b]
     .flatMap((junction) => fans.get(junction) as readonly number[])
-    .filter((other) => other !== edgeIndex)
+    .filter((other) => (thicknessByEdge[other] as number) < thickness)
   const rings = [
-    ...neighbors
+    ...thinnerNeighbors
       .flatMap((other) => stretches[other] as WallFaceStretch[])
       .map(({ poche }) => poche),
     ...cores
