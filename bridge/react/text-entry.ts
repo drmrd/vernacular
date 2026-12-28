@@ -32,6 +32,13 @@ export function isToggleInput(target: EventTarget | null): target is HTMLInputEl
   return target instanceof HTMLInputElement && TOGGLE_INPUT_TYPES.has(target.type)
 }
 
+/** Whether the target is a list, a checkbox, a radio button, or a slider: a control with no text to edit. */
+export function isChoiceControl(target: EventTarget | null): boolean {
+  const isList = target instanceof HTMLSelectElement
+  const isSlider = target instanceof HTMLInputElement && target.type === 'range'
+  return isList || isSlider || isToggleInput(target)
+}
+
 /** Whether the target is a field that takes letters: a text entry, and not a radio, checkbox, or range input. */
 export function takesLetters(target: EventTarget | null): boolean {
   const isSlider = target instanceof HTMLInputElement && target.type === 'range'
