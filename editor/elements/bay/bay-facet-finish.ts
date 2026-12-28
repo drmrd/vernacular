@@ -1,0 +1,69 @@
+import {
+  exteriorRegionRef,
+  facetWallId,
+  outdoorSidesOf,
+  storyExteriorRef,
+  type Bay,
+  type OutdoorFace,
+  type SurfaceRef,
+} from '../../../core'
+import { sideOnWall } from '../../plan/wall-face-options'
+import { facetsFromTheLeft, type NamedBayFacet } from './bay-facet-names'
+
+/** A facet of a bay with at least one side outdoors. */
+export interface CladdableFacet extends NamedBayFacet {
+  readonly wallId: string
+  /** The sides that stand outdoors, left before right. At least one. */
+  readonly sides: readonly ('left' | 'right')[]
+}
+
+/** The facets of a bay that have an outdoor face, from the left. */
+export function claddableFacets(bay: Bay, faces: readonly OutdoorFace[]): CladdableFacet[] {
+  return facetsFromTheLeft(bay)
+    .map((facet) => {
+      const wallId = facetWallId(bay.id, facet.index)
+      return { ...facet, wallId, sides: outdoorSidesOf(faces, wallId) }
+    })
+    .filter(({ sides }) => sides.length > 0)
+}
+
+export interface ShownFacet {
+  readonly facet: CladdableFacet
+  /** The outdoor side of the facet that a choice clads. */
+  readonly side: 'left' | 'right'
+}
+
+/**
+ * The facet that the finish section shows: the one with the active face, else the chosen one, else
+ * the one nearest the start of the host wall. An active face that looks into the room gives way to
+ * an outdoor side of its facet.
+ */
+export function shownFacet(
+  facets: readonly CladdableFacet[],
+  active: SurfaceRef | null,
+  chosenIndex: number | undefined,
+): ShownFacet | undefined {
+  const [nearestStart] = [...facets].sort((one, other) => one.index - other.index)
+  const facet =
+    facets.find(({ wallId }) => sideOnWall(active, wallId) !== undefined) ??
+    facets.find(({ index }) => index === chosenIndex) ??
+    nearestStart
+  if (facet === undefined) return undefined
+  const activeSide = sideOnWall(active, facet.wallId)
+  const side = facet.sides.find((outdoorSide) => outdoorSide === activeSide) ?? facet.sides[0]
+  return { facet, side: side as 'left' | 'right' }
+}
+
+/**
+ * The surface that choosing a facet makes active: its outdoor face, or the outside of the story
+ * while that is active and has no cladding, so that the first cladding goes to the whole story.
+ */
+export function facetTarget(
+  { facet, side }: ShownFacet,
+  active: SurfaceRef | null,
+  story: { floorId: string; hasCladding: boolean },
+): SurfaceRef {
+  return active?.kind === 'story-exterior' && !story.hasCladding
+    ? storyExteriorRef(story.floorId)
+    : exteriorRegionRef(facet.wallId, side)
+}
