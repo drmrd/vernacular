@@ -171,7 +171,9 @@ const OVERLAPPING_PARTITIONS = [
   { thickness: 114, first: 40, second: 60 },
 ]
 const PARTITION_ARMS = [1, 2]
-const DOOR_FROM_MM = 100
+const DOORS_ON_A_PARTITION = PARTITION_ARMS.flatMap((arm) =>
+  [0, 100].map((from) => ({ arm, from })),
+)
 
 describe.each(
   OVERLAPPING_PARTITIONS.flatMap((pair) => WAYS_TO_DRAW.map((way) => ({ ...pair, ...way }))),
@@ -185,14 +187,17 @@ describe.each(
     ]).map(draw)
 
     // A corner of each partition lies behind the square end of the thick wall, door or not.
-    it.each(PARTITION_ARMS)('opens no more of the other walls with the door on arm %s', (arm) => {
-      const others = walls.filter((_, index) => index !== arm)
+    it.each(DOORS_ON_A_PARTITION)(
+      'covers as much of the other walls with the door on arm $arm from $from mm on',
+      ({ arm, from }) => {
+        const others = walls.filter((_, index) => index !== arm)
 
-      const solid = solidOf(walls, [door(walls[arm]!, startOf(DOOR_FROM_MM))])
+        const solid = solidOf(walls, [door(walls[arm]!, startOf(from))])
 
-      const bareWithoutIt = uncoveredArea(others, solidOf(walls))
-      expect(uncoveredArea(others, solid)).toBeCloseTo(bareWithoutIt, AREA_DIGITS)
-    })
+        const bareWithoutIt = uncoveredArea(others, solidOf(walls))
+        expect(uncoveredArea(others, solid)).toBeCloseTo(bareWithoutIt, AREA_DIGITS)
+      },
+    )
   },
 )
 
