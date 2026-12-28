@@ -3,8 +3,15 @@ import { assignSurfaceTreatment } from '../../core'
 import type { Point, Project, SurfaceRef, SurfaceTreatment } from '../../core'
 import { createImageData } from '../paint/pattern-swatch-test-support'
 import { mountRoofTool, type MountRoofToolOptions } from '../elements/roof/roof-tool-test-support'
-import { FINISHES, finishesAt, markedAt, stripsIn } from './cladding-on-the-plan-test-support'
+import {
+  ACCENT_HEX,
+  FINISHES,
+  finishesAt,
+  markedAt,
+  stripsIn,
+} from './cladding-on-the-plan-test-support'
 import type { recordingContext } from './draw-plan-test-fixtures'
+import { strokesOf } from './face-strip-test-support'
 import { canvasOfPlan } from './plan-pointer-test-support'
 import { recordThePaint } from './record-the-paint-test-support'
 import type { Viewport } from './viewport'
@@ -68,6 +75,8 @@ export function mountCladPlan(
       markedAt(lastDrawingOf(recorder), places, viewport()),
     /** The pointer leaves the plan. */
     leave: () => fireEvent.pointerLeave(canvasOfPlan()),
+    /** The brass lines of the last drawing, as the line along an active wall is. */
+    accentLines: (): Point[][] => strokesOf(lastDrawingOf(recorder), ACCENT_HEX, viewport()),
     /** Every strip of any finish of `FINISHES` in the last drawing. */
     strips: (): Point[][] =>
       Object.values(FINISHES).flatMap((finish) =>

@@ -1,40 +1,38 @@
-import { act, cleanup } from '@testing-library/react'
+import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  assignSurfaceTreatment,
   colorFromHex,
   createOpening,
   drawnIndoorFaces,
-  roomSurfaceRef,
   tiledImageTreatment,
   type Floor,
-  type Point,
-  type Project,
   type SurfaceRef,
-  type SurfaceTreatment,
 } from '../../core'
 import {
   STOREY_MM,
   UPPER_FLOOR_ID,
   houseFloor,
   houseProject,
-  houseWall,
-  houseWalls,
+  southBay,
 } from '../../core/bay/bay-house-test-support'
-import { roomNodeAt } from '../../core/commands/testing/room-finish-fixtures'
-import { mountRoofTool } from '../elements/roof/roof-tool-test-support'
+import { FINISHES, MID } from './cladding-on-the-plan-test-support'
+import { mountCladPlan } from './live-cladding-test-support'
 import {
-  ACCENT_HEX,
-  FINISHES,
-  HALF_WALL_MM,
-  MID,
-  finishesAt,
-  markedAt,
-} from './cladding-on-the-plan-test-support'
-import { strokesOf } from './face-strip-test-support'
-import { lastDrawingOf, viewportOf } from './live-cladding-test-support'
-import { recordThePaint } from './record-the-paint-test-support'
-import { DEFAULT_PLAN_SCALE } from './viewport'
+  EAST_POINT,
+  MARKS,
+  OUTSIDE,
+  OUTSIDE_MARKS,
+  STRIPS,
+  STRIP_NAMES,
+  WEST_POINT,
+  WEST_STRETCHES,
+  besideEachFacet,
+  onEastRoom,
+  onStretches,
+  onWestRoom,
+  partitionedFloor,
+  wallsOfRoomAt,
+} from './room-walls-on-the-plan-test-support'
 
 vi.mock('../../core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../core')>()
@@ -49,93 +47,12 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// The house is 8000 by 6000 mm, with a partition at x 4000.
-const WEST_POINT: Point = { x: 2000, y: 3000 }
-const EAST_POINT: Point = { x: 6000, y: 3000 }
 const STORY_WALLS: SurfaceRef = { kind: 'story-walls', floorId: 'ground' }
-
-function partitionedFloor(changes: Partial<Floor> = {}): Floor {
-  const partition = houseWall('partition', { x: 4000, y: 0 }, { x: 4000, y: 6000 })
-  return houseFloor([], { walls: [...houseWalls(), partition], ...changes })
-}
-
-/** The walls of the room at the point, as the room is named now. */
-const wallsOfRoomAt = (project: Project, point: Point): SurfaceRef =>
-  roomSurfaceRef('room-walls', roomNodeAt(project, point, 'ground'))
-
-/** Places the same distance off the face of each stretch of wall toward a room. */
-function besideEachStretch(off: number) {
-  return {
-    westSouth: { x: 2000, y: off },
-    westNorth: { x: 2000, y: 6000 - off },
-    westWest: { x: off, y: 3000 },
-    westPartition: { x: 4000 - off, y: 3000 },
-    eastSouth: { x: 6000, y: off },
-    eastNorth: { x: 6000, y: 6000 - off },
-    eastEast: { x: 8000 - off, y: 3000 },
-    eastPartition: { x: 4000 + off, y: 3000 },
-  }
-}
-
-const STRIPS = besideEachStretch(MID)
-const STRIP_NAMES = Object.keys(STRIPS)
-const WEST_STRETCHES = STRIP_NAMES.filter((name) => name.startsWith('west'))
-
-// An active mark lies from 4.25 to 6.25 px off its face.
-const MARK_OFF_MM = 5.25 / DEFAULT_PLAN_SCALE
-const MARKS = besideEachStretch(HALF_WALL_MM + MARK_OFF_MM)
-
-const OUTSIDE_MARKS = {
-  outsideSouth: { x: 2000, y: -(HALF_WALL_MM + MARK_OFF_MM) },
-  outsideNorth: { x: 6000, y: 6000 + HALF_WALL_MM + MARK_OFF_MM },
-  outsideWest: { x: -(HALF_WALL_MM + MARK_OFF_MM), y: 3000 },
-  outsideEast: { x: 8000 + HALF_WALL_MM + MARK_OFF_MM, y: 3000 },
-}
-
-const OUTSIDE = {
-  outsideSouth: { x: 2000, y: -MID },
-  outsideNorth: { x: 6000, y: 6000 + MID },
-  outsideWest: { x: -MID, y: 3000 },
-  outsideEast: { x: 8000 + MID, y: 3000 },
-}
-
-/** The finishes of the named stretches, and none on the rest. */
-const onStretches = (finishes: Record<string, string>): Record<string, string[]> =>
-  Object.fromEntries(STRIP_NAMES.map((name) => [name, name in finishes ? [finishes[name]!] : []]))
-
-const onWestRoom = (name: string) =>
-  Object.fromEntries(WEST_STRETCHES.map((stretch) => [stretch, name]))
-
-const onEastRoom = (name: string) =>
-  Object.fromEntries(
-    STRIP_NAMES.filter((stretch) => stretch.startsWith('east')).map((stretch) => [stretch, name]),
-  )
-
-/** The live plan of the ground floor, with what its last drawing shows. */
-function mount(project: Project) {
-  const recorder = recordThePaint()
-  const plan = mountRoofTool({ project, activeFloorId: 'ground' })
-  const drawing = () => lastDrawingOf(recorder)
-  return {
-    ...plan,
-    paintSurface: (ref: SurfaceRef, treatment: SurfaceTreatment) =>
-      act(() => {
-        plan.session.dispatch(assignSurfaceTreatment(ref, treatment))
-      }),
-    undo: () =>
-      act(() => {
-        plan.session.undo()
-      }),
-    stripsAt: (places: Record<string, Point>) => finishesAt(drawing(), places, viewportOf(plan)),
-    marksAt: (places: Record<string, Point>) => markedAt(drawing(), places, viewportOf(plan)),
-    accentLines: () => strokesOf(drawing(), ACCENT_HEX, viewportOf(plan)),
-  }
-}
 
 /** The plan of the partitioned house, with the walls of the west room in the paint finish. */
 function mountWithWestRoomFinished(floor: Floor = partitionedFloor()) {
-  const plan = mount(houseProject(floor))
-  plan.paintSurface(wallsOfRoomAt(plan.session.getProject(), WEST_POINT), FINISHES.paint)
+  const plan = mountCladPlan(houseProject(floor))
+  plan.paint(wallsOfRoomAt(plan.session.getProject(), WEST_POINT), FINISHES.paint)
   return plan
 }
 
@@ -148,8 +65,8 @@ describe('the strips of the walls of a room on the plan', () => {
   it('run along every wall of that room, on its side only', () => {
     const plan = mountWithWestRoomFinished()
 
-    expect(plan.stripsAt(STRIPS)).toEqual(onStretches(onWestRoom('paint')))
-    expect(plan.stripsAt(OUTSIDE)).toEqual({
+    expect(plan.finishesAt(STRIPS)).toEqual(onStretches(onWestRoom('paint')))
+    expect(plan.finishesAt(OUTSIDE)).toEqual({
       outsideSouth: [],
       outsideNorth: [],
       outsideWest: [],
@@ -160,7 +77,7 @@ describe('the strips of the walls of a room on the plan', () => {
   it('end at the partition on a wall that runs past it', () => {
     const plan = mountWithWestRoomFinished()
 
-    expect(plan.stripsAt({ before: { x: 3800, y: MID }, past: { x: 4200, y: MID } })).toEqual({
+    expect(plan.finishesAt({ before: { x: 3800, y: MID }, past: { x: 4200, y: MID } })).toEqual({
       before: ['paint'],
       past: [],
     })
@@ -182,7 +99,7 @@ describe('the strips of the walls of a room on the plan', () => {
       inEastJamb: { x: 2400, y: MID },
       eastOfDoor: { x: 2500, y: MID },
     }
-    expect(plan.stripsAt(jambs)).toEqual({
+    expect(plan.finishesAt(jambs)).toEqual({
       westOfDoor: ['paint'],
       inWestJamb: [],
       inEastJamb: [],
@@ -190,14 +107,46 @@ describe('the strips of the walls of a room on the plan', () => {
     })
   })
 
-  it('give way to a whole side, and take the first color of a pattern and the tint of an image', () => {
-    const plan = mount(houseProject(partitionedFloor()))
-    const project = () => plan.session.getProject()
-    plan.paintSurface(wallsOfRoomAt(project(), WEST_POINT), FINISHES.pattern)
-    plan.paintSurface(wallsOfRoomAt(project(), EAST_POINT), IMAGE_IN_STONE)
-    plan.paintSurface({ kind: 'wall-face', wallId: 'south', side: 'left' }, FINISHES.paint)
+  it('run along the room side of each facet of a bay, and not across its mouth', () => {
+    const bay = southBay({ facets: [{}, {}, {}] })
+    const plan = mountCladPlan(houseProject(houseFloor([bay])))
 
-    expect(plan.stripsAt(STRIPS)).toEqual(
+    plan.paint(wallsOfRoomAt(plan.session.getProject(), WEST_POINT), FINISHES.paint)
+
+    expect(plan.finishesAt(besideEachFacet(MID))).toEqual({
+      westFacet: ['paint'],
+      frontFacet: ['paint'],
+      eastFacet: ['paint'],
+    })
+    expect(plan.finishesAt(besideEachFacet(-MID))).toEqual({
+      westFacet: [],
+      frontFacet: [],
+      eastFacet: [],
+    })
+    const mouth = {
+      westOfMouth: { x: 1500, y: MID },
+      roomSideOfMouth: { x: 4000, y: MID },
+      inMouth: { x: 4000, y: 0 },
+      baySideOfMouth: { x: 4000, y: -MID },
+      eastOfMouth: { x: 6500, y: MID },
+    }
+    expect(plan.finishesAt(mouth)).toEqual({
+      westOfMouth: ['paint'],
+      roomSideOfMouth: [],
+      inMouth: [],
+      baySideOfMouth: [],
+      eastOfMouth: ['paint'],
+    })
+  })
+
+  it('give way to a whole side, and take the first color of a pattern and the tint of an image', () => {
+    const plan = mountCladPlan(houseProject(partitionedFloor()))
+    const project = () => plan.session.getProject()
+    plan.paint(wallsOfRoomAt(project(), WEST_POINT), FINISHES.pattern)
+    plan.paint(wallsOfRoomAt(project(), EAST_POINT), IMAGE_IN_STONE)
+    plan.paint({ kind: 'wall-face', wallId: 'south', side: 'left' }, FINISHES.paint)
+
+    expect(plan.finishesAt(STRIPS)).toEqual(
       onStretches({
         ...onWestRoom('pattern'),
         ...onEastRoom('stone'),
@@ -210,10 +159,10 @@ describe('the strips of the walls of a room on the plan', () => {
   it('leave the outer side with the strip of its cladding', () => {
     const plan = mountWithWestRoomFinished()
 
-    plan.paintSurface({ kind: 'story-exterior', floorId: 'ground' }, FINISHES.stucco)
+    plan.paint({ kind: 'story-exterior', floorId: 'ground' }, FINISHES.stucco)
 
-    expect(plan.stripsAt(STRIPS)).toEqual(onStretches(onWestRoom('paint')))
-    expect(plan.stripsAt(OUTSIDE)).toEqual({
+    expect(plan.finishesAt(STRIPS)).toEqual(onStretches(onWestRoom('paint')))
+    expect(plan.finishesAt(OUTSIDE)).toEqual({
       outsideSouth: ['stucco'],
       outsideNorth: ['stucco'],
       outsideWest: ['stucco'],
@@ -224,19 +173,19 @@ describe('the strips of the walls of a room on the plan', () => {
   it('change at once with each paint change and its undo', () => {
     const plan = mountWithWestRoomFinished()
 
-    plan.paintSurface(STORY_WALLS, FINISHES.stucco)
+    plan.paint(STORY_WALLS, FINISHES.stucco)
 
-    expect(plan.stripsAt(STRIPS)).toEqual(
+    expect(plan.finishesAt(STRIPS)).toEqual(
       onStretches({ ...onWestRoom('paint'), ...onEastRoom('stucco') }),
     )
 
     plan.undo()
 
-    expect(plan.stripsAt(STRIPS)).toEqual(onStretches(onWestRoom('paint')))
+    expect(plan.finishesAt(STRIPS)).toEqual(onStretches(onWestRoom('paint')))
 
     plan.undo()
 
-    expect(plan.stripsAt(STRIPS)).toEqual(onStretches({}))
+    expect(plan.finishesAt(STRIPS)).toEqual(onStretches({}))
   })
 
   it('follow a pan of the plan without a new search for the faces of the rooms', () => {
@@ -250,7 +199,7 @@ describe('the strips of the walls of a room on the plan', () => {
     plan.releaseSpace()
 
     expect(plan.clientOf({ x: 0, y: 0 })).not.toEqual(origin)
-    expect(plan.stripsAt(STRIPS)).toEqual(onStretches(onWestRoom('paint')))
+    expect(plan.finishesAt(STRIPS)).toEqual(onStretches(onWestRoom('paint')))
     expect(drawnIndoorFaces).toHaveBeenCalledTimes(searches)
   })
 })
@@ -260,27 +209,29 @@ describe('the mark of the active walls on the plan', () => {
     ['with a finish', true],
     ['with no finish yet', false],
   ])('runs along the stretches of the active room %s', (_, finished) => {
-    const plan = finished ? mountWithWestRoomFinished() : mount(houseProject(partitionedFloor()))
+    const plan = finished
+      ? mountWithWestRoomFinished()
+      : mountCladPlan(houseProject(partitionedFloor()))
 
     plan.activateSurface(wallsOfRoomAt(plan.session.getProject(), WEST_POINT))
 
-    expect(plan.marksAt(MARKS)).toEqual(WEST_STRETCHES)
-    expect(plan.stripsAt(STRIPS)).toEqual(onStretches(finished ? onWestRoom('paint') : {}))
+    expect(plan.markedAt(MARKS)).toEqual(WEST_STRETCHES)
+    expect(plan.finishesAt(STRIPS)).toEqual(onStretches(finished ? onWestRoom('paint') : {}))
     expect(plan.accentLines()).toEqual([])
   })
 
   it('runs along every stretch toward a room for the walls of the story, of that story only', () => {
     const upper = houseFloor([], { id: UPPER_FLOOR_ID, elevation: STOREY_MM, walls: [] })
-    const plan = mount(houseProject(partitionedFloor(), upper))
+    const plan = mountCladPlan(houseProject(partitionedFloor(), upper))
 
     plan.activateSurface(STORY_WALLS)
 
-    expect(plan.marksAt(MARKS)).toEqual(STRIP_NAMES)
-    expect(plan.marksAt(OUTSIDE_MARKS)).toEqual([])
+    expect(plan.markedAt(MARKS)).toEqual(STRIP_NAMES)
+    expect(plan.markedAt(OUTSIDE_MARKS)).toEqual([])
     expect(plan.accentLines()).toEqual([])
 
     plan.activateSurface({ kind: 'story-walls', floorId: UPPER_FLOOR_ID })
 
-    expect(plan.marksAt(MARKS)).toEqual([])
+    expect(plan.markedAt(MARKS)).toEqual([])
   })
 })

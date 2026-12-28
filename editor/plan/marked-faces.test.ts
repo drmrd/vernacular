@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { houseFloor, houseWall, houseWalls } from '../../core/bay/bay-house-test-support'
+import {
+  UPPER_FLOOR_ID,
+  houseFloor,
+  houseWall,
+  houseWalls,
+  upperWalls,
+} from '../../core/bay/bay-house-test-support'
 import {
   deriveFloorPlanGeometry,
+  drawnIndoorFaces,
   exteriorRegionRef,
   outdoorFaces,
+  roomSurfaceRef,
   type SurfaceRef,
 } from '../../core'
 import { markOf } from './marked-faces'
@@ -18,10 +26,18 @@ const FLOOR = houseFloor([], {
     houseWall('garden', { x: 1000, y: 9000 }, { x: 5000, y: 9000 }),
   ],
 })
+const GEOMETRY = deriveFloorPlanGeometry(FLOOR)
 const OUTDOOR: StoryOutdoorFaces = {
   floorId: 'ground',
-  faces: outdoorFaces(deriveFloorPlanGeometry(FLOOR)),
+  faces: outdoorFaces(GEOMETRY),
+  indoor: drawnIndoorFaces(GEOMETRY, undefined),
 }
+
+const roomWallsOf = (floor: typeof FLOOR): SurfaceRef => {
+  const [face] = drawnIndoorFaces(deriveFloorPlanGeometry(floor), undefined)
+  return roomSurfaceRef('room-walls', face!.room)
+}
+const UPPER = houseFloor([], { id: UPPER_FLOOR_ID, walls: upperWalls() })
 
 const PLACES: Record<string, FacePlace> = {
   besideTheRoom: { wallId: 'south', side: 'left', alongMm: 4000 },
@@ -84,6 +100,27 @@ describe('the faces that a story marks', () => {
 
   it('are none while it is highlighted, since a pointer names one face', () => {
     expect(markOf(story('ground'), OUTDOOR, 'highlighted')).toBeNull()
+  })
+})
+
+describe.each<[string, SurfaceRef, SurfaceRef]>([
+  ['a room', roomWallsOf(FLOOR), roomWallsOf(UPPER)],
+  [
+    'the story',
+    { kind: 'story-walls', floorId: 'ground' },
+    { kind: 'story-walls', floorId: UPPER_FLOOR_ID },
+  ],
+])('the faces that the walls of %s mark', (_, walls, wallsUpstairs) => {
+  it('are none while they are highlighted, since a pointer names one face', () => {
+    expect(markOf(walls, OUTDOOR, 'highlighted')).toBeNull()
+  })
+
+  it('are none while they are active with no outdoor faces to go by', () => {
+    expect(marked(walls, 'active', null) ?? []).toEqual([])
+  })
+
+  it('are none while the ones of another floor are active', () => {
+    expect(marked(wallsUpstairs, 'active') ?? []).toEqual([])
   })
 })
 
