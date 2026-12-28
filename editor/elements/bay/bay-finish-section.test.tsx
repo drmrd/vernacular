@@ -345,4 +345,20 @@ describe('a bay with no outdoor face', () => {
     expect(finishLabel()).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Bay facet' })).not.toBeInTheDocument()
   })
+
+  it('hands the chosen facet its whole side when a room is built round the bay', async () => {
+    const { session, active } = renderSection()
+    await press(scopeOption('This facet'))
+    await press(facetOption('Left side'))
+
+    act(() => {
+      for (const { start, end } of SHED) {
+        session.dispatch(addWall(HOUSE_FLOOR_ID, start, end))
+      }
+    })
+
+    expect(finishLabel()).not.toBeInTheDocument()
+    const wallId = facetWallId('bay-1', LEFT)
+    expect(active()).toEqual({ kind: 'wall-face', wallId, side: 'right' })
+  })
 })
