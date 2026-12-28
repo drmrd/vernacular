@@ -729,14 +729,19 @@ is not above that roof, and a gable there would show along more than a quarter o
 roofs are taken as hips for this, each with its own pitch and profile. A press on a Form button that
 changes the pitch or the profile of a roof, as Gable does on a mansard, judges the gable ends of the
 other roofs of the floor again in the same undo step. The order of the presses on two roofs then
-does not matter (ADR-0303, decision 6). An end that the user set otherwise keeps its kind. A roof
-that laps another by less than half the length of its end keeps both gables, and so does a cross
-gable that stops short of the main ridge. The inner end of a cross gable that the main roof hides
-can take the gable. When each of two roofs ends inside the other, as in an L, the one with the
+does not matter. A press on one roof never turns the ridge of another. On another gable or gambrel
+only the two ends of the ridge it has can change, and only an end that still has the kind the old
+joins gave (ADR-0303, decision 6). The only gutter that a press on another roof removes is one on a
+joined end that becomes a gable. The inspector of the pressed roof names each roof that the press
+changed, in a status region under the Form buttons and "Turn ridge", until the next command or a
+change of the selection. A roof that laps another by less than half the length of its end keeps both
+gables, and so does a cross gable that stops short of the main ridge. The inner end of a cross gable
+that the main roof hides can take the gable. When each of two roofs ends inside the other, as in an L, the one with the
 larger outline is the main roof and gables both ends; of two equal ones it is the first in the
-floor's list. The end that joins another roof and the side opposite it are the ends, also on a wing
-that is wider than it is deep. Otherwise the closer pair of sides takes the eaves (ADR-0303,
-decision 1).
+floor's list. The ridge of a wing follows from the outlines alone. When one side of a pair runs into
+another roof, that side and the one opposite are the ends, whatever the pitch, the profile or the
+plate of either roof. The joins say only whether such an end takes an eave or a gable. Otherwise the
+closer pair of sides takes the eaves (ADR-0303, decision 1).
 
 **Refit.** When an eave or gable edge no longer lies on the outer face of an exterior wall, within
 `OUTLINE_TOLERANCE_MM`, the roof inspector says so and offers "Refit to walls", which moves the
@@ -1042,7 +1047,7 @@ selected edge is open as #1592.
   upper pitch (`docs/specs/2026-12-18-mansard-and-gambrel-roofs.md`, section 6).
   The form buttons and "Turn ridge" leave abutting edges as they are. The gable button puts the
   eaves on the opposite pair of edges that lie closer together, so the ridge runs the long way. When
-  one edge joins another roof, that edge and the one opposite it are the ends instead, whatever
+  one edge runs into another roof, that edge and the one opposite it are the ends instead, whatever
   their distance. An end that joins another roof stays an eave, for "Gable", "Gambrel", and "Turn
   ridge" (section 7.1).
   The shed button puts the eave on the edge that faces away from the abutting edges, or on the

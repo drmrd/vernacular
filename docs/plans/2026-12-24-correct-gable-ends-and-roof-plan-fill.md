@@ -341,10 +341,18 @@ What changes against Task 2 and Task 6:
 
 Cycles: the depth of the lap, the quarter of the gable, the other roofs as hips, the roof as passed.
 
+## Note of 2026-12-28: the ridge follows from the outlines
+
+`roofEndsOnFloor(roof, floor)` gives two sets of sides. Those that run into another roof, by the
+outlines alone, set the ridge. Those of them that join it take an eave. `edgeKindsForForm` and
+`roofFormsFor` take both. A hidden inner end now counts for the ridge, so a wide wing no longer gets
+its gables on the flanks. A press on another roof changes the ends of the ridge that a roof has and
+never turns it (ADR-0303, decisions 1 and 6).
+
 ## Left out
 
 - Running the abutting edge of a wing on into the main roof (#1661).
 - An end that lies partly in one body and partly in another counts as free.
-- A cross gable whose inner end is hidden by the main roof, and which is at least as wide as it is deep, still gets its gables on the flanks: a hidden end is not a joined end, so the spans choose. That is today's result. The notice names the two gables, and one press on "Turn ridge" gives the cross gable.
-- A roof whose two pairs each have one joined side, or whose spans choose between two joined ends, can still get a gable that rises from another roof. The notice names it.
+- A saved wing that already has its gables on the flanks keeps them. The notice names the two gables, and one press on "Turn ridge" gives the cross gable.
+- A roof whose two pairs each have one side that runs into another roof, or whose spans choose between two joined ends, can still get a gable that rises from another roof. The notice names it.
 - The list of a project's broken rules (#1766) reads the same sentences and gains from Task 1, but is not built here.
