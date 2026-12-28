@@ -172,14 +172,16 @@ function bandsBesideOpenings(input: JunctionFillInput, height: number): HeightBa
 
 /**
  * The gaps of each edge at the heights of a band. An opening outside the band keeps its place in the
- * list with no length, and a wall that ends below the band is one gap after its openings.
+ * list with no length, and a wall that ends below the band is one gap after its openings. The other
+ * edges of the floor have no gaps, because nothing reads them.
  */
 function gapsWithin(
-  { voidsByEdge, heightsByEdge }: JunctionFillInput,
+  { fill, voidsByEdge, heightsByEdge }: JunctionFillInput,
   band: HeightBand,
 ): WallFaceGap[][] {
   const middle = (band.bottom + band.top) / 2
   return voidsByEdge.map((voids, edgeIndex) => {
+    if (!fill.edgeIndexes.includes(edgeIndex)) return []
     const gaps = voids.map((opening) => gapWithin(opening, band))
     return (heightsByEdge[edgeIndex] as number) < middle ? [...gaps, WHOLE_EDGE] : gaps
   })
