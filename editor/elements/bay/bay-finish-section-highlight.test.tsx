@@ -108,3 +108,46 @@ describe('the plan highlight when the Finish section of a bay goes away', () => 
     )
   })
 })
+
+const BOTH_OPTIONS = [
+  { which: 'the facet that is on', name: 'Front', index: FRONT },
+  { which: 'another facet', name: 'Left side', index: LEFT },
+]
+
+/** The section of a bay on a garden wall, on a clad story, after a 3D click on the right of Front. */
+function renderHeldRightSide() {
+  const section = renderSelected(CLAD_STORY, GARDEN_WALL_FLOOR)
+  section.clickInThreeD(outsideOf(FRONT))
+  return section
+}
+
+describe('the side that the Finish section of a bay holds, on facets with both sides outdoors', () => {
+  it('stays through "This story", and is the one that "This facet" makes active', async () => {
+    const { highlighted, active } = renderHeldRightSide()
+
+    await press(scopeOption('This story'))
+    expect(active()).toEqual(STORY)
+    expect(highlighted()).toEqual(outsideOf(FRONT))
+
+    await press(scopeOption('This facet'))
+    expect(active()).toEqual(outsideOf(FRONT))
+  })
+
+  it.each(BOTH_OPTIONS)('is the side previewed under the pointer on $which', async (option) => {
+    const { highlighted } = renderHeldRightSide()
+
+    await userEvent.setup().hover(facetOption(option.name))
+
+    expect(highlighted()).toEqual(outsideOf(option.index))
+  })
+
+  it.each(BOTH_OPTIONS)('is the side made active by a key press on $which', async (option) => {
+    const user = userEvent.setup()
+    const { active } = renderHeldRightSide()
+
+    act(() => facetOption(option.name).focus())
+    await user.keyboard('{Enter}')
+
+    expect(active()).toEqual(outsideOf(option.index))
+  })
+})
