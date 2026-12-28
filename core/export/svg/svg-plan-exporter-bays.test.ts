@@ -1,47 +1,48 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import {
   houseFloor,
   houseProject,
   houseWithUpperFloor,
   southBay,
+  UPPER_FLOOR_ID,
+  HOUSE_FLOOR_ID,
 } from '../../bay/bay-house-test-support'
 import { createOpening } from '../../model/factories'
 import type { Point } from '../../model/types'
-import { exportedPlan, number, planToHouse, wallStrokes } from './svg-bay-plan-test-support'
-import { SvgPlanExporter } from './svg-plan-exporter'
+import { exported, exportedPlan, number, planToHouse } from './svg-bay-plan-test-support'
+import { bareOf, inkedOf, wallPathsOf } from './wall-ink-test-support'
 
 const HEAD_HEIGHT = 2200
 const HALF_WALL = 75
 const WALL_INK = '#222222'
+/** The length of the south wall. */
+const SOUTH_MM = 8000
 
-/** The strokes of one wall as the stretches of x that they cover in the house, lowest first. */
-function stretchesOf(svg: string, wallId: string): { from: number; to: number; cap: string }[] {
-  const toHouse = planToHouse(svg)
-  return wallStrokes(svg)
-    .filter((stroke) => stroke.wallId === wallId)
-    .map(({ from, to, cap }) => {
-      const xs = [toHouse(from).x, toHouse(to).x].sort((a, b) => a - b)
-      return { from: xs[0] ?? Number.NaN, to: xs[1] ?? Number.NaN, cap }
-    })
-    .sort((a, b) => a.from - b.from)
+function parsed(svg: string): Document {
+  return new DOMParser().parseFromString(svg, 'image/svg+xml')
 }
 
+/** Points across the south wall at both ends of each stretch of x. */
+function across(stretches: readonly [number, number][]): Point[] {
+  return stretches.flat().flatMap((x) => [-74, 0, 74].map((y) => ({ x, y })))
+}
+
+/** Expects ink across the wall at the ends of each solid stretch, and none in a clear one. */
 function expectStretches(
-  actual: { from: number; to: number; cap: string }[],
-  expected: { from: number; to: number; cap: string }[],
+  svg: string,
+  { solid, clear }: { solid: [number, number][]; clear: [number, number][] },
+  floorId?: string,
 ): void {
-  expect(actual).toHaveLength(expected.length)
-  actual.forEach((stretch, index) => {
-    expect(stretch.from).toBeCloseTo(expected[index]?.from ?? Number.NaN, 3)
-    expect(stretch.to).toBeCloseTo(expected[index]?.to ?? Number.NaN, 3)
-    expect(stretch.cap).toBe(expected[index]?.cap)
-  })
+  expect(bareOf(parsed(svg), across(solid), floorId)).toEqual([])
+  expect(inkedOf(parsed(svg), across(clear), floorId)).toEqual([])
 }
 
-function expectSamePoint(actual: Point, expected: Point | undefined): void {
-  expect(actual.x).toBeCloseTo(expected?.x ?? Number.NaN, 3)
-  expect(actual.y).toBeCloseTo(expected?.y ?? Number.NaN, 3)
-}
+const WHOLE_SOUTH: [number, number][] = [
+  [1, 2800],
+  [4000, 5200],
+  [6000, SOUTH_MM - 1],
+]
 
 function headLines(svg: string): string[] {
   return svg.match(/<polyline [^>]*stroke-dasharray=[^>]*data-node-id="bay:[^>]*>/g) ?? []
@@ -73,84 +74,77 @@ function groupPoints(svg: string, nodeId: string): Point[] {
 }
 
 describe('SVG export of the host wall of a bay', () => {
-  it('leaves out the open stretch, so that the wall is two strokes with a gap the width of the bay', () => {
+  it('leaves out the open stretch, so that the wall has a gap the width of the bay', () => {
     // The sample bay is 2400 wide at 4000 from the start, so it opens the wall from 2800 to 5200.
+    // The clear samples stand 200 inside the gap, out of the facets that leave its corners.
     const svg = exportedPlan([southBay()])
 
-    expectStretches(stretchesOf(svg, 'south'), [
-      { from: 0, to: 2800, cap: 'butt' },
-      { from: 5200, to: 8000, cap: 'butt' },
-    ])
+    const solid: [number, number][] = [
+      [1, 2799],
+      [5201, 7999],
+    ]
+    expectStretches(svg, { solid, clear: [[3000, 5000]] })
   })
 
   it('leaves out the same stretch of a wall that is drawn from its end to its start', () => {
     // The wall starts at x = 8000, so 2500 from the start is x = 5500, and the bay opens 4300 to 6700.
     const svg = exportedPlan([southBay({ side: 'positive', position: 2500 })], true)
 
-    expectStretches(stretchesOf(svg, 'south'), [
-      { from: 0, to: 4300, cap: 'butt' },
-      { from: 6700, to: 8000, cap: 'butt' },
-    ])
+    const solid: [number, number][] = [
+      [1, 4299],
+      [6701, 7999],
+    ]
+    expectStretches(svg, { solid, clear: [[4500, 6500]] })
   })
 
   it('leaves out the stretch where the bay is drawn when it slides back from the end of the wall', () => {
     // 7000 plus half of 2400 passes the end, so the bay stands on 5450 to 7850.
     const svg = exportedPlan([southBay({ position: 7000 })])
 
-    expectStretches(stretchesOf(svg, 'south'), [
-      { from: 0, to: 5450, cap: 'butt' },
-      { from: 7850, to: 8000, cap: 'butt' },
-    ])
+    const solid: [number, number][] = [
+      [1, 5449],
+      [7851, 7999],
+    ]
+    expectStretches(svg, { solid, clear: [[5650, 7650]] })
   })
 
-  it('keeps the whole wall, as one stroke, when a bay is set aside', () => {
+  it('keeps the whole wall when a bay is set aside', () => {
     const svg = exportedPlan([southBay({ width: 7800 })])
 
-    expectStretches(stretchesOf(svg, 'south'), [{ from: 0, to: 8000, cap: 'round' }])
+    expectStretches(svg, { solid: WHOLE_SOUTH, clear: [] })
   })
 
-  it('keeps the whole wall, as one stroke, on a floor with no bay', () => {
+  it('keeps the whole wall on a floor with no bay', () => {
     const svg = exportedPlan([])
 
-    expectStretches(stretchesOf(svg, 'south'), [{ from: 0, to: 8000, cap: 'round' }])
+    expectStretches(svg, { solid: WHOLE_SOUTH, clear: [] })
     expect(svg).not.toContain('bay')
   })
 })
 
 describe('SVG export of the facets and windows of a bay', () => {
-  it('draws each facet as a wall stroke in the wall ink, from corner to corner of the bay', () => {
+  it('draws each facet as a wall in the wall ink, from corner to corner of the bay', () => {
     // With no window the facet walls are not cut: (2800, 0) to (3400, -600) to (4600, -600) to (5200, 0).
     const svg = exportedPlan([southBay({ facets: [] })])
-    const toHouse = planToHouse(svg)
-
-    const facets = wallStrokes(svg).filter((stroke) => stroke.wallId.startsWith('bay:bay-1:facet:'))
-
-    expect(facets.map(({ wallId }) => wallId).sort()).toEqual([
-      'bay:bay-1:facet:0',
-      'bay:bay-1:facet:1',
-      'bay:bay-1:facet:2',
-    ])
     const corners = [
-      [
-        { x: 2800, y: 0 },
-        { x: 3400, y: -600 },
-      ],
-      [
-        { x: 3400, y: -600 },
-        { x: 4600, y: -600 },
-      ],
-      [
-        { x: 4600, y: -600 },
-        { x: 5200, y: 0 },
-      ],
+      { x: 2800, y: 0 },
+      { x: 3400, y: -600 },
+      { x: 4600, y: -600 },
+      { x: 5200, y: 0 },
     ]
-    const sorted = facets.sort((a, b) => a.wallId.localeCompare(b.wallId))
-    sorted.forEach((facet, index) => {
-      expectSamePoint(toHouse(facet.from), corners[index]?.[0])
-      expectSamePoint(toHouse(facet.to), corners[index]?.[1])
-    })
-    expect(sorted.map(({ cap }) => cap)).toEqual(['round', 'round', 'round'])
-    expect(svg).toContain(`stroke="${WALL_INK}"`)
+    const middles = [
+      { x: 3100, y: -300 },
+      { x: 4000, y: -670 },
+      { x: 4900, y: -300 },
+    ]
+    const faces = [
+      { x: 4000, y: -680 },
+      { x: 4000, y: -520 },
+    ]
+
+    expect(bareOf(parsed(svg), [...corners, ...middles])).toEqual([])
+    expect(inkedOf(parsed(svg), faces)).toEqual([])
+    expect(wallPathsOf(parsed(svg)).map((path) => path.getAttribute('fill'))).toEqual([WALL_INK])
   })
 
   it('draws a window group for each window of the bay, as it draws a window placed on a wall', () => {
@@ -171,7 +165,7 @@ describe('SVG export of the facets and windows of a bay', () => {
 describe('SVG export of the head lines of a bay', () => {
   it('draws two dashed lines across the open stretch, one on each face of the host wall', () => {
     const svg = exportedPlan([southBay({ headHeight: HEAD_HEIGHT })])
-    const toHouse = planToHouse(svg)
+    const toHouse = planToHouse(parsed(svg))
 
     const lines = headLines(svg)
 
@@ -200,15 +194,21 @@ describe('SVG export of the head lines of a bay', () => {
 describe('SVG export of an oriel', () => {
   it('opens the wall of its own story and draws its facets and windows there, not below', () => {
     const oriel = southBay({ hostWallId: 'upper-south', support: 'bracket' })
-    const svg = new SvgPlanExporter().export(houseWithUpperFloor([oriel])).content
+    const svg = exported(houseWithUpperFloor([oriel]))
+    const facetCorners = [
+      { x: 3400, y: -600 },
+      { x: 4600, y: -600 },
+    ]
 
-    expectStretches(stretchesOf(svg, 'upper-south'), [
-      { from: 0, to: 2800, cap: 'butt' },
-      { from: 5200, to: 8000, cap: 'butt' },
-    ])
-    expectStretches(stretchesOf(svg, 'south'), [{ from: 0, to: 8000, cap: 'round' }])
+    const solid: [number, number][] = [
+      [1, 2799],
+      [5201, 7999],
+    ]
+    expectStretches(svg, { solid, clear: [[3000, 5000]] }, UPPER_FLOOR_ID)
+    expectStretches(svg, { solid: WHOLE_SOUTH, clear: [] }, HOUSE_FLOOR_ID)
+    expect(bareOf(parsed(svg), facetCorners, UPPER_FLOOR_ID)).toEqual([])
+    expect(inkedOf(parsed(svg), facetCorners, HOUSE_FLOOR_ID)).toEqual([])
     for (const index of [0, 1, 2]) {
-      expect(stretchesOf(svg, `bay:bay-1:facet:${index}`)).not.toEqual([])
       expect(svg).toContain(`<g data-node-id="opening:bay:bay-1:window:${index}">`)
     }
   })
@@ -224,14 +224,19 @@ describe('SVG export of a garden window beside a bay', () => {
       width: 900,
     })
     const floor = houseFloor([southBay()], { openings: [gardenWindow] })
-    const svg = new SvgPlanExporter().export(houseProject(floor)).content
+    const svg = exported(houseProject(floor))
 
-    expectStretches(stretchesOf(svg, 'south'), [
-      { from: 0, to: 750, cap: 'butt' },
-      { from: 1650, to: 2800, cap: 'butt' },
-      { from: 5200, to: 8000, cap: 'butt' },
-    ])
-    const box = groupPoints(svg, 'opening:garden-1').map(planToHouse(svg))
+    const solid: [number, number][] = [
+      [1, 749],
+      [1651, 2799],
+      [5201, 7999],
+    ]
+    const clear: [number, number][] = [
+      [751, 1649],
+      [3000, 5000],
+    ]
+    expectStretches(svg, { solid, clear })
+    const box = groupPoints(svg, 'opening:garden-1').map(planToHouse(parsed(svg)))
     // The default projection of 350 mm, measured from the outer face of the wall.
     expect(Math.min(...box.map(({ y }) => y))).toBeCloseTo(-HALF_WALL - 350, 3)
   })

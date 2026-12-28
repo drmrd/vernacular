@@ -11,11 +11,14 @@ import type { Project } from '../../model/types'
 import { roomLabelAnchor } from '../../scene/room-label-anchor'
 import { SvgPlanExporter } from './svg-plan-exporter'
 import {
+  FIRST_FLOOR_ID,
+  FIRST_FLOOR_WALL_OVERHANG_MM,
   createSingleRoomProject,
   createTwoFloorProject,
   soleDerivedRoom,
 } from './svg-plan-exporter-test-fixtures'
 import { svgPlanLabelBounds, svgPlanLabels } from './svg-plan-labels'
+import { wallBoxOf } from './wall-ink-test-support'
 
 const LINE_ADVANCE_MM = 320
 const EM_MM = 280
@@ -96,10 +99,11 @@ describe('the text of the SVG plan export', () => {
     const labels = svgPlanLabels(deriveSceneGraph(project), DEFAULT_METRIC_PREFERENCES)
     const { content } = new SvgPlanExporter().export(project)
     const document = new DOMParser().parseFromString(content, 'image/svg+xml')
-    // The first wall of the first floor starts at the plan origin; the SVG y axis points down.
-    const originWall = document.querySelector('line[data-node-id="wall:first-wall-a"]')
-    const originX = Number(originWall?.getAttribute('x1'))
-    const originY = Number(originWall?.getAttribute('y1'))
+    // The outer faces of the first floor's west and south walls lie half a wall past the plan
+    // origin; the SVG y axis points down.
+    const walls = wallBoxOf(document, FIRST_FLOOR_ID)
+    const originX = walls.minX + FIRST_FLOOR_WALL_OVERHANG_MM
+    const originY = walls.maxY - FIRST_FLOOR_WALL_OVERHANG_MM
 
     const texts = [...document.querySelectorAll('text')].map((element) => ({
       text: element.textContent,

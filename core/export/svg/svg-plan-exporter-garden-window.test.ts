@@ -1,15 +1,19 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { houseFloor, houseProject, HOUSE_WALL_THICKNESS_MM } from '../../bay/bay-house-test-support'
 import { createOpening } from '../../model/factories'
 import type { Opening, Point } from '../../model/types'
 import { SvgPlanExporter } from './svg-plan-exporter'
+import { pathDataOf, ringsOfPathData } from './svg-room-cut-test-support'
+import { wallBoxOf } from './wall-ink-test-support'
 
 const NORTH_MM = 6000
 const WINDOW_CENTER_MM = 4000
 const WINDOW_WIDTH_MM = 900
 const DEFAULT_PROJECTION_MM = 350
 const DEEP_PROJECTION_MM = 500
-const OUTER_FACE_MM = -HOUSE_WALL_THICKNESS_MM / 2
+const HALF_WALL_MM = HOUSE_WALL_THICKNESS_MM / 2
+const OUTER_FACE_MM = -HALF_WALL_MM
 const TOLERANCE_DIGITS = 3
 
 function windowOf(type: string, projection?: number): Opening {
@@ -41,7 +45,7 @@ function attribute(shape: string, name: string): number {
   return Number.parseFloat(new RegExp(`\\s${name}="([^"]*)"`).exec(shape)?.[1] ?? 'NaN')
 }
 
-/** Every point that a line, a polygon, a polyline, a disc, or a rectangle of the plan reaches. */
+/** Every point that a line, a polygon, a polyline, a path, a disc, or a rectangle reaches. */
 function drawnPoints(svg: string): Point[] {
   const points: Point[] = []
   for (const shape of svg.match(/<(?:polygon|polyline)\s[^>]*>/g) ?? []) {
@@ -58,7 +62,14 @@ function drawnPoints(svg: string): Point[] {
     const [x, y] = [attribute(rect, 'x'), attribute(rect, 'y')]
     points.push({ x, y }, { x: x + attribute(rect, 'width'), y: y + attribute(rect, 'height') })
   }
-  return [...points, ...discExtents(svg)]
+  return [...points, ...discExtents(svg), ...pathPoints(svg)]
+}
+
+function pathPoints(svg: string): Point[] {
+  const paths = svg.match(/<path\s[^>]*>/g) ?? []
+  return paths.flatMap((path) =>
+    ringsOfPathData(pathDataOf(path) ?? '').flatMap(({ points }) => points),
+  )
 }
 
 /** The two far corners of the box around each disc of the plan. */
@@ -85,15 +96,14 @@ function pointsOutsideTheView(svg: string): Point[] {
 }
 
 /**
- * The drawn points in the millimeters of the house. The west wall runs along x = 0 and the north
- * wall along y = 6000, neither is touched by a window on the south wall, and y runs the other way
- * in an SVG, so their strokes say where the house lies in the SVG.
+ * The drawn points in the millimeters of the house. No window on the south wall touches the west
+ * or the north wall, and y runs the other way in an SVG, so the outer faces of those two walls, at
+ * the left and the top of the wall shapes, say where the house lies in the SVG.
  */
 function houseCoordinates(svg: string): Point[] {
-  const stroke = (wallId: string) =>
-    new RegExp(`<line [^>]*stroke="#222222"[^>]*data-node-id="wall:${wallId}"`).exec(svg)?.[0] ?? ''
-  const originX = attribute(stroke('west'), 'x1')
-  const northY = attribute(stroke('north'), 'y1')
+  const walls = wallBoxOf(new DOMParser().parseFromString(svg, 'image/svg+xml'))
+  const originX = walls.minX + HALF_WALL_MM
+  const northY = walls.minY + HALF_WALL_MM
   return drawnPoints(svg).map(({ x, y }) => ({ x: x - originX, y: NORTH_MM - (y - northY) }))
 }
 

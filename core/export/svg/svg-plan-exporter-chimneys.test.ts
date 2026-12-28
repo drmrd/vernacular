@@ -11,8 +11,6 @@ import { deriveChimneyNodes } from '../../scene/chimney-scene-node'
 import { SvgPlanExporter } from './svg-plan-exporter'
 
 const MARGIN_MM = 100
-/** Half of the default wall thickness, which the frame holds outside each wall line. */
-const HALF_WALL_MM = 57
 const WALL_LENGTH_MM = 4000
 const ROOM_DEPTH_MM = 3000
 const STACK_CENTER: Point = { x: 2000, y: 1500 }
@@ -40,10 +38,12 @@ function groundPlan(project: Project): string {
   return new SvgPlanExporter().export(project, { floorIds: [GROUND_FLOOR_ID] }).content
 }
 
-/** Plan millimeters to SVG: x shifts past the margin and the west wall, and y flips about the top. */
+/**
+ * Plan millimeters to SVG: x shifts past the margin, and y flips about the top. The west end of
+ * one wall and the north end of the other are free and square, so each bounds the plan.
+ */
 function toSvg(point: Point): Point {
-  const inset = HALF_WALL_MM + MARGIN_MM
-  return { x: point.x + inset, y: ROOM_DEPTH_MM - point.y + inset }
+  return { x: point.x + MARGIN_MM, y: ROOM_DEPTH_MM - point.y + MARGIN_MM }
 }
 
 function chimneyShapes(svg: string): string[] {
@@ -82,10 +82,10 @@ describe('SVG export of chimney stacks', () => {
 
   it('draws the stack after the wall shapes in document order', () => {
     const svg = groundPlan(houseWithWalls([stack]))
+    const walls = svg.lastIndexOf(`data-floor-id="${GROUND_FLOOR_ID}"`)
 
-    expect(svg.indexOf('data-node-id="chimney:')).toBeGreaterThan(
-      svg.lastIndexOf('data-node-id="wall:'),
-    )
+    expect(walls).toBeGreaterThan(-1)
+    expect(svg.indexOf('data-node-id="chimney:')).toBeGreaterThan(walls)
   })
 
   it('draws nothing for a floor the stack does not cross', () => {
@@ -112,9 +112,9 @@ describe('SVG export of chimney stacks', () => {
   it('fills the stack with the wall poche and outlines it in the wall ink', () => {
     const svg = groundPlan(houseWithWalls([stack]))
     const shape = chimneyShapes(svg)[0] ?? ''
-    const wallShape = svg.match(/<[a-z]+ [^>]*data-node-id="wall:[^>]*>/)?.[0] ?? ''
+    const wallShape = svg.match(/<path [^>]*data-floor-id="[^>]*>/)?.[0] ?? ''
 
-    expect(wallShape).toContain(`stroke="${WALL_INK}"`)
+    expect(wallShape).toContain(`fill="${WALL_INK}"`)
     expect(shape).toContain(`stroke="${WALL_INK}"`)
     expect(Number(/stroke-width="([^"]*)"/.exec(shape)?.[1])).toBeGreaterThan(0)
   })
