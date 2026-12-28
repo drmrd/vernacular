@@ -118,6 +118,19 @@ describe('the facet that the section shows for an active wall face', () => {
   })
 })
 
+describe('the side of a facet with both sides outdoors while neither of them is active', () => {
+  it.each([
+    { surface: 'the story', active: STORY },
+    { surface: 'nothing', active: null },
+    { surface: 'the right side of a drawn wall', active: wholeSide('south', 'right') },
+  ])('is the left one while the active surface is $surface', ({ active }) => {
+    expect(shownFacet(GARDEN_FACETS, active, GARDEN_FRONT.index)).toEqual({
+      facet: GARDEN_FRONT,
+      side: 'left',
+    })
+  })
+})
+
 describe('the facet that the section shows when the active surface names none of them', () => {
   it.each([
     { surface: 'the story', active: STORY },
