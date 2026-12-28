@@ -1,15 +1,18 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { stampDist } from '../../scripts/build/stamp-service-worker.mjs'
 import { selectors } from './journeys/support'
+import { waitForLiveCanvasReady } from './live-pane-frames'
+import { configureGpuChromiumOnMac } from './live-webgpu'
 import { startOfflineShellServer, type OfflineShellServer } from './offline-shell-server'
 
 // A new build takes over at the next start: the page shows the new document at once, the new
 // worker waits while the old page is open, and it replaces the old cache once every page is closed.
 
 test.use({ serviceWorkers: 'allow' })
+configureGpuChromiumOnMac()
 
 const DIST_FOLDER = path.resolve('dist')
 const SHELL_CACHE_PREFIX = 'vernacular-shell-'
@@ -38,9 +41,28 @@ async function restorePlaceholder(folder: string): Promise<void> {
   )
 }
 
+// A real build gives a changed chunk a new name. This renames each chunk, the 3D renderer among
+// them, and each reference to one, so that only the cache of the second build holds them.
+async function renameChunks(folder: string): Promise<void> {
+  const assets = path.join(folder, 'assets')
+  const chunks = (await readdir(assets)).filter((name) => name.endsWith('.js'))
+  const renamed = chunks.map((name) => [name, name.replace(/\.js$/, '-next.js')] as const)
+  const documents = [path.join(folder, 'index.html')]
+  for (const name of await readdir(assets)) {
+    if (/\.(js|css)$/.test(name)) documents.push(path.join(assets, name))
+  }
+  for (const file of documents) {
+    let source = await readFile(file, 'utf8')
+    for (const [from, to] of renamed) source = source.replaceAll(from, to)
+    await writeFile(file, source)
+  }
+  for (const [from, to] of renamed) await rename(path.join(assets, from), path.join(assets, to))
+}
+
 async function makeSecondBuild(folder: string): Promise<void> {
   await cp(DIST_FOLDER, folder, { recursive: true })
   await putMarkerInDocument(folder)
+  await renameChunks(folder)
   await restorePlaceholder(folder)
   await stampDist(folder)
 }
@@ -127,5 +149,23 @@ test.describe('Offline application shell takeover', () => {
       await expect(marker(fresh)).toHaveAttribute('content', MARKER_VALUE)
       await expect(selectors.planCanvas(fresh)).toBeVisible()
     })
+  })
+
+  test('the 3D view opens offline while the new build waits', async ({ page }) => {
+    if (startedServer === undefined) throw new Error('the offline shell server did not start')
+    if (secondBuildFolder === undefined) throw new Error('the second build folder was not made')
+    const server = startedServer
+
+    await page.goto(`${server.origin}/`)
+    await expect(selectors.planCanvas(page)).toBeVisible()
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await server.restart(secondBuildFolder)
+    await page.reload()
+    await expect(selectors.planCanvas(page)).toBeVisible()
+    await expect.poll(() => hasWaitingWorker(page)).toBe(true)
+    await server.stop()
+
+    await page.getByRole('button', { name: '3D view' }).click()
+    await waitForLiveCanvasReady(page)
   })
 })
