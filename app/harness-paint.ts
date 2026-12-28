@@ -151,39 +151,41 @@ function roofFinishesPaintStore(): Record<string, SurfaceTreatment> {
   ])
 }
 
-// The ground floor of the `story-joint` scene. Its ceiling shares a plane with the underside of
-// the floor structure above, so a color far from the unfinished one shows any flicker between them.
-const STORY_JOINT_GROUND_FLOOR_ID = 'ground'
+// The floor ids of both two-story harness houses, the `story-joint` and `masonry-openings` scenes.
+const GROUND_FLOOR_ID = 'ground'
+const UPPER_FLOOR_ID = 'upper'
 
+// The ground-floor ceiling of the `story-joint` scene shares a plane with the underside of the
+// floor structure above, so a color far from the unfinished one shows any flicker between them.
 function storyJointPaintStore(): Record<string, SurfaceTreatment> {
   return {
-    [surfaceKey({ kind: 'ceiling', floorId: STORY_JOINT_GROUND_FLOOR_ID })]: solidTreatment(
+    [surfaceKey({ kind: 'ceiling', floorId: GROUND_FLOOR_ID })]: solidTreatment(
       colorFromHex(DEMO_FLOOR_HEX),
       'matte',
     ),
   }
 }
 
-const STORY_JOINT_UPPER_FLOOR_ID = 'upper'
+function twoStoryCladdingPaintStore(
+  groundPatternId: string,
+  upperPatternId: string,
+): Record<string, SurfaceTreatment> {
+  const ground = { kind: 'story-exterior', floorId: GROUND_FLOOR_ID } as const
+  const upper = { kind: 'story-exterior', floorId: UPPER_FLOOR_ID } as const
+  return Object.fromEntries([
+    [surfaceKey(ground), builtinPatternTreatment(groundPatternId)],
+    [surfaceKey(upper), builtinPatternTreatment(upperPatternId)],
+  ])
+}
 
 // A cladding of its own on each story, so a frame tells the two apart.
 function storyCladdingPaintStore(): Record<string, SurfaceTreatment> {
-  const ground = { kind: 'story-exterior', floorId: STORY_JOINT_GROUND_FLOOR_ID } as const
-  const upper = { kind: 'story-exterior', floorId: STORY_JOINT_UPPER_FLOOR_ID } as const
-  return Object.fromEntries([
-    [surfaceKey(ground), builtinPatternTreatment('slate')],
-    [surfaceKey(upper), builtinPatternTreatment('wood-shingles')],
-  ])
+  return twoStoryCladdingPaintStore('slate', 'wood-shingles')
 }
 
 // Brick below and clapboard above, so only the openings of the ground story take stones.
 function masonryOpeningsPaintStore(): Record<string, SurfaceTreatment> {
-  const ground = { kind: 'story-exterior', floorId: STORY_JOINT_GROUND_FLOOR_ID } as const
-  const upper = { kind: 'story-exterior', floorId: STORY_JOINT_UPPER_FLOOR_ID } as const
-  return Object.fromEntries([
-    [surfaceKey(ground), builtinPatternTreatment('brick-running-bond')],
-    [surfaceKey(upper), builtinPatternTreatment('clapboard')],
-  ])
+  return twoStoryCladdingPaintStore('brick-running-bond', 'clapboard')
 }
 
 // The two upper walls of the `story-joint-painted` scene that meet at its front west corner,

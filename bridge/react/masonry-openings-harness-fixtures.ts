@@ -97,7 +97,10 @@ export function masonryOpeningsProject(): Project {
   }
 }
 
-/** From a standing height in front of the house and to its west (world z is the negative of plan y). */
+/**
+ * From 2200 mm up in front of the west end of the house, so that both stories fit in the frame
+ * (world z is the negative of plan y).
+ */
 const FRONT_CAMERA_POSE: CameraPose = {
   position: { x: 600, y: 2200, z: 8500 },
   target: { x: 3000, y: 2500, z: 0 },
