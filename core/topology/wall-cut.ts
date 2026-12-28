@@ -125,11 +125,12 @@ function strokesBeside(
  * their bodies, so each run is looked up once.
  */
 function bodiesReachingFaces(cut: CutMaterial): ReadonlyMap<number, BodiesAt> {
+  const fansByEdge = standingFansByEdge(cut)
   const bodiesByEdge = new Map<number, BodiesAt>()
   for (const edgeIndex of cut.graph.edges.keys()) {
     if (bodiesByEdge.has(edgeIndex)) continue
     const run = straightRun(cut, edgeIndex)
-    const bodiesAt = reachingPast(bodiesMeeting(bodiesBeside(cut, run)))
+    const bodiesAt = reachingPast(bodiesMeeting(bodiesBeside(cut, run, fansByEdge)))
     for (const piece of run) bodiesByEdge.set(piece, bodiesAt)
   }
   return bodiesByEdge
@@ -169,23 +170,42 @@ function piecesGoingOnFrom(cut: CutMaterial, edgeIndex: number): number[] {
   })
 }
 
+/** For each edge, the standing pieces of every junction where it is one of them. */
+type StandingFansByEdge = ReadonlyMap<number, readonly (readonly number[])[]>
+
 /**
- * The thinner walls and the fills that meet a straight run at its junctions. A wall that goes on
- * from a buried piece meets the run in its place. A wall no thinner than the run is not looked at.
- * The pieces held in an opening are left out: they can be part of the wall of the run itself.
+ * A wall that goes on from a buried piece stands at the junction of that piece, which is not one of
+ * its own ends in the graph.
  */
-function bodiesBeside(cut: CutMaterial, run: ReadonlySet<number>): WallBody[] {
-  const { graph, thicknessByEdge, footprints, stretches, cores } = cut
+function standingFansByEdge(cut: CutMaterial): StandingFansByEdge {
   const isBuried = (edgeIndex: number): boolean =>
-    isPointFootprint(footprints[edgeIndex] as WallFootprint)
-  const meeting = [...run].flatMap((piece) => {
-    const { a, b } = graph.edges[piece] as GraphEdge
-    return [a, b].flatMap((junction) =>
-      standingFan(cut, junction, isBuried)
-        .map(({ edgeIndex }) => edgeIndex)
-        .filter((other) => (thicknessByEdge[other] as number) < (thicknessByEdge[piece] as number)),
-    )
-  })
+    isPointFootprint(cut.footprints[edgeIndex] as WallFootprint)
+  const fansByEdge = new Map<number, readonly (readonly number[])[]>()
+  for (const junction of cut.fans.keys()) {
+    const standing = standingFan(cut, junction, isBuried).map(({ edgeIndex }) => edgeIndex)
+    for (const edgeIndex of standing) {
+      fansByEdge.set(edgeIndex, [...(fansByEdge.get(edgeIndex) ?? []), standing])
+    }
+  }
+  return fansByEdge
+}
+
+/**
+ * The thinner walls and the fills that meet a straight run at the junctions where its pieces stand.
+ * A wall no thinner than the run is not looked at. The pieces held in an opening are left out: they
+ * can be part of the wall of the run itself.
+ */
+function bodiesBeside(
+  cut: CutMaterial,
+  run: ReadonlySet<number>,
+  fansByEdge: StandingFansByEdge,
+): WallBody[] {
+  const { thicknessByEdge, stretches, cores } = cut
+  const meeting = [...run].flatMap((piece) =>
+    (fansByEdge.get(piece) ?? [])
+      .flat()
+      .filter((other) => (thicknessByEdge[other] as number) < (thicknessByEdge[piece] as number)),
+  )
   return [
     ...[...new Set(meeting)]
       .flatMap((other) => stretches[other] as WallFaceStretch[])
