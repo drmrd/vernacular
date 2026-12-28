@@ -1,6 +1,7 @@
 import { halfPlaneLeftOf, signedDistance } from '../geometry/convex-clip'
 import {
   expandBounds,
+  type PlanBounds,
   planBoundsOf,
   planBoundsOverlap,
   requiredPlanBounds,
@@ -20,13 +21,10 @@ export type WallBody = readonly Point[]
 
 export type FaceLine = readonly [Point, Point]
 
-/** Whether the box around some corners meets the box around `face`; no corners meet nothing. */
-function boxNearFace(face: FaceLine): (corners: readonly Point[]) => boolean {
+/** Whether a box meets the box around `face`; the null box of no corners meets nothing. */
+function boxNearFace(face: FaceLine): (box: PlanBounds | null) => boolean {
   const reach = expandBounds(requiredPlanBounds(face), LENGTH_TOLERANCE_MM)
-  return (corners) => {
-    const box = planBoundsOf(corners)
-    return box !== null && planBoundsOverlap(reach, box)
-  }
+  return (box) => box !== null && planBoundsOverlap(reach, box)
 }
 
 /**
@@ -39,7 +37,7 @@ function nearFace([start, end]: FaceLine): (wallEnd: WallEnd) => boolean {
   const mostTurn = LENGTH_TOLERANCE_MM * distance(start, end)
   return (wallEnd) => {
     const [corner] = wallEnd
-    return Math.abs(leftTurn(start, end, corner)) <= mostTurn && boxIsNear(wallEnd)
+    return Math.abs(leftTurn(start, end, corner)) <= mostTurn && boxIsNear(planBoundsOf(wallEnd))
   }
 }
 
@@ -124,18 +122,39 @@ function withoutEndInside(face: FaceLine, body: WallBody): readonly FaceLine[] {
   return standing.length < beside.length ? standing : [face]
 }
 
+/** The bodies that can hide an end of a face. */
+export type BodiesAt = (face: FaceLine) => readonly WallBody[]
+
+/** The bodies whose box meets a face. Each box is taken once, for all the faces that are asked. */
+export function bodiesMeeting(bodies: readonly WallBody[]): BodiesAt {
+  const boxed = bodies.map((body) => ({ body, box: planBoundsOf(body) }))
+  return (face) => {
+    const boxIsNear = boxNearFace(face)
+    return boxed.filter(({ box }) => boxIsNear(box)).map(({ body }) => body)
+  }
+}
+
 /**
- * What the other `bodies` leave of a face when they hide an end of it. The face then holds only part
+ * Those of `bodiesAt` that reach out past the face. The wall of the face does not, and neither does
+ * one that lies inside it, flush with the face.
+ */
+export function reachingPast(bodiesAt: BodiesAt): BodiesAt {
+  return (face) => {
+    const outside = halfPlaneLeftOf(...face)
+    return bodiesAt(face).filter((body) =>
+      body.some((corner) => signedDistance(corner, outside) > LENGTH_TOLERANCE_MM),
+    )
+  }
+}
+
+/**
+ * What the other bodies leave of a face when they hide an end of it. The face then holds only part
  * of a mouth: a partition across the outer corner of two walls hides the tip of both faces, and a
  * wall on the far side can split a thick wall inside a mouth (ADR-0331, decision 10).
  */
-export function withoutHiddenEnds(
-  face: FaceLine,
-  bodies: readonly WallBody[],
-): readonly FaceLine[] {
-  return bodies
-    .filter(boxNearFace(face))
-    .reduce<
-      readonly FaceLine[]
-    >((pieces, body) => pieces.flatMap((piece) => withoutEndInside(piece, body)), [face])
+export function withoutHiddenEnds(face: FaceLine, bodiesAt: BodiesAt): readonly FaceLine[] {
+  return bodiesAt(face).reduce<readonly FaceLine[]>(
+    (pieces, body) => pieces.flatMap((piece) => withoutEndInside(piece, body)),
+    [face],
+  )
 }
