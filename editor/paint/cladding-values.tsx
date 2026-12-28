@@ -62,7 +62,8 @@ function MortarColor({ treatment, recent, onChange }: MortarColorProps) {
   )
 }
 
-/** The mortar color and the unit size of the cladding that a surface shows. */
+/** The mortar color of the cladding that a surface shows, and its unit size or the size of its
+ * bricks. */
 export function CladdingValues({
   surface,
   treatment,

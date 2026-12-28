@@ -25,14 +25,11 @@ const SURFACE = exteriorRegionRef('wall-1', 'left')
 const MORTAR = Object.values(builtinPalettes.entries)[0]!.colors[0]!
 
 function finishOf(id: string) {
-  const entry = getEntry(builtinCladdingPatterns, id)!
-  return patternTreatment(id, motifUnitSize(entry.motif), entry.colors)
+  return treatmentForPattern(getEntry(builtinCladdingPatterns, id)!)
 }
 
 /** Flemish bond as a first pick stores it, in the modular brick. */
-const FLEMISH = treatmentForPattern(
-  getEntry(builtinCladdingPatterns, 'brick-flemish-bond')!,
-) as PatternFinish
+const FLEMISH = finishOf('brick-flemish-bond') as PatternFinish
 
 function newSession() {
   return createEditorSession(
