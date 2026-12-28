@@ -158,7 +158,11 @@ export interface SetRoofFormParams {
   parameters: RoofParameters
 }
 
-/** Sets the edge kinds and the parameters in one undo step, as a change of form needs both. */
+/**
+ * Sets the edge kinds and the parameters in one undo step, as a change of form needs both. A gable
+ * end of another roof of the floor follows in the same step when the change makes it a joined end
+ * or a free one (ADR-0303).
+ */
 export function setRoofForm(
   floorId: string,
   roofId: string,
