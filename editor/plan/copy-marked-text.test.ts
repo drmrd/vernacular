@@ -36,6 +36,14 @@ function mark(element: HTMLElement): void {
   expect(window.getSelection()!.toString()).not.toBe('')
 }
 
+/** Marks as a drag of the mouse does, from a text node and not from the element around it. */
+function markFromTextNode(element: HTMLElement): void {
+  const node = element.firstChild as Text
+  window.getSelection()!.setBaseAndExtent(node, 0, node, node.length)
+  expect(window.getSelection()!.anchorNode).toBe(node)
+  expect(window.getSelection()!.toString()).not.toBe('')
+}
+
 function markPanelText(): void {
   mark(addToPage(`<p>${PANEL_TEXT}</p>`))
 }
@@ -98,6 +106,10 @@ const NOTHING_MARKED: readonly (readonly [string, () => void])[] = [
     'the only marked text is inside an editable region',
     () => mark(addToPage(`<div contenteditable="true">${PANEL_TEXT}</div>`)),
   ],
+  [
+    'the marking starts in a text node of an editable region',
+    () => markFromTextNode(addToPage(`<div contenteditable="true">${PANEL_TEXT}</div>`)),
+  ],
 ]
 
 describe('Mod+C while no text outside a field is marked', () => {
@@ -136,5 +148,33 @@ describe('a clipboard key that the plan keeps while text is marked', () => {
     const paste = pressFrom(editor, 'v', { clipboard })
     expect(paste.event.defaultPrevented).toBe(true)
     await vi.waitFor(() => expect(walls()).toHaveLength(1))
+  })
+})
+
+function focusedList(): HTMLElement {
+  const list = addToPage('<select><option>Single door</option></select>')
+  list.focus()
+  return list
+}
+
+describe('Mod+C from a focused list', () => {
+  it('copies the wall while no text is marked', () => {
+    const editor = buildEditorWithSelectedWall()
+
+    const { event, clipboard } = pressFrom(editor, 'c', { target: focusedList() })
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(clipboard.read()?.walls).toEqual([firstWall(editor)])
+  })
+
+  it('is left to the browser while panel text is marked', () => {
+    const editor = buildEditorWithSelectedWall()
+    const list = focusedList()
+    markPanelText()
+
+    const { event, clipboard } = pressFrom(editor, 'c', { target: list })
+
+    expect(event.defaultPrevented).toBe(false)
+    expect(clipboard.read()).toBeUndefined()
   })
 })
