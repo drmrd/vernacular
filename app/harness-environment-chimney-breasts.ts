@@ -11,21 +11,29 @@ const CHIMNEY_BREASTS_INTERIOR_CAMERA_POSE: CameraPose = {
   far: 40000,
 }
 
-/** The environment states of the chimney breast scene, at the given site and observation instant. */
+// The chimney-courses-close state looks at the south-east corner of the chimney-roof scene's stack
+// from just above the roof, so two faces and the cap show and a brick course is about 12 px high.
+const CHIMNEY_COURSES_CLOSE_CAMERA_POSE: CameraPose = {
+  position: { x: 3900, y: 4000, z: -100 },
+  target: { x: 3305, y: 3900, z: -695 },
+  near: 50,
+  far: 40000,
+}
+
+/** The environment states of the chimney scenes, at the given site and observation instant. */
 export function chimneyBreastEnvironmentStates(
   site: Site,
   observedAt: ObservationInstant,
 ): [string, HarnessEnvironmentState][] {
+  const shared = { site, observedAt, realistic: true } as const
   return [
     [
       'chimney-breasts-interior',
-      {
-        site,
-        observedAt,
-        realistic: true,
-        scene: 'chimney-breasts',
-        cameraPose: CHIMNEY_BREASTS_INTERIOR_CAMERA_POSE,
-      },
+      { ...shared, scene: 'chimney-breasts', cameraPose: CHIMNEY_BREASTS_INTERIOR_CAMERA_POSE },
+    ],
+    [
+      'chimney-courses-close',
+      { ...shared, scene: 'chimney-roof', cameraPose: CHIMNEY_COURSES_CLOSE_CAMERA_POSE },
     ],
   ]
 }
