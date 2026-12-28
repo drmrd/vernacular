@@ -11,6 +11,7 @@ related:
     decisions/ADR-0022-storage-capability-detection,
     decisions/ADR-0182-migration-backups-in-their-own-directory,
     decisions/ADR-0240-the-recovered-copy-is-set-aside-until-the-recovery-prompt-is-answered,
+    decisions/ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save,
   ]
 sourceFiles:
   [
@@ -26,7 +27,7 @@ sourceFiles:
     app/use-project-actions.ts,
   ]
 status: current
-updated: 2026-11-29
+updated: 2026-12-28
 ---
 
 # ADR-0119: Write-ahead crash recovery
@@ -55,6 +56,12 @@ updated: 2026-11-29
 > limit that a save before the user answers the recovery prompt pruned the crash copy: the open
 > sets the crash copy aside, and only the user's answer removes it. A prune that fails at every
 > write leaves the prompt showing at each start, for a state the store already holds.
+
+> Amended by [[ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save]] on
+> 2026-12-28. The order of the three steps stays, but the save no longer depends on the snapshot. As
+> first built, a snapshot that could not be written ended the write before the save. By the amended
+> rule the save runs, no snapshot is removed in that write, and the app says that the recovery copy
+> is missing. A failed save still keeps its snapshot.
 
 Accepted, landed. Autosave now writes a recovery snapshot, saves the canonical project, then prunes the
 snapshot, in that order. A plain reload restores the latest edit silently from the canonical store. A
