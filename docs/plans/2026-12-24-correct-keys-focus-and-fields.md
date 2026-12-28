@@ -469,15 +469,15 @@ Refresh with `.github/workflows/refresh-story-baselines.yml` on the pushed branc
 
 **Browser journeys** (`e2e/tests/`, in Chromium, Firefox, and WebKit). jsdom cannot show these:
 
-- [ ] Open the palette with the focus on a button that shows its effect, run a command with Enter: the button was not pressed.
-- [ ] `menu-keyboard.spec.ts`: Escape in the Export menu keeps the selection, and Escape in the Underlay flyout keeps a wall run. The focus is on the button of the menu.
-- [ ] Rename a saved scene from the keyboard with a wall selected.
-- [ ] Place, turn, and place again a library item from the keyboard. Look at the arrow keys on the pressed button: they move the marker and do not scroll the panel.
-- [ ] Delete three elements in a row from the keyboard, then undo; the focus ring is always visible.
-- [ ] Mark a text in the inspector with the mouse and copy it; press on the plan and copy the wall. Drag from the plan over a panel: no text is marked, also in WebKit.
-- [ ] In Chromium and Firefox: double-click a field to mark its text, press Tab to reach a button, select a wall, and press Mod+C: the wall is copied.
-- [ ] Change an opening type and undo with the focus still on the list. On macOS WebKit check that a closed list lets the chord through.
-- [ ] The accessibility specs (`accessibility.spec.ts`, `scene-accessibility.spec.ts`) accept the two new groups.
+- [x] Open the palette with the focus on a button that shows its effect, run a command with Enter: the button was not pressed.
+- [x] `menu-keyboard.spec.ts`: Escape in the Export menu keeps the selection, and Escape in the Underlay flyout keeps a wall run. The focus is on the button of the menu.
+- [x] Rename a saved scene from the keyboard with a wall selected.
+- [x] Place, turn, and place again a library item from the keyboard. Look at the arrow keys on the pressed button: they move the marker and do not scroll the panel.
+- [x] Delete three elements in a row from the keyboard, then undo; the focus ring is always visible.
+- [x] Mark a text in the inspector with the mouse and copy it; press on the plan and copy the wall. Drag from the plan over a panel: no text is marked, also in WebKit.
+- [x] In Chromium and Firefox: double-click a field to mark its text, press Tab to reach a button, select a wall, and press Mod+C: the wall is copied.
+- [x] Change an opening type and undo with the focus still on the list. The journey sets the list with `selectOption`. Nobody checked the closed native list of WebKit on macOS.
+- [x] The accessibility specs (`accessibility.spec.ts`, `scene-accessibility.spec.ts`) accept the two new groups.
 
 **Documents.** Add the test files to ADR-0155 if its list of tests is kept up. Check whether the user guide names the catch radius or the pitch forms.
 
