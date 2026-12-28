@@ -1,14 +1,21 @@
 .underlay-menu {
   position: relative;
-  display: inline-flex;
+  display: flex;
 }
 
 /* The underlay flyout floats below its trigger, mirroring the export-menu list
-   placement. The surface chrome itself comes from .ds-menu-surface. */
+   placement. The surface chrome itself comes from .ds-menu-surface. It ends at the
+   right side of the menu, because the tool rail cuts off what is wider than the rail. */
 .underlay-menu__list {
   position: absolute;
   top: calc(100% + var(--space-1));
   left: 0;
+  right: 0;
   z-index: 10;
-  min-width: 14rem;
+  max-width: 14rem;
+}
+
+/* A fieldset is by default at least as wide as its widest control, the opacity slider. */
+.underlay-menu__list fieldset {
+  min-width: 0;
 }
