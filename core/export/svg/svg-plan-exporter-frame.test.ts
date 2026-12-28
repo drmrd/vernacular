@@ -6,6 +6,7 @@ import type { Dimension, Point, Project, Wall } from '../../model/types'
 import { createPlanPreview } from './plan-preview'
 import { SvgPlanExporter, type SvgPlanExportOptions } from './svg-plan-exporter'
 import { createSingleRoomProject } from './svg-plan-exporter-test-fixtures'
+import { wallBoxOf } from './wall-ink-test-support'
 
 const MARGIN_MM = 100
 const STONE_PROFILE = 'solid-masonry-stone'
@@ -91,20 +92,9 @@ function textBoxes(document: Document): Box[] {
   })
 }
 
-/** A box around each end of each wall stroke, and around each corner disc. */
+/** The box around the wall shapes. */
 function wallInkBoxes(document: Document): Box[] {
-  const around = (element: Element, [x, y]: [string, string], reach: number): Box => {
-    const at = { x: numberOf(element, x), y: numberOf(element, y) }
-    const what = element.outerHTML
-    return { what, minX: at.x - reach, maxX: at.x + reach, minY: at.y - reach, maxY: at.y + reach }
-  }
-  return [...document.querySelectorAll('[data-node-id^="wall:"]')].flatMap((element) => {
-    if (element.localName === 'circle') {
-      return [around(element, ['cx', 'cy'], numberOf(element, 'r'))]
-    }
-    const reach = numberOf(element, 'stroke-width') / 2
-    return [around(element, ['x1', 'y1'], reach), around(element, ['x2', 'y2'], reach)]
-  })
+  return [{ what: 'walls', ...wallBoxOf(document) }]
 }
 
 function sizeOf(document: Document): { width: number; height: number } {
@@ -175,14 +165,17 @@ describe('the frame of the SVG plan export around walls', () => {
     { build: 'walls 305 thick', wall: { thickness: 305 }, thickness: 305 },
   ])('leaves the margin outside the full thickness of $build', ({ wall, thickness }) => {
     const document = exportOf(houseOf({ width: 4000, depth: 3000, wall }))
-    const south = document.querySelector('line[data-node-id="wall:south"]')
 
     expect(sizeOf(document)).toEqual({
       width: 4000 + thickness + 2 * MARGIN_MM,
       height: 3000 + thickness + 2 * MARGIN_MM,
     })
-    expect(Number(south?.getAttribute('x1'))).toBe(MARGIN_MM + thickness / 2)
-    expect(Number(south?.getAttribute('y1'))).toBe(MARGIN_MM + thickness / 2 + 3000)
+    expect(wallBoxOf(document)).toEqual({
+      minX: MARGIN_MM,
+      minY: MARGIN_MM,
+      maxX: MARGIN_MM + 4000 + thickness,
+      maxY: MARGIN_MM + 3000 + thickness,
+    })
   })
 
   it('is that of the walls alone when annotations are off', () => {
@@ -205,7 +198,7 @@ describe('the frame of the SVG plan export around walls', () => {
     expect(outsideTheView(document, drawn)).toEqual([])
   })
 
-  it('holds the round ends of a single slanted stone wall', () => {
+  it('holds the square ends of a single slanted stone wall', () => {
     const wall = createWall({ x: 0, y: 0 }, { x: 3000, y: 4000 }, { id: 'slope' })
     const project = houseOf({ width: 4000, depth: 3000 })
     const floors = [

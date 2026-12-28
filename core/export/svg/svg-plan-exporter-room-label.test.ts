@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { boundsInsidePolygon } from '../../geometry/plan-hit'
-import { STACK_SIZE_MM, stackAt } from '../../scene/room-cut-test-support'
+import { STACK_SIZE_MM, stackAt, WALL_THICKNESS_MM } from '../../scene/room-cut-test-support'
 import {
   L_SHAPE,
   oneRoomProject,
@@ -16,6 +16,7 @@ import { deriveSceneGraph } from '../../scene/scene-graph'
 import { DEFAULT_METRIC_PREFERENCES, formatArea } from '../../units'
 import { SvgPlanExporter } from './svg-plan-exporter'
 import { svgPlanLabelBounds, svgPlanLabels } from './svg-plan-labels'
+import { wallBoxOf } from './wall-ink-test-support'
 
 const LINE_ADVANCE_MM = 320
 const NAME = 'Parlor'
@@ -24,15 +25,15 @@ const NAME = 'Parlor'
 function exportedRoomLines(room: OneRoom) {
   const { content } = new SvgPlanExporter().export(oneRoomProject(room))
   const document = new DOMParser().parseFromString(content, 'image/svg+xml')
-  // The first wall starts at the plan origin; the SVG y axis points down.
-  const originWall = document.querySelector('line[data-node-id="wall:room-0"]')
-  const originX = Number(originWall?.getAttribute('x1'))
-  const originY = Number(originWall?.getAttribute('y1'))
+  // The outer faces of the west and south walls lie half a wall past the plan origin; the SVG
+  // y axis points down.
+  const inked = wallBoxOf(document)
+  const origin = { x: inked.minX + WALL_THICKNESS_MM / 2, y: inked.maxY - WALL_THICKNESS_MM / 2 }
   return [...document.querySelectorAll('[data-layer="room-labels"] text')].map((element) => ({
     text: element.textContent,
     at: {
-      x: Number(element.getAttribute('x')) - originX,
-      y: originY - Number(element.getAttribute('y')),
+      x: Number(element.getAttribute('x')) - origin.x,
+      y: origin.y - Number(element.getAttribute('y')),
     },
   }))
 }

@@ -94,7 +94,7 @@ export function ringsOfPathData(data: string): PathRing[] {
 
 /** The `d` attribute of the first `<path>` in the markup, or undefined when it has none. */
 export function pathDataOf(markup: string): string | undefined {
-  return /<path [^>]*\sd="([^"]*)"/.exec(markup)?.[1]
+  return /<path\b[^>]*?\sd="([^"]*)"/.exec(markup)?.[1]
 }
 
 /** The rings of the room's cut plan pieces: each outline, then its holes, in SVG space. */

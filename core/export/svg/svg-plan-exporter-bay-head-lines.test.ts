@@ -4,6 +4,7 @@ import { houseFloor, houseProject, southBay } from '../../bay/bay-house-test-sup
 import type { Project } from '../../model/types'
 import { joinedSamplePorch, mainRoof } from '../../roof/joined-roof-samples-test-support'
 import { SvgPlanExporter } from './svg-plan-exporter'
+import { wallBoxOf } from './wall-ink-test-support'
 
 const HEAD_HEIGHT_MM = 2200
 
@@ -35,8 +36,9 @@ describe('SvgPlanExporter with the roof lines left out, for a house with a bay',
 
   it('draws the head lines as it does with the roof lines on, relative to the walls of the page', () => {
     const relativeHeadLines = (document: Document): number[][] => {
-      const corner = drawnBy(document, 'wall:north')[0]
-      const origin = [Number(corner?.getAttribute('x2')), Number(corner?.getAttribute('y2'))]
+      const walls = wallBoxOf(document)
+      const origin = [walls.minX, walls.minY]
+      expect(origin.every(Number.isFinite)).toBe(true)
       return drawnBy(document, 'bay:').map((element) =>
         (element.getAttribute('points') ?? '')
           .split(/[ ,]/)

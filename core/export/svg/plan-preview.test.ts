@@ -18,12 +18,14 @@ import {
   createTwoFloorProject,
 } from './svg-plan-exporter-test-fixtures'
 import { oneStoryHouseWithRoofAndStack, withoutRoofs } from './svg-plan-roof-test-support'
+import { wallPathsOf } from './wall-ink-test-support'
 
-const ALLOWED_ELEMENTS = ['svg', 'g', 'line', 'polygon', 'circle']
+const ALLOWED_ELEMENTS = ['svg', 'g', 'line', 'path', 'polygon', 'circle']
 const ALLOWED_ATTRIBUTES = [
   ...['xmlns', 'viewBox', 'width', 'height', 'data-layer', 'data-node-id', 'fill'],
   ...['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'points'],
   ...['stroke', 'stroke-width', 'stroke-linecap'],
+  ...['d', 'fill-rule', 'data-floor-id'],
 ]
 const MARKUP_ID = 'x"><script>alert(1)</script>&'
 const MARKUP_WALL_IDS = ['a', 'b', 'c', 'd'].map((letter) => `${MARKUP_ID}${letter}`)
@@ -50,6 +52,11 @@ function nodeIds(document: Document, prefix: string): string[] {
   return [...document.querySelectorAll('[data-node-id]')]
     .map((element) => element.getAttribute('data-node-id') ?? '')
     .filter((id) => id.startsWith(prefix))
+}
+
+/** The floor of each wall shape, in document order. */
+function wallFloorIdsOf(document: Document): (string | null)[] {
+  return wallPathsOf(document).map((path) => path.getAttribute('data-floor-id'))
 }
 
 function firstFloorOf(project: Project) {
@@ -122,15 +129,9 @@ describe('createPlanPreview', () => {
   })
 
   it('every wall drawn is a wall of the first floor', () => {
-    const project = createTwoFloorProject()
-    const firstFloorWalls = deriveSceneGraph(project)
-      .walls.filter((wall) => wall.floorId === FIRST_FLOOR_ID)
-      .map((wall) => wall.id)
+    const document = parse(previewOf(createTwoFloorProject()))
 
-    const drawn = new Set(nodeIds(parse(previewOf(project)), 'wall:'))
-
-    expect(firstFloorWalls.length).toBeGreaterThan(0)
-    expect([...drawn].sort()).toEqual([...firstFloorWalls].sort())
+    expect(wallFloorIdsOf(document)).toEqual([FIRST_FLOOR_ID])
   })
 
   it('a project with no floor gives undefined', () => {
@@ -158,14 +159,14 @@ describe('createPlanPreview', () => {
     expect(preview).not.toContain('href')
   })
 
-  it('the preview uses only svg, g, line, and polygon elements, with the known attributes', () => {
+  it('the preview uses only svg, g, line, path, and polygon elements, with the known attributes', () => {
     const elements = everyElement(parse(previewOf(createTwoFloorProject())))
     const names = new Set(elements.map((element) => element.localName))
     const attributes = new Set(elements.flatMap((element) => element.getAttributeNames()))
 
     expect([...names].filter((name) => !ALLOWED_ELEMENTS.includes(name))).toEqual([])
     expect([...attributes].filter((name) => !ALLOWED_ATTRIBUTES.includes(name))).toEqual([])
-    expect(names.has('line') && names.has('polygon')).toBe(true)
+    expect(['line', 'path', 'polygon'].filter((name) => !names.has(name))).toEqual([])
   })
 
   it('the rooms and the openings of the first floor are drawn, and none of the second floor', () => {
@@ -212,7 +213,7 @@ describe('createPlanPreview', () => {
     const document = parse(preview)
 
     expect(document.documentElement.localName).toBe('svg')
-    expect(document.querySelectorAll('line, polygon')).toHaveLength(0)
+    expect(document.querySelectorAll('line, path, polygon')).toHaveLength(0)
     expect(document.querySelectorAll('parsererror')).toHaveLength(0)
   })
 
@@ -238,8 +239,7 @@ describe('createPlanPreview', () => {
     expect([...names].filter((name) => !ALLOWED_ELEMENTS.includes(name))).toEqual([])
     expect(attributeNames.filter((name) => !ALLOWED_ATTRIBUTES.includes(name))).toEqual([])
     expect(preview).not.toContain('<script')
-    expect(nodeIds(document, 'wall:').length).toBeGreaterThan(0)
-    expect(nodeIds(document, 'wall:')).toContain(`wall:${MARKUP_ID}a`)
+    expect(wallFloorIdsOf(document)).toEqual([MARKUP_ID])
   })
 })
 
@@ -263,7 +263,7 @@ describe('SvgPlanExporter floor and annotation options', () => {
     }).content
     const document = parse(content)
 
-    expect(document.querySelectorAll('line, polygon, text')).toHaveLength(0)
+    expect(document.querySelectorAll('line, path, polygon, text')).toHaveLength(0)
     expect(nodeIds(document, '')).toEqual([])
   })
 
@@ -273,10 +273,7 @@ describe('SvgPlanExporter floor and annotation options', () => {
     const content = new SvgPlanExporter().export(project).content
     const document = parse(content)
 
-    // A wall that an opening cuts is drawn as two lines, so compare the set of ids.
-    expect([...new Set(nodeIds(document, 'wall:'))].sort()).toEqual(
-      graph.walls.map((wall) => wall.id).sort(),
-    )
+    expect(wallFloorIdsOf(document)).toEqual([FIRST_FLOOR_ID, SECOND_FLOOR_ID])
     expect(nodeIds(document, 'dimension:').sort()).toEqual(
       graph.dimensions.map((dimension) => dimension.id).sort(),
     )
