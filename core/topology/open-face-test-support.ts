@@ -4,10 +4,11 @@ import { distance, midpoint } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
 import { pointOnSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { crossProduct, subtract } from '../geometry/vector'
 import type { Point, Wall } from '../model/types'
 import { at, deriveDrawing, drawnRings } from './partition-end-test-support'
 import { armsOfLength, type Line } from './wall-cut-test-support'
-import { isPointFootprint } from './wall-footprint'
+import { isPointFootprint, type WallFootprint } from './wall-footprint'
 
 /** A wall that leaves the origin, `degrees` counterclockwise from the x axis. */
 export interface StarArm {
@@ -109,32 +110,49 @@ export interface Mouth {
   readonly middle: Point
 }
 
+/** One end of a wall piece, with the middle of its other end. */
+interface PieceEnd {
+  readonly edgeIndex: number
+  readonly corners: Line
+  readonly far: Point
+}
+
+function endsOf(footprints: readonly WallFootprint[]): PieceEnd[] {
+  return footprints.flatMap(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) => [
+    { edgeIndex, corners: [aPlus, aMinus] as const, far: midpoint(bPlus, bMinus) },
+    { edgeIndex, corners: [bPlus, bMinus] as const, far: midpoint(aPlus, aMinus) },
+  ])
+}
+
+/**
+ * Whether a wall ends on `face` from outside the wall of that face, which has the corner `across`
+ * on its other side. A wall can also run through a thicker one and end on its far face, and it
+ * opens no mouth there.
+ */
+function endsFromOutside({ corners, far }: PieceEnd, [from, to]: Line, across: Point): boolean {
+  const along = subtract(to, from)
+  const sideOf = (point: Point): number => crossProduct(along, subtract(point, from))
+  return (
+    corners.every((corner) => pointOnSegment(corner, from, to, LENGTH_TOLERANCE_MM)) &&
+    sideOf(far) * sideOf(across) < 0
+  )
+}
+
 /** Every mouth in the faces of the wall pieces. */
 export function mouthsOf(walls: readonly Wall[]): Mouth[] {
   const { footprints, thicknesses } = deriveDrawing(walls)
-  const ends = footprints.flatMap(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) =>
-    (
-      [
-        [aPlus, aMinus],
-        [bPlus, bMinus],
-      ] as Line[]
-    ).map((corners) => ({ edgeIndex, corners })),
-  )
-  return footprints.flatMap(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) => {
-    const faces: Line[] = [
-      [aPlus, bPlus],
-      [aMinus, bMinus],
-    ]
-    return ends
+  const ends = endsOf(footprints)
+  return footprints.flatMap(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) =>
+    ends
       .filter((end) => thicknesses[end.edgeIndex]! < thicknesses[edgeIndex]!)
       .filter(({ corners }) => distance(...corners) > LEAST_MOUTH_MM)
-      .filter(({ corners }) =>
-        faces.some(([from, to]) =>
-          corners.every((corner) => pointOnSegment(corner, from, to, LENGTH_TOLERANCE_MM)),
-        ),
+      .filter(
+        (end) =>
+          endsFromOutside(end, [aPlus, bPlus], aMinus) ||
+          endsFromOutside(end, [aMinus, bMinus], aPlus),
       )
-      .map(({ corners }) => ({ edgeIndex, middle: midpoint(...corners) }))
-  })
+      .map(({ corners }) => ({ edgeIndex, middle: midpoint(...corners) })),
+  )
 }
 
 /** The mouths that a line of their own edge runs across; `linesByEdge` follows the graph. */
