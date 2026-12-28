@@ -5,6 +5,7 @@ import type { Floor } from '../model/types'
 import { porchRoof } from '../porch/porch-roof'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
 import { porchRoofNode } from './porch-roof-node'
+import { wallOf } from './roof-gable-wall-parts-test-support'
 import { type RoofSceneNode, roofSceneNode } from './roof-scene-node'
 
 const PORCH_ID = 'porch-sample'
@@ -84,6 +85,20 @@ describe('the roof node of a porch', () => {
       expect(wall.outsideFallbacks).toEqual([])
     })
   })
+
+  it.each([
+    ['east', 1, -1],
+    ['west', -1, 1],
+  ] as const)(
+    'frames each face of the %s porch gable its own way, with the porch trim on both',
+    (edgeId, outsideY, insideY) => {
+      const wall = wallOf(roofNodeOf(gabled(), floor), edgeId)
+
+      expect(wall.frame.uAxis).toEqual({ x: 0, y: outsideY, height: 0 })
+      expect(wall.insideFrame).toEqual({ ...wall.frame, uAxis: { x: 0, y: insideY, height: 0 } })
+      expect([wall.outside, wall.inside]).toEqual([trim, trim])
+    },
+  )
 
   it('ignores a house wall under a gable edge', () => {
     const houseWall = createWall(

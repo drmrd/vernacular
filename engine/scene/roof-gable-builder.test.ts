@@ -242,9 +242,11 @@ describe('the faces of a gable wall', () => {
     }
   })
 
-  it('writes texture coordinates on both faces from the frame of the gable wall', () => {
+  it('writes texture coordinates on each face from the gable wall frame of that face', () => {
     const node = eastWallOnly()
     const provider = new RecordingProvider()
+    const { frame, insideFrame } = node.gableWalls[0]!
+    const frames = { exteriorFace: frame, interiorFace: insideFrame }
 
     const group = buildGableWalls(node, provider, NO_PAINT)
 
@@ -254,7 +256,7 @@ describe('the faces of a gable wall', () => {
         const placement = provider.placement(role)!
         expectCloseTo(
           uvsOfGroup(mesh, faces),
-          frameSurfaceUvs(positionsOfGroup(mesh, faces), node.gableWalls[0]!.frame, placement),
+          frameSurfaceUvs(positionsOfGroup(mesh, faces), frames[role], placement),
         )
       }
     }

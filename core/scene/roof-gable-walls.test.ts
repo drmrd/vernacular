@@ -157,14 +157,13 @@ describe('a roof node with gable ends', () => {
     expect(found.outsideFallbacks).toEqual(outdoorFaceDrawList('wall-east', 'right', 'f1'))
   })
 
-  it('frames the gable wall along its edge with the second axis as world height', () => {
-    const { frame } = eastGableOf([], UPPER_FLOOR_ELEVATION_MM)
+  it('frames each face of the gable wall along its edge, to the right of its viewer', () => {
+    const { frame, insideFrame } = eastGableOf([], UPPER_FLOOR_ELEVATION_MM)
+    const origin = { x: EAST_X_MM, y: 0, height: -UPPER_FLOOR_ELEVATION_MM }
+    const vAxis = { x: 0, y: 0, height: 1 }
 
-    expect(frame).toEqual({
-      origin: { x: EAST_X_MM, y: 0, height: -UPPER_FLOOR_ELEVATION_MM },
-      uAxis: { x: 0, y: 1, height: 0 },
-      vAxis: { x: 0, y: 0, height: 1 },
-    })
+    expect(frame).toEqual({ origin, uAxis: { x: 0, y: 1, height: 0 }, vAxis })
+    expect(insideFrame).toEqual({ origin, uAxis: { x: 0, y: -1, height: 0 }, vAxis })
   })
 })
 
