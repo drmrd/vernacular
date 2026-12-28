@@ -1,5 +1,8 @@
 import {
+  drawnIndoorFaces,
   outdoorFaces,
+  surfaceKey,
+  type DrawnIndoorFace,
   type OpeningSceneNode,
   type OutdoorFace,
   type WallSceneNode,
@@ -14,6 +17,7 @@ interface WallBuildRecord {
   drawnWalls: string
   openings: readonly OpeningSceneNode[]
   faces: readonly OutdoorFace[]
+  indoor: readonly DrawnIndoorFace[]
 }
 
 const records = new WeakMap<KindBuild, WallBuildRecord>()
@@ -45,12 +49,22 @@ function sameFaces(a: readonly OutdoorFace[], b: readonly OutdoorFace[]): boolea
   )
 }
 
+function drawnSurfaceKeys(faces: readonly DrawnIndoorFace[]): string[] {
+  return faces.map((face) => surfaceKey(face.surface))
+}
+
+/** Compares what the faces draw and not their rooms, so a new room record keeps the walls. */
+function drawSame(a: readonly DrawnIndoorFace[], b: readonly DrawnIndoorFace[]): boolean {
+  return sameFaces(a, b) && sameRefs(drawnSurfaceKeys(a), drawnSurfaceKeys(b))
+}
+
 function isReusable(record: WallBuildRecord | undefined, next: WallBuildRecord): boolean {
   return (
     record?.materials === next.materials &&
     record.drawnWalls === next.drawnWalls &&
     sameRefs(record.openings, next.openings) &&
-    sameFaces(record.faces, next.faces)
+    sameFaces(record.faces, next.faces) &&
+    drawSame(record.indoor, next.indoor)
   )
 }
 
@@ -68,10 +82,11 @@ export const wallBuilder: ElementBuilder<WallSceneNode> = {
     const openings = hostedOpenings(context.nodesOf<OpeningSceneNode>('opening'))
     const { materials, paint, planGeometry } = context
     const faces = planGeometry ? outdoorFaces(planGeometry) : []
-    const inputs = { materials, drawnWalls: drawnWallsOf(nodes), openings, faces }
+    const indoor = planGeometry ? drawnIndoorFaces(planGeometry, paint) : []
+    const inputs = { materials, drawnWalls: drawnWallsOf(nodes), openings, faces, indoor }
     if (previous && isReusable(records.get(previous), inputs)) return previous
     const walls = [...nodes]
-    const group = buildFloorWalls({ walls, openings, materials, outdoor: { faces, paint } })
+    const group = buildFloorWalls({ walls, openings, materials, outdoor: { faces, paint }, indoor })
     tagElements(group, walls)
     const result: KindBuild = { group, retired: previous ? [previous.group] : [], top: 0 }
     records.set(result, inputs)

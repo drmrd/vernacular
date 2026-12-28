@@ -22,7 +22,7 @@ export interface OutdoorWalls {
 }
 
 /** One piece of a wall between two junctions. */
-interface WallPiece {
+export interface WallPiece {
   readonly host: WallSceneNode
   readonly path: WallSceneNode['path']
 }
@@ -31,8 +31,13 @@ interface WallFaceSection extends GeometrySection {
   ref: Extract<SurfaceRef, { kind: 'wall-face' }>
 }
 
-function isWallFaceSection(section: GeometrySection): section is WallFaceSection {
+export function isWallFaceSection(section: GeometrySection): section is WallFaceSection {
   return section.ref?.kind === 'wall-face'
+}
+
+/** The distance of the middle of a piece from the start of its wall, in millimeters. */
+export function middleAlongMm({ host, path }: WallPiece): number {
+  return distanceAlongWall(host, midpoint(pathStart(path), pathEnd(path)))
 }
 
 /** One side of a wall, on the floor that the wall belongs to. */
@@ -55,14 +60,14 @@ export function outdoorFaceSection(
 /** The sections of a piece of wall, with the cladding on each face that stands outdoors. */
 export function withOutdoorFaces(
   sections: GeometrySection[],
-  { host, path }: WallPiece,
+  piece: WallPiece,
   outdoor: OutdoorWalls | undefined,
 ): GeometrySection[] {
   if (outdoor === undefined) return sections
-  const alongMm = distanceAlongWall(host, midpoint(pathStart(path), pathEnd(path)))
+  const alongMm = middleAlongMm(piece)
   return sections.map((section) =>
     isWallFaceSection(section) && outdoorFaceAt(outdoor.faces, { ...section.ref, alongMm })
-      ? outdoorFaceSection(section, { ...section.ref, floorId: host.floorId }, outdoor.paint)
+      ? outdoorFaceSection(section, { ...section.ref, floorId: piece.host.floorId }, outdoor.paint)
       : section,
   )
 }

@@ -1,5 +1,6 @@
 import {
   builtinFloorPatterns,
+  builtinInteriorWallCoverings,
   builtinSurfacePatterns,
   colorFromHex,
   getEntry,
@@ -245,6 +246,12 @@ function floorPatternPaintStore(patternId: string): Record<string, SurfaceTreatm
   return pattern && { [floorKey]: treatmentForPattern(pattern) }
 }
 
+function wallCoveringPaintStore(coveringId: string): Record<string, SurfaceTreatment> | undefined {
+  const covering = getEntry(builtinInteriorWallCoverings, coveringId)
+  const wallsKey = surfaceKey({ kind: 'story-walls', floorId: HARNESS_FLOOR_ID })
+  return covering && { [wallsKey]: treatmentForPattern(covering) }
+}
+
 // The harness room's surfaces of each texture role: the shell walls' outward and inward faces,
 // the floor, and the ceiling.
 function harnessSurfacesOfRole(role: SurfaceTextureRole): SurfaceRef[] {
@@ -300,6 +307,7 @@ const PREFIXED_PAINT_STORES: ReadonlyMap<
   ['floor-pattern:', floorPatternPaintStore],
   ['cladding:', harnessCladdingPaintStore],
   ['brick-size:', harnessBrickSizePaintStore],
+  ['wall-covering:', wallCoveringPaintStore],
 ])
 
 /**
@@ -322,8 +330,9 @@ const PREFIXED_PAINT_STORES: ReadonlyMap<
  * `exterior:` and six hex digits paint the exterior side of the four walls a matte of that color,
  * `tiled-image:<role>:<asset reference>,...` gives each named role's surfaces a tiled-image finish
  * with the harness tint (`HARNESS_TILED_IMAGE_TINT_HEX`), `floor-pattern:<id>` finishes the floor
- * in the built-in floor pattern of that id, and anything else (including no parameter) leaves paint
- * unset.
+ * in the built-in floor pattern of that id, `wall-covering:<id>` finishes the inner side of the walls
+ * in the built-in interior covering of that id, and anything else (including no parameter) leaves
+ * paint unset.
  */
 export function resolveHarnessPaint(
   paintParam: string | null,

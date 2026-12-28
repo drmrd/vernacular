@@ -14,6 +14,7 @@ import {
   raisedCover,
   shift,
   wallHeight,
+  type DrawnIndoorFace,
   type GraphEdge,
   type PlanarGraph,
   type Point,
@@ -23,8 +24,9 @@ import {
 import type { MaterialProvider } from '../materials/material-provider'
 
 import { raiseWithOverlay } from './edge-overlay'
+import { withIndoorFaces } from './indoor-wall-sections'
 import { markOpenStretchSpan } from './wall-span'
-import { buildWallPrism } from './wall-prism'
+import { buildWallSectionMesh, wallPrismSections } from './wall-prism'
 
 /** A stretch of a wall in millimeters from its start, with the height of its head above the floor. */
 interface HeadedStretch {
@@ -39,6 +41,8 @@ export interface HeadBandInput {
   footprints: readonly WallFootprint[]
   walls: readonly WallSceneNode[]
   materials: MaterialProvider
+  /** Without it, no band draws the finish of its room. */
+  indoor?: readonly DrawnIndoorFace[]
 }
 
 /** The two footprint corners at one end of a band: on the `+normal` (room) side and the other. */
@@ -83,7 +87,9 @@ function headBand(
     // The band stands at the head, so its cut is measured from there, not from the floor.
     topCut: raisedCover(wall.topCut ?? [], -headHeight),
   }
-  const mesh = buildWallPrism(band, bandFootprint(wall, band, input), input.materials)
+  const plain = wallPrismSections(band, bandFootprint(wall, band, input))
+  const sections = withIndoorFaces(plain, { host: wall, path: band.path }, input.indoor)
+  const mesh = buildWallSectionMesh(band, sections, input.materials)
   raiseWithOverlay(mesh, headHeight)
   markOpenStretchSpan(mesh, pathStart(wall.path), {
     start: pathStart(band.path),

@@ -14,6 +14,7 @@ import {
   subtract,
   wallFootprints,
   wallHeight,
+  type DrawnIndoorFace,
   type GraphEdge,
   type JunctionFill,
   type OpeningSceneNode,
@@ -26,6 +27,7 @@ import type { MaterialProvider } from '../materials/material-provider'
 
 import { reverseTriangleWinding, type GeometrySection } from './geometry-utils'
 import { buildJunctionFill } from './junction-fill-builder'
+import { withIndoorFaces } from './indoor-wall-sections'
 import { withOutdoorFaces, type OutdoorWalls } from './outdoor-wall-sections'
 import { buildWallSectionMesh, wallFaceSection, wallPrismSections } from './wall-prism'
 import type { ElevationSegment } from './wall-aperture-union'
@@ -56,6 +58,8 @@ export interface WallBuildInput {
   materials: MaterialProvider
   /** Without it, every face draws the finish of its whole side. */
   outdoor?: OutdoorWalls
+  /** Without it, no face draws the finish of its room. */
+  indoor?: readonly DrawnIndoorFace[]
 }
 
 /**
@@ -87,7 +91,9 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
         ? wallPrismSections(node, footprint)
         : openingPieceSections({ edge, wall: node, openings, footprint }, input.graph)
     const edgePath = node.path
-    const sections = withOutdoorFaces(plain, { host, path: edgePath }, input.outdoor)
+    const piece = { host, path: edgePath }
+    const clad = withOutdoorFaces(plain, piece, input.outdoor)
+    const sections = withIndoorFaces(clad, piece, input.indoor)
     const mesh = buildWallSectionMesh(node, sections, input.materials)
     markWallSpan(mesh, pathStart(host.path), {
       start: pathStart(edgePath),
@@ -103,7 +109,10 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
 }
 
 /** A floor's walls, the openings on that floor, and the materials its walls draw with. */
-export interface FloorWallsInput extends Pick<WallBuildInput, 'walls' | 'materials' | 'outdoor'> {
+export interface FloorWallsInput extends Pick<
+  WallBuildInput,
+  'walls' | 'materials' | 'outdoor' | 'indoor'
+> {
   openings: OpeningSceneNode[]
 }
 
