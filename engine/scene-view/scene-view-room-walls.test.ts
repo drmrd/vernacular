@@ -4,13 +4,11 @@ import { describe, expect, it } from 'vitest'
 import {
   colorFromHex,
   createSceneGraphDeriver,
-  drawnIndoorFaces,
   removeElements,
   roomSurfaceKey,
   roomTarget,
   setRoomName,
   solidTreatment,
-  surfaceKey,
   tiledImageTreatment,
   type Point,
   type Project,
@@ -92,25 +90,17 @@ describe('the finish of the walls of a room in the 3D view', () => {
 
   it('draws the finish of the merged room on both parts of a wall once the partition goes', () => {
     const project = partitionedHouse()
-    const west = finishRoomWalls(project, WEST_POINT, painted(WEST_COLOR))
+    finishRoomWalls(project, WEST_POINT, painted(WEST_COLOR))
     finish(project, STORY_WALLS, painted(STORY_COLOR))
-    const colorOfKey: Record<string, string> = {
-      [surfaceKey(west)]: WEST_COLOR,
-      [surfaceKey(STORY_WALLS)]: STORY_COLOR,
-    }
     const { show, colorsAt, dispatcher } = onScreen(project)
     const southParts = [WEST_ROOM[0]!, EAST_ROOM[0]!]
     show()
     expect(colorsAt(southParts)).toEqual([WEST_COLOR, STORY_COLOR])
 
     dispatcher.dispatch(removeElements([{ kind: 'wall', id: 'partition' }]))
-    const merged = show()
+    show()
 
-    const faces = drawnIndoorFaces(merged.planGeometry![0]!, project.paint)
-    const south = faces.filter((face) => face.wallId === 'south')
-    expect(south, 'one face along the whole wall').toHaveLength(1)
-    const color = colorOfKey[surfaceKey(south[0]!.surface)]!
-    expect(colorsAt(southParts)).toEqual([color, color])
+    expect(colorsAt(southParts)).toEqual([WEST_COLOR, WEST_COLOR])
   })
 })
 

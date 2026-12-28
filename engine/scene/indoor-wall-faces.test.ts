@@ -160,7 +160,7 @@ describe('the walls of a room with a door and a window', () => {
     const notFaces = [...names].filter((name) => !/^(interior|exterior)Face\|/.test(name))
 
     expect(names).toContain(drawn('left', west))
-    expect(notFaces).toEqual(expect.arrayContaining(['reveal|', 'top|']))
+    expect(notFaces).toEqual(expect.arrayContaining(['reveal|', 'top|', 'junction|']))
     expect(notFaces.filter((name) => !name.endsWith('|'))).toEqual([])
     expect(seen(group, eastward(1000, 3000)).material).toMatch(/\|$/)
   })

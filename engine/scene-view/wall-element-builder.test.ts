@@ -18,6 +18,7 @@ import {
   houseWalls,
 } from '../../core/bay/bay-house-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
+import { partitionedHouse } from '../scene/indoor-wall-faces-test-support'
 import { paintOn, STORY, trianglesOf } from '../scene/outdoor-wall-faces-test-support'
 import { materialNameOf, RecordingProvider } from '../scene/recording-provider-test-support'
 import { buildWalls } from '../scene/wall-builder'
@@ -293,5 +294,37 @@ describe('wallBuilder and the outdoor faces of a story', () => {
     const southOutside = { kind: 'wall-face', wallId: 'south', side: 'right' } as const
     expect(names).toContain(materialNameOf('exteriorFace', southOutside))
     expect(names).not.toContain(materialNameOf('exteriorFace', STORY))
+  })
+})
+
+describe('wallBuilder and the indoor faces of a story', () => {
+  const { walls, planGeometry } = deriveSceneGraph(partitionedHouse())
+  const materials = new NeutralMaterialProvider()
+
+  const reconciled = (
+    paint: FloorBuildContext['paint'],
+    previous?: ReturnType<typeof wallBuilder.reconcile>,
+  ) =>
+    wallBuilder.reconcile(
+      walls,
+      { ...floorContext(materials), paint, planGeometry: planGeometry![0]! },
+      previous,
+    )
+
+  it('rebuilds when the walls of the story get a finish', () => {
+    const previous = reconciled({})
+
+    const next = reconciled(paintOn({ kind: 'story-walls', floorId: 'ground' }), previous)
+
+    expect(next.group).not.toBe(previous.group)
+    expect(next.retired).toContain(previous.group)
+  })
+
+  it('returns the previous build when a new paint object draws the same surfaces', () => {
+    const previous = reconciled({})
+
+    const next = reconciled({}, previous)
+
+    expect(next).toBe(previous)
   })
 })
