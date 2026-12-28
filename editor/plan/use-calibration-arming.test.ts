@@ -5,7 +5,10 @@ import { IDLE_CALIBRATION_TOOL, type CalibrationToolState } from './calibration-
 import { wasKeystrokeClaimed } from './keyboard-guard'
 import { useCalibrationArming } from './use-calibration-arming'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  document.body.replaceChildren()
+})
 
 const HALF_TAKEN: CalibrationToolState = { phase: 'measuring', start: { x: 1200, y: -800 } }
 
@@ -15,10 +18,13 @@ function activeTool(tool: ToolId): ActiveToolValue {
 
 // Escape is settled once every listener on the keystroke has had its say, so the
 // press is flushed before the claim is read.
-async function pressEscape(): Promise<KeyboardEvent> {
-  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+async function pressEscape(
+  target: EventTarget = window,
+  modifiers: KeyboardEventInit = {},
+): Promise<KeyboardEvent> {
+  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, ...modifiers })
   await act(async () => {
-    window.dispatchEvent(event)
+    target.dispatchEvent(event)
   })
   return event
 }
@@ -166,4 +172,30 @@ describe('useCalibrationArming disarms when the tool leaves calibrate', () => {
 
     expect(view.result.current.knownDistanceText).toBe('3 m')
   })
+})
+
+const ESCAPES_OF_A_LIST: readonly (readonly [string, KeyboardEventInit])[] = [
+  ['Escape', {}],
+  ['Ctrl+Escape', { ctrlKey: true }],
+]
+
+function focusedList(): HTMLSelectElement {
+  const list = document.body.appendChild(document.createElement('select'))
+  list.focus()
+  return list
+}
+
+describe('useCalibrationArming leaves Escape on a focused list to the list', () => {
+  it.each(ESCAPES_OF_A_LIST)(
+    'does not claim %s and keeps the half-taken measurement',
+    async (_press, modifiers) => {
+      const { view, startMeasuring } = armedCalibration()
+      startMeasuring()
+
+      const event = await pressEscape(focusedList(), modifiers)
+
+      expect(wasKeystrokeClaimed(event)).toBe(false)
+      expect(view.result.current.calibrationToolState).toEqual(HALF_TAKEN)
+    },
+  )
 })
