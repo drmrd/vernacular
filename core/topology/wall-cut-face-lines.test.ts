@@ -91,6 +91,23 @@ describe('the face lines of a wall that a thinner wall ends on', () => {
   })
 })
 
+describe('the face lines of a wall that stands beside a buried stub', () => {
+  it('stop at the two corners of a thinner wall that goes on from the far side of the stub', () => {
+    const walls = [
+      wallOf('thick', [at(0, 0), at(RUN_MM, 0)], THICK_MM),
+      wallOf('thin', [at(0, 0), at(-RUN_MM, 0)], 75),
+      wallOf('side', [at(90, 0), at(90, RUN_MM)], MIDDLE_MM),
+    ]
+
+    const cut = cutLines(walls)
+
+    expect(cut['side']!.stroked.filter(([start]) => start.x === -60)).toEqual([
+      line([-60, -HALF_THICK], [-60, -37.5]),
+      line([-60, 37.5], [-60, RUN_MM]),
+    ])
+  })
+})
+
 describe('the face lines of a wall with an opening beside the end of a thinner wall', () => {
   it('are one whole line on each face where a door takes that end away', () => {
     const cut = cutLines([thick, thin], [{ wall: thin, from: 0, to: 900 }])
