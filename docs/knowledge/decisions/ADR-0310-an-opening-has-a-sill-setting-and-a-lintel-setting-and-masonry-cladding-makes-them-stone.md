@@ -212,9 +212,6 @@ already one rung of depth bias back, so the top face of the stone goes one rung 
 front and the ends of the stone take no bias, because the front could then lose to the wall face
 behind it.
 
-The 3D view does not yet do all of this. It leaves out all four top lines of a lowered stone,
-also where the roof is well above the stone, and the top face has no depth bias.
-
 ### 7. The stones are resolved outside the scene node
 
 The opening node carries the stored `sill` and `lintel` and nothing derived from the cladding.
