@@ -7,7 +7,7 @@ import { type WallFaceGap, wallFaceGeometry, type WallFaceStretch } from '../geo
 import type { Point } from '../model/types'
 import { canonicalOuterLoop } from '../scene/winding'
 
-import { farEnd, standingFan } from './buried-wall-ends'
+import { type FanMember, farEnd, standingFan } from './buried-wall-ends'
 import {
   type BodiesAt,
   bodiesMeeting,
@@ -129,7 +129,7 @@ function bodiesReachingFaces(cut: CutMaterial): ReadonlyMap<number, BodiesAt> {
   const bodiesByEdge = new Map<number, BodiesAt>()
   for (const edgeIndex of cut.graph.edges.keys()) {
     if (bodiesByEdge.has(edgeIndex)) continue
-    const run = straightRun(cut, edgeIndex)
+    const run = straightRun(cut, edgeIndex, fansByEdge)
     const bodiesAt = reachingPast(bodiesMeeting(bodiesBeside(cut, run, fansByEdge)))
     for (const piece of run) bodiesByEdge.set(piece, bodiesAt)
   }
@@ -141,37 +141,51 @@ function bodiesReachingFaces(cut: CutMaterial): ReadonlyMap<number, BodiesAt> {
  * Walls that end on the far side can split a thick wall before or inside the mouth of a thin one,
  * and the thin wall then meets only one of the pieces.
  */
-function straightRun(cut: CutMaterial, first: number): ReadonlySet<number> {
+function straightRun(
+  cut: CutMaterial,
+  first: number,
+  fansByEdge: StandingFansByEdge,
+): ReadonlySet<number> {
   const run = new Set([first])
   // The loop also visits the pieces that it adds.
   for (const edgeIndex of run) {
-    for (const next of piecesGoingOnFrom(cut, edgeIndex)) run.add(next)
+    for (const next of piecesGoingOnFrom(cut, edgeIndex, fansByEdge)) run.add(next)
   }
   return run
 }
 
-/** The edges as thick as this one that leave one of its junctions in line with it. */
-function piecesGoingOnFrom(cut: CutMaterial, edgeIndex: number): number[] {
-  const { graph, thicknessByEdge, fans } = cut
-  const { a, b } = graph.edges[edgeIndex] as GraphEdge
-  return [a, b].flatMap((junction) => {
-    const farPoint = (index: number): Point =>
-      graph.vertices[farEnd(cut, { edgeIndex: index, end: junction })] as Point
-    return (fans.get(junction) as readonly number[])
-      .filter((other) => thicknessByEdge[other] === thicknessByEdge[edgeIndex])
+/** The edges as thick as this one that go on in line with it from a junction where it stands. */
+function piecesGoingOnFrom(
+  cut: CutMaterial,
+  edgeIndex: number,
+  fansByEdge: StandingFansByEdge,
+): number[] {
+  const { graph, thicknessByEdge } = cut
+  const farPoint = (member: FanMember): Point => graph.vertices[farEnd(cut, member)] as Point
+  return (fansByEdge.get(edgeIndex) ?? []).flatMap(({ junction, members }) => {
+    const own = members.find((member) => member.edgeIndex === edgeIndex) as FanMember
+    return members
+      .filter((other) => thicknessByEdge[other.edgeIndex] === thicknessByEdge[edgeIndex])
       .filter((other) =>
         pointOnSegment(
           graph.vertices[junction] as Point,
-          farPoint(edgeIndex),
+          farPoint(own),
           farPoint(other),
           LENGTH_TOLERANCE_MM,
         ),
       )
+      .map((other) => other.edgeIndex)
   })
 }
 
+/** The pieces that stand at a junction. */
+interface StandingFan {
+  readonly junction: number
+  readonly members: readonly FanMember[]
+}
+
 /** For each edge, the standing pieces of every junction where it is one of them. */
-type StandingFansByEdge = ReadonlyMap<number, readonly (readonly number[])[]>
+type StandingFansByEdge = ReadonlyMap<number, readonly StandingFan[]>
 
 /**
  * A wall that goes on from a buried piece stands at the junction of that piece, which is not one of
@@ -180,11 +194,11 @@ type StandingFansByEdge = ReadonlyMap<number, readonly (readonly number[])[]>
 function standingFansByEdge(cut: CutMaterial): StandingFansByEdge {
   const isBuried = (edgeIndex: number): boolean =>
     isPointFootprint(cut.footprints[edgeIndex] as WallFootprint)
-  const fansByEdge = new Map<number, readonly (readonly number[])[]>()
+  const fansByEdge = new Map<number, readonly StandingFan[]>()
   for (const junction of cut.fans.keys()) {
-    const standing = standingFan(cut, junction, isBuried).map(({ edgeIndex }) => edgeIndex)
-    for (const edgeIndex of standing) {
-      fansByEdge.set(edgeIndex, [...(fansByEdge.get(edgeIndex) ?? []), standing])
+    const members = standingFan(cut, junction, isBuried)
+    for (const { edgeIndex } of members) {
+      fansByEdge.set(edgeIndex, [...(fansByEdge.get(edgeIndex) ?? []), { junction, members }])
     }
   }
   return fansByEdge
@@ -200,18 +214,23 @@ function bodiesBeside(
   run: ReadonlySet<number>,
   fansByEdge: StandingFansByEdge,
 ): WallBody[] {
-  const { thicknessByEdge, stretches, cores } = cut
+  const { thicknessByEdge, fans, stretches, cores } = cut
   const meeting = [...run].flatMap((piece) =>
     (fansByEdge.get(piece) ?? [])
-      .flat()
+      .flatMap(({ members }) => members.map(({ edgeIndex }) => edgeIndex))
       .filter((other) => (thicknessByEdge[other] as number) < (thicknessByEdge[piece] as number)),
   )
+  const incident = [...run]
+    .flatMap((piece) => fansByEdge.get(piece) ?? [])
+    .map(({ junction }) => fans.get(junction) as readonly number[])
   return [
     ...[...new Set(meeting)]
       .flatMap((other) => stretches[other] as WallFaceStretch[])
       .map(({ poche }) => poche),
     ...cores
-      .filter(({ edgeIndexes }) => edgeIndexes.some((index) => run.has(index)))
+      .filter(({ edgeIndexes }) =>
+        incident.some((fan) => fan.every((index) => edgeIndexes.includes(index))),
+      )
       .flatMap(({ clear }) => clear)
       .flatMap(convexParts),
   ]
