@@ -5,6 +5,7 @@ import { roofParametersOf, setRoofParameters, type Roof } from '../../core'
 import { HOUSE_FLOOR_ID } from '../../core/bay/bay-house-test-support'
 import { boxRoof } from '../../core/commands/testing/box-roof'
 import { worldBoxOf } from '../scene/opening-motion-test-support'
+import { UNDER_THE_ROOF } from '../scene/wall-top-cut-test-support'
 import {
   STONE_STORY,
   houseWith,
@@ -38,6 +39,11 @@ const ROOF_FROM_THE_OUTER_FACES: Roof = {
   plateHeight: HIGH_PLATE_MM,
 }
 
+/** The top of a lintel that the roof lowers: the height of the roofing less the gap under it. */
+function under(roofing: number): number {
+  return roofing - UNDER_THE_ROOF
+}
+
 function lintelTop(root: THREE.Object3D): number {
   const lintel = stonesUnder(objectOf(root)).find((mesh) => partOf(mesh) === 'lintel')
   if (lintel === undefined) throw new Error('expected a lintel over the window')
@@ -55,7 +61,7 @@ describe('the lintel of a window under a roof in the 3D view', () => {
     const low = { ...roofParametersOf(ROOF), plateHeight: LOW_PLATE_MM }
     dispatcher.dispatch(setRoofParameters(HOUSE_FLOOR_ID, ROOF.id, low))
     show()
-    expect(lintelTop(view.root)).toBeCloseTo(LOW_PLATE_MM - LINTEL_FRONT_MM * PITCH, 2)
+    expect(lintelTop(view.root)).toBeCloseTo(under(LOW_PLATE_MM - LINTEL_FRONT_MM * PITCH), 2)
 
     dispatcher.undo()
     show()
@@ -69,15 +75,15 @@ describe('the lintel of a window under a roof in the 3D view', () => {
       STONE_STORY,
     )
     // The front of the lintel is 20 out from the plate line.
-    expect(lintelTop(view.root)).toBeCloseTo(HIGH_PLATE_MM - 20 * PITCH, 2)
+    expect(lintelTop(view.root)).toBeCloseTo(under(HIGH_PLATE_MM - 20 * PITCH), 2)
 
     const steep = { ...roofParametersOf(ROOF_FROM_THE_OUTER_FACES), pitch: 1 }
     dispatcher.dispatch(setRoofParameters(HOUSE_FLOOR_ID, ROOF.id, steep))
     show()
-    expect(lintelTop(view.root)).toBeCloseTo(HIGH_PLATE_MM - 20, 2)
+    expect(lintelTop(view.root)).toBeCloseTo(under(HIGH_PLATE_MM - 20), 2)
 
     dispatcher.undo()
     show()
-    expect(lintelTop(view.root)).toBeCloseTo(HIGH_PLATE_MM - 20 * PITCH, 2)
+    expect(lintelTop(view.root)).toBeCloseTo(under(HIGH_PLATE_MM - 20 * PITCH), 2)
   })
 })
