@@ -10,7 +10,7 @@ import { readPositions } from '../testing'
 
 import { RecordingProvider } from './recording-provider-test-support'
 import { buildGableWalls } from './roof-gable-builder'
-import { expectCloseTo, groupOfRole } from './roof-node-test-support'
+import { expectCloseTo, groupOfRole, uvsOfGroup, verticesOf } from './roof-node-test-support'
 import { meshesOf } from './wall-test-support'
 
 const UPPER_STORY_ELEVATION_MM = 3000
@@ -52,13 +52,9 @@ function expectFaceReadsFrom(
   role: 'exteriorFace' | 'interiorFace',
   outward: Point,
 ): void {
-  const { start, count } = groupOfRole(mesh, role)
+  const group = groupOfRole(mesh, role)
   const positions = readPositions(mesh.geometry)
-  const index = mesh.geometry.getIndex()
-  const uv = mesh.geometry.getAttribute('uv')
-  const vertices = Array.from({ length: count }, (_, offset) =>
-    index === null ? start + offset : index.getX(start + offset),
-  )
+  const vertices = verticesOf(mesh, group)
   const expected = vertices.flatMap((vertex) => {
     const world = positions[vertex]!
     const point = { plan: worldToPlan(world), height: world.y + UPPER_STORY_ELEVATION_MM }
@@ -67,10 +63,7 @@ function expectFaceReadsFrom(
   })
 
   expect(vertices.length).toBeGreaterThan(0)
-  expectCloseTo(
-    vertices.flatMap((vertex) => [uv.getX(vertex), uv.getY(vertex)]),
-    expected,
-  )
+  expectCloseTo(uvsOfGroup(mesh, group), expected)
 }
 
 describe('the texture frames of the two faces of a gable wall', () => {

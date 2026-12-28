@@ -18,7 +18,7 @@ import { floorWith, wallOf } from '../../core/scene/roof-gable-wall-parts-test-s
 import type { SurfaceImagePlacement } from '../materials/material-provider'
 import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { materialGroups, type MaterialGroup } from '../testing'
+import { materialGroups } from '../testing'
 
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { buildGableWalls } from './roof-gable-builder'
@@ -30,7 +30,9 @@ import {
   nameOfGroup,
   paintOf,
   pickFrom,
+  positionsOfGroup,
   sampleGableRoofNode,
+  uvsOfGroup,
 } from './roof-node-test-support'
 import { frameSurfaceUvs } from './surface-uvs'
 import { surfaceTableOf } from './wall-surface-table'
@@ -56,31 +58,6 @@ const eastWallOver = (x: number): RoofSceneNode => {
   const house = createWall({ x, y: 0 }, { x, y: 6000 }, { thickness: WALL_THICKNESS })
   const node = roofSceneNode(sampleRoof(GABLE_KINDS), floorWith([house]))
   return { ...node, gableWalls: [wallOf(node, 'east')] }
-}
-
-/** The vertex numbers a material group draws, whether or not the geometry is indexed. */
-const verticesOf = (mesh: THREE.Mesh, group: MaterialGroup): number[] => {
-  const index = mesh.geometry.getIndex()
-  return Array.from({ length: group.count }, (_, offset) =>
-    index === null ? group.start + offset : index.getX(group.start + offset),
-  )
-}
-
-const positionsOfGroup = (mesh: THREE.Mesh, group: MaterialGroup): number[] => {
-  const attribute = mesh.geometry.getAttribute('position')
-  return verticesOf(mesh, group).flatMap((vertex) => [
-    attribute.getX(vertex),
-    attribute.getY(vertex),
-    attribute.getZ(vertex),
-  ])
-}
-
-const uvsOfGroup = (mesh: THREE.Mesh, group: MaterialGroup): number[] => {
-  const attribute = mesh.geometry.getAttribute('uv')
-  return verticesOf(mesh, group).flatMap((vertex) => [
-    attribute.getX(vertex),
-    attribute.getY(vertex),
-  ])
 }
 
 const prismCorners = (halfThickness: number, ...ends: [number, number][]): string[] =>

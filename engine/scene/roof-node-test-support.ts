@@ -84,6 +84,31 @@ export const groupOfRole = (mesh: THREE.Mesh, role: SurfaceRole): MaterialGroup 
   return found
 }
 
+/** The vertex numbers a material group draws, whether or not the geometry is indexed. */
+export const verticesOf = (mesh: THREE.Mesh, group: MaterialGroup): number[] => {
+  const index = mesh.geometry.getIndex()
+  return Array.from({ length: group.count }, (_, offset) =>
+    index === null ? group.start + offset : index.getX(group.start + offset),
+  )
+}
+
+export const positionsOfGroup = (mesh: THREE.Mesh, group: MaterialGroup): number[] => {
+  const attribute = mesh.geometry.getAttribute('position')
+  return verticesOf(mesh, group).flatMap((vertex) => [
+    attribute.getX(vertex),
+    attribute.getY(vertex),
+    attribute.getZ(vertex),
+  ])
+}
+
+export const uvsOfGroup = (mesh: THREE.Mesh, group: MaterialGroup): number[] => {
+  const attribute = mesh.geometry.getAttribute('uv')
+  return verticesOf(mesh, group).flatMap((vertex) => [
+    attribute.getX(vertex),
+    attribute.getY(vertex),
+  ])
+}
+
 /** The surface a click along the ray picks, or null. */
 export const pickFrom = (
   group: THREE.Group,
