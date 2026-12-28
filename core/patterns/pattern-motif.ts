@@ -54,6 +54,15 @@ export type PatternMotif =
       /** The courses of one repeat, from the bottom of the cell up. At least one. */
       courses: readonly BondCourse[]
     }
+  | {
+      kind: 'diamonds'
+      repeatWidth: number
+      /** The unit size of the motif. */
+      repeatHeight: number
+      /** One figure stands in the middle of the repeat and one more on its corners. */
+      figureWidth: number
+      figureHeight: number
+    }
 
 /** One repeat cell in millimeters. */
 export interface PatternCell {

@@ -139,6 +139,14 @@ export type { FloorPattern } from './registries/floor-patterns'
 export { FLOOR_PATTERN_REGISTRY_VERSION, builtinFloorPatterns } from './registries/floor-patterns'
 export type { CladdingMaterial, CladdingPattern } from './registries/claddings'
 export { CLADDING_PATTERN_REGISTRY_VERSION, builtinCladdingPatterns } from './registries/claddings'
+export type {
+  InteriorWallCovering,
+  InteriorWallMaterial,
+} from './registries/interior-wall-coverings'
+export {
+  INTERIOR_WALL_COVERING_REGISTRY_VERSION,
+  builtinInteriorWallCoverings,
+} from './registries/interior-wall-coverings'
 export type { NamedBrickSize } from './registries/brick-sizes'
 export { DEFAULT_BRICK_SIZE, builtinBrickSizes } from './registries/brick-sizes'
 export type { SurfacePattern } from './registries/surface-patterns'

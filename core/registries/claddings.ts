@@ -1,8 +1,6 @@
-import { colorFromHex } from '../color/color'
-import { shadowColor } from '../color/operations'
 import { BRICK_BONDS } from './brick-bonds'
 import { createRegistry, type Registry } from './registry'
-import { surfacePattern, type SurfacePatternOptions } from './surface-pattern-builder'
+import { surfacePattern, woodPattern, type WoodPatternOptions } from './surface-pattern-builder'
 import type { SurfacePattern } from './surface-patterns'
 
 export type CladdingMaterial = 'brick' | 'stone' | 'stucco' | 'wood'
@@ -14,13 +12,8 @@ export interface CladdingPattern extends SurfacePattern {
 
 export const CLADDING_PATTERN_REGISTRY_VERSION = 1
 
-/** The lines of a wood siding are shadows, so one color gives both. */
-function woodSiding({
-  hex,
-  ...siding
-}: Omit<SurfacePatternOptions, 'hexes'> & { hex: string }): CladdingPattern {
-  const color = colorFromHex(hex)
-  return { ...siding, colors: [color, shadowColor(color)], material: 'wood' }
+function woodSiding(siding: WoodPatternOptions): CladdingPattern {
+  return { ...woodPattern(siding), material: 'wood' }
 }
 
 export const builtinCladdingPatterns: Registry<CladdingPattern> = createRegistry(

@@ -2,6 +2,7 @@ import { battensCellSize, battensLineTest, type BattensMotif } from './battens-r
 import { blocksCellSize, blocksLineTest, type BlocksMotif } from './blocks-raster'
 import { bondCellSize, bondLineTest, type BondMotif } from './bond-raster'
 import { coursesCellSize, coursesLineTest, type CoursesMotif } from './courses-raster'
+import { diamondsCellSize, diamondsLineTest, type DiamondsMotif } from './diamonds-raster'
 import { lapsCellSize, lapsLineTest, type LapsMotif } from './laps-raster'
 import type { CellLineTest, LeastLine, PatternCell, PatternMotif } from './pattern-motif'
 import { plainCellSize, plainLineTest } from './plain-raster'
@@ -12,7 +13,7 @@ export interface PatternShape {
   readonly cell: PatternCell
   /** The test for a point on a line, with no line drawn thinner than `leastLine`. */
   readonly lineTest: (leastLine: LeastLine) => CellLineTest
-  /** The width of the joint, seam, slat, or shadow line in millimeters. */
+  /** The width of the joint, seam, slat, shadow line, or figure in millimeters. */
   readonly lineWidth: number
   /** The motif's own repeat length in millimeters: for example the course height or the seam spacing. */
   readonly unitSize: number
@@ -78,6 +79,15 @@ function bondShape(motif: BondMotif): PatternShape {
   }
 }
 
+function diamondsShape(motif: DiamondsMotif): PatternShape {
+  return {
+    cell: diamondsCellSize(motif),
+    lineTest: (leastLine) => diamondsLineTest(motif, leastLine),
+    lineWidth: Math.min(motif.figureWidth, motif.figureHeight),
+    unitSize: motif.repeatHeight,
+  }
+}
+
 export function patternShape(motif: PatternMotif): PatternShape {
   switch (motif.kind) {
     case 'courses':
@@ -94,5 +104,7 @@ export function patternShape(motif: PatternMotif): PatternShape {
       return battensShape(motif)
     case 'bond':
       return bondShape(motif)
+    case 'diamonds':
+      return diamondsShape(motif)
   }
 }
