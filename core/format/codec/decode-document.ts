@@ -21,7 +21,8 @@ function checkRead(project: Project, migratedFrom: number | undefined): DecodeRe
  * version above the build's, migrate when a migration is pending), then check the result against
  * the current schema (ADR-0178). A file at the build's version and at or below its revision is
  * checked strictly; a file at a higher revision is read tolerantly and reported as saved by a
- * newer build. A floor that repeats the id of an earlier floor gets an id of its own. Pure: no I/O.
+ * newer build. A floor or a finish region that repeats the id of an earlier one gets an id of its
+ * own. Pure: no I/O.
  */
 export function decodeDocument(bytes: Uint8Array, options: CodecOptions = {}): DecodeResult {
   const read = readStoredDocument(bytes, options)

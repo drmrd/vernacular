@@ -2,18 +2,21 @@ import type { Floor, Project } from '../../model/types'
 import { finishRegionsOnEachFloor, type CopiedOwners } from './finish-regions-on-each-floor'
 import { floorIdsInUse } from './floor-ids-in-use'
 import { takeFreeIdFrom } from './free-id'
+import { withOwnFinishRegionIds } from './own-finish-region-ids'
 import {
   FLOOR_PAINT_KEYS,
   REGION_PAINT_KEYS,
   ROOM_PAINT_KEYS,
   paintedIds,
-  withFinishesOfCopies,
+  withPaintOfCopies,
   type CopiedId,
-  type PaintKeyOf,
 } from './painted-ids'
 import { roomRecordsOnEachFloor, type RepeatedFloor } from './room-records-on-each-floor'
 
-/** A project whose floors have different ids, and whether a floor needed a new id for that. */
+/**
+ * A project whose floors have different ids, and whose finish regions have too, and whether a floor
+ * needed a new id for that.
+ */
 export interface OwnFloorIds {
   readonly project: Project
   readonly floorIdsReplaced: boolean
@@ -25,8 +28,10 @@ export interface OwnFloorIds {
  * refers to that floor, with these exceptions: each floor gets the finishes and the finish regions of
  * the whole floor, and the room records that belong to it with the finishes and the finish regions of
  * those rooms. The new ids follow from the document, so each read of one file gives the same ids.
+ * The finish regions get ids of their own first, so that a copy of a region has one original.
  */
-export function withOwnFloorIds(project: Project): OwnFloorIds {
+export function withOwnFloorIds(document: Project): OwnFloorIds {
+  const project = withOwnFinishRegionIds(document)
   const { floors, repeated } = separateFloors(project)
   if (repeated.length === 0) {
     return { project, floorIdsReplaced: false }
@@ -65,18 +70,6 @@ function withRegionsOnEachFloor(project: Project, owners: CopiedOwners): Project
   const paintedRegionIds = paintedIds(paint, REGION_PAINT_KEYS)
   const { regions, copies } = finishRegionsOnEachFloor(finishRegions, owners, paintedRegionIds)
   return withPaintOfCopies({ ...project, finishRegions: regions }, copies, REGION_PAINT_KEYS)
-}
-
-/** The project in which each copy also has the finishes that its original has under the keys. */
-function withPaintOfCopies(
-  project: Project,
-  copies: readonly CopiedId[],
-  keys: readonly PaintKeyOf[],
-): Project {
-  const { paint } = project
-  return paint === undefined
-    ? project
-    : { ...project, paint: withFinishesOfCopies(paint, copies, keys) }
 }
 
 function separateFloors(project: Project): {
