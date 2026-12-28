@@ -174,3 +174,33 @@ describe('wallFaceLines where a thin wall ends on the face of a thick one at a s
     },
   )
 })
+
+describe('wallFaceLines where a face holds only part of the end of a thinner wall', () => {
+  it('stops both outer faces of a corner at a partition that stands across it', () => {
+    const walls = [
+      wallOf('east', [ORIGIN, at(3000, 0)], 300),
+      wallOf('north', [ORIGIN, at(0, 3000)], 300),
+      wallOf('partition', [ORIGIN, at(-2121.32, -2121.32)], 2 * THIN_HALF_MM),
+    ]
+
+    const keys = lineKeys(wallFaceLines(floorOf(walls)))
+
+    expect(keys).toHaveLength(6)
+    expect(keys).toContain('(3000, -150) (-69, -150) false')
+    expect(keys).toContain('(-150, -69) (-150, 3000) true')
+  })
+
+  it('stops a face at both corners of a mouth where a wall on the far side splits it', () => {
+    const walls = [
+      wallOf('thick', [ORIGIN, at(3000, 0)], 450),
+      wallOf('thin', [ORIGIN, at(2121.32, 2121.32)], 2 * THIN_HALF_MM),
+      wallOf('beyond', [at(200, 0), at(200, -3000)], 2 * THIN_HALF_MM),
+    ]
+
+    const keys = lineKeys(wallFaceLines(floorOf(walls)))
+
+    expect(keys).toHaveLength(8)
+    expect(keys).toContain('(0, 225) (144, 225) true')
+    expect(keys).toContain('(306, 225) (3000, 225) true')
+  })
+})

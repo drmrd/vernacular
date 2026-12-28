@@ -40,12 +40,16 @@ const line = (start: [number, number], end: [number, number]): Line => [at(...st
 function cutLines(walls: readonly Wall[], clear: readonly ClearSpan[] = []) {
   const input = cutInputOf(walls, clear)
   const { faceLines, stretches } = cutWalls(input)
+  const piecesOf = (wallId: string): number[] =>
+    input.graph.edges.flatMap((edge, index) => (edge.wallId === wallId ? [index] : []))
   return Object.fromEntries(
-    input.graph.edges.map((edge, index) => [
-      edge.wallId,
+    walls.map(({ id }) => [
+      id,
       {
-        stroked: rounded(faceLines[index]!),
-        standing: rounded(stretches[index]!.flatMap(standingFaces)),
+        stroked: rounded(piecesOf(id).flatMap((index) => faceLines[index]!)),
+        standing: rounded(
+          piecesOf(id).flatMap((index) => stretches[index]!.flatMap(standingFaces)),
+        ),
       },
     ]),
   )
@@ -183,6 +187,63 @@ describe('the face lines of a wall with an opening beside the end of a thinner w
       line([0, -HALF_THICK], [200, -HALF_THICK]),
       line([1100, HALF_THICK], [RUN_MM, HALF_THICK]),
       line([1100, -HALF_THICK], [RUN_MM, -HALF_THICK]),
+    ])
+  })
+})
+
+/** Two 300 mm walls, the second turned `degrees` from the x axis, and a partition across them. */
+function partitionAcrossTheCorner(degrees: number, partitionDegrees: number) {
+  const partition = arm('partition', THIN_MM, partitionDegrees)
+  const walls = [arm('east', MIDDLE_MM, 0), arm('other', MIDDLE_MM, degrees), partition]
+  return { partition, walls }
+}
+
+describe('the face lines of walls with a partition across their outer corner', () => {
+  it.each([
+    {
+      degrees: 90,
+      partitionDegrees: 225,
+      east: [line([150, 150], [RUN_MM, 150]), line([-69.4, -150], [RUN_MM, -150])],
+      other: [line([-150, -69.4], [-150, RUN_MM]), line([150, 150], [150, RUN_MM])],
+    },
+    {
+      degrees: 140,
+      partitionDegrees: 250,
+      east: [line([54.6, 150], [RUN_MM, 150]), line([6.1, -150], [RUN_MM, -150])],
+      other: [line([-101.1, -111], [-2394.6, 1813.5]), line([54.6, 150], [-2201.7, 2043.3])],
+    },
+  ])(
+    'start where they leave the partition, for walls $degrees degrees apart',
+    ({ degrees, partitionDegrees, east, other }) => {
+      const cut = cutLines(partitionAcrossTheCorner(degrees, partitionDegrees).walls)
+
+      expect(cut['east']!.stroked).toEqual(east)
+      expect(cut['other']!.stroked).toEqual(other)
+      expect(cut['partition']!.stroked).toEqual(cut['partition']!.standing)
+    },
+  )
+
+  it('run whole to the tip of the corner where a door of the partition takes its end away', () => {
+    const { partition, walls } = partitionAcrossTheCorner(90, 225)
+
+    const cut = cutLines(walls, [{ wall: partition, from: 0, to: 900 }])
+
+    expect(cut['east']!.stroked).toContainEqual(line([-150, -150], [RUN_MM, -150]))
+    expect(cut['other']!.stroked).toContainEqual(line([-150, -150], [-150, RUN_MM]))
+  })
+})
+
+describe('the face lines of a thick wall that a second wall splits inside a mouth', () => {
+  it('stop at both corners of the mouth, on the piece on each side of the split', () => {
+    const beyond = wallOf('beyond', [at(200, 0), at(200, -RUN_MM)], THIN_MM)
+
+    const cut = cutLines([thick, thin, beyond])
+
+    expect(cut['thick']!.stroked).toEqual([
+      line([0, HALF_THICK], [MOUTH_NEAR_X, HALF_THICK]),
+      line([0, -HALF_THICK], [143, -HALF_THICK]),
+      line([MOUTH_FAR_X, HALF_THICK], [RUN_MM, HALF_THICK]),
+      line([257, -HALF_THICK], [RUN_MM, -HALF_THICK]),
     ])
   })
 })
