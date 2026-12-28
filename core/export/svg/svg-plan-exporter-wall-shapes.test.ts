@@ -11,6 +11,7 @@ import {
   inkedOf,
   planOriginOf,
   wallBoxOf,
+  wallFloorIdsOf,
   wallPathsOf,
   wallRingsOf,
   withPlanOrigin,
@@ -41,10 +42,6 @@ function houseOf(walls: Wall[], openings: Opening[] = []): Project {
 function exportOf(project: Project, options?: SvgPlanExportOptions): Document {
   const { content } = new SvgPlanExporter().export(project, options)
   return new DOMParser().parseFromString(content, 'image/svg+xml')
-}
-
-function floorIdsOfWallPaths(svg: Document): (string | null)[] {
-  return wallPathsOf(svg).map((path) => path.getAttribute('data-floor-id'))
 }
 
 describe('the walls of an exported plan where walls meet and end', () => {
@@ -173,7 +170,7 @@ describe('the wall shapes of an exported plan', () => {
     const walls = [wall('south', [at(0, 0), at(4000, 0)])]
     const project = houseProject(floorOf([], [], 'empty'), floorOf(walls, [], 'built'))
 
-    expect(floorIdsOfWallPaths(exportOf(project))).toEqual(['built'])
+    expect(wallFloorIdsOf(exportOf(project))).toEqual(['built'])
   })
 
   it('keeps an empty walls layer for a plan with no walls', () => {
@@ -183,9 +180,10 @@ describe('the wall shapes of an exported plan', () => {
   })
 
   it('cuts the walls of a floor by the openings of that floor only', () => {
-    const walls = (id: string) => [wall(id, [at(0, 0), at(4000, 0)])]
-    const ground = floorOf(walls('lower'), [door('lower', 2000)])
-    const upper = floorOf(walls('upper'), [], 'upper')
+    // Both floors use one wall id, so only the floor tells whose door it is.
+    const walls = () => [wall('south', [at(0, 0), at(4000, 0)])]
+    const ground = floorOf(walls(), [door('south', 2000)])
+    const upper = floorOf(walls(), [], 'upper')
     const svg = exportOf(withPlanOrigin(houseProject(ground, upper)))
 
     expect(inkedOf(svg, [at(2000, 0)], 'ground')).toEqual([])

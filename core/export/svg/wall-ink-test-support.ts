@@ -49,6 +49,11 @@ export function wallPathsOf(svg: Document, floorId?: string): Element[] {
   )
 }
 
+/** The floor of each wall path, in document order. */
+export function wallFloorIdsOf(svg: Document): (string | null)[] {
+  return wallPathsOf(svg).map((path) => path.getAttribute('data-floor-id'))
+}
+
 /** The rings of the wall paths, in SVG units. Throws when the walls layer holds no path. */
 export function wallRingsOf(svg: Document, floorId?: string): Point[][] {
   const paths = wallPathsOf(svg, floorId)

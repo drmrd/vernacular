@@ -26,7 +26,7 @@ import { svgPlanLabels } from './svg-plan-labels'
 import { createSvgView, planContentBounds } from './svg-view'
 import { SvgPlanExporter } from './svg-plan-exporter'
 import type { Project } from '../../model/types'
-import { bareOf, inkedOf, wallBoxOf, wallPathsOf, withPlanOrigin } from './wall-ink-test-support'
+import { bareOf, inkedOf, wallBoxOf, wallFloorIdsOf, withPlanOrigin } from './wall-ink-test-support'
 
 describe('SvgPlanExporter emitting openings', () => {
   it('emits an opening element group per opening carrying the opening node id', () => {
@@ -151,8 +151,7 @@ describe('SvgPlanExporter emitting walls', () => {
 
     const document = exportedDocument(project)
 
-    const floorIds = wallPathsOf(document).map((path) => path.getAttribute('data-floor-id'))
-    expect(floorIds).toEqual([project.floors[0]?.id])
+    expect(wallFloorIdsOf(document)).toEqual([project.floors[0]?.id])
     const midpoints = [
       { x: 2000, y: 0 },
       { x: 4000, y: 1500 },
