@@ -15,6 +15,7 @@ import {
   storedKinds,
   storedRoof,
 } from './roof-inspector-two-plane-test-support'
+import { mansardMain } from './roof-shape-change-test-support'
 
 afterEach(cleanup)
 
@@ -137,6 +138,20 @@ describe('Roof inspector ridge turn on a roof that runs into another roof', () =
     await turnRidge()
 
     expect(storedKinds(session.getProject())).toEqual(GABLE_ON_FREE_END)
+  })
+})
+
+describe('Roof inspector of a wide wing whose inner end a mansard hides', () => {
+  it('takes the ridge toward the mansard on a press on "Gable", and "Turn ridge" turns it', async () => {
+    const wideWing = hip('wing', [2000, -2000, 10000, 5400])
+    const { session } = renderRoofInspector(wideWing, { otherRoofs: [mansardMain()] })
+
+    await chooseForm('Gable')
+    expect(storedKinds(session.getProject())).toEqual(GABLES_ON_BOTH_ENDS)
+    expectPressed('Gable')
+    await turnRidge()
+
+    expect(storedKinds(session.getProject())).toEqual(GABLES_ON_EAST_AND_WEST)
   })
 })
 
