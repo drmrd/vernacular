@@ -27,6 +27,8 @@ export type SurfaceRole =
   | 'masonry'
   // The role for the stone sill and lintel of an opening, which take no finish.
   | 'stoneTrim'
+  // The role for the top of such a stone where a roof lowers it to the height of the roofing.
+  | 'stoneTopUnderRoof'
   // The neutral role for the deck and steps of a porch.
   | 'decking'
   // The neutral roles for the lining of a box gutter, one for each liner.

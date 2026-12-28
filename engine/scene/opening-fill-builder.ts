@@ -87,20 +87,36 @@ export interface OpeningBoxExtents {
 /** The end of an extent that each bit of a corner picks. */
 const EXTENT_ENDS = ['min', 'max'] as const
 
+/** A place in the frame of an opening: along the wall, up from the floor, and across the wall. */
+export interface OpeningPlace {
+  readonly along: number
+  readonly up: number
+  readonly across: number
+}
+
+/** Maps a place in the frame of an opening to world space. */
+export function openingPlaceToWorld(
+  node: OpeningSceneNode,
+  { along, up, across }: OpeningPlace,
+): Vector3 {
+  const planPoint: Point = {
+    x: node.center.x + along * node.along.x + across * node.normal.x,
+    y: node.center.y + along * node.along.y + across * node.normal.y,
+  }
+  return planToWorld(planPoint, up)
+}
+
 /** Maps an opening-local corner to world space, picking each axis extent by bit. */
 function cornerToWorld(
   node: OpeningSceneNode,
   extents: OpeningBoxExtents,
   bits: CornerBits,
 ): Vector3 {
-  const along = extents.along[EXTENT_ENDS[bits.along]]
-  const up = extents.up[EXTENT_ENDS[bits.up]]
-  const across = extents.across[EXTENT_ENDS[bits.across]]
-  const planPoint: Point = {
-    x: node.center.x + along * node.along.x + across * node.normal.x,
-    y: node.center.y + along * node.along.y + across * node.normal.y,
-  }
-  return planToWorld(planPoint, up)
+  return openingPlaceToWorld(node, {
+    along: extents.along[EXTENT_ENDS[bits.along]],
+    up: extents.up[EXTENT_ENDS[bits.up]],
+    across: extents.across[EXTENT_ENDS[bits.across]],
+  })
 }
 
 /** One box face: its four corners in order around the face. */
@@ -199,6 +215,16 @@ export function openingBoxTopPositions(
   extents: OpeningBoxExtents,
 ): number[] {
   return facePositions(node, extents, UP_MAX_FACE)
+}
+
+/** The other five faces of that box, at the same world positions. */
+export function openingBoxPositionsBelowTop(
+  node: OpeningSceneNode,
+  extents: OpeningBoxExtents,
+): number[] {
+  return BOX_FACES.filter((face) => face !== UP_MAX_FACE).flatMap((face) =>
+    facePositions(node, extents, face),
+  )
 }
 
 /**

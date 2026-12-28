@@ -1,3 +1,4 @@
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { rectangleOutline } from '../geometry/turned-outlines'
 import { dot, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
@@ -9,6 +10,7 @@ import {
   openingStoneOutline,
   type OpeningStone,
   type OpeningStoneSite,
+  type RoofOverStone,
 } from './opening-stone-boxes'
 import type { OpeningSceneNode, WallSceneNode } from './scene-graph'
 import { wallHeight } from './wall-height'
@@ -50,35 +52,58 @@ function wallBehind(node: OpeningSceneNode, along: OpeningFillExtent): Point[] {
 
 type StoneOnPlan = Pick<OpeningStone, 'along' | 'across'>
 
-/**
- * The lowest height over a stone of the cut behind it. The cut ends at the face of the wall, and a
- * stone stands out from it, so each piece of the cut goes on over the stone in its own plane.
- */
-function lowestCutOver(
-  node: OpeningSceneNode,
-  { along, across }: StoneOnPlan,
-  { wall, topCut }: { wall: WallSceneNode; topCut: WallCover },
-): number {
-  const faceAndFront = faceAndFrontOf(across)
-  const parts = wallTopOver(groundBehind(node, along, faceAndFront), wallHeight(wall), topCut)
-  const heights = parts.flatMap((part) => {
-    const plane = planeOf(part, part[0]!)
-    return part.flatMap((corner) => {
-      const acrossMm = dot(subtract(corner, node.center), node.normal)
-      return faceAndFront.map((mm) =>
-        heightPlaneAt(plane, shift(corner, node.normal, mm - acrossMm)),
-      )
-    })
-  })
-  return Math.min(...heights)
+/** The height of a roof at a place along the wall, from the center of the opening. */
+interface RoofHeight {
+  alongMm: number
+  height: number
+}
+
+function alongFromCenter(node: OpeningSceneNode, point: Point): number {
+  return dot(subtract(point, node.center), node.along)
 }
 
 /**
- * The lowest height over a stone of the roofs that pass over the wall behind it, or undefined where
- * no roof over the wall goes below the flat top. A roof that only ends against the wall there does
- * not count, even where it passes over another part of the wall. A roof that starts at the outer
- * face of the wall cuts nothing from it, and the floor of a box gutter can lie wholly outside it, so
- * the roofing over the stone itself counts beside the cut.
+ * The heights over a stone of the cut behind it, a list for each part of the cut. The cut ends at
+ * the face of the wall, and a stone stands out from it, so each piece of the cut goes on over the
+ * stone in its own plane.
+ */
+function cutHeightsOver(
+  node: OpeningSceneNode,
+  { along, across }: StoneOnPlan,
+  { wall, topCut }: { wall: WallSceneNode; topCut: WallCover },
+): RoofHeight[][] {
+  const faceAndFront = faceAndFrontOf(across)
+  const parts = wallTopOver(groundBehind(node, along, faceAndFront), wallHeight(wall), topCut)
+  return parts.map((part) => {
+    const plane = planeOf(part, part[0]!)
+    return part.flatMap((corner) => {
+      const acrossMm = dot(subtract(corner, node.center), node.normal)
+      return faceAndFront.map((mm) => ({
+        alongMm: alongFromCenter(node, corner),
+        height: heightPlaneAt(plane, shift(corner, node.normal, mm - acrossMm)),
+      }))
+    })
+  })
+}
+
+/** The lowest of the heights, and where each part is that low: between its lowest corners. */
+function lowestOf(parts: readonly RoofHeight[][]): RoofOverStone {
+  const lowestMm = Math.min(...parts.flat().map(({ height }) => height))
+  const lowestAlong = parts.flatMap((part) => {
+    const places = part
+      .filter(({ height }) => height <= lowestMm + LENGTH_TOLERANCE_MM)
+      .map(({ alongMm }) => alongMm)
+    return places.length === 0 ? [] : [{ min: Math.min(...places), max: Math.max(...places) }]
+  })
+  return { lowestMm, lowestAlong }
+}
+
+/**
+ * How low the roofs that pass over the wall behind a stone are over the stone, or undefined where no
+ * roof over the wall goes below the flat top. A roof that only ends against the wall there does not
+ * count, even where it passes over another part of the wall. A roof that starts at the outer face of
+ * the wall cuts nothing from it, and the floor of a box gutter can lie wholly outside it, so the
+ * roofing over the stone itself counts beside the cut.
  */
 export function roofOverStones(
   node: OpeningSceneNode,
@@ -90,9 +115,11 @@ export function roofOverStones(
     const ground = wallBehind(node, stone.along)
     const overWall = roofBelowTop.filter((roof) => passesOver(roof, ground)).flat()
     const overStone = wallTopOver(openingStoneOutline(node, stone), wallHeight(wall), overWall)
-    return Math.min(
-      lowestCutOver(node, stone, { wall, topCut }),
-      ...overStone.flat().map(({ height }) => height),
-    )
+    return lowestOf([
+      ...cutHeightsOver(node, stone, { wall, topCut }),
+      ...overStone.map((part) =>
+        part.map((corner) => ({ alongMm: alongFromCenter(node, corner), height: corner.height })),
+      ),
+    ])
   }
 }

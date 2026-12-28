@@ -17,8 +17,20 @@ export interface OpeningStone {
   readonly along: OpeningFillExtent
   readonly up: OpeningFillExtent
   readonly across: OpeningFillExtent
-  /** Set where a roof lowers the stone, whose top is then at the height of the roofing itself. */
-  readonly underRoof?: true
+  /**
+   * Set where a roof lowers the stone, whose top is then at the height of the roofing itself: the
+   * stretches along the wall where the roofing lies on that top. A stretch can be a single place, as
+   * at the low end of a rake.
+   */
+  readonly underRoof?: readonly OpeningFillExtent[]
+}
+
+/** The roofs over one stone. */
+export interface RoofOverStone {
+  /** The lowest that a roof is over the stone, up from the floor line. */
+  readonly lowestMm: number
+  /** The stretches along the wall where a roof is that low. */
+  readonly lowestAlong: readonly OpeningFillExtent[]
 }
 
 /** What the wall allows around one opening. */
@@ -29,8 +41,8 @@ export interface OpeningStoneSite {
   readonly reach: OpeningFillExtent
   /** The flat top of the wall above the opening, up from the floor line. */
   readonly topMm: number
-  /** The lowest that a roof is over a stone, up from the floor line; absent where none can be lower. */
-  readonly roofOver?: (stone: Pick<OpeningStone, 'along' | 'across'>) => number
+  /** The roofs over a stone; absent where none can be lower than the flat top. */
+  readonly roofOver?: (stone: Pick<OpeningStone, 'along' | 'across'>) => RoofOverStone
   /** The other openings of the same host wall. */
   readonly neighbors: readonly OpeningSceneNode[]
 }
@@ -153,10 +165,11 @@ function stoneOfPart(
   if (!hasLength(along)) return []
   const across = acrossExtent(node.hostThickness, size.projection, site.side)
   const topUnderWall = Math.min(plain.max, site.topMm)
-  const roofMm = site.roofOver?.({ along, across }) ?? Infinity
-  const up = { min: plain.min, max: Math.min(topUnderWall, roofMm) }
+  const roof = site.roofOver?.({ along, across })
+  const isLowered = roof !== undefined && roof.lowestMm < topUnderWall
+  const up = { min: plain.min, max: isLowered ? roof.lowestMm : topUnderWall }
   if (up.max - up.min < size.height * SMALLEST_SHARE) return []
-  return [{ part, along, up, across, ...(roofMm < topUnderWall && { underRoof: true }) }]
+  return [{ part, along, up, across, ...(isLowered && { underRoof: roof.lowestAlong }) }]
 }
 
 /** The stones of an opening, the sill first; a part that the wall leaves no room for is left out. */
