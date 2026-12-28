@@ -1,8 +1,8 @@
 import type { BayFloor } from '../bay/bay-placement'
-import { halfPlaneLeftOf, signedDistance } from '../geometry/convex-clip'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import {
+  bodiesMeeting,
+  reachingPast,
   type WallBody,
   type WallEnd,
   withoutHiddenEnds,
@@ -30,15 +30,6 @@ function bodyOf({ aPlus, aMinus, bPlus, bMinus }: WallFootprint): WallBody {
   return [aPlus, bPlus, bMinus, aMinus]
 }
 
-/**
- * Whether a wall body reaches out past `face`. The wall of the face does not, and neither does one
- * that lies inside it, flush with the face.
- */
-function reachesPast({ start, end }: WallFaceLine): (body: WallBody) => boolean {
-  const outside = halfPlaneLeftOf(start, end)
-  return (body) => body.some((corner) => signedDistance(corner, outside) > LENGTH_TOLERANCE_MM)
-}
-
 function longFacesOf({ aPlus, aMinus, bPlus, bMinus }: WallFootprint): readonly WallFaceLine[] {
   return [
     { start: aPlus, end: bPlus, positiveSide: true },
@@ -57,9 +48,9 @@ export function wallFaceLines(floor: BayFloor): readonly WallFaceLine[] {
     (footprint) => !isPointFootprint(footprint),
   )
   const wallEnds = footprints.flatMap(endsOf)
-  const bodies = footprints.map(bodyOf)
+  const bodiesAt = reachingPast(bodiesMeeting(footprints.map(bodyOf)))
   return footprints.flatMap(longFacesOf).flatMap((face) =>
-    withoutHiddenEnds([face.start, face.end], bodies.filter(reachesPast(face)))
+    withoutHiddenEnds([face.start, face.end], bodiesAt)
       .flatMap((shown) => withoutMouths(shown, wallEnds))
       .map(([start, end]) => ({ start, end, positiveSide: face.positiveSide })),
   )

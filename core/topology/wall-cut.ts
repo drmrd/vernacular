@@ -6,6 +6,7 @@ import type { Point } from '../model/types'
 import { canonicalOuterLoop } from '../scene/winding'
 
 import {
+  bodiesMeeting,
   type FaceLine,
   partWithoutMouths,
   type WallBody,
@@ -95,8 +96,9 @@ function strokedFaceLines(cut: CutMaterial): FaceLine[][] {
   return cut.footprints.map(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) => {
     const bodies = bodiesBeside(cut, edgeIndex)
     const sides = bodies.flatMap(ringEdges).map(({ from, to }): WallEnd => [from, to])
+    const hiding = bodiesMeeting(bodies)
     const stroked = (face: FaceLine, part: FaceLine): readonly FaceLine[] =>
-      withoutHiddenEnds(part, bodies).flatMap((shown) => partWithoutMouths(face, shown, sides))
+      withoutHiddenEnds(part, hiding).flatMap((shown) => partWithoutMouths(face, shown, sides))
     return (cut.stretches[edgeIndex] as WallFaceStretch[]).flatMap(({ plusFace, minusFace }) => [
       ...stroked([aPlus, bPlus], plusFace),
       ...stroked([aMinus, bMinus], minusFace),
