@@ -10,8 +10,12 @@ function toDegrees(pitch: number): number {
   return (Math.atan(pitch) * DEGREES_PER_HALF_TURN) / Math.PI
 }
 
-/** From a quarter turn on, a plane has no rise over run: it is steeper than every pitch. */
+/**
+ * From a quarter turn on, a plane has no rise over run: it is steeper than every pitch. The tangent
+ * of a negative angle can be positive again, so such an angle is below every pitch.
+ */
 function fromDegrees(degrees: number): number {
+  if (degrees < 0) return -Infinity
   if (degrees >= DEGREES_PER_QUARTER_TURN) return Infinity
   return Math.tan((degrees * Math.PI) / DEGREES_PER_HALF_TURN)
 }
@@ -24,20 +28,44 @@ export function formatPitch(pitch: number, units: UnitSystem): string {
   return toDegrees(pitch).toFixed(DEGREE_DECIMALS)
 }
 
-const PLAIN_DECIMAL = /^(?:\d+(?:\.\d+)?|\.\d+)$/
+/** A decimal, alone or with the run that it rises in (6/12, 6:12, 6 in 12) or a sign for degrees. */
+const WRITTEN_PITCH =
+  /^(?<amount>-?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:(?:[/:]|in)\s*(?<run>\d+(?:\.\d+)?|\.\d+)|(?<degrees>°|deg(?:rees)?))?$/i
 
-/** Whether the text reads as a number, in range or not. */
-export function isPitchNumber(text: string): boolean {
-  return PLAIN_DECIMAL.test(text.trim())
+/** The numbers of a pitch as it was typed. One with no run and no degrees is a bare number. */
+interface WrittenPitch {
+  amount: number
+  run: number | undefined
+  inDegrees: boolean
 }
 
-/** The rise over run for the typed text, or null when it is no plain decimal or out of range. */
+function readWrittenPitch(text: string): WrittenPitch | null {
+  const { amount, run, degrees } = WRITTEN_PITCH.exec(text.trim())?.groups ?? {}
+  if (amount === undefined || Number(run) === 0) return null
+  return {
+    amount: Number(amount),
+    run: run === undefined ? undefined : Number(run),
+    inDegrees: degrees !== undefined,
+  }
+}
+
+/** Whether the text reads as a pitch, in range or not. */
+export function isPitchText(text: string): boolean {
+  return readWrittenPitch(text) !== null
+}
+
+/**
+ * The rise over run for the typed text, or null when it is no pitch or out of range. The unit system
+ * decides only what a bare number is: a rise in 12, or degrees.
+ */
 export function parsePitch(text: string, units: UnitSystem): number | null {
-  const trimmed = text.trim()
-  if (!PLAIN_DECIMAL.test(trimmed)) return null
-  const typed = Number(trimmed)
-  if (units === 'imperial') return allowedRoofPitch(typed / INCHES_PER_FOOT)
-  return allowedRoofPitch(fromDegrees(typed), printedLimitError())
+  const written = readWrittenPitch(text)
+  if (written === null) return null
+  const { amount, run, inDegrees } = written
+  if (inDegrees || (run === undefined && units === 'metric')) {
+    return allowedRoofPitch(fromDegrees(amount), printedLimitError())
+  }
+  return allowedRoofPitch(amount / (run ?? INCHES_PER_FOOT))
 }
 
 /** How far the steepest pitch, as the field prints it in degrees, is past the steepest pitch. */
@@ -50,18 +78,24 @@ function maximumPitchText(units: UnitSystem): string {
   return units === 'imperial' ? `${printedLimit} in 12` : `${printedLimit} degrees`
 }
 
-/** The sentence for a refused entry, with the range in the unit shown. */
+/** The sentence for a text that is no pitch: what to type. */
+export function pitchHint(units: UnitSystem): string {
+  return units === 'imperial'
+    ? 'Enter a rise in 12, such as 6 or 6/12, or an angle such as 30°.'
+    : 'Enter an angle in degrees, such as 30, or a rise in 12 such as 6/12.'
+}
+
+/** The sentence for a pitch out of range, with the range in the unit shown. */
 export function pitchRangeMessage(units: UnitSystem): string {
   return `The pitch must be above 0 and at most ${maximumPitchText(units)}`
 }
 
 /** Like `parsePitch`, and 0 too: a level plane. */
 export function parsePitchOrLevel(text: string, units: UnitSystem): number | null {
-  const trimmed = text.trim()
-  return PLAIN_DECIMAL.test(trimmed) && Number(trimmed) === 0 ? 0 : parsePitch(text, units)
+  return readWrittenPitch(text)?.amount === 0 ? 0 : parsePitch(text, units)
 }
 
-/** The sentence for a refused entry in a field that takes a level plane, with the range shown. */
+/** The sentence for a pitch out of range in a field that takes a level plane. */
 export function pitchOrLevelRangeMessage(units: UnitSystem): string {
   return `The pitch must be at least 0 and at most ${maximumPitchText(units)}`
 }
