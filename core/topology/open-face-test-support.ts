@@ -111,10 +111,7 @@ export interface Mouth {
 
 /** Every mouth in the faces of the wall pieces. */
 export function mouthsOf(walls: readonly Wall[]): Mouth[] {
-  const { graph, footprints } = deriveDrawing(walls)
-  const thicknessOf = graph.edges.map(
-    (edge) => walls.find((wall) => wall.id === edge.wallId)!.thickness,
-  )
+  const { footprints, thicknesses } = deriveDrawing(walls)
   const ends = footprints.flatMap(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) =>
     (
       [
@@ -129,7 +126,7 @@ export function mouthsOf(walls: readonly Wall[]): Mouth[] {
       [aMinus, bMinus],
     ]
     return ends
-      .filter((end) => thicknessOf[end.edgeIndex]! < thicknessOf[edgeIndex]!)
+      .filter((end) => thicknesses[end.edgeIndex]! < thicknesses[edgeIndex]!)
       .filter(({ corners }) => distance(...corners) > LEAST_MOUTH_MM)
       .filter(({ corners }) =>
         faces.some(([from, to]) =>
