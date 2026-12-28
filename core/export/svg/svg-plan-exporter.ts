@@ -7,6 +7,7 @@ import type { UnitPreferences } from '../../units'
 import { preferencesForUnits } from '../../units'
 import { deriveSceneGraph } from '../../scene/scene-graph'
 import { openingProjectionBox } from '../../scene/opening-projection'
+import { openingPlanEnds } from '../../scene/opening-span-ends'
 import { sceneGraphOf } from '../../scene/scene-graph-of'
 import { scopeSceneGraph } from '../../scene/scene-scope'
 import type { DimensionSceneNode, OpeningSceneNode, SceneGraph } from '../../scene/scene-graph'
@@ -30,7 +31,6 @@ import { collectDrawnPrimitives, renderPlanPrimitiveLayer } from './svg-plan-pri
 import { svgRoomShape } from './svg-room-shape'
 import { boundsOfPlanContent, createSvgView } from './svg-view'
 import type { SvgView } from './svg-view'
-import { openingJambPoints } from './svg-wall-gaps'
 import { svgWallShape } from './svg-wall-shapes'
 
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
@@ -196,8 +196,8 @@ function openingBoxLines(opening: OpeningSceneNode, context: SvgPlanContext): st
 
 /** Emit an across-wall `<line>` jamb cap at each of the opening's two jambs. */
 function openingJambs(opening: OpeningSceneNode, context: SvgPlanContext): string[] {
-  const [jambStart, jambEnd] = openingJambPoints(opening)
-  return [jambCap(jambStart, opening, context), jambCap(jambEnd, opening, context)]
+  const { start, end } = openingPlanEnds(opening)
+  return [jambCap(start, opening, context), jambCap(end, opening, context)]
 }
 
 /** Emit one across-wall jamb cap centered on `jamb`, spanning the host thickness. */
