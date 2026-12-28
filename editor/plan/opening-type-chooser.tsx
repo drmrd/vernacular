@@ -1,5 +1,6 @@
 import { type ReactElement } from 'react'
-import { type ElementType } from '../../core'
+import { builtinElementTypes, getEntry, type ElementType } from '../../core'
+import { UnknownOption } from '../design-system'
 import { useOpeningTool } from './opening-tool-context'
 import { groupedOpeningTypes, openingTypeLabel } from './opening-type-options'
 
@@ -23,6 +24,11 @@ export function OpeningOptionGroup({ label, types }: OpeningOptionGroupProps): R
       ))}
     </optgroup>
   )
+}
+
+/** The option for the stored type of an opening when the registry does not hold it. */
+export function UnknownOpeningType({ type }: { type: string }): ReactElement {
+  return <UnknownOption value={type} known={getEntry(builtinElementTypes, type) !== undefined} />
 }
 
 /**

@@ -23,7 +23,7 @@ import {
 import { Stack } from '../design-system'
 import { OpeningControls } from './opening-controls'
 import { LengthField } from './length-field'
-import { OpeningOptionGroup } from './opening-type-chooser'
+import { OpeningOptionGroup, UnknownOpeningType } from './opening-type-chooser'
 import { groupedOpeningTypes } from './opening-type-options'
 import {
   explainedByLimit,
@@ -263,6 +263,7 @@ function OpeningTypeField({ opening, onChangeType }: OpeningTypeFieldProps): Rea
         <OpeningOptionGroup label="Doors" types={doors} />
         <OpeningOptionGroup label="Windows" types={windows} />
         <OpeningOptionGroup label="Passages" types={passages} />
+        <UnknownOpeningType type={opening.type} />
       </select>
     </Stack>
   )

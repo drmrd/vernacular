@@ -14,7 +14,7 @@ import {
   type BaySceneNode,
   type Project,
 } from '../../../core'
-import { Field, Stack } from '../../design-system'
+import { Field, Stack, UnknownOption } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
 import { usePressRefusal, type PressOptions, type PressRefusal } from '../use-press-refusal'
@@ -44,9 +44,7 @@ function BayTypeField({ node, project, press }: BayTypeFieldProps): ReactElement
             {bayType.label}
           </option>
         ))}
-        {getEntry(builtinBayTypes, bay.type) === undefined ? (
-          <option value={bay.type}>{bay.type}</option>
-        ) : null}
+        <UnknownOption value={bay.type} known={getEntry(builtinBayTypes, bay.type) !== undefined} />
       </select>
     </Field>
   )
