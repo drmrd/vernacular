@@ -11,6 +11,7 @@ related:
     decisions/ADR-0178-schema-version-and-revision,
     decisions/ADR-0006-registry-pattern,
     decisions/ADR-0218-exterior-walls-follow-the-rooms-along-the-wall,
+    decisions/ADR-0297-the-top-of-a-wall-is-cut-to-the-roof-over-it,
     decisions/ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings,
   ]
 sourceFiles:
@@ -27,6 +28,8 @@ sourceFiles:
     core/scene/opening-projection.ts,
     core/commands/handlers/opening-commands.ts,
     engine/scene/opening-fill-builder.ts,
+    engine/scene/opening-stone-builder.ts,
+    engine/scene/cut-top-edges.ts,
     engine/scene-view/opening-element-builder.ts,
     engine/materials/material-provider.ts,
     engine/materials/role-appearance.ts,
@@ -35,7 +38,7 @@ sourceFiles:
     editor/plan/drawable-openings.ts,
   ]
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # ADR-0310: An opening has a sill setting and a lintel setting, and masonry cladding makes them stone
@@ -197,7 +200,20 @@ The box is then cut to what the wall allows:
   no sill in the air.
 
 The geometry is computed in `core/`, like the fill parts, so the 3D view and the plan read the
-same boxes.
+same boxes. The 3D view differs from them in one case, a stone that a roof lowers, whose top is at
+the height of the roofing itself. It follows decision 4 of
+[[ADR-0297-the-top-of-a-wall-is-cut-to-the-roof-over-it]]: the view draws that top 0.1 mm lower
+than the box, and it draws no line of the edge overlay where the roofing lies on the top. A stone
+that no roof lowers keeps its height and all its lines.
+
+The gap alone does not decide what shows at a distance, so depth has an order too. The roofing
+and the floor of a box gutter must win over the top of a lowered stone. The gutter floor is
+already one rung of depth bias back, so the top face of the stone goes one rung behind it. The
+front and the ends of the stone take no bias, because the front could then lose to the wall face
+behind it.
+
+The 3D view does not yet do all of this. It leaves out all four top lines of a lowered stone,
+also where the roof is well above the stone, and the top face has no depth bias.
 
 ### 7. The stones are resolved outside the scene node
 

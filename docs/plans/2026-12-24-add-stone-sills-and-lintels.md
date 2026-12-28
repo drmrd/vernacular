@@ -736,6 +736,20 @@ Needs the wall tops of ADR-0297 on the base (`fix/cut-wall-tops-to-the-roof`): `
 
 **Commits:** `test: stop a lintel under a wall top that a roof cuts` / `feat: stop a lintel under a wall top that a roof cuts`
 
+## Cycle 11b: a stone that a roof lowers keeps the gap and draws no line on the roofing
+
+A roof that lowers a stone puts its top at the height of the roofing itself. The stone follows decision 4 of ADR-0297, as a cut wall top does.
+
+**Test files:** `engine/scene-view/opening-stones-under-a-roof.test.ts`, with the roofs shared through `core/scene/opening-stones-test-support.ts`.
+
+**Implementer may touch:** `core/scene/opening-stone-boxes.ts`, `engine/scene/opening-stone-builder.ts`, `engine/scene/opening-fill-builder.ts`.
+
+**Public signatures:** `OpeningStone` gains `underRoof?: true`, set where the roof is lower than the top that the wall alone leaves. `openingBoxTopPositions(node, extents)` gives the top face of an opening box.
+
+**RED cases.** A lintel under the cut of its wall, under a roof that cuts nothing from its wall, and under the floor of a box gutter, and a sill under the cut of its wall: the top of the mesh is 0.1 mm under the roof, and the overlay draws no line along it. A stone under a roof that passes over it, below a stone that a roof lowers, or at the flat top of its wall keeps its height and the lines of every edge.
+
+**Commits:** `test: keep the gap under a roof that lowers a stone, and draw no line on the roofing` / `fix: keep the gap under a roof that lowers a stone, and draw no line on the roofing`
+
 ---
 
 ## After the cycles
