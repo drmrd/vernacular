@@ -88,6 +88,10 @@ describe('angleLockAnnouncement', () => {
   it('rounds the bearing to a whole number', () => {
     expect(angleLockAnnouncement(89.6)).toBe('Locked to 90 degrees')
   })
+
+  it('names a bearing that rounds up to a full turn as zero', () => {
+    expect(angleLockAnnouncement(359.8)).toBe('Locked to 0 degrees')
+  })
 })
 
 describe('snapStatusLabel', () => {

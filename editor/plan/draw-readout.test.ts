@@ -29,4 +29,23 @@ describe('formatReadout', () => {
 
     expect(text.endsWith('45°')).toBe(true)
   })
+
+  it.each([
+    { bearingDeg: 0, shown: '0°' },
+    { bearingDeg: 90, shown: '90°' },
+    { bearingDeg: 359.4, shown: '359°' },
+    { bearingDeg: 359.52, shown: '0°' },
+  ])('shows a bearing of $bearingDeg degrees as $shown', ({ bearingDeg, shown }) => {
+    const text = formatReadout({ lengthMm: 2400, bearingDeg }, DEFAULT_METRIC_PREFERENCES)
+
+    expect(text).toBe(`${formatAdaptiveLength(2400, DEFAULT_METRIC_PREFERENCES)} ${shown}`)
+  })
+
+  it('reads zero for a wall drawn a little under a full turn', () => {
+    const segment = { start: { x: 0, y: 0 }, end: { x: 5000, y: -40 } }
+
+    const text = formatReadout(segmentReadout(segment), DEFAULT_METRIC_PREFERENCES)
+
+    expect(text).toMatch(/ 0°$/)
+  })
 })
