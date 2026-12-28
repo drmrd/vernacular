@@ -1,5 +1,5 @@
 import { useCallback, useRef, type PointerEvent } from 'react'
-import type { OutdoorFace, SurfaceRef, WallSceneNode } from '../../core'
+import { surfaceKey, type OutdoorFace, type SurfaceRef, type WallSceneNode } from '../../core'
 import { useSurfaceSelection } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { catchDistanceMm } from './catch-distance'
@@ -47,7 +47,10 @@ export function useWallFacePlanHighlight(deps: WallFacePlanHighlightDeps): WallF
     (own: SurfaceRef) => {
       const current = surfaceSelection.getHighlightedSurface()
       const last = pointerHighlight.current
-      const found = last !== null && last.own === current ? last.found : current
+      const isOwn = last !== null && last.own === current
+      // An equal ref would still make the canvas draw the whole plan again.
+      if (isOwn && surfaceKey(last.own) === surfaceKey(own)) return
+      const found = isOwn ? last.found : current
       pointerHighlight.current = { own, found }
       surfaceSelection.highlight(own)
     },
