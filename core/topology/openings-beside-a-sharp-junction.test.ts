@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Point, Wall } from '../model/types'
-import { type Arm, armWalls } from './mixed-junction-test-support'
+import { type Arm, armWalls, towards } from './mixed-junction-test-support'
 import { at, wallOf } from './partition-end-test-support'
 import {
   areaClearOf,
@@ -66,7 +66,7 @@ const WAYS_TO_DRAW = [
   {
     drawn: 'toward it',
     draw: (wall: Wall): Wall => ({ ...wall, start: wall.end, end: wall.start }),
-    startOf: (from: number) => RUN_MM - from - DOOR_MM,
+    startOf: (from: number, length = RUN_MM, width = DOOR_MM) => length - from - width,
   },
 ]
 
@@ -198,6 +198,62 @@ describe.each(
         expect(uncoveredArea(others, solid)).toBeCloseTo(bareWithoutIt, AREA_DIGITS)
       },
     )
+  },
+)
+
+const SHORT_MM = 650
+const SHORT_THICKNESS = 300
+
+/** A wall that leaves one end of the short wall, `x` mm along it. */
+type Neighbor = readonly [x: number, thickness: number, degrees: number]
+
+interface CrossedMiters {
+  readonly neighbors: readonly Neighbor[]
+  readonly from: number
+  readonly width: number
+}
+
+const CROSSED_MITERS: readonly CrossedMiters[] = [
+  {
+    neighbors: [
+      [0, 114, 75],
+      [0, THICK, 315],
+      [SHORT_MM, THICK, 210],
+    ],
+    from: 50,
+    width: 600,
+  },
+  {
+    neighbors: [
+      [0, 114, 150],
+      [0, THICK, 45],
+      [SHORT_MM, THICK, 150],
+    ],
+    from: 0,
+    width: 500,
+  },
+]
+
+const neighborWall = ([x, thickness, degrees]: Neighbor, index: number): Wall => {
+  const reach = towards(degrees, RUN_MM)
+  return wallOf(`neighbor-${index}`, [at(x, 0), at(x + reach.x, reach.y)], thickness)
+}
+
+describe.each(CROSSED_MITERS.flatMap((shape) => WAYS_TO_DRAW.map((way) => ({ ...shape, ...way }))))(
+  'a door measured from one junction of a short wall whose mitered ends cross, drawn $drawn',
+  ({ neighbors, from, width, draw, startOf }) => {
+    const short = draw(wallOf('short', [at(0, 0), at(SHORT_MM, 0)], SHORT_THICKNESS))
+    const others = neighbors.map(neighborWall)
+    const walls = [short, ...others]
+
+    it(`covers as much of the other walls with a door of ${width} mm from ${from} mm on`, () => {
+      const opening = door(short, startOf(from, SHORT_MM, width), width)
+
+      const solid = solidOf(walls, [opening])
+
+      const bareWithoutIt = uncoveredArea(others, solidOf(walls))
+      expect(uncoveredArea(others, solid)).toBeCloseTo(bareWithoutIt, AREA_DIGITS)
+    })
   },
 )
 
