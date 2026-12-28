@@ -3,16 +3,19 @@ import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   assignSurfaceTreatment,
-  builtinCladdingPatterns,
-  getEntry,
   solidTreatment,
-  treatmentForPattern,
   type PatternFinish,
   type ProjectCommand,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../../core'
-import { BRICK_FIELDS, field, sizeList } from '../../paint/cladding-values-brick-size-test-support'
+import {
+  BRICK_FIELDS,
+  field,
+  firstPickOf,
+  inSize,
+  sizeList,
+} from '../../paint/cladding-values-brick-size-test-support'
 import {
   brickColorChip,
   chosenMortarSwatches,
@@ -29,16 +32,14 @@ const [FIRST, SECOND, THIRD] = distinctSwatches()
 const STACK = { ...stack(), id: 'c7' }
 const SURFACE: SurfaceRef = { kind: 'chimney', chimneyId: 'c7' }
 
-function firstPickOf(patternId: string): SurfaceTreatment {
-  return treatmentForPattern(getEntry(builtinCladdingPatterns, patternId)!)
-}
-
 /** The cladding in the first color, with the second one as its mortar. */
 function mortared(patternId: string): PatternFinish {
-  return { ...(firstPickOf(patternId) as PatternFinish), colors: [FIRST.color, SECOND.color] }
+  return { ...firstPickOf(patternId), colors: [FIRST.color, SECOND.color] }
 }
 
 const FLEMISH = mortared('brick-flemish-bond')
+/** In a listed size other than the default, which a change that starts the bond afresh loses. */
+const OLDER_FLEMISH = inSize(FLEMISH, 'us-common-1889')
 
 function renderStackFinish(treatment?: SurfaceTreatment) {
   const dispatch = vi.fn<(command: ProjectCommand) => void>()
@@ -111,11 +112,11 @@ describe('the Finish section of a stack in a brick bond', () => {
     ['a brick color', brickColorChip, [THIRD.color, SECOND.color]],
     ['a mortar color', mortarChip, [FIRST.color, THIRD.color]],
   ])('keeps the bond, its size, and the other color on %s', async (_, chip, colors) => {
-    const dispatch = renderStackFinish(FLEMISH)
+    const dispatch = renderStackFinish(OLDER_FLEMISH)
 
     await userEvent.setup().click(chip(THIRD.name))
 
-    expectAssigned(dispatch, { ...FLEMISH, colors })
+    expectAssigned(dispatch, { ...OLDER_FLEMISH, colors })
   })
 
   it('turns to a solid color in the brick color on "Plain color"', async () => {

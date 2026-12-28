@@ -15,11 +15,15 @@ import { typingUser } from '../plan/live-field-test-support'
 import { DISTINCT_COLORS, LEFT } from './cladding-values-fixtures-test-support'
 import { renderCladdingValues } from './cladding-values-test-support'
 
+/** The treatment that the picker stores at the first pick of a cladding. */
+export function firstPickOf(patternId: string): PatternFinish {
+  return treatmentForPattern(getEntry(builtinCladdingPatterns, patternId)!) as PatternFinish
+}
+
 /** A bond as the picker first stores it, in the modular brick, in two colors of its own. */
 export function bondOf(patternId: string): PatternFinish {
-  const first = treatmentForPattern(getEntry(builtinCladdingPatterns, patternId)!)
   const colors = [DISTINCT_COLORS[0]!.color, DISTINCT_COLORS[1]!.color]
-  return { ...(first as PatternFinish), colors }
+  return { ...firstPickOf(patternId), colors }
 }
 
 export const inSize = (bond: PatternFinish, sizeId: string): PatternFinish =>

@@ -1,25 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { act, screen, within } from '@testing-library/react'
-import {
-  builtinBrickSizes,
-  builtinCladdingPatterns,
-  getEntry,
-  inBrickSize,
-  treatmentForPattern,
-  type PatternFinish,
-} from '../../../core'
-import { chooseSize } from '../../paint/cladding-values-brick-size-test-support'
+import { builtinBrickSizes, inBrickSize } from '../../../core'
+import { chooseSize, firstPickOf } from '../../paint/cladding-values-brick-size-test-support'
 import { installFakeClock, typingUser } from '../../plan/live-field-test-support'
-import { renderElementInspector } from '../element-editor-test-support'
 import { chooseUnit, pause, textField, typeAndPause } from '../live-inspector-test-support'
-import { chimneyEditor } from './chimney-editor'
-import {
-  CHIMNEY_ID,
-  CHIMNEY_REF,
-  projectWith,
-  renderStackIn,
-  stack,
-} from './chimney-inspector-test-support'
+import { CHIMNEY_ID, projectWith, renderStackIn, stack } from './chimney-inspector-test-support'
 
 installFakeClock()
 
@@ -27,10 +12,6 @@ const KEY = `chimney:${CHIMNEY_ID}`
 const OTHER_STACK_ID = 'c2'
 const OTHER_KEY = `chimney:${OTHER_STACK_ID}`
 const SIZES = Object.values(builtinBrickSizes.entries)
-
-function firstPickOf(patternId: string): PatternFinish {
-  return treatmentForPattern(getEntry(builtinCladdingPatterns, patternId)!) as PatternFinish
-}
 
 const COMMON_BOND = firstPickOf('brick-common-bond')
 
@@ -81,8 +62,7 @@ describe('the masonry finish of a chimney stack in the inspector', () => {
     const project = projectWith([stack()])
     project.meta.units = 'imperial'
     project.paint = { [KEY]: COMMON_BOND }
-    const dispatch = vi.fn()
-    renderElementInspector(chimneyEditor, { project, element: CHIMNEY_REF, dispatch })
+    const { session } = renderStackIn(project)
     const units = () => screen.getByRole('group', { name: 'Course height unit' })
     const pressed = () => within(units()).getByRole('button', { pressed: true })
     expect(pressed()).toHaveTextContent('in')
@@ -94,6 +74,7 @@ describe('the masonry finish of a chimney stack in the inspector', () => {
     await typingUser().tab()
     pause()
 
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(session.getProject().paint).toStrictEqual({ [KEY]: COMMON_BOND })
+    expect(session.canUndo()).toBe(false)
   })
 })
