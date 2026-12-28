@@ -106,7 +106,9 @@ into three groups.
 
 9. **A delete is spoken.** The live region says "Deleted Wall 1", or "Deleted 3 elements". It names
    only what the delete took. An element that an undo had removed before is still in the selection and
-   does not count, and a delete that was refused says nothing.
+   does not count, and a delete that was refused says nothing. The sentence is spoken only while Select
+   is armed. The feedback of another armed tool holds its own work, such as the corners of a roof
+   outline, and a sentence from elsewhere would replace it.
 
 10. **A list shows a stored choice that it does not hold.** It reads "Unknown (dutch-door)", with the
     stored id in parentheses, after the known choices. Nothing is stored until the user picks another
@@ -175,6 +177,8 @@ into three groups.
 - Which names are known depends on the browser. A very new name can be refused by an old one.
 - In the 3D view an element also leaves the list when it goes out of the picture. The focus then
   moves to a neighbor in the same way.
+- A delete while another tool is armed does not name what it took. The live region says "Selection
+  cleared", or keeps the sentence of the tool if there is one.
 - Cut does not say what it took. It shares the focus rule but not the sentence of decision 9.
 
 ## References
