@@ -27,7 +27,7 @@ export interface OpeningStoneSite {
   readonly reach: OpeningFillExtent
   /** The flat top of the wall above the opening, up from the floor line. */
   readonly topMm: number
-  /** The lowest that a roof is over a stone, up from the floor line; absent where none cuts the wall. */
+  /** The lowest that a roof is over a stone, up from the floor line; absent where none can be lower. */
   readonly roofOver?: (stone: Pick<OpeningStone, 'along' | 'across'>) => number
   /** The other openings of the same host wall. */
   readonly neighbors: readonly OpeningSceneNode[]
@@ -164,7 +164,10 @@ export function openingStoneBoxes(
 }
 
 /** The outline of a stone on the plan, out from the face of the wall by its projection. */
-export function openingStoneOutline(node: OpeningSceneNode, stone: OpeningStone): Point[] {
+export function openingStoneOutline(
+  node: OpeningSceneNode,
+  stone: Pick<OpeningStone, 'along' | 'across'>,
+): Point[] {
   const { along, across } = stone
   const [faceMm, frontMm] = across.min > 0 ? [across.min, across.max] : [across.max, across.min]
   return outlineFromFace(node, along, { faceMm, frontMm })

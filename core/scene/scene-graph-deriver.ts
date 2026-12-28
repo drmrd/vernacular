@@ -226,12 +226,12 @@ function cachedWallNodes(): WallNodeDeriver {
   }
 }
 
-/** The wall node after the cut, the key of its cut, and what the cut was last read from. */
+/** The wall node after the cut, the key of what the roofs give it, and what that was last read from. */
 interface CachedCutWallNode {
   elevation: number
   thickestWall: number
   covers: readonly WallCoverOnFloor[]
-  topCutKey: string
+  roofKey: string
   node: WallSceneNode
 }
 
@@ -251,9 +251,9 @@ function sameCovers(
 
 /**
  * Gives a wall node its cut, and keeps the cut node while the node without the cut is the same
- * object and the cut has the same values. The cut is not worked out again while the elevation and the
- * thickest wall of the floor and the covers are as before. Otherwise it comes in new arrays, so it is
- * compared by value.
+ * object and the cut and the roofing below its flat top have the same values. They are not worked out
+ * again while the elevation and the thickest wall of the floor and the covers are as before.
+ * Otherwise they come in new arrays, so they are compared by value.
  */
 function cachedCutWallNodes(): SceneNodeDerivations['cutWallNode'] {
   const cache = new WeakMap<WallSceneNode, CachedCutWallNode>()
@@ -268,9 +268,9 @@ function cachedCutWallNodes(): SceneNodeDerivations['cutWallNode'] {
       return cached.node
     }
     const derived = cutWallNode(wall, covers)
-    const topCutKey = JSON.stringify(derived.topCut ?? null)
-    const node = cached?.topCutKey === topCutKey ? cached.node : derived
-    cache.set(wall.node, { elevation, thickestWall, covers, topCutKey, node })
+    const roofKey = JSON.stringify([derived.topCut, derived.roofBelowTop])
+    const node = cached?.roofKey === roofKey ? cached.node : derived
+    cache.set(wall.node, { elevation, thickestWall, covers, roofKey, node })
     return node
   }
 }

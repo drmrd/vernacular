@@ -4,6 +4,7 @@ import {
   requiredPlanBounds,
   type PlanBounds,
 } from '../geometry/plan-bounds'
+import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
 import { midpoint } from '../geometry/point'
 import { rectangleOutline } from '../geometry/turned-outlines'
 import { pathEnd, pathLength, pathStart, tangentAlong } from '../geometry/wall-path'
@@ -83,8 +84,37 @@ export function wallTopCut(
   return cutParts.length === 0 ? undefined : cutParts
 }
 
-/** The wall node with its `topCut`; a wall that no roof cuts comes back as the same object. */
+/** Whether the cover lies over a part of the ground, and does not only meet it from outside. */
+function passesOver({ pieces }: WallCoverOnFloor, ground: readonly Point[]): boolean {
+  const insideGround = insideHalfPlanes(ground)
+  return pieces.some((piece) => clipToHalfPlanes(piece, insideGround).length > 0)
+}
+
+/**
+ * The pieces that go below the flat top of the wall, of the roofs that pass over it. A roof that
+ * ends against the wall passes over none of its ground, so the wall and its stones rise past it.
+ */
+function roofBelowTopOf(
+  wall: WallOnFloor,
+  covers: readonly WallCoverOnFloor[],
+): WallSceneNode['roofBelowTop'] {
+  const { node, elevation } = wall
+  const flatHeight = wallHeight(node)
+  const ground = groundUnder(wall)
+  const pieces = covers
+    .filter((cover) => cover.elevation >= elevation && passesOver(cover, ground))
+    .flatMap((cover) => raisedCover(cover.pieces, cover.elevation - elevation))
+    .filter((piece) => piece.some(({ height }) => height < flatHeight))
+  return pieces.length === 0 ? undefined : pieces
+}
+
+/**
+ * The wall node with its `topCut` and its `roofBelowTop`. A wall that no roof goes below comes back
+ * as the same object; no roof cuts it either.
+ */
 export function cutWallNode(wall: WallOnFloor, covers: readonly WallCoverOnFloor[]): WallSceneNode {
+  const roofBelowTop = roofBelowTopOf(wall, covers)
+  if (roofBelowTop === undefined) return wall.node
   const topCut = wallTopCut(wall, covers)
-  return topCut === undefined ? wall.node : { ...wall.node, topCut }
+  return { ...wall.node, roofBelowTop, ...(topCut && { topCut }) }
 }

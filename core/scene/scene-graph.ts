@@ -92,6 +92,12 @@ export interface WallSceneNode extends ElementSceneNode {
    * roof above the host floor. Absent on a wall that no roof cuts. `height` stays the flat height.
    */
   topCut?: WallCover
+  /**
+   * The roofing that is lower than the flat top of the wall anywhere, of each roof that passes over
+   * the wall: convex pieces with heights above the host floor, on the wall and beside it. A stone of
+   * an opening stands out under it. Absent where no such roof is lower.
+   */
+  roofBelowTop?: WallCover
 }
 
 export interface RoomSceneNode extends ElementSceneNode {
