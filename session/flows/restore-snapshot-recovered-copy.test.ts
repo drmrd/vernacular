@@ -62,9 +62,11 @@ function failDocumentWrites(ports: TestPorts): void {
 /** From now on the snapshots of the store cannot remove the recovered copy. Call before the open. */
 function rejectRecoveredCopyRemoval(ports: TestPorts): void {
   const realSnapshots = ports.workspace.snapshots.bind(ports.workspace)
+  const reject = () => Promise.reject(new Error('the file cannot be removed'))
   ports.workspace.snapshots = (id) =>
     Object.assign(realSnapshots(id), {
-      removeRecoveredCopy: () => Promise.reject(new Error('the file cannot be removed')),
+      removeRecoveredCopy: reject,
+      discardRecoveredCopy: reject,
     })
 }
 
