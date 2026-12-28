@@ -127,19 +127,20 @@ export function useResolveUnderlaysOnOpen({
     for (const contentHash of pending) {
       inFlight.add(contentHash)
     }
+    const isMounted = () => mountedRef.current
     void decodePendingUnderlays(pending, {
       assets,
       cache,
       inFlight,
       failed,
-      isMounted: () => mountedRef.current,
+      isMounted,
       notify: (message) => {
-        if (mountedRef.current) {
+        if (isMounted()) {
           notify(message)
         }
       },
       onDecoded: () => {
-        if (mountedRef.current) {
+        if (isMounted()) {
           setDecodeTick((tick) => tick + 1)
         }
       },
