@@ -6,8 +6,11 @@ import {
   mouthsOf,
   mouthsStrokedAcross,
   openPointsOffTheLines,
+  splitStarArbitrary,
+  splitStarWalls,
   starArbitrary,
   starWalls,
+  type SplitStar,
   type StarArm,
 } from './open-face-test-support'
 import { at, wallOf } from './partition-end-test-support'
@@ -105,6 +108,48 @@ describe('the face lines of a wall that stands beside a buried stub', () => {
       line([-60, -HALF_THICK], [-60, -37.5]),
       line([-60, 37.5], [-60, RUN_MM]),
     ])
+  })
+
+  it('stop at the two corners of a thinner wall that ends on the wall going on from the stub', () => {
+    const walls = [
+      wallOf('through', [at(0, -RUN_MM), at(0, RUN_MM)], THICK_MM),
+      wallOf('stub', [at(0, 0), at(60, 0)], 100),
+      wallOf('side', [at(60, 0), at(RUN_MM, 0)], MIDDLE_MM),
+      arm('thin', 50, 25),
+    ]
+
+    const cut = cutLines(walls)
+
+    expect(cut['side']!.stroked).toEqual([
+      line([HALF_THICK, 150], [262.5, 150]),
+      line([380.8, 150], [RUN_MM, 150]),
+      line([HALF_THICK, -150], [RUN_MM, -150]),
+    ])
+  })
+
+  it('hold no line across a mouth in any star with one arm split into a stub and a wall', () => {
+    const onTheWallBehindTheStub: SplitStar = {
+      arms: [
+        { thickness: THICK_MM, degrees: 90 },
+        { thickness: THICK_MM, degrees: 270 },
+        { thickness: 150, degrees: 0 },
+        { thickness: 75, degrees: 25 },
+      ],
+      splitArm: 2,
+      stubMm: 60,
+      onwardThickness: MIDDLE_MM,
+    }
+    expect(mouthsOf(splitStarWalls(onTheWallBehindTheStub))).not.toEqual([])
+
+    fc.assert(
+      fc.property(splitStarArbitrary(), (star) => {
+        const walls = splitStarWalls(star)
+        const { faceLines } = cutWalls(cutInputOf(walls))
+
+        expect(mouthsStrokedAcross(walls, faceLines)).toEqual([])
+      }),
+      { examples: [[onTheWallBehindTheStub]], numRuns: STAR_RUNS, seed: STAR_SEED },
+    )
   })
 })
 
