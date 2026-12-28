@@ -97,6 +97,15 @@ describe('decoding finish regions that repeat an id', () => {
     expect(read.paint).toStrictEqual({ ...paint, ...paintOf(BRICK_RED, 'base-3') })
   })
 
+  it('passes over the id that a later region has when that region has no finish', () => {
+    const later = storedRegion('base-2', exteriorScope(SHARED_FLOOR_ID))
+
+    const read = projectRead(fileWith([OUTSIDE, IN_ROOM, later], paintOf(BRICK_RED, 'base')))
+
+    expect(read.finishRegions).toEqual([OUTSIDE, { ...IN_ROOM, id: 'base-3' }, later])
+    expect(read.paint).toStrictEqual(paintOf(BRICK_RED, 'base', 'base-3'))
+  })
+
   it('passes over the id that the finish of a removed region has', () => {
     const paint = { ...paintOf(BRICK_RED, 'base'), ...paintOf(SAGE, 'base-2') }
 
