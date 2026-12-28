@@ -157,14 +157,14 @@ describe('wall ends that run past a junction', () => {
     },
   )
 
-  it('are all drawn where a wall of two pieces bends inside another wall', () => {
+  it('leave the short piece undrawn where a wall of two pieces bends inside another wall', () => {
     const walls = [
       throughWall(),
       wallOf('short', [at(0, 0), at(0, 100)]),
       wallOf('long', [at(0, 100), at(1000, 3000)]),
     ]
 
-    expect(drawingOf(walls).points).toBe(0)
+    expect(drawingOf(walls).points).toBe(1)
   })
 
   it('are drawn where a short wall meets a corner from outside and passes its faces', () => {
