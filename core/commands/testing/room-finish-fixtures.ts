@@ -68,7 +68,7 @@ export function roomNodeAt(
   return room
 }
 
-/** The floor or ceiling of the room at the point, as the room is now. */
+/** The surface of the room at the point, its floor unless another kind is named, as the room is now. */
 export function roomSurfaceAt(
   project: Project,
   point: Point,

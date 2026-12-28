@@ -27,7 +27,7 @@ export const ASSIGN_SURFACE_TREATMENT = 'paint/assign'
 export interface AssignSurfaceTreatmentParams {
   key: string
   treatment: SurfaceTreatment
-  /** For a room's own floor or ceiling: the room, and the record the finish belongs to. */
+  /** For a surface of one room: the room, and the record the finish belongs to. */
   room?: RoomTarget
 }
 
@@ -80,7 +80,7 @@ export const CLEAR_SURFACE_PAINT = 'paint/clear'
 
 export interface ClearSurfacePaintParams {
   key: string
-  /** For a room's own floor or ceiling: the record to remove when nothing else uses it. */
+  /** For a surface of one room: the record to remove when nothing else uses it. */
   roomRecordId?: string
 }
 
