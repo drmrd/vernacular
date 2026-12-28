@@ -2,15 +2,8 @@ import { useMemo, useSyncExternalStore } from 'react'
 import type { SurfaceRef } from '../../core'
 import { useEditorSession, useHighlightedSurface, useSurfaceSelection } from '../../bridge'
 import type { DrawPlanOptions } from './draw-plan'
+import { MARKED_KINDS } from './marked-faces'
 import { wallFaceFinish, type StoryOutdoorFaces } from './wall-face-finish'
-
-/** The kinds of active surface that the plan marks. */
-const MARKED_KINDS: ReadonlySet<SurfaceRef['kind']> = new Set([
-  'wall-face',
-  'story-exterior',
-  'room-walls',
-  'story-walls',
-])
 
 /**
  * The active surface when it is a wall face, the outside of a story, or the walls of a room or of
