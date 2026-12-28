@@ -186,7 +186,7 @@ describe('a stone that a roof lowers along a part of its top', () => {
       top: 2220,
       along: 'y',
       front: 8095,
-      clear: [[1000, 2200]],
+      clear: [[1010, 2200]],
       clearEnd: [2200],
     },
     {
@@ -227,6 +227,18 @@ describe('a stone that a roof lowers along a part of its top', () => {
         [4300, 4600],
       ],
       clearEnd: [3400, 4600],
+    },
+    {
+      // The roofing rises 0.0075 per mm westward, so it is 5 up at 667 from the east end.
+      where: 'under an eave so far out of square that the far end clears the roofing',
+      part: 'lintel',
+      roofs: [roofOutOfSquare(2700, 120)],
+      window: { position: 4000, height: 1600 },
+      top: 2618.01,
+      along: 'x',
+      front: -95,
+      clear: [[3400, 3933]],
+      clearEnd: [3400],
     },
   ])('draws the top lines only where the top is clear of the roofing: $where', (stoneCase) => {
     const stone = stoneMesh(stoneCase)
