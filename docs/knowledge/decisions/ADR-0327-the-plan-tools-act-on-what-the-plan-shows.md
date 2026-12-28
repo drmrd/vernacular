@@ -24,11 +24,12 @@ sourceFiles:
     editor/plan/calibration-tool.ts,
     editor/plan/selection-key-actions.ts,
     editor/plan/use-calibration-arming.ts,
+    editor/plan/use-calibration-interaction.ts,
     editor/plan/use-element-handles.ts,
     editor/plan/use-underlay.ts,
   ]
 status: current
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 # ADR-0327: The plan tools act on what the plan shows
