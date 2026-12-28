@@ -35,7 +35,7 @@ sourceFiles:
     .github/workflows/mutation.yml,
   ]
 status: current
-updated: 2026-11-22
+updated: 2026-12-28
 ---
 
 # ADR-0225: GREEN commits are proven by their RED tests
@@ -130,9 +130,10 @@ Using only covered lines means a mutant with no coverage never repeats a check 3
 
 The script writes its configs under `<worktree>/.green-proof/`, which no commit tracks and the
 worktree removal deletes: a Vitest config that narrows `include` to the RED files with
-`vitest.related` set to false, a Stryker config whose `mutate` array holds `path:start-end`
-ranges, the JSON reporter, and `thresholds.break` set to null. A green proof run sets
-`incremental` to false, so it never reads or writes the weekly incremental file.
+`vitest.related` set to false and gives each test the same 30 seconds as check 2, a Stryker
+config whose `mutate` array holds `path:start-end` ranges, the JSON reporter, and
+`thresholds.break` set to null. A green proof run sets `incremental` to false, so it never reads
+or writes the weekly incremental file.
 
 A proof runs Stryker with four processes. By default Stryker starts almost one for each core, and
 half of them load the whole type program before the first mutant runs. A proof has few mutants. On
@@ -202,7 +203,9 @@ installs inside its own worktree. `ci-complete` lists it in `needs`, so a failin
 required check, and a skipped job on `push` and `merge_group` counts as a pass. The job runs
 `pnpm green:proof --range "$PROOF_RANGE" --mutation-budget-minutes 15`, with the range passed
 through an environment variable and never as an inline expression. It is a separate job so the
-fast `ping-pong` job stays fast. The job timeout is 60 minutes, twice the longest measured run rounded up to 5 minutes.
+fast `ping-pong` job stays fast. The job timeout is 120 minutes. The job proves each cycle by itself,
+so its time grows with the number of commits: a pull request with 126 cycles took 39 minutes, and
+one with about 200 takes more than an hour.
 
 ### The mutation time budget
 
@@ -255,7 +258,7 @@ run that is cancelled or times out still saves its partial file, so the next wee
   uncapped mutation would have added about 47 more. With the 15-minute cap, that range took
   29 min 43 s under heavy load, and the cap was never reached. That reading is weak: 27 of the 28
   Stryker runs stopped at start, because those commits predate the Stryker 10 upgrade, so the
-  mutation time there is not a real measure. The cap and the 60-minute job timeout rest on this
+  mutation time there is not a real measure. The cap and the first job timeout of 60 minutes rest on this
   pull request's own range, which changes only tooling under `scripts/`. No range with application
   code has been measured yet. One synthetic 6-line change in `core/` spent 399 s in the mutation
   check on a loaded machine. The cap and the warn-only status of check 4 keep the job inside its
