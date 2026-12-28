@@ -21,7 +21,22 @@ import { InstalledTexturePicker } from '../paint/texture-picker'
 import type { OutdoorWall } from './outdoor-wall'
 import { StoryCladdingActions } from './story-cladding-actions'
 
+/** What the controls call the thing that stands outdoors: a wall, or a facet of a bay. */
+const PART_WORDS = {
+  wall: {
+    choice: 'This wall',
+    showsStory: 'This side shows the cladding of its story.',
+    remove: "Remove this wall's cladding",
+  },
+  facet: {
+    choice: 'This facet',
+    showsStory: 'This facet shows the cladding of its story.',
+    remove: "Remove this facet's cladding",
+  },
+}
+
 export interface OutsideFinishControlsProps {
+  part?: keyof typeof PART_WORDS
   face: Omit<OutdoorWallSide, 'floorId'>
   outdoor: OutdoorWall
   /** The surface that the controls finish: the story of the face, or the face itself. */
@@ -37,16 +52,17 @@ interface AppliesToSwitchProps {
   region: SurfaceRef
   surface: SurfaceRef
   onSelect: (surface: SurfaceRef) => void
+  part: keyof typeof PART_WORDS
 }
 
-function AppliesToSwitch({ story, region, surface, onSelect }: AppliesToSwitchProps) {
+function AppliesToSwitch({ story, region, surface, onSelect, part }: AppliesToSwitchProps) {
   const storyValue = surfaceKey(story)
   return (
     <Segmented
       label="Applies to"
       options={[
         { value: storyValue, label: 'This story' },
-        { value: surfaceKey(region), label: 'This wall' },
+        { value: surfaceKey(region), label: PART_WORDS[part].choice },
       ]}
       value={surfaceKey(surface)}
       onSelect={(value) => onSelect(value === storyValue ? story : region)}
@@ -73,10 +89,12 @@ function SolidFinish({ surface, treatment, dispatch }: SolidFinishProps) {
 }
 
 type FaceCladdingProps = Pick<AppliesToSwitchProps, 'story' | 'region'> &
-  Pick<OutsideFinishControlsProps, 'treatmentFor' | 'dispatch'> & { onGiveUp: () => void }
+  Pick<OutsideFinishControlsProps, 'treatmentFor' | 'dispatch'> &
+  Pick<AppliesToSwitchProps, 'part'> & { onGiveUp: () => void }
 
 /** What a face says about the cladding of its story, or the button that gives up its own. */
-function FaceCladding({ story, region, treatmentFor, dispatch, onGiveUp }: FaceCladdingProps) {
+function FaceCladding(props: FaceCladdingProps) {
+  const { story, region, treatmentFor, dispatch, part, onGiveUp } = props
   function giveUpOwnCladding(): void {
     dispatch(clearSurfacePaint(region))
     onGiveUp()
@@ -86,12 +104,12 @@ function FaceCladding({ story, region, treatmentFor, dispatch, onGiveUp }: FaceC
   if (treatmentFor(region) !== undefined) {
     return (
       <Button onClick={giveUpOwnCladding}>
-        {storyTreatment ? "Use the story's cladding" : "Remove this wall's cladding"}
+        {storyTreatment ? "Use the story's cladding" : PART_WORDS[part].remove}
       </Button>
     )
   }
   if (storyTreatment === undefined) return null
-  return <p className="finish-section__hint">This side shows the cladding of its story.</p>
+  return <p className="finish-section__hint">{PART_WORDS[part].showsStory}</p>
 }
 
 /** The controls that clad the outdoor face of one side of a wall, or the whole story of the wall. */
@@ -103,6 +121,7 @@ export function OutsideFinishControls({
   treatmentFor,
   recent,
   dispatch,
+  part = 'wall',
 }: OutsideFinishControlsProps) {
   const [giveUpCount, setGiveUpCount] = useState(0)
   const region = exteriorRegionRef(wallId, side)
@@ -113,7 +132,7 @@ export function OutsideFinishControls({
   const target = { surface, treatment, dispatch }
   return (
     <>
-      <AppliesToSwitch {...{ story, region, surface }} onSelect={onSelectSurface} />
+      <AppliesToSwitch {...{ story, region, surface, part }} onSelect={onSelectSurface} />
       <PatternPicker {...target} />
       <ColorPicker {...target} finishId={finishIdOf(treatment)} recent={recent} />
       {/* A live field keeps a refused text until its stored value changes, and the story can have
@@ -127,7 +146,7 @@ export function OutsideFinishControls({
         <StoryCladdingActions {...target} story={storyCladding} />
       ) : (
         <FaceCladding
-          {...{ story, region, treatmentFor, dispatch }}
+          {...{ story, region, treatmentFor, dispatch, part }}
           onGiveUp={() => setGiveUpCount((count) => count + 1)}
         />
       )}
