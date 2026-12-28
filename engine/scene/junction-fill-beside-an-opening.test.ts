@@ -168,6 +168,7 @@ const THIN = 114
 const THROUGH_THICK = 600
 const WIDE_DOOR = 900
 const RUN_MM = 3000
+const OVER_RUN_MM = 2000
 /** The fill of this T is the triangle (-57, -300), (57, -300), (0, 300). */
 const T_FILL_AREA = (THIN * THROUGH_THICK) / 2
 const ON_A_FACE_MM = 1
@@ -218,6 +219,27 @@ describe.each([
 
     expect(facesInDoorway(meshes, west)).toEqual([])
     expectVolume(fillVolume(meshes), solidVolume - T_FILL_AREA * share * DOOR_HEIGHT)
+  })
+})
+
+/** The through wall `long` shares the line of the shorter wall `over` on both sides of the stem. */
+const long = wallOf('long', [at(-RUN_MM, 0), at(RUN_MM, 0)], THICK)
+const over = wallOf('over', [at(-OVER_RUN_MM, 0), at(OVER_RUN_MM, 0)], THICK)
+const SHARED_LINE_T = [long, over, wallOf('stem', [at(0, -RUN_MM), at(0, 0)], THIN)]
+/** A place in the fill, east of the stem's center line. */
+const IN_SHARED_FILL: Point = at(12, -150)
+
+describe.each([
+  { host: long, from: RUN_MM },
+  { host: over, from: OVER_RUN_MM },
+])('the 3D fill of a T beside a door on $host.id, where two walls share a line', (shared) => {
+  it('is open over the doorway and stands above it', () => {
+    const door = openingOn(shared.host, { ...DOOR, from: shared.from, width: WIDE_DOOR })
+    const fills = fillsOf(meshesFor(SHARED_LINE_T, [door]))
+
+    const solid = [1000, 2200].map((height) => isSolidAt(fills, IN_SHARED_FILL, height))
+
+    expect(solid).toEqual([false, true])
   })
 })
 
