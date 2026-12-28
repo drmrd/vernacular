@@ -15,7 +15,7 @@ import { getOrCreate } from '../topology/get-or-create'
 import { heightAt, spanAlong, type FaceExtent } from './finish-region-anchors'
 import { indoorFaces, type IndoorFace } from './indoor-faces'
 import { outdoorFaces, type OutdoorFace } from './outdoor-faces'
-import { visibleStretches, type AlongRange } from './visible-wall-stretches'
+import { visibleStretches, type AlongRange, type WallSideStretch } from './visible-wall-stretches'
 
 /**
  * A polygon in face millimeters: x along the wall from its start, y above the floor level of the
@@ -71,7 +71,7 @@ function stretchesOfStory(geometry: FloorPlanGeometry): StoryStretches {
 function stretchesOfScope(
   geometry: FloorPlanGeometry,
   scope: FinishRegionScope,
-): readonly OutdoorFace[] {
+): readonly WallSideStretch[] {
   const { indoor, outdoor } = stretchesOfStory(geometry)
   if (scope.kind === 'room') {
     return indoor.filter(({ room }) => room.recordId === scope.roomRecordId)

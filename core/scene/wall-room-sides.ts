@@ -142,7 +142,7 @@ function sidesAmong(place: WallPlace, rings: readonly PreparedRing[]): WallRoomS
  * The distance of `point` from the wall's start, in mm, measured along the wall's direction; the
  * wall must have a length.
  */
-export function distanceAlongWall(wall: WallSceneNode, point: Point): number {
+export function distanceAlongWall(wall: Pick<WallSceneNode, 'path'>, point: Point): number {
   const path = wall.path
   return dot(subtract(point, pathStart(path)), tangentAlong(path, 0))
 }
