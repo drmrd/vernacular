@@ -62,16 +62,15 @@ export function PatternPicker({ surface, treatment, dispatch }: PatternPickerPro
         />
         {Object.values(family.entries).map((pattern) => {
           const chosen = pattern.id === stored?.patternId ? stored : undefined
+          const offered = treatmentInPattern(pattern, treatment)
           return (
             <PatternChoice
               key={pattern.id}
               pattern={pattern}
-              colors={swatchColors(pattern, chosen ?? treatmentInPattern(pattern, treatment))}
+              colors={swatchColors(pattern, chosen ?? offered)}
               group={group}
               checked={chosen !== undefined}
-              onChoose={() =>
-                dispatch(assignSurfaceTreatment(surface, treatmentInPattern(pattern, treatment)))
-              }
+              onChoose={() => dispatch(assignSurfaceTreatment(surface, offered))}
             />
           )
         })}
