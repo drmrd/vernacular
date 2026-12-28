@@ -36,6 +36,14 @@ export interface ShownFacet {
   readonly side: 'left' | 'right'
 }
 
+/** The held side of a facet if it stands outdoors, else the first side that does. */
+export function outdoorSideOf(
+  { sides }: CladdableFacet,
+  heldSide: 'left' | 'right' | undefined,
+): 'left' | 'right' {
+  return sides.find((side) => side === heldSide) ?? sides[0]
+}
+
 /**
  * The facet that the finish section shows: the one with the active face, else the chosen one, else
  * the one nearest the start of the host wall. An active face that looks into the room gives way to
@@ -52,9 +60,7 @@ export function shownFacet(
     facets.find(({ index }) => index === chosenIndex) ??
     nearestStart
   if (facet === undefined) return undefined
-  const activeSide = sideOnWall(active, facet.wallId)
-  const side = facet.sides.find((outdoorSide) => outdoorSide === activeSide) ?? facet.sides[0]
-  return { facet, side }
+  return { facet, side: outdoorSideOf(facet, sideOnWall(active, facet.wallId)) }
 }
 
 /**

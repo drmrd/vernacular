@@ -15,7 +15,13 @@ import {
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
 import { isFacetFaceOfBay } from '../../paint/entity-surface'
 import { sideOnWall } from '../../plan/wall-face-options'
-import { facetTarget, shownFacet, type CladdableFacet, type ShownFacet } from './bay-facet-finish'
+import {
+  facetTarget,
+  outdoorSideOf,
+  shownFacet,
+  type CladdableFacet,
+  type ShownFacet,
+} from './bay-facet-finish'
 
 export interface ShownBayFacet extends ShownFacet {
   /** The surface that the controls finish: the story while that or nothing is active, else the
@@ -91,10 +97,28 @@ function useReplaceLostRegion(bayOnStory: BayOnStory, shownSurface: SurfaceRef |
   }, [surfaceSelection, replacement])
 }
 
+/** The facet that was active or chosen last, with the side that the section showed of it. */
+interface ChosenFacet {
+  readonly index: number
+  readonly side: 'left' | 'right'
+}
+
+/** The facet and side of the active face, else those of the chosen facet. */
+function facetAndSideOf(
+  facets: readonly CladdableFacet[],
+  active: SurfaceRef | null,
+  chosen: ChosenFacet | undefined,
+): ShownFacet | undefined {
+  const shown = shownFacet(facets, active, chosen?.index)
+  if (shown === undefined || sideOnWall(active, shown.facet.wallId) !== undefined) return shown
+  return { facet: shown.facet, side: outdoorSideOf(shown.facet, chosen?.side) }
+}
+
 /**
  * The facet that the finish section of a bay shows, or undefined when no facet stands outdoors. The
- * facet of the active face is kept as the chosen one, so that it stays when the story, which has no
- * facet of its own, becomes active.
+ * facet of the active face is kept as the chosen one with its side, so that both stay when the
+ * story, which has no facet of its own, becomes active. Another facet is chosen on that side too
+ * where it stands outdoors.
  */
 export function useShownBayFacet(
   bayOnStory: BayOnStory,
@@ -103,9 +127,9 @@ export function useShownBayFacet(
   const { floorId } = bayOnStory
   const active = useActiveSurface()
   const surfaceSelection = useSurfaceSelection()
-  const [chosenIndex, setChosenIndex] = useState<number>()
+  const [chosen, setChosen] = useState<ChosenFacet>()
   const isStory = active === null || active.kind === 'story-exterior'
-  const facetAndSide = shownFacet(facets, active, chosenIndex)
+  const facetAndSide = facetAndSideOf(facets, active, chosen)
   const shown = facetAndSide && {
     ...facetAndSide,
     surface: isStory
@@ -115,16 +139,17 @@ export function useShownBayFacet(
   useReplaceLostRegion(bayOnStory, shown?.surface)
   if (shown === undefined) return undefined
 
-  const { facet, surface } = shown
+  const { facet, side, surface } = shown
   const isActive = sideOnWall(active, facet.wallId) !== undefined
-  if (isActive && facet.index !== chosenIndex) setChosenIndex(facet.index)
+  const isChosen = facet.index === chosen?.index && side === chosen.side
+  if (isActive && !isChosen) setChosen({ index: facet.index, side })
 
   return {
     ...shown,
     selectSurface: (target) => surfaceSelection.select(target),
-    selectFacet: (chosen, hasCladding) => {
-      setChosenIndex(chosen.index)
-      const target = { facet: chosen, side: chosen.sides[0] }
+    selectFacet: (next, hasCladding) => {
+      const target = { facet: next, side: outdoorSideOf(next, side) }
+      setChosen({ index: next.index, side: target.side })
       surfaceSelection.select(facetTarget(target, surface, { floorId, hasCladding }))
     },
   }
