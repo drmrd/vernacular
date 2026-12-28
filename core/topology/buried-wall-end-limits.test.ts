@@ -167,10 +167,10 @@ describe('a short wall whose end misses the face of the thick wall beside it', (
       wallOf('third', [at(0, 0), at(0, -3000)]),
     ]
 
-    const [stub] = deriveDrawing(walls).footprints
+    const [, thick] = deriveDrawing(walls).footprints
 
-    expect(stub?.aPlus.x).toBeCloseTo((300 + 57 * Math.cos(lean)) / Math.sin(lean), 6)
-    expect(stub?.aPlus.y).toBeCloseTo(57, 6)
+    expect(thick?.aMinus.x).toBeCloseTo((300 + 57 * Math.cos(lean)) / Math.sin(lean), 6)
+    expect(thick?.aMinus.y).toBeCloseTo(57, 6)
   })
 })
 
