@@ -150,4 +150,16 @@ describe('the 3D material of a brick bond with no stored brick', () => {
     expect(tileOf(provider, WALL).height).toBeCloseTo(135.4, 1)
     expect(mapOf(provider, WALL).image.data).toEqual(pixelsDrawnFor(flemishIn('modular')))
   })
+
+  // BIA Technical Note 10 (2009), Table 1, for the modular brick.
+  it('keeps the length and the joint of the modular brick at another course height', () => {
+    const tallCourses = flemishWithoutBrick(76.2)
+
+    const provider = providerFor([WALL, tallCourses])
+
+    expect(tileOf(provider, WALL).width).toBeCloseTo(304.8, 1)
+    expect(tileOf(provider, WALL).height).toBeCloseTo(152.4, 1)
+    // Two bed joints of 9.5 mm, each to within one pixel of the raster.
+    expect(Math.abs(bedJointHeightMm(provider, WALL) - 19)).toBeLessThan(1.2)
+  })
 })
