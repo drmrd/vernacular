@@ -726,14 +726,17 @@ Gable and Gambrel buttons therefore leave an end that joins another roof of the 
 (ADR-0303). An end joins another roof when it lies within the outline of that roof and the opposite
 end does not, it runs past the middle of that roof and at least half its own length deep, the plate
 is not above that roof, and a gable there would show along more than a quarter of the end. The other
-roofs are taken as hips for this, so the order of the presses does not matter. A roof that laps
-another by less than half the length of its end keeps both gables, and so does a cross gable that
-stops short of the main ridge. The inner end of a cross gable that the main roof hides can take the
-gable. When each of two roofs ends
-inside the other, as in an L, the one with the larger outline is the main roof and gables both ends;
-of two equal ones it is the first in the floor's list. The end that joins another roof and the side
-opposite it are the ends, also on a wing that is wider than it is deep. Otherwise the closer pair of
-sides takes the eaves (ADR-0303, decision 1).
+roofs are taken as hips for this, each with its own pitch and profile. A press on a Form button that
+changes the pitch or the profile of a roof, as Gable does on a mansard, judges the gable ends of the
+other roofs of the floor again in the same undo step. The order of the presses on two roofs then
+does not matter (ADR-0303, decision 6). An end that the user set otherwise keeps its kind. A roof
+that laps another by less than half the length of its end keeps both gables, and so does a cross
+gable that stops short of the main ridge. The inner end of a cross gable that the main roof hides
+can take the gable. When each of two roofs ends inside the other, as in an L, the one with the
+larger outline is the main roof and gables both ends; of two equal ones it is the first in the
+floor's list. The end that joins another roof and the side opposite it are the ends, also on a wing
+that is wider than it is deep. Otherwise the closer pair of sides takes the eaves (ADR-0303,
+decision 1).
 
 **Refit.** When an eave or gable edge no longer lies on the outer face of an exterior wall, within
 `OUTLINE_TOLERANCE_MM`, the roof inspector says so and offers "Refit to walls", which moves the
