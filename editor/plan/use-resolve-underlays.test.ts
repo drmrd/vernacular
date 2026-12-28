@@ -171,6 +171,18 @@ describe('useResolveUnderlaysOnOpen', () => {
     expect(decode).toHaveBeenCalledTimes(1)
   })
 
+  it('does not decode an image whose bytes arrive after the hook unmounted', async () => {
+    const { decode } = heldDecode()
+    const { get, answer } = heldRead(SAVED_BYTES)
+    const { view } = openProjectReading(get)
+
+    view.unmount()
+    await answer()
+
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(decode).not.toHaveBeenCalled()
+  })
+
   it('still reports the missing image when the graph changed while the read ran', async () => {
     const { get, answer } = heldRead()
     const { notify, view } = openProjectReading(get)
