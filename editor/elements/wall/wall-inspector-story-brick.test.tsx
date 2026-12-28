@@ -70,3 +70,25 @@ describe('a brick length typed for a wall that shows the bond of its story', () 
     expect(input).toHaveFocus()
   })
 })
+
+describe('a joint refused on a wall with a bond of its own', () => {
+  installFakeClock()
+
+  it("gives way to the story's joint, also when the wall had the same bond and joint", async () => {
+    const story = inSize(bondOf('brick-flemish-bond'), 'modular')
+    const own = inSize(bondOf('brick-flemish-bond'), 'norman')
+    const both = paintOf([STORY, story], [SOUTH_FACE, own])
+    const { paint } = inspect('south', { ...storyProject(), paint: both })
+    await typingUser().click(scopeOption('This wall'))
+    await typeAndPause(field('Joint width'), '80')
+    await typingUser().tab()
+    expect(field('Joint width')).toHaveAttribute('aria-invalid', 'true')
+
+    await typingUser().click(screen.getByRole('button', { name: "Use the story's cladding" }))
+
+    expect(paint()).toStrictEqual(paintOf([STORY, story]))
+    expect(sizeList()).toHaveDisplayValue('Modular')
+    expect(field('Joint width')).toHaveValue('10')
+    expect(field('Joint width')).not.toHaveAttribute('aria-invalid')
+  })
+})
