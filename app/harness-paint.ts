@@ -15,7 +15,13 @@ import {
   type SurfaceTextureRoleMap,
   type SurfaceTreatment,
 } from '../core'
-import { cladBuildingPaintStore } from './harness-paint-cladding'
+import {
+  brickAndSidingPaintStore,
+  brickStackPaintStore,
+  cladBuildingPaintStore,
+  harnessBrickSizePaintStore,
+  harnessCladdingPaintStore,
+} from './harness-paint-cladding'
 import { parseSurfaceTextureEntries } from './surface-texture-entries'
 
 // Two fixed paint stores share this floor-plus-four-walls shape: the painted-shell demo
@@ -229,6 +235,8 @@ const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatm
   ['room-finishes', roomFinishesPaintStore],
   ['masonry-openings', masonryOpeningsPaintStore],
   ['clad-building', cladBuildingPaintStore],
+  ['brick-and-siding', brickAndSidingPaintStore],
+  ['brick-stack', brickStackPaintStore],
 ])
 
 function floorPatternPaintStore(patternId: string): Record<string, SurfaceTreatment> | undefined {
@@ -290,6 +298,8 @@ const PREFIXED_PAINT_STORES: ReadonlyMap<
   ['story-joint-painted:', storyJointEntriesPaintStore],
   ['exterior:', exteriorHexPaintStore],
   ['floor-pattern:', floorPatternPaintStore],
+  ['cladding:', harnessCladdingPaintStore],
+  ['brick-size:', harnessBrickSizePaintStore],
 ])
 
 /**
@@ -303,7 +313,10 @@ const PREFIXED_PAINT_STORES: ReadonlyMap<
  * `'masonry-openings'` clads the ground story of the `masonry-openings` scene in brick and the
  * upper one in clapboard,
  * `'clad-building'` clads the stories, four walls, and the stacks of the `every-roof-building`
- * scenes,
+ * scenes, `cladding:<id>` clads the story of the harness room in that cladding,
+ * `brick-size:<id>` clads it in Flemish bond at that listed brick size, `'brick-and-siding'` clads
+ * it in Flemish bond with clapboard on the east wall, `'brick-stack'` lays the stack of the chimney
+ * scenes in common bond,
  * `story-joint-painted:exterior:<asset reference>` puts that image and a solid color on two upper
  * walls of that house, a bare six-hex-digit value paints just the floor with that color,
  * `exterior:` and six hex digits paint the exterior side of the four walls a matte of that color,

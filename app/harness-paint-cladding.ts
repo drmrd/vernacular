@@ -1,10 +1,13 @@
 import {
+  builtinBrickSizes,
   builtinCladdingPatterns,
   exteriorRegionRef,
   getEntry,
+  inBrickSize,
   storyExteriorRef,
   surfaceKey,
   treatmentForPattern,
+  type PatternFinish,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../core'
@@ -32,9 +35,48 @@ function claddingTreatment(claddingId: string): SurfaceTreatment {
   return treatmentForPattern(cladding)
 }
 
+function claddingStore(
+  claddings: readonly (readonly [SurfaceRef, string])[],
+): Record<string, SurfaceTreatment> {
+  return Object.fromEntries(
+    claddings.map(([ref, claddingId]) => [surfaceKey(ref), claddingTreatment(claddingId)]),
+  )
+}
+
 /** The paint store that clads the building of the `every-roof-building` scenes. */
 export function cladBuildingPaintStore(): Record<string, SurfaceTreatment> {
-  return Object.fromEntries(
-    BUILDING_CLADDINGS.map(([ref, claddingId]) => [surfaceKey(ref), claddingTreatment(claddingId)]),
-  )
+  return claddingStore(BUILDING_CLADDINGS)
+}
+
+// The one story of the harness room.
+const HARNESS_STORY = storyExteriorRef('demo')
+
+/** The harness room in the cladding of that id, or undefined when no cladding has it. */
+export function harnessCladdingPaintStore(
+  claddingId: string,
+): Record<string, SurfaceTreatment> | undefined {
+  const cladding = getEntry(builtinCladdingPatterns, claddingId)
+  return cladding && { [surfaceKey(HARNESS_STORY)]: treatmentForPattern(cladding) }
+}
+
+/** The harness room in Flemish bond at the listed brick size of that id, if there is one. */
+export function harnessBrickSizePaintStore(
+  sizeId: string,
+): Record<string, SurfaceTreatment> | undefined {
+  const size = getEntry(builtinBrickSizes, sizeId)
+  const flemish = claddingTreatment('brick-flemish-bond') as PatternFinish
+  return size && { [surfaceKey(HARNESS_STORY)]: inBrickSize(flemish, size) }
+}
+
+/** The harness room in brick, with a second cladding on its east wall. */
+export function brickAndSidingPaintStore(): Record<string, SurfaceTreatment> {
+  return claddingStore([
+    [HARNESS_STORY, 'brick-flemish-bond'],
+    [exteriorRegionRef('east', 'right'), 'clapboard'],
+  ])
+}
+
+/** The stack of the chimney scenes in common bond. */
+export function brickStackPaintStore(): Record<string, SurfaceTreatment> {
+  return claddingStore([[{ kind: 'chimney', chimneyId: 'stack' }, 'brick-common-bond']])
 }
