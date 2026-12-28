@@ -67,7 +67,7 @@ export const CURRENT_SCHEMA_VERSION = 19
  * their `scale`. It adds no field and no migration.
  * Revision 10 adds the optional Project.finishRegions field and rewords the description of
  * Project.paint for the key of a finish region. Revision 11 adds the optional `brick` field of the
- * `pattern` surface treatment.
+ * `pattern` surface treatment and rewords the surface treatment description for it.
  */
 export const CURRENT_SCHEMA_REVISION = 11
 
