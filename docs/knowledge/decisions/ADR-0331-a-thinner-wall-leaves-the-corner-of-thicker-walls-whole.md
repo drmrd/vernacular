@@ -19,7 +19,7 @@ sourceFiles:
   - core/export/svg/svg-plan-exporter.ts
   - engine/scene/wall-builder.ts
 status: current
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 # ADR-0331: A thinner wall leaves the corner of thicker walls whole, and rooms and exports follow the drawn walls
@@ -118,3 +118,8 @@ The rules store nothing new, so the file format and the schema revision do not c
   the floor. The openings, rooms, and dimensions keep their elements and ids.
 - A partition that stands in the outer room and touches the inner walls is not taken out of the area,
   as in any other room.
+- In 3D, the wall that holds an opening still has a slanted jamb where a miter cuts one of its faces
+  back past the start of the opening. A wedge of that wall then stands in the opening. For a door
+  240 mm from a corner of two 450 mm walls that are 30 degrees apart, the wedge covers 312 square
+  centimeters of the doorway. The plan and the 3D fill are clear there, so decision 8 holds in 3D for
+  the fill and not yet for the wall of the opening.
