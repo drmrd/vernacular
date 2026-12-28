@@ -177,6 +177,10 @@ the house roofs. The size is a starting value that the user edits.
   width at the same height are one gutter. Any other porch trough is closed where the house roof
   begins.
 - A porch whose plate sits below the house eave has its troughs closed at the house wall.
+- A porch trough that runs on over the house wall into the house roof cuts that wall down to the
+  floor of the trough
+  ([[ADR-0297-the-top-of-a-wall-is-cut-to-the-roof-over-it]], decision 6). A trough that is closed
+  at the house wall leaves that wall at its height.
 - A file can hold a gutter on a porch edge that shows none: on a later edge of a roof side, on a
   porch with no roof, or, from an older application or another writer, on an edge that is not an
   open eave. The first two are kept. The third goes with the next outline, roof form, or gutter
