@@ -1720,7 +1720,7 @@ export {
 } from './roof/roof-form'
 export type { RoofShape } from './roof/roof-shape-of'
 export { roofShapeOf } from './roof/roof-shape-of'
-export { endsJoiningAnotherRoof } from './roof/ends-joining-another-roof'
+export { endsJoiningAnotherRoof, roofEndsOnFloor } from './roof/ends-joining-another-roof'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
 export type { PlanRegion } from './geometry/region-difference'
 export type { PlanEdge } from './geometry/ring-edges'

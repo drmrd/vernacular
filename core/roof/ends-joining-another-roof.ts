@@ -20,6 +20,7 @@ import {
   roofPlateHeight,
   type RoofBody,
 } from './roof-body'
+import { NO_ROOF_ENDS, type RoofEnds } from './roof-form'
 import { acceptedRoof } from './roof-rules'
 
 const FOUR_EDGES = 4
@@ -29,6 +30,12 @@ interface Side {
   readonly edge: RoofEdge
   readonly end: Point
   readonly isHeld: boolean
+}
+
+/** A side of a roof and the other roof that it runs into. */
+interface EndRunningIn {
+  readonly side: Side
+  readonly other: Roof
 }
 
 type RoofedFloor = Floor & { roofs: Roof[] }
@@ -146,22 +153,36 @@ function gableWouldShow(roof: Roof, side: Side, floor: RoofedFloor): boolean {
   return shown > SHOWING_SHARE * lengthOf(side)
 }
 
-/** The edge ids of the sides where a gable would stand on another roof of the floor. */
-export function endsJoiningAnotherRoof(roof: Roof, floor: Floor): ReadonlySet<string> {
+function edgeIdsOf(ends: readonly EndRunningIn[]): ReadonlySet<string> {
+  return new Set(ends.map(({ side }) => side.edge.id))
+}
+
+/**
+ * The sides of the roof that run into another roof of the floor, by the outlines alone, and those of
+ * them where a gable would stand on that roof.
+ */
+export function roofEndsOnFloor(roof: Roof, floor: Floor): RoofEnds {
   const listed = (floor.roofs ?? []).map((stored) => (stored.id === roof.id ? roof : stored))
   const roofs = listed.flatMap((each) => acceptedRoof(each) ?? []).map(hipped)
   const own = roofs.find(({ id }) => id === roof.id)
-  if (own === undefined) return new Set()
-  const joined = roofs
+  if (own === undefined) return NO_ROOF_ENDS
+  const runningIn = roofs
     .filter((other) => other !== own && overlap(own, other))
     .filter((other) => !runsInto(other, own) || !isLarger(own, other, roofs))
     .flatMap((other) =>
-      sidesRunningInto(own, other).filter(
-        (side) =>
-          runsWellInto(own, other, side) &&
-          reachesHeightAlong(roofBody(other, floor), side, roofPlateHeight(own, floor)),
-      ),
+      sidesRunningInto(own, other)
+        .filter((side) => runsWellInto(own, other, side))
+        .map((side) => ({ side, other })),
     )
-    .filter((side) => gableWouldShow(own, side, { ...floor, roofs, porches: [] }))
-  return new Set(joined.map(({ edge }) => edge.id))
+  const joined = runningIn
+    .filter(({ side, other }) =>
+      reachesHeightAlong(roofBody(other, floor), side, roofPlateHeight(own, floor)),
+    )
+    .filter(({ side }) => gableWouldShow(own, side, { ...floor, roofs, porches: [] }))
+  return { runningIn: edgeIdsOf(runningIn), joined: edgeIdsOf(joined) }
+}
+
+/** The edge ids of the sides where a gable would stand on another roof of the floor. */
+export function endsJoiningAnotherRoof(roof: Roof, floor: Floor): ReadonlySet<string> {
+  return roofEndsOnFloor(roof, floor).joined
 }

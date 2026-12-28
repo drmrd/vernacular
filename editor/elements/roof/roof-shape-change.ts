@@ -1,10 +1,12 @@
 import {
   edgeKindsForForm,
+  roofEndsOnFloor,
   roofParametersOf,
   roofPresetFor,
   setRoofEdgeKinds,
   setRoofForm,
   twoPlaneRoofPresetFor,
+  type Floor,
   type ProjectCommand,
   type PeriodId,
   type Roof,
@@ -17,11 +19,9 @@ export type RoofShapeChoice = Exclude<RoofShape, 'mixed'>
 
 /** The roof, the floor that holds it, and the period of the project that sets the presets. */
 export interface RoofShapeHost {
-  floorId: string
+  floor: Floor
   roof: Roof
   period: PeriodId
-  /** The ends of the roof that join another roof of its floor. */
-  joinedEnds: ReadonlySet<string>
 }
 
 function formOf(shape: RoofShapeChoice): RoofForm {
@@ -45,18 +45,18 @@ export function roofInShape(roof: Roof, period: PeriodId, shape: RoofShapeChoice
 }
 
 /**
- * The command a click on a shape button sends. The kinds are those of the form, with `joinedEnds`
- * read for the roof as `roofInShape` gives it. Everything else the roof has stays, and the change
- * is one command.
+ * The command a click on a shape button sends. The kinds are those of the form, for the roof as
+ * `roofInShape` gives it among the other roofs of its floor. Everything else the roof has stays, and
+ * the change is one command.
  */
 export function roofShapeChangeCommand(
-  { floorId, roof, period, joinedEnds }: RoofShapeHost,
+  { floor, roof, period }: RoofShapeHost,
   shape: RoofShapeChoice,
 ): ProjectCommand {
-  const kinds = edgeKindsForForm(roof.outline, formOf(shape), joinedEnds)
   const shaped = roofInShape(roof, period, shape)
-  if (shaped === roof) return setRoofEdgeKinds(floorId, roof.id, kinds)
-  return setRoofForm(floorId, roof.id, { kinds, parameters: roofParametersOf(shaped) })
+  const kinds = edgeKindsForForm(roof.outline, formOf(shape), roofEndsOnFloor(shaped, floor))
+  if (shaped === roof) return setRoofEdgeKinds(floor.id, roof.id, kinds)
+  return setRoofForm(floor.id, roof.id, { kinds, parameters: roofParametersOf(shaped) })
 }
 
 /**
@@ -65,16 +65,17 @@ export function roofShapeChangeCommand(
  * every gable is on a joined end, it sets the kinds of the gable form, so that a gable is left.
  */
 export function currentShapePressCommand(
-  { floorId, roof, joinedEnds }: RoofShapeHost,
+  { floor, roof }: RoofShapeHost,
   shape: RoofShapeChoice,
 ): ProjectCommand | undefined {
   if (formOf(shape) !== 'gable') return undefined
+  const ends = roofEndsOnFloor(roof, floor)
   const gables = roof.outline.filter((edge) => edge.kind === 'gable')
-  const joinedGables = gables.filter((edge) => joinedEnds.has(edge.id))
+  const joinedGables = gables.filter((edge) => ends.joined.has(edge.id))
   if (joinedGables.length === 0) return undefined
   const kinds =
     joinedGables.length === gables.length
-      ? edgeKindsForForm(roof.outline, 'gable', joinedEnds)
+      ? edgeKindsForForm(roof.outline, 'gable', ends)
       : Object.fromEntries(joinedGables.map((edge) => [edge.id, 'eave' as const]))
-  return setRoofEdgeKinds(floorId, roof.id, kinds)
+  return setRoofEdgeKinds(floor.id, roof.id, kinds)
 }
