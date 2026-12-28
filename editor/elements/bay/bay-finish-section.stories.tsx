@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { within, expect, fn } from 'storybook/test'
+import { within, expect, fn, userEvent } from 'storybook/test'
 import {
   MAX_BOW_SEGMENTS,
   exteriorRegionRef,
@@ -77,10 +77,12 @@ export const FacetWithItsOwnCladding: Story = {
   args: OWN_CLADDING.args,
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
+    await userEvent.click(screen.getByRole('button', { name: 'This facet' }))
     await expect(screen.getByRole('radio', { name: 'Stucco' })).toBeChecked()
     await expect(
       screen.getByRole('button', { name: "Use the story's cladding" }),
     ).toBeInTheDocument()
+    await expect(screen.getByRole('button', { name: 'Apply finish to all facets' })).toBeEnabled()
   },
 }
 
