@@ -6,6 +6,7 @@ import {
   floorUnderlayTracePoints,
   FURNITURE_KIND_ID,
   sceneGraphForFloor,
+  type OutdoorFace,
   type Point,
   type SceneGraph,
   type UnitPreferences,
@@ -104,6 +105,9 @@ const PREFERENCES_BY_UNITS: Record<UnitSystem, UnitPreferences> = {
   metric: DEFAULT_METRIC_PREFERENCES,
   imperial: DEFAULT_IMPERIAL_PREFERENCES,
 }
+
+// One list for every render, so that the pointer handler keeps its identity.
+const NO_OUTDOOR_FACES: readonly OutdoorFace[] = []
 
 interface PlanLayers {
   graph: SceneGraph
@@ -298,7 +302,12 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     () => nodeIdsOfKeys(graph, hoveredId === undefined ? [] : [hoveredId]),
     [graph, hoveredId],
   )
-  const wallFaceHighlight = useWallFacePlanHighlight({ selectedWall, tool, viewport })
+  const wallFaceHighlight = useWallFacePlanHighlight({
+    selectedWall,
+    outdoorFaces: outdoor?.faces ?? NO_OUTDOOR_FACES,
+    tool,
+    viewport,
+  })
   const selectionMove = useSelectionMove({
     session,
     graph: selectableGraph,

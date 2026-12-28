@@ -1,5 +1,10 @@
-import { useState } from 'react'
-import type { Color, ProjectCommand, SurfaceRef, SurfaceTreatment } from '../../core'
+import {
+  surfaceKey,
+  type Color,
+  type ProjectCommand,
+  type SurfaceRef,
+  type SurfaceTreatment,
+} from '../../core'
 import { useHighlightedSurface } from '../../bridge'
 import { SectionLabel, Segmented } from '../design-system'
 import { useWallFaceHighlight } from './use-wall-face-highlight'
@@ -11,8 +16,6 @@ import type { OutdoorWall } from './outdoor-wall'
 import { OutsideFinishControls } from './outside-finish-controls'
 import { useWallFaceOption } from './use-wall-face-option'
 import {
-  optionOfSide,
-  sideOnWall,
   wallFaceHint,
   wallFaceOptions,
   type WallFaceOption,
@@ -29,40 +32,23 @@ interface WallFinishSectionProps {
   outdoor?: OutdoorWall | undefined
 }
 
-/**
- * The option to preview while no chip is under the pointer: the one of the plan-highlighted side of
- * this wall when that differs from the selected side, otherwise undefined. The selected side is
- * already shown as active, so only an external highlight on the OTHER side previews a chip, which
- * keeps the reverse link (plan -> chip) from echoing the section's own forward highlight (chip ->
- * plan, which always points at the selected side) back as a preview.
- */
-function previewedOption(
-  options: WallFaceOptions,
-  highlightedSide: 'left' | 'right' | undefined,
-  selectedSide: 'left' | 'right',
-): WallFaceOption | undefined {
-  return highlightedSide === selectedSide ? undefined : optionOfSide(options, highlightedSide)
-}
-
 interface WallFaceSwitchProps {
-  wallId: string
   options: WallFaceOptions
   shown: WallFaceOption
   onSelect: (option: WallFaceOption) => void
 }
 
 /**
- * The switch between the faces of the wall. The chip under the pointer goes before the plan
- * highlight, which names a side only and so cannot tell its Outside option from its letter. The
- * switch drops the previewValue prop entirely when there is no preview, which is what
+ * The switch between the faces of the wall. It previews the option whose face the plan highlights,
+ * which is the one under the pointer here or the face under the pointer on the plan. The switch
+ * drops the previewValue prop entirely when there is no preview, which is what
  * `exactOptionalPropertyTypes` requires of Segmented's optional prop.
  */
-function WallFaceSwitch({ wallId, options, shown, onSelect }: WallFaceSwitchProps) {
-  const highlightSide = useWallFaceHighlight(wallId, shown.side)
-  const highlightedSide = sideOnWall(useHighlightedSurface(), wallId)
-  const [hoveredValue, setHoveredValue] = useState<string | null>(null)
-  const optionOf = (value: string | null) => options.find((option) => option.value === value)
-  const preview = optionOf(hoveredValue) ?? previewedOption(options, highlightedSide, shown.side)
+function WallFaceSwitch({ options, shown, onSelect }: WallFaceSwitchProps) {
+  const optionOf = (value: string) => options.find((option) => option.value === value)
+  const highlightOption = useWallFaceHighlight(shown.face, (value) => optionOf(value)?.face)
+  const highlighted = useHighlightedSurface()
+  const preview = highlighted ? optionOf(surfaceKey(highlighted)) : undefined
   return (
     <Segmented
       label="Wall face"
@@ -73,10 +59,7 @@ function WallFaceSwitch({ wallId, options, shown, onSelect }: WallFaceSwitchProp
         const chosen = optionOf(value)
         if (chosen !== undefined) onSelect(chosen)
       }}
-      onHover={(value) => {
-        setHoveredValue(value)
-        highlightSide(optionOf(value)?.side)
-      }}
+      onHover={highlightOption}
     />
   )
 }
@@ -115,7 +98,6 @@ export function WallFinishSection({ wallId, outdoor, ...controls }: WallFinishSe
       <SectionLabel>Finish</SectionLabel>
       <p className="finish-section__hint">{wallFaceHint(options)}</p>
       <WallFaceSwitch
-        wallId={wallId}
         options={options}
         shown={shown}
         onSelect={(chosen) => select(chosen.surface, chosen.side)}

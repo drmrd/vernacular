@@ -6,6 +6,8 @@ export interface WallFaceOption {
   readonly value: string
   readonly label: string
   readonly side: 'left' | 'right'
+  /** The part of the wall that the option stands for. The value is its key. */
+  readonly face: SurfaceRef
   /** The surface that the option makes active: for Outside on a story with no cladding, that of the
    *  story. */
   readonly surface: SurfaceRef
@@ -26,7 +28,7 @@ type LetteredSide = (typeof SIDES)[number]
 
 function letterOption(wallId: string, { side, letter }: LetteredSide): WallFaceOption {
   const surface: SurfaceRef = { kind: 'wall-face', wallId, side }
-  return { value: surfaceKey(surface), label: letter, side, surface }
+  return { value: surfaceKey(surface), label: letter, side, face: surface, surface }
 }
 
 function outsideOptions(wallId: string, outdoor: OutdoorWall | undefined): WallFaceOption[] {
@@ -38,7 +40,7 @@ function outsideOptions(wallId: string, outdoor: OutdoorWall | undefined): WallF
       ? region
       : storyExteriorRef(outdoor.floorId)
     const label = sides.length === 1 ? 'Outside' : `Outside ${letter}`
-    return { value: surfaceKey(region), label, side, surface, outdoor }
+    return { value: surfaceKey(region), label, side, face: region, surface, outdoor }
   })
 }
 
