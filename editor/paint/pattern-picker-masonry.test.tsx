@@ -14,11 +14,6 @@ import {
   type SurfaceTreatment,
 } from '../../core'
 import { PatternPicker } from './pattern-picker'
-import {
-  differingSwatchBytes,
-  recordSwatchPaints,
-  swatchPixelsIn,
-} from './pattern-swatch-test-support'
 
 const CHIMNEY_REF: SurfaceRef = { kind: 'chimney', chimneyId: 'chimney-1' }
 const MASONRY_NAMES = [
@@ -49,10 +44,7 @@ function masonryRadios(): HTMLInputElement[] {
   return within(group).getAllByRole<HTMLInputElement>('radio')
 }
 
-afterEach(() => {
-  cleanup()
-  vi.restoreAllMocks()
-})
+afterEach(cleanup)
 
 describe('PatternPicker for a chimney stack', () => {
   it('lists plain color and the masonry claddings, and no wood siding, under Masonry', () => {
@@ -103,20 +95,5 @@ describe('PatternPicker for a chimney stack', () => {
     renderStackPicker(treatment)
 
     expect(screen.getByRole('radio', { checked: true })).toHaveAccessibleName(checked)
-  })
-
-  it('shows above each masonry choice a swatch of its pattern in the registry colors', () => {
-    const paints = recordSwatchPaints()
-
-    renderStackPicker()
-
-    for (const name of MASONRY_NAMES) {
-      const entry = claddingNamed(name)
-      const radio = screen.getByRole<HTMLInputElement>('radio', { name })
-      const swatches = Array.from(radio.labels?.[0]?.querySelectorAll('canvas') ?? [])
-      expect(swatches).toHaveLength(1)
-      expect(swatches[0]?.compareDocumentPosition(radio)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-      expect(differingSwatchBytes(paints, radio, swatchPixelsIn(entry, entry.colors))).toBe(0)
-    }
   })
 })

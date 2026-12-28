@@ -27,6 +27,7 @@ const SURFACES_WITH_PATTERNS: SurfaceRef[] = [
   FLOOR_REF,
   { kind: 'roof-plane', roofId: 'roof-1' },
   { kind: 'roof-deck', roofId: 'roof-1' },
+  { kind: 'chimney', chimneyId: 'chimney-1' },
 ]
 const SURFACES_WITHOUT_PATTERNS: SurfaceRef[] = [
   { kind: 'wall-face', wallId: 'wall-1', side: 'left' },
