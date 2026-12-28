@@ -13,12 +13,17 @@ const TENTHS_PER_MM = 10
 const ARM_MM = 3000
 const HALF_TURN_DEGREES = 180
 
-/** A 3000 mm wall that leaves the origin, `degrees` counterclockwise from the x axis. */
-export function arm(id: string, thickness: number, degrees: number): Wall {
-  const angle = (degrees * Math.PI) / HALF_TURN_DEGREES
-  const far = at(ARM_MM * Math.cos(angle), ARM_MM * Math.sin(angle))
-  return wallOf(id, [at(0, 0), far], thickness)
+/** Walls of one length that leave the origin, `degrees` counterclockwise from the x axis. */
+export function armsOfLength(lengthMm: number) {
+  return (id: string, thickness: number, degrees: number): Wall => {
+    const angle = (degrees * Math.PI) / HALF_TURN_DEGREES
+    const far = at(lengthMm * Math.cos(angle), lengthMm * Math.sin(angle))
+    return wallOf(id, [at(0, 0), far], thickness)
+  }
 }
+
+/** A 3000 mm wall that leaves the origin. */
+export const arm = armsOfLength(ARM_MM)
 
 // Adding zero turns a negative zero into zero, which `toEqual` tells apart.
 const tenth = (value: number): number => Math.round(value * TENTHS_PER_MM) / TENTHS_PER_MM + 0

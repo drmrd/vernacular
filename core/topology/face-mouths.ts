@@ -136,7 +136,8 @@ export function bodiesMeeting(bodies: readonly WallBody[]): BodiesAt {
 
 /**
  * Those of `bodiesAt` that reach out past the face. The wall of the face does not, and neither does
- * one that lies inside it, flush with the face.
+ * one that lies inside it, flush with the face. A face that is asked about has to run with its wall on
+ * the right: reversed, it keeps the bodies inside the wall.
  */
 export function reachingPast(bodiesAt: BodiesAt): BodiesAt {
   return (face) => {
@@ -152,8 +153,11 @@ export function reachingPast(bodiesAt: BodiesAt): BodiesAt {
  * of a mouth: a partition across the outer corner of two walls hides the tip of both faces, and a
  * wall on the far side can split a thick wall inside a mouth (ADR-0331, decision 10).
  */
-export function withoutHiddenEnds(face: FaceLine, bodiesAt: BodiesAt): readonly FaceLine[] {
-  return bodiesAt(face).reduce<readonly FaceLine[]>(
+export function withoutHiddenEnds(
+  face: FaceLine,
+  bodies: readonly WallBody[],
+): readonly FaceLine[] {
+  return bodies.reduce<readonly FaceLine[]>(
     (pieces, body) => pieces.flatMap((piece) => withoutEndInside(piece, body)),
     [face],
   )

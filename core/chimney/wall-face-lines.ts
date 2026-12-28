@@ -49,9 +49,9 @@ export function wallFaceLines(floor: BayFloor): readonly WallFaceLine[] {
   )
   const wallEnds = footprints.flatMap(endsOf)
   const bodiesAt = reachingPast(bodiesMeeting(footprints.map(bodyOf)))
-  return footprints.flatMap(longFacesOf).flatMap((face) =>
-    withoutHiddenEnds([face.start, face.end], bodiesAt)
+  return footprints.flatMap(longFacesOf).flatMap(({ start, end, positiveSide }) =>
+    withoutHiddenEnds([start, end], bodiesAt([start, end]))
       .flatMap((shown) => withoutMouths(shown, wallEnds))
-      .map(([start, end]) => ({ start, end, positiveSide: face.positiveSide })),
+      .map(([from, to]) => ({ start: from, end: to, positiveSide })),
   )
 }

@@ -117,12 +117,12 @@ function strokesBeside(
 ): (part: FaceLine) => readonly FaceLine[] {
   const sides = bodies.flatMap(ringEdges).map(({ from, to }): WallEnd => [from, to])
   return (part) =>
-    withoutHiddenEnds(part, () => bodies).flatMap((shown) => partWithoutMouths(face, shown, sides))
+    withoutHiddenEnds(part, bodies).flatMap((shown) => partWithoutMouths(face, shown, sides))
 }
 
 /**
- * For each edge, the bodies that reach out past a face of it. The face has to run with the wall on
- * its right. The pieces of one straight run share their bodies, so each run is looked up once.
+ * For each edge, the bodies that reach out past a face of it. The pieces of one straight run share
+ * their bodies, so each run is looked up once.
  */
 function bodiesReachingFaces(cut: CutMaterial): ReadonlyMap<number, BodiesAt> {
   const bodiesByEdge = new Map<number, BodiesAt>()
