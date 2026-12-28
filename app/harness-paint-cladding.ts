@@ -2,6 +2,7 @@ import {
   builtinCladdingPatterns,
   exteriorRegionRef,
   getEntry,
+  storyExteriorRef,
   surfaceKey,
   treatmentForPattern,
   type SurfaceRef,
@@ -10,10 +11,11 @@ import {
 
 // The surfaces of the `every-roof-building` scenes that get a cladding, so that the front and the
 // rear picture together show every kind of pattern a cladding has. A wall is named on each of its
-// outdoor sides: both for the two walls round the open court.
+// outdoor sides: both sides for the garden walls `wing-2` and `wing-3`, which have the open court on
+// one side and the garden on the other.
 const BUILDING_CLADDINGS: readonly (readonly [SurfaceRef, string])[] = [
-  [{ kind: 'story-exterior', floorId: 'ground' }, 'brick-flemish-bond'],
-  [{ kind: 'story-exterior', floorId: 'upper' }, 'clapboard'],
+  [storyExteriorRef('ground'), 'brick-flemish-bond'],
+  [storyExteriorRef('upper'), 'clapboard'],
   [{ kind: 'chimney', chimneyId: 'main-stack' }, 'brick-common-bond'],
   [{ kind: 'chimney', chimneyId: 'wing-stack' }, 'brick-english-bond'],
   [exteriorRegionRef('wing-2', 'left'), 'coursed-stone'],
