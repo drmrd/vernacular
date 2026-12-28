@@ -176,6 +176,16 @@ function storyCladdingPaintStore(): Record<string, SurfaceTreatment> {
   ])
 }
 
+// Brick below and clapboard above, so only the openings of the ground story take stones.
+function masonryOpeningsPaintStore(): Record<string, SurfaceTreatment> {
+  const ground = { kind: 'story-exterior', floorId: STORY_JOINT_GROUND_FLOOR_ID } as const
+  const upper = { kind: 'story-exterior', floorId: STORY_JOINT_UPPER_FLOOR_ID } as const
+  return Object.fromEntries([
+    [surfaceKey(ground), builtinPatternTreatment('brick-running-bond')],
+    [surfaceKey(upper), builtinPatternTreatment('clapboard')],
+  ])
+}
+
 // The two upper walls of the `story-joint-painted` scene that meet at its front west corner,
 // each on its outward side. The image shows how a finish runs on into the floor structure.
 const STORY_JOINT_IMAGED_FACE = { kind: 'wall-face', wallId: 'upper-0', side: 'right' } as const
@@ -214,6 +224,7 @@ const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatm
   ['story-joint', storyJointPaintStore],
   ['story-cladding', storyCladdingPaintStore],
   ['room-finishes', roomFinishesPaintStore],
+  ['masonry-openings', masonryOpeningsPaintStore],
 ])
 
 function floorPatternPaintStore(patternId: string): Record<string, SurfaceTreatment> | undefined {
@@ -285,6 +296,8 @@ const PREFIXED_PAINT_STORES: ReadonlyMap<
  * ground-floor ceiling of the `story-joint` scene, `'story-cladding'` clads the ground story of
  * that house in slate and the upper one in wood shingles, `'room-finishes'` finishes the floor of
  * the `adjacent-rooms-finishes` scene and gives its left room a floor finish of its own,
+ * `'masonry-openings'` clads the ground story of the `masonry-openings` scene in brick and the
+ * upper one in clapboard,
  * `story-joint-painted:exterior:<asset reference>` puts that image and a solid color on two upper
  * walls of that house, a bare six-hex-digit value paints just the floor with that color,
  * `exterior:` and six hex digits paint the exterior side of the four walls a matte of that color,

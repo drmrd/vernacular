@@ -6,6 +6,7 @@ import {
 import { BOX_GUTTER_CAMERA_POSE } from './box-gutter-harness-fixtures'
 import { EVERY_ROOF_CAMERA_POSES } from './every-roof-harness-fixtures'
 import type { HarnessScene } from './harness-fixtures'
+import { MASONRY_OPENINGS_CAMERA_POSES } from './masonry-openings-harness-fixtures'
 import { SHED_ROOF_PORCH_CAMERA_POSE } from './shed-roof-porch-harness-fixtures'
 import { STORY_JOINT_CAMERA_POSES } from './story-joint-harness-fixtures'
 
@@ -16,6 +17,7 @@ const GEOMETRY_CAMERA_POSES = new Map<HarnessScene, CameraPose>([
   ['box-gutter-house', BOX_GUTTER_CAMERA_POSE],
   ...EVERY_ROOF_CAMERA_POSES,
   ...STORY_JOINT_CAMERA_POSES,
+  ...MASONRY_OPENINGS_CAMERA_POSES,
   ['shed-roof-upper-porch', SHED_ROOF_PORCH_CAMERA_POSE],
 ])
 
@@ -25,7 +27,8 @@ const GEOMETRY_CAMERA_POSES = new Map<HarnessScene, CameraPose>([
  * per-geometry override (the adjacent-rooms view of the shared slab underside from
  * below the floor datum, ADR-0150, the view of the adjacent rooms from over their wall tops, for
  * two floor finishes, the view down into a box gutter, a view of one side of the every-roof
- * building, a view of the story joint from outside or inside, or the view up at a shed roof over an
+ * building, a view of the story joint from outside or inside, a view of the
+ * front of the house with masonry openings, or the view up at a shed roof over an
  * upper porch); failing both, undefined, so the state auto-frames its own bounds. Every other
  * geometry frames its own bounds.
  */

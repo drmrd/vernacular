@@ -26,6 +26,7 @@ import { CHIMNEY_BREAST_HARNESS_FIXTURES } from './chimney-breast-harness-fixtur
 import { CANTED_BAY_HARNESS_FIXTURES } from './canted-bay-harness-fixtures'
 import { EDGE_COURTYARD_HARNESS_FIXTURES } from './edge-courtyard-harness-fixtures'
 import { EVERY_ROOF_HARNESS_FIXTURES } from './every-roof-harness-fixtures'
+import { MASONRY_OPENINGS_HARNESS_FIXTURES } from './masonry-openings-harness-fixtures'
 import { PORCH_GHOST_HARNESS_FIXTURES } from './porch-ghost-harness-fixtures'
 import { PORCH_HARNESS_FIXTURES } from './porch-harness-fixtures'
 import { INSIDE_CORNER_PORCH_HARNESS_FIXTURES } from './inside-corner-porch-harness-fixtures'
@@ -356,6 +357,7 @@ export const HARNESS_FIXTURES = {
   ...BOX_GUTTER_HARNESS_FIXTURES,
   ...STORY_JOINT_HARNESS_FIXTURES,
   ...SHED_ROOF_PORCH_HARNESS_FIXTURES,
+  ...MASONRY_OPENINGS_HARNESS_FIXTURES,
 } as const
 
 /** Which harness fixture to render; defaults to the wall-shell room. */

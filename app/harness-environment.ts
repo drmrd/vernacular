@@ -367,6 +367,8 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * side, a one-story wing whose shed roof has a gable that is not square to its eave, and a porch on
  * each story.
  * `adjacent-rooms-finishes` is the two adjacent rooms seen from above, for a room's own finish.
+ * `masonry-openings` is a two-story test house with openings in its front, for the stone sills and
+ * lintels that a brick story gets and a clapboard story does not.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',
@@ -397,6 +399,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'two-plane-roof-house',
   'edge-courtyard-roof',
   'box-gutter-house',
+  'masonry-openings',
   ...TWO_STORY_SCENE_KEYS,
 ]
 
