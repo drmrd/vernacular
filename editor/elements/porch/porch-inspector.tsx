@@ -9,7 +9,6 @@ import {
   type PeriodId,
   type Porch,
   type PorchContext,
-  type PorchEdge,
   type PorchParameters,
   type Project,
   preferencesForUnits,
@@ -108,7 +107,6 @@ function PorchInspectorBody(props: PorchInspectorBodyProps) {
     onCommit: (parameters, apply) => commit(parametersCommand(parameters), apply),
     onPress: (parameters) => press(parametersCommand(parameters)),
   }
-  const pressOutline = (outline: PorchEdge[]) => press(setPorchOutline(floor.id, porch.id, outline))
   return (
     <Stack gap="space-2">
       <PorchDeckFields
@@ -122,7 +120,7 @@ function PorchInspectorBody(props: PorchInspectorBodyProps) {
         {...partProps}
         northBearing={site?.northBearing}
         period={period}
-        onPressOutline={pressOutline}
+        onPressOutline={(outline) => press(setPorchOutline(floor.id, porch.id, outline))}
         onPressForm={(change) => press(setPorchRoofForm(floor.id, porch.id, change))}
         onChangeGutters={gutterChange(props, { commit, press })}
       />
