@@ -5,9 +5,9 @@ import { gotoEditor, selectors } from './support'
 
 const underlayFixture = fileURLToPath(new URL('../../fixtures/underlay.png', import.meta.url))
 
-// The two marks lie 750 image pixels apart, so this distance doubles the scale of a new image,
-// which is 1 mm for each pixel.
-const KNOWN_DISTANCE = '1500 mm'
+// The two marks lie 750 image pixels apart, so this distance in millimeters doubles the scale of a
+// new image, which is 1 mm for each pixel.
+const KNOWN_DISTANCE = '1500'
 
 // Canvas points. The image grows from the top left corner of a new plan, so a mark on it moves to
 // twice its distance from that corner when the scale doubles.
@@ -22,11 +22,23 @@ async function loadUnderlay(page: Page): Promise<void> {
   await (await chooser).setFiles(underlayFixture)
 }
 
+const unitPicker = (page: Page) => page.getByRole('group', { name: 'Known distance unit' })
+
+// The tool rail is narrow and cuts off what is wider than it.
+async function expectTheUnitPickerWhole(page: Page): Promise<void> {
+  await unitPicker(page).scrollIntoViewIfNeeded()
+  // Scrolling to the picker may also scroll sideways, which would hide that it is cut off.
+  const railBody = page.locator('.ds-app-frame__rail .ds-app-frame__pane-body')
+  await railBody.evaluate((body) => (body.scrollLeft = 0))
+  await expect(unitPicker(page)).toBeInViewport({ ratio: 1 })
+}
+
 // Starts a calibration from the flyout, then closes the flyout, which can cover the marks.
 async function startCalibration(page: Page): Promise<void> {
   const launcher = page.getByRole('button', { name: 'Underlay' })
   await launcher.click()
   await page.getByRole('button', { name: 'Calibrate' }).click()
+  await unitPicker(page).getByRole('button', { name: 'mm', exact: true }).click()
   await page.getByRole('textbox', { name: 'Known distance' }).fill(KNOWN_DISTANCE)
   await launcher.click()
   await expect(page.getByRole('textbox', { name: 'Known distance' })).toHaveCount(0)
@@ -50,6 +62,7 @@ test('calibrates an image again to the same scale when an undo comes between the
   page,
 }) => {
   await gotoEditor(page)
+  await page.getByRole('button', { name: 'Metric', exact: true }).click()
   const canvas = selectors.planCanvas(page)
   const emptyPlan = await paintedPlan(page)
   await loadUnderlay(page)
@@ -72,3 +85,17 @@ test('calibrates an image again to the same scale when an undo comes between the
   await expectCalibrationEnded(page)
   await expect.poll(() => paintedPlan(page)).toBe(calibrated)
 })
+
+for (const system of ['Imperial', 'Metric']) {
+  test(`shows each unit of the known distance in the tool rail of a project in ${system} units`, async ({
+    page,
+  }) => {
+    await gotoEditor(page)
+    await page.getByRole('button', { name: system, exact: true }).click()
+    await loadUnderlay(page)
+    await page.getByRole('button', { name: 'Underlay' }).click()
+    await page.getByRole('button', { name: 'Calibrate' }).click()
+
+    await expectTheUnitPickerWhole(page)
+  })
+}
