@@ -338,6 +338,18 @@ export const UNCOVERED_COMPONENTS: {
 
   // --- editor/paint -------------------------------------------------------
   {
+    component: 'BrickSizeFields',
+    file: 'editor/paint/brick-size-fields.tsx',
+    reason:
+      'the brick size list and the length fields that CladdingValues shows for a brick bond; the FlemishBond and OlderBrick stories of Editor/CladdingValues show them, so a story of their own would show the same picture twice (permanent allowlist candidate, see ADR-0111).',
+  },
+  {
+    component: 'CladdingSizeField',
+    file: 'editor/paint/cladding-size-field.tsx',
+    reason:
+      'the one length field that CladdingValues shows for the size of a cladding; the stories of Editor/CladdingValues show it for stone, siding, and brick, so a story of its own would show the same picture twice (permanent allowlist candidate, see ADR-0111).',
+  },
+  {
     component: 'ColorChoices',
     file: 'editor/paint/color-choices.tsx',
     reason:

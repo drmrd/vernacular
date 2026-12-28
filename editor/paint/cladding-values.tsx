@@ -14,8 +14,8 @@ import {
   type SurfaceTreatment,
   type UnitPreferences,
 } from '../../core'
-import { LiveLengthField } from '../plan/length-field'
-import { CLADDING_FIELD_UNITS } from './cladding-field-units'
+import { BrickSizeFields } from './brick-size-fields'
+import { CladdingSizeField } from './cladding-size-field'
 import { ColorChoices } from './color-choices'
 
 export interface CladdingValuesProps {
@@ -27,9 +27,8 @@ export interface CladdingValuesProps {
   dispatch: (command: ProjectCommand) => void
 }
 
-// A material with no entry has no unit to size.
+// A material with no entry has no unit to size. Brick has fields of its own.
 const SIZE_LABELS: Partial<Record<CladdingMaterial, string>> = {
-  brick: 'Course height',
   stone: 'Course height',
   wood: 'Exposure',
 }
@@ -73,9 +72,9 @@ export function CladdingValues({
 }: CladdingValuesProps): ReactElement | null {
   if (treatment?.kind !== 'pattern') return null
   const cladding = getEntry(builtinCladdingPatterns, treatment.patternId)
-  const sizeLabel = cladding && sizeLabelFor(cladding)
-  if (cladding === undefined || sizeLabel === undefined) return null
-  const key = surfaceKey(surface)
+  if (cladding === undefined) return null
+  const sizeLabel = sizeLabelFor(cladding)
+  const sizing = { surface, treatment, preferences }
   return (
     <>
       {MORTAR_MATERIALS.has(cladding.material) && (
@@ -85,19 +84,16 @@ export function CladdingValues({
           onChange={(changed) => dispatch(assignSurfaceTreatment(surface, changed))}
         />
       )}
+      {cladding.motif.kind === 'bond' && <BrickSizeFields {...sizing} dispatch={dispatch} />}
       {/* A live field keeps a refused text until the stored value changes, so each surface
           and each cladding gets a field of its own. */}
-      <LiveLengthField
-        key={`${key} ${treatment.patternId}`}
-        inputId={`cladding-size-${key}`}
-        label={sizeLabel}
-        valueMm={treatment.scale}
-        preferences={preferences}
-        startUnits={CLADDING_FIELD_UNITS}
-        onApplyMm={(scale, apply) =>
-          apply(assignSurfaceTreatment(surface, { ...treatment, scale }))
-        }
-      />
+      {sizeLabel !== undefined && (
+        <CladdingSizeField
+          {...sizing}
+          key={`${surfaceKey(surface)} ${treatment.patternId}`}
+          label={sizeLabel}
+        />
+      )}
     </>
   )
 }
