@@ -51,6 +51,16 @@ describe('NeutralMaterialProvider roof roles', () => {
   })
 })
 
+describe('NeutralMaterialProvider stone top under a roof', () => {
+  it('has the color and the sides of the other stone faces', () => {
+    const top = roofMaterial('stoneTopUnderRoof')
+    const stone = roofMaterial('stoneTrim')
+
+    expect(top.color.getHex()).toBe(stone.color.getHex())
+    expect(top.side).toBe(stone.side)
+  })
+})
+
 const LINERS = Object.values(builtinGutterLiners.entries)
 
 describe('NeutralMaterialProvider gutter lining roles', () => {

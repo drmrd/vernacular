@@ -8,6 +8,7 @@ import {
   roofAt,
   roofFromTheOuterFaces,
   roofOverTheEastEnd,
+  roofOverTheMiddleOfTheWindow,
   roofThatRisesAlongTheEastWall,
   roofWithASouthGutter,
   stoneStory,
@@ -136,9 +137,9 @@ interface ClearStretchCase extends StoneCase {
   /** The plan axis that the wall runs along, and where the front of the stone is across it. */
   along: 'x' | 'y'
   front: number
-  /** Where the top of the stone is clear of the roofing, and the end of the stone in that stretch. */
-  clear: Stretch
-  clearEnd: number
+  /** Where the top of the stone is clear of the roofing, and the ends of the stone in there. */
+  clear: Stretch[]
+  clearEnd: number[]
 }
 
 /** The lines along the top of a stone: along its front, along its back, and across it. */
@@ -154,10 +155,14 @@ function topLinesOf(lines: OverlayLine[], top: number, { along, front }: ClearSt
     Math.round(Math.max(from[along], to[along])),
   ]
   const runs = atTop.filter((line) => !isAcross(line))
+  const inOrder = (stretches: Stretch[]) => stretches.sort(([a], [b]) => a - b)
   return {
-    front: runs.filter(isAtFront).map(stretchOf),
-    back: runs.filter((line) => !isAtFront(line)).map(stretchOf),
-    across: atTop.filter(isAcross).map(({ from }) => Math.round(from[along])),
+    front: inOrder(runs.filter(isAtFront).map(stretchOf)),
+    back: inOrder(runs.filter((line) => !isAtFront(line)).map(stretchOf)),
+    across: atTop
+      .filter(isAcross)
+      .map(({ from }) => Math.round(from[along]))
+      .sort((a, b) => a - b),
   }
 }
 
@@ -172,8 +177,8 @@ describe('a stone that a roof lowers along a part of its top', () => {
       top: 2220,
       along: 'y',
       front: 8095,
-      clear: [1000, 2200],
-      clearEnd: 2200,
+      clear: [[1000, 2200]],
+      clearEnd: [2200],
     },
     {
       // The roof starts at x 4500 and its gable end reaches 400 farther west.
@@ -184,19 +189,34 @@ describe('a stone that a roof lowers along a part of its top', () => {
       top: 2690,
       along: 'x',
       front: -95,
-      clear: [3500, 4100],
-      clearEnd: 3500,
+      clear: [[3500, 4100]],
+      clearEnd: [3500],
     },
-  ])('draws the top lines only over the stretch clear of the roofing: $where', (stoneCase) => {
+    {
+      // The strip of roof and its rakes cover x 3700 to 4300 of a lintel from 3400 to 4600.
+      where: 'under a roof over the middle of the lintel',
+      part: 'lintel',
+      roofs: [roofOverTheMiddleOfTheWindow()],
+      window: { position: 4000, height: 1600 },
+      top: 2690,
+      along: 'x',
+      front: -95,
+      clear: [
+        [3400, 3700],
+        [4300, 4600],
+      ],
+      clearEnd: [3400, 4600],
+    },
+  ])('draws the top lines only where the top is clear of the roofing: $where', (stoneCase) => {
     const stone = stoneMesh(stoneCase)
     const lines = edgeOverlayLines(stone)
     const { max } = worldBoxOf(stone)
 
     expect(max.y).toBeCloseTo(stoneCase.top - UNDER_THE_ROOF, 2)
     expect(topLinesOf(lines, max.y, stoneCase)).toEqual({
-      front: [stoneCase.clear],
-      back: [stoneCase.clear],
-      across: [stoneCase.clearEnd],
+      front: stoneCase.clear,
+      back: stoneCase.clear,
+      across: stoneCase.clearEnd,
     })
     expect(overlayOf(stone, lines)).toMatchObject({ alongTheFoot: 4, upright: 4 })
   })

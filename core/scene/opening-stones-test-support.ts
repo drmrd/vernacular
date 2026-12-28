@@ -225,6 +225,13 @@ export function withGables(roof: Roof, edgeIds: readonly string[]): Roof {
   return { ...roof, outline }
 }
 
+/** A roof with gables west and east over x 3800 to 4200 only, with its rakes 100 farther out. */
+export function roofOverTheMiddleOfTheWindow(): Roof {
+  const strip = { westMm: 3800, southMm: -75, widthMm: 400, depthMm: 6150 }
+  const roof = boxRoof('roof', { ...strip, pitch: 0.5, overhang: 100 })
+  return withGables({ ...roof, plateHeight: 2700 }, ['roof-west', 'roof-east'])
+}
+
 /** A roof from the outer faces of the walls over the east end of the house only, from x 4500. */
 export function roofOverTheEastEnd(): Roof {
   const end = { westMm: 4500, southMm: -75, widthMm: 3575, depthMm: 6150 }
