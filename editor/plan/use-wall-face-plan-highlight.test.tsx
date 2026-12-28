@@ -132,6 +132,18 @@ describe('the plan highlight under a pointer on a face of the selected wall', ()
     plan.moveTo(OVER_FACE)
     expect(plan.highlighted()).toEqual(LEFT_REGION)
   })
+
+  it('comes back to the face under the pointer after something else took the highlight', () => {
+    const plan = mountHighlight()
+    plan.moveTo(OVER_FACE)
+    plan.highlight(OTHER_WALL)
+
+    plan.moveTo({ x: OVER_FACE.x + 100, y: OVER_FACE.y })
+    expect(plan.highlighted()).toEqual(LEFT_REGION)
+
+    plan.leave()
+    expect(plan.highlighted()).toEqual(OTHER_WALL)
+  })
 })
 
 describe.each(WAYS_OFF)('when the pointer $way after a visit to a face', ({ goOff }) => {
