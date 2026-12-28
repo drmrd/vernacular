@@ -15,7 +15,12 @@ import {
   upperStory,
 } from '../../model/shared-floor-id-test-support'
 import type { Floor, Project } from '../../model/types'
-import { projectRead, roomOn, withRoomWalls } from './shared-floor-id-read-test-support'
+import {
+  projectRead,
+  roomOn,
+  savedAndReadAgain,
+  withRoomWalls,
+} from './shared-floor-id-read-test-support'
 
 const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 const BRICK_RED = solidTreatment(colorFromHex('#8c3b2a'), 'matte')
@@ -117,6 +122,23 @@ describe('decoding the finish regions of one room when floors share an id', () =
 
     expect(read.roomRecords).toEqual([{ ...nursery, floorId: UPPER_ID }])
     expect(read.finishRegions).toEqual([frieze])
+  })
+})
+
+describe('saving the repaired finish regions of floors that shared an id', () => {
+  it('reads the saved file again with nothing left to repair or to change', () => {
+    const stored: Project = {
+      ...projectWithFloors(...copiedStories('Upper floor')),
+      roomRecords: [PARLOR],
+      finishRegions: [BASE, WAINSCOT],
+      paint: { [regionKey('base')]: BRICK_RED, [regionKey('wainscot')]: SAGE },
+    }
+    const read = projectRead(stored)
+
+    const again = savedAndReadAgain(read, stored)
+
+    expect(again.floorIdsReplaced).toBe(false)
+    expect({ ...again.project, meta: read.meta }).toEqual(read)
   })
 })
 

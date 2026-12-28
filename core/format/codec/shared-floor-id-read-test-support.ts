@@ -2,7 +2,9 @@ import { createWall } from '../../model/factories'
 import { planFileBytes } from '../../model/shared-floor-id-test-support'
 import type { Floor, Project, RoomRecord } from '../../model/types'
 import { deriveSceneGraph } from '../../scene/scene-graph'
+import type { DecodedDocument } from './codec-types'
 import { decodeDocument } from './decode-document'
+import { encodeDocument } from './encode-document'
 
 export const ROOM_SIDE_MM = 3000
 /** A side of a stored room whose wall no floor of the file has. */
@@ -13,6 +15,13 @@ export function projectRead(stored: Project): Project {
   const result = decodeDocument(planFileBytes(stored))
   if (!result.ok) throw new Error(`Expected a project: ${JSON.stringify(result.failure)}`)
   return result.value.project
+}
+
+/** What a reader gets after the project read from the file `stored` is saved over that file. */
+export function savedAndReadAgain(read: Project, stored: Project): DecodedDocument {
+  const result = decodeDocument(encodeDocument(read, planFileBytes(stored)).bytes)
+  if (!result.ok) throw new Error(`Expected a project: ${JSON.stringify(result.failure)}`)
+  return result.value
 }
 
 /** The story with four walls around one room, with wall ids that no other story has. */
