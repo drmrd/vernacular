@@ -313,10 +313,10 @@ const PREFIXED_PAINT_STORES: ReadonlyMap<
  * `'masonry-openings'` clads the ground story of the `masonry-openings` scene in brick and the
  * upper one in clapboard,
  * `'clad-building'` clads the stories, four walls, and the stacks of the `every-roof-building`
- * scenes, `cladding:<id>` clads the story of the harness room in that cladding,
- * `brick-size:<id>` clads it in Flemish bond at that listed brick size, `'brick-and-siding'` clads
- * it in Flemish bond with clapboard on the east wall, `'brick-stack'` lays the stack of the chimney
- * scenes in common bond,
+ * scenes, `cladding:<id>` clads the story of the `image-textures` room in that cladding (the default
+ * shell has no plan geometry, so it shows none), `brick-size:<id>` clads that story in Flemish bond
+ * at that listed brick size, `'brick-and-siding'` clads it in Flemish bond with clapboard on the
+ * east wall, `'brick-stack'` lays the stack of the chimney scenes in common bond,
  * `story-joint-painted:exterior:<asset reference>` puts that image and a solid color on two upper
  * walls of that house, a bare six-hex-digit value paints just the floor with that color,
  * `exterior:` and six hex digits paint the exterior side of the four walls a matte of that color,

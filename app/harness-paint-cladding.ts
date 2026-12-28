@@ -48,7 +48,8 @@ export function cladBuildingPaintStore(): Record<string, SurfaceTreatment> {
   return claddingStore(BUILDING_CLADDINGS)
 }
 
-// The one story of the harness room.
+// The one story of the `image-textures` room. The hand-built shell has no plan geometry, so a story
+// finish does not show on it.
 const HARNESS_STORY = storyExteriorRef('demo')
 
 /** The harness room in the cladding of that id, or undefined when no cladding has it. */
