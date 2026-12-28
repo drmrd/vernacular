@@ -1,6 +1,7 @@
 import { act, fireEvent } from '@testing-library/react'
 import { assignSurfaceTreatment } from '../../core'
 import type { Point, Project, SurfaceRef, SurfaceTreatment } from '../../core'
+import { createImageData } from '../paint/pattern-swatch-test-support'
 import { mountRoofTool, type MountRoofToolOptions } from '../elements/roof/roof-tool-test-support'
 import { FINISHES, finishesAt, markedAt, stripsIn } from './cladding-on-the-plan-test-support'
 import type { recordingContext } from './draw-plan-test-fixtures'
@@ -11,16 +12,13 @@ import type { Viewport } from './viewport'
 type Recorder = ReturnType<typeof recordingContext>
 
 const PROBE_MM = 1000
-const BYTES_PER_PIXEL = 4
 
 /**
  * What the texture swatches of the inspector paint with. They take the recording context of the
  * plan too, and put an image on it that no test of the plan reads.
  */
 const SWATCH_CALLS = {
-  createImageData: (width: number, height: number) => ({
-    data: new Uint8ClampedArray(width * height * BYTES_PER_PIXEL),
-  }),
+  createImageData,
   putImageData: (): void => {},
 }
 

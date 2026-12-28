@@ -17,7 +17,7 @@ interface SwatchImage {
   data: Uint8ClampedArray
 }
 
-function createImageData(width: number, height: number): SwatchImage {
+export function createImageData(width: number, height: number): SwatchImage {
   return { width, height, data: new Uint8ClampedArray(width * height * BYTES_PER_PIXEL) }
 }
 

@@ -28,8 +28,7 @@ interface BayFacetSwitchProps {
   onSelect: (facet: CladdableFacet) => void
 }
 
-/** The switch between the facets of the bay. The plan highlights the outdoor face of the shown one, or
- *  of the one whose option is under the pointer. */
+/** The switch between the facets of the bay. */
 function BayFacetSwitch({ facets, shown, onSelect }: BayFacetSwitchProps): ReactElement {
   const facetOf = (value: string) => facets.find(({ wallId }) => wallId === value) as CladdableFacet
   const highlightOption = useWallFaceHighlight(
