@@ -7,6 +7,7 @@ import {
   assignSurfaceTreatment,
   builtinBrickSizes,
   builtinCladdingPatterns,
+  builtinInteriorWallCoverings,
   builtinPalettes,
   createEmptyProject,
   exteriorRegionRef,
@@ -22,10 +23,22 @@ import { createEditorSession } from '../../session/testing'
 import { CladdingValues } from './cladding-values'
 
 const SURFACE = exteriorRegionRef('wall-1', 'left')
+const WALL_SIDE = { kind: 'wall-face', wallId: 'wall-1', side: 'left' } as const
 const MORTAR = Object.values(builtinPalettes.entries)[0]!.colors[0]!
 
 function finishOf(id: string) {
   return treatmentForPattern(getEntry(builtinCladdingPatterns, id)!)
+}
+
+/** The arguments for a covering on a whole wall side, as a first pick stores it. */
+function coveringArgs(id: string) {
+  return {
+    surface: WALL_SIDE,
+    treatment: treatmentForPattern(getEntry(builtinInteriorWallCoverings, id)!),
+    recent: [],
+    preferences: DEFAULT_METRIC_PREFERENCES,
+    dispatch: fn(),
+  }
 }
 
 /** Flemish bond as a first pick stores it, in the modular brick. */
@@ -136,5 +149,37 @@ export const OlderBrick: Story = {
     )
     await expect(screen.getByRole('textbox', { name: 'Course height' })).toHaveValue('1.75')
     await expect(screen.getByRole('textbox', { name: 'Joint width' })).toHaveValue('0.25')
+  },
+}
+
+export const StripedWallpaper: Story = {
+  args: coveringArgs('striped-wallpaper'),
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const color = within(screen.getByRole('group', { name: 'Pattern color' }))
+
+    await expect(color.getByLabelText('Search pattern colors')).toBeInTheDocument()
+    await expect(screen.getByRole('textbox', { name: 'Repeat' })).toHaveValue('90')
+  },
+}
+
+export const SubwayTile: Story = {
+  args: coveringArgs('subway-tile'),
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const grout = within(screen.getByRole('group', { name: 'Grout' }))
+
+    await expect(grout.getByLabelText('Search grout colors')).toBeInTheDocument()
+    await expect(screen.getByRole('textbox', { name: 'Tile height' })).toHaveValue('76')
+  },
+}
+
+export const Beadboard: Story = {
+  args: coveringArgs('beadboard'),
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+
+    await expect(screen.getByRole('textbox', { name: 'Bead spacing' })).toHaveValue('38')
+    await expect(screen.queryByLabelText(/^Search .* colors$/)).not.toBeInTheDocument()
   },
 }
