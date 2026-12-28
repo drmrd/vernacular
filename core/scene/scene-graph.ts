@@ -96,8 +96,9 @@ export interface WallSceneNode extends ElementSceneNode {
    * The roofing of each roof that passes over the wall and is lower than its flat top anywhere, on
    * the wall and beside it, with heights above the host floor. Each roof is whole and apart from the
    * others, because it can pass over one end of the wall and only end against the rest: a stone of
-   * an opening stands out under the roofs that pass over the wall behind it. Absent where no roof
-   * that passes over the wall is lower.
+   * an opening stands out under the roofs that pass over the wall behind it. Nothing else reads
+   * this, and the wall builder leaves it out when it compares walls. Absent where no roof that
+   * passes over the wall is lower.
    */
   roofBelowTop?: readonly WallCover[]
 }

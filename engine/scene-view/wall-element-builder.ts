@@ -11,12 +11,20 @@ import { sameRefs } from './same-refs'
 
 interface WallBuildRecord {
   materials: MaterialProvider
-  walls: readonly WallSceneNode[]
+  drawnWalls: string
   openings: readonly OpeningSceneNode[]
   faces: readonly OutdoorFace[]
 }
 
 const records = new WeakMap<KindBuild, WallBuildRecord>()
+
+/**
+ * What the walls are drawn from, by value. The roofs over a wall change on nearly every roof edit,
+ * and only the stones of its openings read them, so they are left out.
+ */
+function drawnWallsOf(walls: readonly WallSceneNode[]): string {
+  return JSON.stringify(walls.map((wall) => ({ ...wall, roofBelowTop: undefined })))
+}
 
 function hostedOpenings(openings: readonly OpeningSceneNode[]): OpeningSceneNode[] {
   return openings.filter((opening) => opening.hostWallId !== undefined)
@@ -40,7 +48,7 @@ function sameFaces(a: readonly OutdoorFace[], b: readonly OutdoorFace[]): boolea
 function isReusable(record: WallBuildRecord | undefined, next: WallBuildRecord): boolean {
   return (
     record?.materials === next.materials &&
-    sameRefs(record.walls, next.walls) &&
+    record.drawnWalls === next.drawnWalls &&
     sameRefs(record.openings, next.openings) &&
     sameFaces(record.faces, next.faces)
   )
@@ -60,9 +68,9 @@ export const wallBuilder: ElementBuilder<WallSceneNode> = {
     const openings = hostedOpenings(context.nodesOf<OpeningSceneNode>('opening'))
     const { materials, paint, planGeometry } = context
     const faces = planGeometry ? outdoorFaces(planGeometry) : []
-    const inputs = { materials, walls: [...nodes], openings, faces }
+    const inputs = { materials, drawnWalls: drawnWallsOf(nodes), openings, faces }
     if (previous && isReusable(records.get(previous), inputs)) return previous
-    const { walls } = inputs
+    const walls = [...nodes]
     const group = buildFloorWalls({ walls, openings, materials, outdoor: { faces, paint } })
     tagElements(group, walls)
     const result: KindBuild = { group, retired: previous ? [previous.group] : [], top: 0 }
