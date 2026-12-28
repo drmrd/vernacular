@@ -39,9 +39,28 @@ export interface LimitedRoofBody {
   limits: readonly WallCoverLimit[]
 }
 
+interface DrawnPlane {
+  readonly edgeId?: string
+  readonly pieces: WallCover
+  readonly frame: SurfaceFrame
+}
+
 interface DrawnRoof {
-  planes: readonly { readonly pieces: WallCover; readonly frame: SurfaceFrame }[]
+  planes: readonly DrawnPlane[]
   gutters: Pick<RoofGutterParts, 'floors'>
+}
+
+interface PlaneGround {
+  frame: SurfaceFrame
+  pieces: readonly (readonly Point[])[]
+}
+
+/** The ground of each plane: its roofing and the troughs that are set into it. */
+function groundOfPlanes({ planes, gutters }: DrawnRoof): PlaneGround[] {
+  return planes.map(({ edgeId, frame, pieces }) => {
+    const troughs = gutters.floors.filter((floor) => floor.edgeId === edgeId)
+    return { frame, pieces: [...pieces, ...troughs.map(({ corners }) => corners)] }
+  })
 }
 
 /** The ground on the roof's side of the walls that hold the footprint side in their body or on a face. */
@@ -73,15 +92,16 @@ export function wallCoverLimits(
 }
 
 /**
- * The ground beyond the limit that the drawn roofing passes over: what is drawn past the line of
- * the side, and the strip from the limit to the line wherever that roofing leaves the line.
+ * The ground beyond the limit that the drawn roof passes over, its troughs included: what is drawn
+ * past the line of the side, and the strip from the limit to the line wherever the roof leaves the
+ * line.
  */
 export function groundPassedOver(
-  { planes }: Pick<DrawnRoof, 'planes'>,
+  roof: DrawnRoof,
   { normal, offset, sideOffset }: WallCoverLimit,
 ): Point[][] {
   const pastLine = reversed({ normal, offset: sideOffset })
-  return planes
+  return groundOfPlanes(roof)
     .flatMap(({ pieces }) => pieces)
     .flatMap((piece) => {
       const drawnPast = clipConvexPolygon(piece, pastLine)
@@ -109,20 +129,20 @@ function heightPlaneOf(frame: SurfaceFrame, elevation: number): HeightPlane {
 }
 
 /**
- * The ground beyond the limit where the drawn roofing lies above another roof of its floor, short
- * of the walls that roof ends against. That roof is hidden there, so it puts no surface over the
- * walls. It is the lowest of its planes, so the parts that lie above one plane each are together
- * the ground above it.
+ * The ground beyond the limit where a plane of the drawn roof lies above another roof of its floor,
+ * short of the walls that roof ends against. A trough lies lower than its plane and hides the other
+ * roof all the same. That roof is hidden there, so it puts no surface over the walls. It is the
+ * lowest of its planes, so the parts that lie above one plane each are together the ground above it.
  */
 export function groundAboveRoof(
-  { planes }: Pick<DrawnRoof, 'planes'>,
+  drawn: DrawnRoof,
   limit: HalfPlane,
   { placed: other, limits: otherLimits }: LimitedRoofBody,
 ): Point[][] {
   const { roof } = other.body
   const underOther = [reversed(limit), ...insideHalfPlanes(roofFootprint(roof)), ...otherLimits]
   const otherPlanes = roofBodyPlanes(roof).map((plane) => eaveHeightPlane(other, plane))
-  return planes.flatMap(({ frame, pieces }) => {
+  return groundOfPlanes(drawn).flatMap(({ frame, pieces }) => {
     const ceiling = heightPlaneOf(frame, other.elevation)
     return pieces.flatMap((piece) => {
       const overOther = clipToHalfPlanes(piece, underOther)
