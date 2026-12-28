@@ -202,6 +202,18 @@ describe('a stone that a roof lowers along a part of its top', () => {
       clearEnd: [3500],
     },
     {
+      // The same roof so low that the flat top of the wall is only 4 above the lintel.
+      where: 'under a low roof that ends over the lintel, just below the flat top of the wall',
+      part: 'lintel',
+      roofs: [withGables(roofOverTheEastEnd(0.2), ['roof-west'])],
+      window: { position: 4100, height: 1600 },
+      top: 2696,
+      along: 'x',
+      front: -95,
+      clear: [[3500, 4100]],
+      clearEnd: [3500],
+    },
+    {
       // The strip of roof and its rakes cover x 3700 to 4300 of a lintel from 3400 to 4600.
       where: 'under a roof over the middle of the lintel',
       part: 'lintel',

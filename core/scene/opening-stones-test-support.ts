@@ -243,7 +243,7 @@ export function roofOverTheMiddleOfTheWindow(): Roof {
 }
 
 /** A roof from the outer faces of the walls over the east end of the house only, from x 4500. */
-export function roofOverTheEastEnd(): Roof {
+export function roofOverTheEastEnd(pitch = 0.5): Roof {
   const end = { westMm: 4500, southMm: -75, widthMm: 3575, depthMm: 6150 }
-  return { ...boxRoof('roof', { ...end, pitch: 0.5, overhang: 400 }), plateHeight: 2700 }
+  return { ...boxRoof('roof', { ...end, pitch, overhang: 400 }), plateHeight: 2700 }
 }
