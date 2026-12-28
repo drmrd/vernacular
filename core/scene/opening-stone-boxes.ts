@@ -17,6 +17,8 @@ export interface OpeningStone {
   readonly along: OpeningFillExtent
   readonly up: OpeningFillExtent
   readonly across: OpeningFillExtent
+  /** Set where a roof lowers the stone, whose top is then at the height of the roofing itself. */
+  readonly underRoof?: true
 }
 
 /** What the wall allows around one opening. */
@@ -150,10 +152,11 @@ function stoneOfPart(
   })
   if (!hasLength(along)) return []
   const across = acrossExtent(node.hostThickness, size.projection, site.side)
-  const top = Math.min(site.topMm, site.roofOver?.({ along, across }) ?? Infinity)
-  const up = { min: plain.min, max: Math.min(plain.max, top) }
+  const topUnderWall = Math.min(plain.max, site.topMm)
+  const roofMm = site.roofOver?.({ along, across }) ?? Infinity
+  const up = { min: plain.min, max: Math.min(topUnderWall, roofMm) }
   if (up.max - up.min < size.height * SMALLEST_SHARE) return []
-  return [{ part, along, up, across }]
+  return [{ part, along, up, across, ...(roofMm < topUnderWall && { underRoof: true }) }]
 }
 
 /** The stones of an opening, the sill first; a part that the wall leaves no room for is left out. */

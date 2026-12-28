@@ -175,17 +175,30 @@ function boxExtents(part: OpeningFillPart): OpeningBoxExtents {
   }
 }
 
+/** The two triangles of one box face as a flat world-position array. */
+function facePositions(
+  node: OpeningSceneNode,
+  extents: OpeningBoxExtents,
+  [p, q, r, s]: Quad,
+): number[] {
+  // Two triangles split the quad on the p->r diagonal: (p, q, r) and (p, r, s).
+  return [p, q, r, p, r, s].flatMap((corner) => {
+    const world = cornerToWorld(node, extents, corner)
+    return [world.x, world.y, world.z]
+  })
+}
+
 /** The 6 faces (12 triangles) of one box as a flat world-position array. */
 function boxPositions(node: OpeningSceneNode, extents: OpeningBoxExtents): number[] {
-  const positions: number[] = []
-  for (const [p, q, r, s] of BOX_FACES) {
-    // Two triangles split the quad on the p->r diagonal: (p, q, r) and (p, r, s).
-    for (const corner of [p, q, r, p, r, s]) {
-      const world = cornerToWorld(node, extents, corner)
-      positions.push(world.x, world.y, world.z)
-    }
-  }
-  return positions
+  return BOX_FACES.flatMap((face) => facePositions(node, extents, face))
+}
+
+/** The top face of the box of {@link openingBoxGeometry}, at the same world positions. */
+export function openingBoxTopPositions(
+  node: OpeningSceneNode,
+  extents: OpeningBoxExtents,
+): number[] {
+  return facePositions(node, extents, UP_MAX_FACE)
 }
 
 /**
