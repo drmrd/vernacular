@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import {
   builtinSurfacePatterns,
   colorFromHex,
+  drawnMotif,
   getEntry,
   patternTiling,
   shownSurfaceKey,
@@ -52,8 +53,8 @@ function surfaceMaterialKey(role: SurfaceRole, key: string): string {
  * image, which wins over its paint; otherwise paint applies, then the neutral gray. Imaged and
  * painted materials are cached by the key of the entry shown and the depth bias, and neutral ones
  * by role; the subclass supplies each painted material's construction. A registered pattern surface
- * is placed at its pattern's repeat cell (`patternTiling` of the motif at the treatment's `scale`),
- * with rotation 0.
+ * is placed at the repeat cell of the motif it draws (`patternTiling` of `drawnMotif` at the
+ * treatment's `scale`), with rotation 0.
  */
 export abstract class SurfaceMaterialProvider implements MaterialProvider {
   private readonly paint: Record<string, SurfaceTreatment>
@@ -104,7 +105,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
     const pattern = registeredPattern(treatment)
     if (pattern === undefined) return undefined
     return {
-      tileSize: patternTiling(pattern.motif, treatment.scale),
+      tileSize: patternTiling(drawnMotif(pattern, treatment), treatment.scale),
       rotationDeg: 0,
       floorElevation: this.floorElevation,
     }
@@ -219,7 +220,7 @@ export function patternParameters(
   }
   return {
     color: new THREE.Color('#ffffff'),
-    map: textures.get(pattern.id, pattern.motif, treatment.colors),
+    map: textures.get(pattern.id, drawnMotif(pattern, treatment), treatment.colors),
     roughness: pattern.roughness,
     userData,
   }
