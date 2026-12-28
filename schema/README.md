@@ -66,7 +66,10 @@ cladding patterns and the meaning of their `scale`. Revision 10 adds the optiona
 `finishRegions` list of the project, the parts of walls and ceilings with a finish of their own, and
 rewords the description of `paint` to cover the key of a finish region. Revision 11 adds the
 optional `brick` of a `pattern` surface treatment, the length, width, and joint of the brick that a
-bond is laid in, and rewords the description of the surface treatment to cover it.
+bond is laid in, and rewords the description of the surface treatment to cover it. Revision 12 adds
+no field: it rewords the description of `paint` to cover the keys of the walls of a room and of a
+whole story, and the description of the surface treatment to cover the coverings of interior walls
+and the meaning of their `scale`.
 
 ## `$id`
 

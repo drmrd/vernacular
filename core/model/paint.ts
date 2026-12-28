@@ -62,15 +62,17 @@ export interface BrickSize {
 }
 
 /**
- * A surface treatment (ADR-0056). A `pattern` treatment names a surface-pattern registry
- * entry (floor, roofing, or cladding), the `scale` and the resolved colors the pattern is
- * drawn in. `scale` is the motif unit size in millimeters: the plank width, the tile size, the
- * shingle or slate exposure, the seam spacing, the parquet block size, the lapped board exposure,
- * the batten spacing, or the stone or brick course height (ADR-0270). `brick` belongs to a brick
- * bond and means nothing on another pattern (ADR-0296). Its lengths are actual sizes, without
- * mortar. In a brick bond `scale` is the height of a course with its joint, and it does not scale
- * the lengths of `brick`. A `tiled-image` treatment names a texture by content-addressed reference,
- * turns it by `rotation` degrees, and carries the `tint` a surface shows without the image.
+ * A surface treatment (ADR-0056). A `pattern` treatment names a surface-pattern registry entry
+ * (floor, roofing, cladding, or interior wall covering), the `scale` and the resolved colors the
+ * pattern is drawn in. `scale` is the motif unit size in millimeters: the plank width, the tile
+ * size, the shingle or slate exposure, the seam spacing, the parquet block size, the lapped board
+ * exposure, the batten spacing, or the stone or brick course height (ADR-0270). On an interior wall
+ * covering it is the repeat of a paper, the bead spacing, the board width, or the tile height
+ * (ADR-0314). `brick` belongs to a brick bond and means nothing on another pattern (ADR-0296). Its
+ * lengths are actual sizes, without mortar. In a brick bond `scale` is the height of a course with
+ * its joint, and it does not scale the lengths of `brick`. A `tiled-image` treatment names a
+ * texture by content-addressed reference, turns it by `rotation` degrees, and carries the `tint` a
+ * surface shows without the image.
  */
 export type SurfaceTreatment =
   | { kind: 'solid'; color: Color; finishId: string }
