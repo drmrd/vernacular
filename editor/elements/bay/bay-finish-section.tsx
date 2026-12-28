@@ -1,11 +1,22 @@
 import type { ReactElement } from 'react'
-import { rawWallId, resolveSurfacePaint, type Bay, type WallSceneNode } from '../../../core'
-import { SectionLabel, Segmented } from '../../design-system'
+import {
+  rawWallId,
+  resolveSurfacePaint,
+  setSurfaceEntries,
+  type Bay,
+  type WallSceneNode,
+} from '../../../core'
+import { Button, SectionLabel, Segmented } from '../../design-system'
 import { outdoorWallOf } from '../../plan/outdoor-wall'
 import { OutsideFinishControls } from '../../plan/outside-finish-controls'
 import { useOutdoorFaces } from '../../plan/use-story-outdoor-faces'
 import type { ElementInspectorProps } from '../element-editor'
-import { claddableFacets, type CladdableFacet } from './bay-facet-finish'
+import {
+  claddableFacets,
+  matchingFacetEntries,
+  type CladdableFacet,
+  type ShownFacet,
+} from './bay-facet-finish'
 import { useShownBayFacet } from './use-shown-bay-facet'
 import '../../plan/finish-section.css'
 
@@ -26,6 +37,24 @@ function BayFacetSwitch({ facets, shown, onSelect }: BayFacetSwitchProps): React
         onSelect(facets.find(({ wallId }) => wallId === value) as CladdableFacet)
       }
     />
+  )
+}
+
+interface ApplyToAllFacetsProps extends Pick<ElementInspectorProps, 'project' | 'dispatch'> {
+  bay: Bay
+  shown: ShownFacet
+}
+
+/** The button that gives every facet of a bay the finish of the shown one, in one undo step. */
+function ApplyToAllFacets({ bay, shown, project, dispatch }: ApplyToAllFacetsProps): ReactElement {
+  const changes = matchingFacetEntries(shown, bay, project.paint)
+  return (
+    <Button
+      disabled={changes.length === 0}
+      onClick={() => dispatch(setSurfaceEntries(changes, 'Apply finish to all facets'))}
+    >
+      Apply finish to all facets
+    </Button>
   )
 }
 
@@ -70,6 +99,9 @@ export function BayFinishSection({
         treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
         recent={[]}
       />
+      {surface.kind !== 'story-exterior' && (
+        <ApplyToAllFacets {...{ bay, shown, project, dispatch }} />
+      )}
     </section>
   )
 }
