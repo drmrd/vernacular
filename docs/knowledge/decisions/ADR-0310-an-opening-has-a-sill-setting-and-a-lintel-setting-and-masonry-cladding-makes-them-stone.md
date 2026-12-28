@@ -192,8 +192,11 @@ The box is then cut to what the wall allows:
   of the stone, as with a transom over a door. Only the void counts here, and not the stones of the
   other opening. Two openings cannot share a stretch of a wall, so this happens only where a wall
   has no room left and one opening is drawn over another (ADR-0320).
-- A lintel stops at the top of the wall above it, the cut top of ADR-0297 included. It is left
-  out when less than half of its height remains.
+- A lintel stops at the top of the wall above it, the cut top of ADR-0297 included. Where a roof
+  leaves less than half of its height at an end of the lintel, that end is cut back to where half
+  remains, or to where the roof ends, at most up to the jamb. The lintel is left out only when less
+  than half remains over the opening itself. A sill is not shortened: when less than half of it
+  remains, it is left out.
 - The roof that cuts a wall goes on over the front of the stone, which is lower under an eave than
   the cut at the face. Each piece of the cut is carried out over the stone in its own plane, and the
   lowest height counts. A sill is held to the same height, so a window that stands above the cut has

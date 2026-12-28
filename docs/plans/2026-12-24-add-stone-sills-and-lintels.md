@@ -750,6 +750,34 @@ A roof that lowers a stone puts its top at the height of the roofing itself. The
 
 **Commits:** `test: keep the gap under a roof that lowers a stone, and draw no line on the roofing` / `fix: keep the gap under a roof that lowers a stone, and draw no line on the roofing`
 
+## Cycle 11c: a lintel beside a rake loses its low end before it is left out
+
+A rake can leave less than half of a lintel at one end while the rest of it has room. The lintel is then shortened and not left out.
+
+**Test files:** `core/scene/opening-stones-beside-a-rake.test.ts` (new), `engine/scene-view/opening-stones-under-a-roof.test.ts`.
+
+**Implementer may touch:** `core/scene/opening-stone-boxes.ts`, `core/scene/roof-over-stones.ts`.
+
+**Public signatures:** `RoofOverStone` gains `stretchesBelow(heightMm)`, the stretches along the wall, from the center of the opening, where a roof is lower than a height up from the floor line.
+
+**Behavior.** The least top of a stone is its foot plus half its height. Each stretch where a roof is more than the length tolerance below the least top of a lintel takes its end of the lintel: the end is cut back to where half the height remains, or to where the roof ends, at most up to the jamb. The height of the stone is then read over the shortened length, so it is left out only when less than half remains over the opening itself. A sill keeps its length and is left out when less than half of it remains.
+
+**RED cases.** The house of cycle 6 under a brick story, with a gable roof whose gables are east and west, so the top of the east wall rises from each end to the middle. The window on the east wall is 1000 wide, so its lintel reaches 600 to each side of its position. A lintel that stays is 2100 to 2201.5 up, and the sill is there too. The ends and the stretches under the roofing are from the center of the window.
+
+| Roof (plate height, pitch) | Window position | Lintel along  | Under the roofing           |
+| -------------------------- | --------------- | ------------- | --------------------------- |
+| 1680, 0.5                  | 1600            | -557 to 600   | -557 to -547                |
+| 1680, 0.5                  | 4400            | -600 to 557   | 547 to 557                  |
+| 1200, 1                    | 1600            | -598.5 to 600 | -598.5 to -593.5            |
+| 1653, 0.5                  | 1600            | -503 to 600   | -503 to -493                |
+| 980, 0.5                   | 3000            | -557 to 557   | -557 to -547 and 547 to 557 |
+
+- A roof with the plate at 1650, pitch 0.5, and the window at 1600: half remains from 497 before the middle of the window, 3 inside its jamb, so there is a sill and no lintel.
+- A roof with the plate at 300, pitch 0.5, and the window at 1600: less than half of the sill remains at its low end, so it is left out, although half of it remains over the whole window. There is no lintel either.
+- In the 3D view, under the plate at 1680: the lintel starts at y 1043 and not at 1000, its top keeps the gap of cycle 11b, and no line is drawn along the roofing.
+
+**Commits:** `test: cut the low end off a lintel beside a rake before leaving the lintel out` / `fix: cut the low end off a lintel beside a rake before leaving the lintel out`
+
 ---
 
 ## After the cycles
@@ -775,7 +803,7 @@ Each was taken without a ruling, for the best end state of someone who models an
 4. A door gets a lintel by default and no sill. A stored stone sill on a door is drawn as a threshold stone. A change of type between a door and a window clears the stored sill and keeps the stored lintel, so a window with a stone sill does not become a door with a stone below the floor line.
 5. An opening with a curved head gets no lintel, stored or default, until arches exist.
 6. Stones go on one outdoor face. A wall that stands free gets them on the side away from the room side or the facing side. An opening with no outdoor face draws none and keeps what is stored.
-7. A stone ends at the end of the outdoor face, and halfway to a neighbor opening that is level with it. The neighbor is level with its void, its sill, or its lintel, so no two stones of openings that stand side by side share space. A stone is left out under a transom or over an opening below, where only the void of the other opening counts. A lintel is cut at the wall top, at the cut top of ADR-0297 from cycle 11 on, and left out when less than half remains.
+7. A stone ends at the end of the outdoor face, and halfway to a neighbor opening that is level with it. The neighbor is level with its void, its sill, or its lintel, so no two stones of openings that stand side by side share space. A stone is left out under a transom or over an opening below, where only the void of the other opening counts. A lintel is cut at the wall top, at the cut top of ADR-0297 from cycle 11 on. Where a roof leaves less than half of its height at an end, that end is cut back to where half remains, or to where the roof ends, at most up to the jamb (cycle 11c). The lintel is left out only when less than half remains over the opening itself. A sill is not shortened but left out.
 8. Facet windows of a bay follow the cladding and have no setting.
 9. The stones have one fixed color (role `stoneTrim`, `0xd9d2c0`) and are not paintable. They are in the object of the opening, beside the group that a door or sash motion moves, so they stay in place when a door opens.
 10. One command sets either part; `null` goes back to "follow the cladding".
