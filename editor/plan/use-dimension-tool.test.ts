@@ -3,6 +3,7 @@ import { act, renderHook, cleanup } from '@testing-library/react'
 import { ADD_DIMENSION, type AddDimensionParams, type Point, type ProjectCommand } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { ESCAPES_OF_A_LIST, focusedList } from './focused-list-test-support'
 import { wasKeystrokeClaimed } from './keyboard-guard'
 import { useDimensionTool, type DimensionTool } from './use-dimension-tool'
 import type { Viewport } from './viewport'
@@ -195,17 +196,6 @@ describe('useDimensionTool drops a measurement when the active floor changes', (
     })
   })
 })
-
-const ESCAPES_OF_A_LIST: readonly (readonly [string, KeyboardEventInit])[] = [
-  ['Escape', {}],
-  ['Ctrl+Escape', { ctrlKey: true }],
-]
-
-function focusedList(): HTMLSelectElement {
-  const list = document.body.appendChild(document.createElement('select'))
-  list.focus()
-  return list
-}
 
 describe('useDimensionTool leaves Escape on a focused list to the list', () => {
   it.each(ESCAPES_OF_A_LIST)(
