@@ -43,6 +43,16 @@ describe('rasterPattern for a diamonds motif', () => {
     expect(lineColumnsInRow(drawn(), 0)).toEqual([...span(0, 19), ...span(236, last)])
   })
 
+  it('draws both figures in place in a repeat taller than it is wide', () => {
+    const tall: DiamondsMotif = { ...MOTIF, repeatHeight: 2 * REPEAT, figureHeight: 1000 }
+    const raster = rasterPattern(tall, [FIELD, LINE])
+
+    expect(lineColumnsInRow(raster, middle)).toEqual(span(108, 147))
+    expect(lineRowsInColumn(raster, middle)).toEqual(span(104, 151))
+    expect(lineColumnsInRow(raster, 0)).toEqual([...span(0, 19), ...span(236, last)])
+    expect(lineRowsInColumn(raster, 0)).toEqual([...span(0, 23), ...span(232, last)])
+  })
+
   it('leaves the field between the figures', () => {
     expect(lineColumnsInRow(drawn(), PATTERN_RASTER_SIZE / 4)).toEqual([])
   })
