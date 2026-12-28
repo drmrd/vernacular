@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   clearSurfacePaint,
   exteriorRegionRef,
@@ -72,14 +73,19 @@ function SolidFinish({ surface, treatment, dispatch }: SolidFinishProps) {
 }
 
 type FaceCladdingProps = Pick<AppliesToSwitchProps, 'story' | 'region'> &
-  Pick<OutsideFinishControlsProps, 'treatmentFor' | 'dispatch'>
+  Pick<OutsideFinishControlsProps, 'treatmentFor' | 'dispatch'> & { onGiveUp: () => void }
 
 /** What a face says about the cladding of its story, or the button that gives up its own. */
-function FaceCladding({ story, region, treatmentFor, dispatch }: FaceCladdingProps) {
+function FaceCladding({ story, region, treatmentFor, dispatch, onGiveUp }: FaceCladdingProps) {
+  function giveUpOwnCladding(): void {
+    dispatch(clearSurfacePaint(region))
+    onGiveUp()
+  }
+
   const storyTreatment = treatmentFor(story)
   if (treatmentFor(region) !== undefined) {
     return (
-      <Button onClick={() => dispatch(clearSurfacePaint(region))}>
+      <Button onClick={giveUpOwnCladding}>
         {storyTreatment ? "Use the story's cladding" : "Remove this wall's cladding"}
       </Button>
     )
@@ -98,6 +104,7 @@ export function OutsideFinishControls({
   recent,
   dispatch,
 }: OutsideFinishControlsProps) {
+  const [giveUpCount, setGiveUpCount] = useState(0)
   const region = exteriorRegionRef(wallId, side)
   const story = storyExteriorRef(floorId)
   const isStory = surface.kind === 'story-exterior'
@@ -109,7 +116,9 @@ export function OutsideFinishControls({
       <AppliesToSwitch {...{ story, region, surface }} onSelect={onSelectSurface} />
       <PatternPicker {...target} />
       <ColorPicker {...target} finishId={finishIdOf(treatment)} recent={recent} />
-      <CladdingValues {...target} recent={recent} preferences={preferences} />
+      {/* A live field keeps a refused text until its stored value changes, and the story can have
+          the value of the wall, so each return to the cladding of the story gets new fields. */}
+      <CladdingValues {...target} key={giveUpCount} recent={recent} preferences={preferences} />
       {/* The light falls on the face, also while the controls work on its story. */}
       <PerceivedColorReadout surface={region} reference={solidOf(faceTreatment)?.color} />
       <SolidFinish {...target} />
@@ -117,7 +126,10 @@ export function OutsideFinishControls({
       {isStory ? (
         <StoryCladdingActions {...target} story={storyCladding} />
       ) : (
-        <FaceCladding {...{ story, region, treatmentFor, dispatch }} />
+        <FaceCladding
+          {...{ story, region, treatmentFor, dispatch }}
+          onGiveUp={() => setGiveUpCount((count) => count + 1)}
+        />
       )}
     </>
   )
