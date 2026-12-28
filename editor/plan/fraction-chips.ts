@@ -10,8 +10,9 @@ import {
 // without discarding any precision a fractional inch could plausibly need in mm.
 const FRACTION_RESULT_PRECISION = 4
 
-// The finest chip. A dimension is rounded to it before its whole inches are taken, so
-// that a value the field shows as a whole inch is not treated as the inch below.
+// The finest chip. A dimension is rounded to it before its whole inches are taken,
+// because a length typed in decimal feet or stored in whole millimeters can fall just
+// short of the inch that was meant.
 const FINEST_CHIP_DENOMINATOR = 16
 
 /* eslint-disable no-magic-numbers -- the inch-fraction table is data: each numerator and denominator is the fraction it names. */
@@ -32,10 +33,10 @@ function roundedInches(valueMm: number): ReturnType<typeof roundToNearestFractio
 }
 
 /**
- * Replaces the fractional part of a dimension while preserving its whole inches:
- * a width of 30 1/4" pressed with the 1/2" chip becomes 30 1/2", not 30 3/4".
- * Idempotent by construction, since it always derives from the whole inches
- * already present in valueMm rather than accumulating onto the previous press.
+ * Replaces the fractional part of a dimension. It keeps the whole inches of the length
+ * rounded to the nearest 1/16", so 27.992" with the 1/2" chip becomes 28 1/2", and a
+ * width of 30 1/4" becomes 30 1/2", not 30 3/4". A second press gives the same result,
+ * because a whole number plus a chip fraction rounds to itself.
  */
 export function withFractionSetMm(valueMm: number, fraction: number): number {
   const { whole } = roundedInches(valueMm)
