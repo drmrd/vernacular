@@ -681,6 +681,8 @@ export type { ExteriorWall } from './scene/exterior-walls'
 export { exteriorWalls } from './scene/exterior-walls'
 export type { OutdoorFace } from './scene/outdoor-faces'
 export { outdoorFaceAt, outdoorFaces } from './scene/outdoor-faces'
+export type { DrawnIndoorFace, IndoorFace } from './scene/indoor-faces'
+export { drawnIndoorFaces, indoorFaces } from './scene/indoor-faces'
 export type { OutdoorExtent } from './scene/outdoor-faces-of-story'
 export {
   outdoorExtentOf,
