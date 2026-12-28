@@ -1,4 +1,3 @@
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { rectangleOutline } from '../geometry/turned-outlines'
 import { dot, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
@@ -86,12 +85,23 @@ function cutHeightsOver(
   })
 }
 
-/** The lowest of the heights, and where each part is that low: between its lowest corners. */
-function lowestOf(parts: readonly RoofHeight[][]): RoofOverStone {
-  const lowestMm = Math.min(...parts.flat().map(({ height }) => height))
-  const lowestAlong = parts.flatMap((part) => {
+/**
+ * Roofing that clears the top of a stone by no more than this counts as lying on it. An eave that is
+ * a little out of square with its wall rises this slowly over a stone, and a line so close under the
+ * roofing shows through it.
+ */
+const CLEAR_OF_ROOFING_MM = 5
+
+/**
+ * The lowest of the heights of the roofing, and where each part of it is about that low: between its
+ * lowest corners. A part at the flat top of the wall is no roofing.
+ */
+function lowestOf(parts: readonly RoofHeight[][], flatTopMm: number): RoofOverStone {
+  const roofing = parts.filter((part) => part.some(({ height }) => height < flatTopMm))
+  const lowestMm = Math.min(...roofing.flat().map(({ height }) => height))
+  const lowestAlong = roofing.flatMap((part) => {
     const places = part
-      .filter(({ height }) => height <= lowestMm + LENGTH_TOLERANCE_MM)
+      .filter(({ height }) => height <= lowestMm + CLEAR_OF_ROOFING_MM)
       .map(({ alongMm }) => alongMm)
     return places.length === 0 ? [] : [{ min: Math.min(...places), max: Math.max(...places) }]
   })
@@ -114,12 +124,14 @@ export function roofOverStones(
   return (stone) => {
     const ground = wallBehind(node, stone.along)
     const overWall = roofBelowTop.filter((roof) => passesOver(roof, ground)).flat()
-    const overStone = wallTopOver(openingStoneOutline(node, stone), wallHeight(wall), overWall)
-    return lowestOf([
+    const flatTopMm = wallHeight(wall)
+    const overStone = wallTopOver(openingStoneOutline(node, stone), flatTopMm, overWall)
+    const parts = [
       ...cutHeightsOver(node, stone, { wall, topCut }),
       ...overStone.map((part) =>
         part.map((corner) => ({ alongMm: alongFromCenter(node, corner), height: corner.height })),
       ),
-    ])
+    ]
+    return lowestOf(parts, flatTopMm)
   }
 }

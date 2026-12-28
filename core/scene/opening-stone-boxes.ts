@@ -19,17 +19,17 @@ export interface OpeningStone {
   readonly across: OpeningFillExtent
   /**
    * Set where a roof lowers the stone, whose top is then at the height of the roofing itself: the
-   * stretches along the wall where the roofing lies on that top. A stretch can be a single place, as
-   * at the low end of a rake.
+   * stretches along the wall where the roofing lies on that top or a few millimeters above it. A
+   * stretch can be a single place, as at the low end of a rake.
    */
   readonly underRoof?: readonly OpeningFillExtent[]
 }
 
 /** The roofs over one stone. */
 export interface RoofOverStone {
-  /** The lowest that a roof is over the stone, up from the floor line. */
+  /** The lowest that a roof is over the stone, up from the floor line; Infinity where none is. */
   readonly lowestMm: number
-  /** The stretches along the wall where a roof is that low. */
+  /** The stretches along the wall where a roof is that low, or a few millimeters higher. */
   readonly lowestAlong: readonly OpeningFillExtent[]
 }
 
