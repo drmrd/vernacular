@@ -26,6 +26,18 @@ const ROOF: Roof = {
   plateHeight: HIGH_PLATE_MM,
 }
 
+/** As the roof tools draw it: the outline on the outer faces of the walls, at the wall height. */
+const ROOF_FROM_THE_OUTER_FACES: Roof = {
+  ...boxRoof('roof', {
+    westMm: -75,
+    southMm: -75,
+    widthMm: 8150,
+    depthMm: 6150,
+    pitch: PITCH,
+  }),
+  plateHeight: HIGH_PLATE_MM,
+}
+
 function lintelTop(root: THREE.Object3D): number {
   const lintel = stonesUnder(objectOf(root)).find((mesh) => partOf(mesh) === 'lintel')
   if (lintel === undefined) throw new Error('expected a lintel over the window')
@@ -48,5 +60,24 @@ describe('the lintel of a window under a roof in the 3D view', () => {
     dispatcher.undo()
     show()
     expect(lintelTop(view.root)).toBeCloseTo(2303, 2)
+  })
+
+  it('follows the pitch of a roof that starts at the outer face of its wall', () => {
+    const highWindow = windowWith({ height: 1600 })
+    const { view, show, dispatcher } = onScreen(
+      { ...houseWith(highWindow), roofs: [ROOF_FROM_THE_OUTER_FACES] },
+      STONE_STORY,
+    )
+    // The front of the lintel is 20 out from the plate line.
+    expect(lintelTop(view.root)).toBeCloseTo(HIGH_PLATE_MM - 20 * PITCH, 2)
+
+    const steep = { ...roofParametersOf(ROOF_FROM_THE_OUTER_FACES), pitch: 1 }
+    dispatcher.dispatch(setRoofParameters(HOUSE_FLOOR_ID, ROOF.id, steep))
+    show()
+    expect(lintelTop(view.root)).toBeCloseTo(HIGH_PLATE_MM - 20, 2)
+
+    dispatcher.undo()
+    show()
+    expect(lintelTop(view.root)).toBeCloseTo(HIGH_PLATE_MM - 20 * PITCH, 2)
   })
 })

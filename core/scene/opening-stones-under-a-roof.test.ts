@@ -5,6 +5,7 @@ import { openingStoneStatesOfGraph } from '../index'
 import type { OpeningStone } from '../index'
 import type { Roof } from '../model/roof'
 import type { Opening } from '../model/types'
+import { createRoof } from '../roof/create-roof'
 import { graphOf, stateOf, stoneStory, windowWith } from './opening-stones-test-support'
 
 /** The house is 8000 by 6000 with walls 150 thick and 2700 high, so their outer faces are 75 out. */
@@ -68,5 +69,83 @@ describe('the stones of a window in a wall that a roof cuts', () => {
 
   it('have no sill where the wall ends below the window', () => {
     expect(stonesUnder([roofAt(850)])).toEqual([])
+  })
+})
+
+/** As the roof tools draw it: the outline, and so the plate line, on the outer faces of the walls. */
+function roofFromTheOuterFaces(overhang = 400): Roof {
+  const outer = { westMm: -75, southMm: -75, widthMm: 8150, depthMm: 6150 }
+  return { ...boxRoof('roof', { ...outer, pitch: 0.5, overhang }), plateHeight: 2700 }
+}
+
+/** The same roof with a box gutter 100 deep on its south eave, of which the floor is at 2400. */
+function roofWithASouthGutter(width: number): Roof {
+  const roof = roofFromTheOuterFaces()
+  const gutter = { kind: 'box' as const, width, depth: 100, liner: 'copper' as const }
+  const outline = roof.outline.map((edge) =>
+    edge.id === 'roof-south' ? { ...edge, gutter } : edge,
+  )
+  return { ...roof, outline }
+}
+
+/** A roof south of the house that ends against its wall at 681, below the sill. */
+function leanToBelowTheWindow(): Roof {
+  return createRoof({
+    id: 'lean-to',
+    edges: [
+      { id: 'lean-to-south', start: { x: 1000, y: -1600 } },
+      { id: 'lean-to-east', start: { x: 7000, y: -1600 } },
+      { id: 'lean-to-wall', start: { x: 7000, y: -75 }, kind: 'abutting' },
+      { id: 'lean-to-west', start: { x: 1000, y: -75 } },
+    ],
+    pitch: 0.25,
+    overhang: 400,
+    plateHeight: 300,
+  })
+}
+
+describe('the stones of a window under a roof that starts at the outer face of its wall', () => {
+  /** A head at 2500, so the lintel reaches the 2700 top of the wall. */
+  const HIGH = { height: 1600 }
+
+  it.each([
+    { hostWallId: 'south', position: 4000 },
+    { hostWallId: 'north', position: 4000 },
+    { hostWallId: 'east', position: 3000 },
+  ])('end under the roof over the front of the lintel on the $hostWallId wall', (place) => {
+    // The front is 20 out from the plate line, and the roof falls 1 in 2.
+    const stones = stonesUnder([roofFromTheOuterFaces()], { ...HIGH, ...place })
+
+    expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2500, 2690]])
+  })
+
+  it('end at the floor of a box gutter over the lintel', () => {
+    const stones = stonesUnder([roofWithASouthGutter(400)], { height: 1335 })
+
+    expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2235, 2400]])
+  })
+
+  it('have no lintel where a box gutter leaves less than half of it', () => {
+    const stones = stonesUnder([roofWithASouthGutter(400)], { height: 1450 })
+
+    expect(heightsOf(stones)).toEqual([SILL])
+  })
+
+  it('end under the sheet where the box gutter lies farther out than the lintel', () => {
+    const stones = stonesUnder([roofWithASouthGutter(200)], HIGH)
+
+    expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2500, 2690]])
+  })
+
+  it('are as in a plain wall where the roof has no overhang to reach over them', () => {
+    const stones = stonesUnder([roofFromTheOuterFaces(0)], HIGH)
+
+    expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2500, 2700]])
+  })
+
+  it('stand whole above a lean-to roof that ends against the wall below them', () => {
+    const stones = stonesUnder([leanToBelowTheWindow()])
+
+    expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2100, 2303]])
   })
 })
