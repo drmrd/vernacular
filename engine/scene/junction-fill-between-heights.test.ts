@@ -60,6 +60,31 @@ describe.each([160, 240])(
   },
 )
 
+const ROUND_WINDOW: Cut = {
+  ...DOOR,
+  type: 'round-top-window',
+  from: 240,
+  sill: 800,
+  height: 1400,
+}
+
+describe('the 3D walls of a junction beside a door and a round-headed window', () => {
+  const openings = [
+    openingOn(SHARP[0]!, ROUND_WINDOW),
+    openingOn(SHARP[1]!, { ...DOOR, from: ROUND_WINDOW.from }),
+  ]
+
+  it('keep the wall over the shoulder of the window whole beside the door', () => {
+    const meshes = meshesFor(SHARP, openings)
+
+    const solid = [700, 1700, 1900, 2000, 2060, 2420].map((height) =>
+      isSolidAt(meshes, UNDER_BOTH, height),
+    )
+
+    expect(solid).toEqual([true, false, true, true, true, true])
+  })
+})
+
 const PARTITIONS = armWalls([
   [PARTITION, 0],
   [PARTITION, 30],
