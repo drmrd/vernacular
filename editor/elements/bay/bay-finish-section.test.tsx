@@ -75,17 +75,22 @@ describe('the Finish section of a bay', () => {
   it('lets the keyboard reach and press every option', async () => {
     const user = userEvent.setup()
     renderSelected(CLAD_STORY)
-    const facets = ['Left side', 'Front', 'Right side'].map(facetOption)
-    const scopes = ['This story', 'This facet'].map(scopeOption)
-    facets[0]!.focus()
+    // Each option is looked up by its name when its turn comes, as a user finds it, and is not held
+    // from before the presses: "This facet" stands for another facet after each one.
+    const options = [
+      ...['Left side', 'Front', 'Right side'].map((name) => () => facetOption(name)),
+      ...['This story', 'This facet'].map((name) => () => scopeOption(name)),
+    ]
+    options[0]!().focus()
     await user.tab()
     await user.tab({ shift: true })
 
-    for (const [place, option] of [...facets, ...scopes].entries()) {
+    for (const [place, option] of options.entries()) {
       if (place > 0) await user.tab()
-      expect(option).toHaveFocus()
+      expect(option()).toHaveFocus()
       await user.keyboard('{Enter}')
-      expect(option).toHaveAttribute('aria-pressed', 'true')
+      expect(option()).toHaveAttribute('aria-pressed', 'true')
+      expect(option()).toHaveFocus()
     }
   })
 })
