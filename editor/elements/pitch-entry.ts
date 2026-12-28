@@ -81,8 +81,8 @@ function maximumPitchText(units: UnitSystem): string {
 /** The sentence for a text that is no pitch: what to type. */
 export function pitchHint(units: UnitSystem): string {
   return units === 'imperial'
-    ? 'Enter a rise in 12, such as 6 or 6/12, or an angle such as 30°.'
-    : 'Enter an angle in degrees, such as 30, or a rise in 12 such as 6/12.'
+    ? 'Enter a rise in 12, such as 6 or 6/12, or an angle such as 30°'
+    : 'Enter an angle in degrees, such as 30, or a rise in 12 such as 6/12'
 }
 
 /** The sentence for a pitch out of range, with the range in the unit shown. */
