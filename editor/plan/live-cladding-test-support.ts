@@ -1,15 +1,28 @@
-import { act } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import { assignSurfaceTreatment } from '../../core'
 import type { Point, Project, SurfaceRef, SurfaceTreatment } from '../../core'
-import { mountRoofTool } from '../elements/roof/roof-tool-test-support'
-import { FINISHES, finishesAt, stripsIn } from './cladding-on-the-plan-test-support'
+import { mountRoofTool, type MountRoofToolOptions } from '../elements/roof/roof-tool-test-support'
+import { FINISHES, finishesAt, markedAt, stripsIn } from './cladding-on-the-plan-test-support'
 import type { recordingContext } from './draw-plan-test-fixtures'
+import { canvasOfPlan } from './plan-pointer-test-support'
 import { recordThePaint } from './record-the-paint-test-support'
 import type { Viewport } from './viewport'
 
 type Recorder = ReturnType<typeof recordingContext>
 
 const PROBE_MM = 1000
+const BYTES_PER_PIXEL = 4
+
+/**
+ * What the texture swatches of the inspector paint with. They take the recording context of the
+ * plan too, and put an image on it that no test of the plan reads.
+ */
+const SWATCH_CALLS = {
+  createImageData: (width: number, height: number) => ({
+    data: new Uint8ClampedArray(width * height * BYTES_PER_PIXEL),
+  }),
+  putImageData: (): void => {},
+}
 
 /** The painted paths of the last drawing of the plan, which starts at the last clearRect. */
 export function lastDrawingOf(recorder: Recorder): Pick<Recorder, 'paintedPaths'> {
@@ -28,10 +41,15 @@ export function viewportOf(plan: {
   return { scale, offset: { x: origin.clientX, y: origin.clientY } }
 }
 
-/** The live plan over a project, with what its finish strips show in the last drawing. */
-export function mountCladPlan(project: Project, activeFloorId = 'ground') {
+/** The live plan over a project, with what its finish strips and marks show in the last drawing. */
+export function mountCladPlan(
+  project: Project,
+  activeFloorId = 'ground',
+  options: Pick<MountRoofToolOptions, 'withInspector'> = {},
+) {
   const recorder = recordThePaint()
-  const plan = mountRoofTool({ project, activeFloorId })
+  Object.assign(recorder.ctx, SWATCH_CALLS)
+  const plan = mountRoofTool({ ...options, project, activeFloorId })
   const viewport = (): Viewport => viewportOf(plan)
   return {
     ...plan,
@@ -47,6 +65,11 @@ export function mountCladPlan(project: Project, activeFloorId = 'ground') {
     drawings: (): number => recorder.ops.filter((op) => op === 'clearRect').length,
     finishesAt: (places: Record<string, Point>) =>
       finishesAt(lastDrawingOf(recorder), places, viewport()),
+    /** The names of the places that a brass mark holds in the last drawing. */
+    markedAt: (places: Record<string, Point>) =>
+      markedAt(lastDrawingOf(recorder), places, viewport()),
+    /** The pointer leaves the plan. */
+    leave: () => fireEvent.pointerLeave(canvasOfPlan()),
     /** Every strip of any finish of `FINISHES` in the last drawing. */
     strips: (): Point[][] =>
       Object.values(FINISHES).flatMap((finish) =>

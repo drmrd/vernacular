@@ -8,6 +8,7 @@ import {
   roomTarget,
   setRoomPurpose,
   surfaceKey,
+  type Project,
   type SurfaceRef,
 } from '../../core'
 import {
@@ -16,8 +17,10 @@ import {
   houseFloor,
   houseProject,
   houseWithUpperFloor,
+  southBay,
 } from '../../core/bay/bay-house-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
+import { BAY_REF } from '../elements/bay/bay-inspector-test-support'
 import {
   FINISHES,
   HALF_WALL_MM,
@@ -142,5 +145,62 @@ describe('the cladding on the live plan of another floor', () => {
     plan.changeActiveFloor(UPPER_FLOOR_ID)
 
     expect(plan.strips()).toEqual([])
+  })
+})
+
+// A mark reaches 6.25 px from its face for the active surface and 7.25 px for the highlighted one.
+const MARK_PX = 5.25
+const HEAVY_MARK_ONLY_PX = 6.75
+// The plan of these tests shows this many pixels for a millimeter.
+const MOUNTED_SCALE = 0.08
+
+/**
+ * Places this far outside the sample bay, one by each facet and one by the wall west of it. Each is
+ * beside the wall between the end of a face and the window of its facet.
+ */
+function besideTheBay(px: number) {
+  const out = px / MOUNTED_SCALE
+  const slant = out / Math.SQRT2
+  return {
+    rightSide: { x: 2811 - slant, y: -117 - slant },
+    front: { x: 3500, y: -675 - out },
+    leftSide: { x: 5189 + slant, y: -117 - slant },
+    southWall: { x: 1400, y: -HALF_WALL_MM - out },
+  }
+}
+
+/** The app's plan and inspector over the sample house, with its bay selected. */
+function selectTheBay(paint: Project['paint'] = {}) {
+  const project = { ...houseProject(houseFloor([southBay()])), paint }
+  const plan = mountCladPlan(project, 'ground', { withInspector: true })
+  act(() => plan.selection.setSelection([BAY_REF]))
+  return plan
+}
+
+describe('the live plan while the Finish section of a bay is open', () => {
+  it('keeps the heavy mark on the shown facet after a visit by the pointer, on the story', () => {
+    const plan = selectTheBay()
+
+    plan.moveTo({ x: 1400, y: -HALF_WALL_MM })
+    plan.leave()
+
+    expect(plan.markedAt(besideTheBay(MARK_PX))).toEqual([
+      'rightSide',
+      'front',
+      'leftSide',
+      'southWall',
+    ])
+    expect(plan.markedAt(besideTheBay(HEAVY_MARK_ONLY_PX))).toEqual(['rightSide'])
+  })
+
+  it('marks the shown facet alone on a clad story, until the bay is no longer selected', () => {
+    const plan = selectTheBay({ [surfaceKey(GROUND_STORY)]: FINISHES.stucco })
+
+    expect(plan.markedAt(besideTheBay(MARK_PX))).toEqual(['rightSide'])
+    expect(plan.markedAt(besideTheBay(HEAVY_MARK_ONLY_PX))).toEqual(['rightSide'])
+
+    act(() => plan.selection.setSelection([]))
+
+    expect(plan.markedAt(besideTheBay(MARK_PX))).toEqual([])
   })
 })

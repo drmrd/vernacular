@@ -95,6 +95,7 @@ export function renderSection(bay: Bay = southBay(), paint?: Project['paint']) {
     ...scene,
     stored: () => patternsOf(session.getProject().paint),
     active: () => surfaceSelection.getActiveSurface(),
+    highlighted: () => surfaceSelection.getHighlightedSurface(),
     clickInThreeD: (surface: SurfaceRef) => act(() => surfaceSelection.select(surface)),
     undo: () => act(() => void session.undo()),
   }
