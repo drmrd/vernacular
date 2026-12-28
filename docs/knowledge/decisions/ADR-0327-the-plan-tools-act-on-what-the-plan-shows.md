@@ -80,9 +80,9 @@ Several plan tools kept state that the plan had moved away from.
    element or a room can go and come back within it. A room that took another id is followed first,
    as before. A redo that brings an element back does not select it again.
 5. **Handles belong to an element that the plan draws.** The plan paints and offers the handles of the
-   selected element only when it draws that element: on the active floor and not hidden. Delete, the
-   arrow keys, and R still act on an element of another floor that was selected in the 3D view, as
-   ADR-0263 says.
+   selected element only when it draws that element and the user can select it there: on the active
+   floor, not hidden, and in a layer that the current edit layer leaves open. Delete, the arrow keys,
+   and R still act on an element of another floor that was selected in the 3D view, as ADR-0263 says.
 6. **A button that adds to a porch shows the floor of the porch first.** "Add steps" and "Add arm"
    change the active floor to the floor of the porch, keep the porch selected, and start the tool.
    (Default. A button that is unavailable with a reason was the other choice. The user has asked for
