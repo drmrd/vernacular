@@ -324,7 +324,7 @@
   ```
 
 - **RED cases:**
-  1. An opening of the type `dutch-door`: "Opening type" has the value `dutch-door` and shows "Unknown (dutch-door)". Nothing was sent.
+  1. An opening of the type `door-from-a-plugin`: "Opening type" has the value `door-from-a-plugin` and shows "Unknown (door-from-a-plugin)". Nothing was sent.
   2. Picking the first door of that list sends one change to that door. After it the unknown option is gone.
   3. A room with the purpose `cloakroom`: "Unknown (cloakroom)". Picking "Untagged" sends `setRoomPurpose(target, undefined)`.
   4. The same for period and style with "Inherit".
