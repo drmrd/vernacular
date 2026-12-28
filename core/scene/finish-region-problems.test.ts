@@ -3,12 +3,15 @@ import { finishRegionProblems } from '../index'
 import type { FaceSpan, FinishRegion } from '../model/finish-regions'
 import {
   LEFT,
+  OUTSIDE,
   alongSpans,
   bandPart,
   coverLines,
   fromBottom,
   fromTop,
   houseInput,
+  leftRecord,
+  rightRecord,
   side,
 } from './finish-region-covers-test-support'
 
@@ -72,5 +75,46 @@ describe('a region whose walls are all in its scope', () => {
 
     expect(finishRegionProblems(input)).toEqual([])
     expect(coverLines(input)).toHaveLength(4)
+  })
+})
+
+const UPSTAIRS = { kind: 'story-exterior', floorId: 'upper' } as const
+
+describe('a region whose scope is not on this story', () => {
+  it('has no problem for the outside of another story', () => {
+    const run = alongSpans(side('upper-south', 'right'))
+    const region: FinishRegion = { id: 'belt', scope: UPSTAIRS, parts: [bandPart({ run })] }
+
+    expect(finishRegionProblems(houseInput({ regions: [region] }))).toEqual([])
+  })
+
+  it.each([
+    [
+      'binds to no room',
+      {
+        boundary: [{ wallId: 'gone-south' }, { wallId: 'gone-east' }],
+        anchor: { x: 20_000, y: 20_000 },
+      },
+    ],
+    ['belongs to another story', { floorId: 'upper' }],
+  ])('has no problem when its room record %s', (_, details) => {
+    const away = leftRecord({ id: 'away-room', ...details })
+    const scope = { kind: 'room' as const, roomRecordId: 'away-room' }
+    const records = [leftRecord(), rightRecord(), away]
+
+    const input = houseInput({ records, regions: [{ ...panels(GONE), scope }] })
+
+    expect(finishRegionProblems(input)).toEqual([])
+  })
+})
+
+describe('a region of the outside of this story that names a wall which is not there', () => {
+  it('is a problem of its part', () => {
+    const run = alongSpans(OUTDOORS, GONE)
+    const region: FinishRegion = { id: 'belt', scope: OUTSIDE, parts: [bandPart({ run })] }
+
+    const problems = finishRegionProblems(houseInput({ regions: [region] }))
+
+    expect(problems).toEqual([{ regionId: 'belt', partIndex: 0, problem: 'wall-not-in-scope' }])
   })
 })
