@@ -1,4 +1,5 @@
 import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
+import { convexParts } from '../geometry/convex-parts'
 import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { distance } from '../geometry/point'
 import { pointOnSegment } from '../geometry/segment'
@@ -35,7 +36,8 @@ export interface OpeningGround {
   readonly parts: readonly Point[][]
   /**
    * The pieces where another wall of the junction stands. The wall of the opening can cover them in
-   * place of that wall, so they have to be drawn although the opening takes its own wall away.
+   * place of that wall, so they have to be drawn although the opening takes its own wall away. They
+   * lie inside the drawn outline of the wall of the opening: outside it that wall covers nothing.
    */
   readonly heldByOthers: readonly Point[][]
 }
@@ -58,15 +60,26 @@ export function openingGroundAt(input: JunctionOpeningInput): OpeningGround[] {
     const openings = openingsReaching(core, edgeIndex)
     if (openings.length === 0) return []
     const others = runsOn(core, edgeIndex) ? [] : standingBodiesBeside(core, edgeIndex)
+    const drawn = drawnParts(core, edgeIndex)
     return openings.map(({ gapIndex, body }) => ({
       edgeIndex,
       gapIndex,
       parts: subtractConvexPolygons(body, others),
       heldByOthers: others
-        .map((other) => clipToHalfPlanes(other, insideHalfPlanes(body)))
+        .flatMap((other) =>
+          drawn.map((part) =>
+            clipToHalfPlanes(other, [...insideHalfPlanes(body), ...insideHalfPlanes(part)]),
+          ),
+        )
         .filter((piece) => piece.length > 0),
     }))
   })
+}
+
+/** The convex parts of the outline that an edge draws without its openings. */
+function drawnParts({ footprints }: Core, edgeIndex: number): Point[][] {
+  const { aPlus, aMinus, bPlus, bMinus } = footprints[edgeIndex] as WallFootprint
+  return convexParts([aPlus, bPlus, bMinus, aMinus])
 }
 
 /** The junction of a fill: the one vertex that all its edges share. */
