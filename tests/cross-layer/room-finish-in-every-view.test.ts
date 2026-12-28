@@ -11,6 +11,7 @@ import {
   type Point,
   type RoomSceneNode,
 } from '../../core'
+import { HOUSE_FLOOR_ID } from '../../core/bay/bay-house-test-support'
 import {
   LEFT_POINT,
   RIGHT_POINT,
@@ -131,7 +132,7 @@ describe('the finish of the walls of a room', () => {
       partitionEast: EAST_WALLS,
     })
     const recorder = recordThePaint()
-    const plan = mountRoofTool({ project, activeFloorId: GROUND_FLOOR_ID })
+    const plan = mountRoofTool({ project, activeFloorId: HOUSE_FLOOR_ID })
 
     const drawing = lastDrawingOf(recorder)
     const stripsIn = (hex: string) => fillsOf(drawing, hex, viewportOf(plan))
