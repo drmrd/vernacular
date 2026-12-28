@@ -288,8 +288,9 @@ function cachedCutWallNodes(): SceneNodeDerivations['cutWallNode'] {
  * field that the cache does not compare: a node is never stale, and a node whose inputs did not
  * change keeps its identity, with no notice from whoever changed the project. The room entry also
  * compares the plan geometry's rooms, the depth under the floor, and the sides over a ceiling of the
- * floor below, the wall entry the open stretches of its wall and the cut of its top, and the opening
- * entry its host wall, the owning wall's thickness, and the room side.
+ * floor below, the wall entry the open stretches of its wall, the cut of its top, and the roofing below
+ * the flat top, and the opening entry its host wall, the owning wall's thickness, and the room
+ * side.
  *
  * Each registered element kind's node deriver is made once here, so a kind that caches its
  * nodes, such as the chimney kind, keeps its cache from one project to the next.

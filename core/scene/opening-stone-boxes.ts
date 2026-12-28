@@ -78,6 +78,11 @@ function acrossExtent(
   return side === 'left' ? { min: face, max: front } : { min: -front, max: -face }
 }
 
+/** Where a stone leaves the face of its wall and where it ends, both across from the centerline. */
+export function faceAndFrontOf(across: OpeningFillExtent): readonly [number, number] {
+  return across.min > 0 ? [across.min, across.max] : [across.max, across.min]
+}
+
 /** The height of a stone before the wall cuts it: below the opening or above its head. */
 function plainUp(
   node: OpeningSceneNode,
@@ -169,6 +174,6 @@ export function openingStoneOutline(
   stone: Pick<OpeningStone, 'along' | 'across'>,
 ): Point[] {
   const { along, across } = stone
-  const [faceMm, frontMm] = across.min > 0 ? [across.min, across.max] : [across.max, across.min]
+  const [faceMm, frontMm] = faceAndFrontOf(across)
   return outlineFromFace(node, along, { faceMm, frontMm })
 }

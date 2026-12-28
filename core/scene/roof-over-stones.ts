@@ -5,6 +5,7 @@ import { heightPlaneAt } from '../roof/roof-hidden-regions'
 import type { WallCover } from '../roof/wall-cover'
 import type { OpeningFillExtent } from './opening-fill'
 import {
+  faceAndFrontOf,
   openingStoneOutline,
   type OpeningStone,
   type OpeningStoneSite,
@@ -38,8 +39,7 @@ function lowestCutOver(
   { along, across }: StoneOnPlan,
   { wall, topCut }: { wall: WallSceneNode; topCut: WallCover },
 ): number {
-  const faceAndFront =
-    across.min > 0 ? ([across.min, across.max] as const) : ([across.max, across.min] as const)
+  const faceAndFront = faceAndFrontOf(across)
   const parts = wallTopOver(groundBehind(node, along, faceAndFront), wallHeight(wall), topCut)
   const heights = parts.flatMap((part) => {
     const plane = planeOf(part, part[0]!)
