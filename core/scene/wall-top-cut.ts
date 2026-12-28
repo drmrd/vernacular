@@ -84,15 +84,19 @@ export function wallTopCut(
   return cutParts.length === 0 ? undefined : cutParts
 }
 
-/** Whether the cover lies over a part of the ground, and does not only meet it from outside. */
-function passesOver({ pieces }: WallCoverOnFloor, ground: readonly Point[]): boolean {
+/**
+ * Whether the cover lies over a part of the convex counterclockwise ground, and does not only meet
+ * it from outside.
+ */
+export function passesOver(cover: WallCover, ground: readonly Point[]): boolean {
   const insideGround = insideHalfPlanes(ground)
-  return pieces.some((piece) => clipToHalfPlanes(piece, insideGround).length > 0)
+  return cover.some((piece) => clipToHalfPlanes(piece, insideGround).length > 0)
 }
 
 /**
- * The pieces that go below the flat top of the wall, of the roofs that pass over it. A roof that
- * ends against the wall passes over none of its ground, so the wall and its stones rise past it.
+ * The roofs that pass over the ground of the wall and go below its flat top anywhere. A roof that
+ * only ends against the wall passes over none of its ground. A roof that is here can still end
+ * against a part of the wall, so whoever reads one place of the wall asks `passesOver` for it there.
  */
 function roofBelowTopOf(
   wall: WallOnFloor,
@@ -101,11 +105,11 @@ function roofBelowTopOf(
   const { node, elevation } = wall
   const flatHeight = wallHeight(node)
   const ground = groundUnder(wall)
-  const pieces = covers
-    .filter((cover) => cover.elevation >= elevation && passesOver(cover, ground))
-    .flatMap((cover) => raisedCover(cover.pieces, cover.elevation - elevation))
-    .filter((piece) => piece.some(({ height }) => height < flatHeight))
-  return pieces.length === 0 ? undefined : pieces
+  const roofs = covers
+    .filter((cover) => cover.elevation >= elevation && passesOver(cover.pieces, ground))
+    .map((cover) => raisedCover(cover.pieces, cover.elevation - elevation))
+    .filter((roof) => roof.flat().some(({ height }) => height < flatHeight))
+  return roofs.length === 0 ? undefined : roofs
 }
 
 /**

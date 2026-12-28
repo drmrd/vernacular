@@ -93,11 +93,13 @@ export interface WallSceneNode extends ElementSceneNode {
    */
   topCut?: WallCover
   /**
-   * The roofing that is lower than the flat top of the wall anywhere, of each roof that passes over
-   * the wall: convex pieces with heights above the host floor, on the wall and beside it. A stone of
-   * an opening stands out under it. Absent where no such roof is lower.
+   * The roofing of each roof that passes over the wall and is lower than its flat top anywhere, on
+   * the wall and beside it, with heights above the host floor. Each roof is whole and apart from the
+   * others, because it can pass over one end of the wall and only end against the rest: a stone of
+   * an opening stands out under the roofs that pass over the wall behind it. Absent where no roof
+   * that passes over the wall is lower.
    */
-  roofBelowTop?: WallCover
+  roofBelowTop?: readonly WallCover[]
 }
 
 export interface RoomSceneNode extends ElementSceneNode {

@@ -13,6 +13,7 @@ import {
 import type { OpeningSceneNode, WallSceneNode } from './scene-graph'
 import { wallHeight } from './wall-height'
 import { planeOf, wallTopOver } from './wall-top'
+import { passesOver } from './wall-top-cut'
 
 /** The ground behind a stone: as far into the wall from its face as the stone stands out from it. */
 function groundBehind(
@@ -25,6 +26,15 @@ function groundBehind(
   return rectangleOutline(middle, node.along, {
     along: along.max - along.min,
     across: Math.abs(frontMm - faceMm),
+  })
+}
+
+/** The ground of the wall behind a stone, from one face of the wall to the other. */
+function wallBehind(node: OpeningSceneNode, along: OpeningFillExtent): Point[] {
+  const middle = shift(node.center, node.along, (along.min + along.max) / 2)
+  return rectangleOutline(middle, node.along, {
+    along: along.max - along.min,
+    across: node.hostThickness,
   })
 }
 
@@ -54,10 +64,11 @@ function lowestCutOver(
 }
 
 /**
- * The lowest height over a stone of the roofs that pass over its wall, or undefined where none goes
- * below the flat top. A roof that starts at the outer face of the wall cuts nothing from it, and the
- * floor of a box gutter can lie wholly outside it, so the roofing over the stone itself counts beside
- * the cut.
+ * The lowest height over a stone of the roofs that pass over the wall behind it, or undefined where
+ * no roof over the wall goes below the flat top. A roof that only ends against the wall there does
+ * not count, even where it passes over another part of the wall. A roof that starts at the outer
+ * face of the wall cuts nothing from it, and the floor of a box gutter can lie wholly outside it, so
+ * the roofing over the stone itself counts beside the cut.
  */
 export function roofOverStones(
   node: OpeningSceneNode,
@@ -66,7 +77,9 @@ export function roofOverStones(
   const { topCut = [], roofBelowTop = [] } = wall
   if (topCut.length === 0 && roofBelowTop.length === 0) return undefined
   return (stone) => {
-    const overStone = wallTopOver(openingStoneOutline(node, stone), wallHeight(wall), roofBelowTop)
+    const ground = wallBehind(node, stone.along)
+    const overWall = roofBelowTop.filter((roof) => passesOver(roof, ground)).flat()
+    const overStone = wallTopOver(openingStoneOutline(node, stone), wallHeight(wall), overWall)
     return Math.min(
       lowestCutOver(node, stone, { wall, topCut }),
       ...overStone.flat().map(({ height }) => height),
