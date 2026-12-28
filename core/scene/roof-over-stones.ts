@@ -1,3 +1,4 @@
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { rectangleOutline } from '../geometry/turned-outlines'
 import { dot, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
@@ -108,6 +109,14 @@ function boundsUpTo(limitMm: number, part: readonly RoofHeight[]): number[] {
   return [...under.map(({ alongMm }) => alongMm), ...crossings]
 }
 
+/** The stretch along the wall where each part of the roofing is no higher than the limit. */
+function stretchesUpTo(limitMm: number, parts: readonly RoofHeight[][]): OpeningFillExtent[] {
+  return parts.flatMap((part) => {
+    const places = boundsUpTo(limitMm, part)
+    return places.length === 0 ? [] : [{ min: Math.min(...places), max: Math.max(...places) }]
+  })
+}
+
 /**
  * The lowest of the heights of the roofing, and where each part of it is about that low: up to where
  * it comes to clear that height. A part at the flat top of the wall is no roofing.
@@ -115,11 +124,17 @@ function boundsUpTo(limitMm: number, part: readonly RoofHeight[]): number[] {
 function lowestOf(parts: readonly RoofHeight[][], flatTopMm: number): RoofOverStone {
   const roofing = parts.filter((part) => part.some(({ height }) => height < flatTopMm))
   const lowestMm = Math.min(...roofing.flat().map(({ height }) => height))
-  const lowestAlong = roofing.flatMap((part) => {
-    const places = boundsUpTo(lowestMm + CLEAR_OF_ROOFING_MM, part)
-    return places.length === 0 ? [] : [{ min: Math.min(...places), max: Math.max(...places) }]
-  })
-  return { lowestMm, lowestAlong }
+  return {
+    lowestMm,
+    lowestAlong: stretchesUpTo(lowestMm + CLEAR_OF_ROOFING_MM, roofing),
+    stretchesBelow: (heightMm) =>
+      stretchesUpTo(
+        heightMm,
+        roofing.filter((part) =>
+          part.some(({ height }) => heightMm - height > LENGTH_TOLERANCE_MM),
+        ),
+      ),
+  }
 }
 
 /**

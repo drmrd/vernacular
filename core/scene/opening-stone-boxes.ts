@@ -31,6 +31,8 @@ export interface RoofOverStone {
   readonly lowestMm: number
   /** The stretches along the wall where a roof is that low, or a few millimeters higher. */
   readonly lowestAlong: readonly OpeningFillExtent[]
+  /** The stretches along the wall where a roof is lower than a height up from the floor line. */
+  readonly stretchesBelow: (heightMm: number) => readonly OpeningFillExtent[]
 }
 
 /** What the wall allows around one opening. */
@@ -47,7 +49,7 @@ export interface OpeningStoneSite {
   readonly neighbors: readonly OpeningSceneNode[]
 }
 
-/** A stone that the top of the wall leaves less than this share of its height is left out. */
+/** A stone that the wall or a roof leaves less than this share of its height is left out. */
 const SMALLEST_SHARE = 0.5
 
 const STONE_PARTS: readonly SillOrLintelPart[] = ['sill', 'lintel']
@@ -147,6 +149,28 @@ function stretchesBesideNeighbors(
     .map((other) => upToMiddleOfGap(own, voidAlong(other, node)))
 }
 
+/**
+ * The length of a lintel without the ends where a roof is lower than the least top. The lintel still
+ * covers the opening, so a low stretch that reaches past a jamb takes the end only up to that jamb.
+ */
+function withoutLowEnds(
+  node: OpeningSceneNode,
+  lintel: Pick<OpeningStone, 'along' | 'across'>,
+  { site, leastTopMm }: { site: OpeningStoneSite; leastTopMm: number },
+): OpeningFillExtent {
+  if (site.roofOver === undefined) return lintel.along
+  const opening = voidAlong(node, node)
+  return site
+    .roofOver(lintel)
+    .stretchesBelow(leastTopMm)
+    .map((low) =>
+      low.max > opening.max
+        ? { min: -Infinity, max: Math.max(low.min, opening.max) }
+        : { min: Math.min(low.max, opening.min), max: Infinity },
+    )
+    .reduce(sharedExtent, lintel.along)
+}
+
 /** The one stone of a part, or none where the wall leaves no room for it. */
 function stoneOfPart(
   node: OpeningSceneNode,
@@ -158,17 +182,22 @@ function stoneOfPart(
 
   const halfLength = node.width / 2 + size.extension
   const stretches = stretchesBesideNeighbors(node, plain, site.neighbors)
-  const along = [site.reach, ...stretches].reduce(sharedExtent, {
+  const fullAlong = [site.reach, ...stretches].reduce(sharedExtent, {
     min: -halfLength,
     max: halfLength,
   })
-  if (!hasLength(along)) return []
+  if (!hasLength(fullAlong)) return []
   const across = acrossExtent(node.hostThickness, size.projection, site.side)
+  const leastTopMm = plain.min + size.height * SMALLEST_SHARE
+  const along =
+    part === 'lintel'
+      ? withoutLowEnds(node, { along: fullAlong, across }, { site, leastTopMm })
+      : fullAlong
   const topUnderWall = Math.min(plain.max, site.topMm)
   const roof = site.roofOver?.({ along, across })
   const isLowered = roof !== undefined && roof.lowestMm < topUnderWall
   const up = { min: plain.min, max: isLowered ? roof.lowestMm : topUnderWall }
-  if (up.max - up.min < size.height * SMALLEST_SHARE) return []
+  if (leastTopMm - up.max > LENGTH_TOLERANCE_MM) return []
   return [{ part, along, up, across, ...(isLowered && { underRoof: roof.lowestAlong }) }]
 }
 
