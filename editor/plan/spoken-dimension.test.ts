@@ -15,6 +15,8 @@ const FLOOR_ID = 'g'
 // Each arrow key moves the candidate by one grid step of 100 mm.
 const ONE_STEP = { span: 'one step across', keys: ['ArrowRight'] }
 const DIAGONAL = { span: 'one step across and one up', keys: ['ArrowRight', 'ArrowUp'] }
+// Long enough to be written in meters, and in feet.
+const TWELVE_STEPS = { span: 'twelve steps across', keys: Array<string>(12).fill('ArrowRight') }
 
 function sessionIn(units: UnitSystem): EditorSession {
   const project = createEmptyProject({
@@ -64,6 +66,8 @@ describe('the spoken length of a dimension measured from the keyboard', () => {
     { units: 'metric' as const, ...DIAGONAL, length: '14.1 cm' },
     { units: 'imperial' as const, ...ONE_STEP, length: '3 7/8"' },
     { units: 'imperial' as const, ...DIAGONAL, length: '5 5/8"' },
+    { units: 'metric' as const, ...TWELVE_STEPS, length: '1.20 m' },
+    { units: 'imperial' as const, ...TWELVE_STEPS, length: `3'11 1/4"` },
   ])('is what the plan writes in $units units over $span: $length', ({ units, keys, length }) => {
     const session = sessionIn(units)
 
