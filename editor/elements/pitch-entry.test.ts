@@ -193,10 +193,10 @@ describe('a pitch written as a ratio or an angle', () => {
 describe('pitchHint', () => {
   it('says what to type, in the unit of the project first', () => {
     expect(pitchHint('imperial')).toBe(
-      'Enter a rise in 12, such as 6 or 6/12, or an angle such as 30°.',
+      'Enter a rise in 12, such as 6 or 6/12, or an angle such as 30°',
     )
     expect(pitchHint('metric')).toBe(
-      'Enter an angle in degrees, such as 30, or a rise in 12 such as 6/12.',
+      'Enter an angle in degrees, such as 30, or a rise in 12 such as 6/12',
     )
   })
 })
