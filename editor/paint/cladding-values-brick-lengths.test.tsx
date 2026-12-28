@@ -3,6 +3,7 @@ import { act, screen, within } from '@testing-library/react'
 import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
+  assignSurfaceTreatment,
   patternTreatment,
 } from '../../core'
 import { expectRefusal, typeAndPause } from '../elements/live-inspector-test-support'
@@ -18,6 +19,8 @@ import {
   renderBond,
   sizeList,
 } from './cladding-values-brick-size-test-support'
+import { LEFT, OTHER, paintOf } from './cladding-values-fixtures-test-support'
+import { renderCladdingValues } from './cladding-values-test-support'
 
 installFakeClock()
 
@@ -117,6 +120,18 @@ describe('the length fields of a brick', () => {
   })
 })
 
+async function leaveRefusedJoint(): Promise<void> {
+  await typeAndPause(field('Joint width'), '80')
+  await leaveField()
+  expect(field('Joint width')).toHaveAttribute('aria-invalid', 'true')
+}
+
+function expectStoredJoint(): void {
+  expect(field('Joint width')).toHaveValue('10')
+  expect(field('Joint width')).not.toHaveAttribute('aria-invalid')
+  expect(screen.queryByText(JOINT_REFUSAL)).not.toBeInTheDocument()
+}
+
 describe('a joint as thick as its course', () => {
   it('stays in its field with the message of the rule, and nothing is stored', async () => {
     const { session, stored } = renderBond(FLEMISH)
@@ -131,15 +146,32 @@ describe('a joint as thick as its course', () => {
 
   it('gives way to the stored joint when a size with the same joint is chosen', async () => {
     renderBond(FLEMISH)
-    await typeAndPause(field('Joint width'), '80')
-    await leaveField()
-    expect(field('Joint width')).toHaveAttribute('aria-invalid', 'true')
+    await leaveRefusedJoint()
 
     await chooseSize('Norman')
 
-    expect(field('Joint width')).toHaveValue('10')
-    expect(field('Joint width')).not.toHaveAttribute('aria-invalid')
-    expect(screen.queryByText(JOINT_REFUSAL)).not.toBeInTheDocument()
+    expectStoredJoint()
+  })
+
+  it('does not carry over to another surface in the same bond', async () => {
+    const paint = paintOf([LEFT, FLEMISH], [OTHER, FLEMISH])
+    const { show } = renderCladdingValues({ paint })
+    await leaveRefusedJoint()
+
+    show(OTHER)
+
+    expectStoredJoint()
+  })
+
+  it('does not carry over to another bond in the same brick', async () => {
+    const { session } = renderBond(FLEMISH)
+    await leaveRefusedJoint()
+
+    act(() => {
+      session.dispatch(assignSurfaceTreatment(LEFT, { ...FLEMISH, patternId: 'brick-common-bond' }))
+    })
+
+    expectStoredJoint()
   })
 })
 
