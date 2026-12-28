@@ -98,3 +98,34 @@ describe('the face lines of a thick run of two walls that meet inside a mouth', 
     expect(northFace(cut, 'east')).toEqual([line([305.6, HALF_THICK], [RUN_MM, HALF_THICK])])
   })
 })
+
+/** Each wall of `walls` strokes all of its standing faces and nothing else. */
+function expectEveryFaceStroked(walls: readonly Wall[]): void {
+  const cut = cutLines(walls)
+  for (const { id } of walls) expect(cut[id]!.stroked).toEqual(cut[id]!.standing)
+}
+
+describe('the face lines of a thick wall that goes on as a thinner one in line', () => {
+  it('end the run at the change, so a wall there opens no line of the thinner part', () => {
+    expectEveryFaceStroked([
+      arm('thick', THICK_MM, 180),
+      arm('onward', 150, 0),
+      arm('other', 150, 15),
+    ])
+  })
+})
+
+describe('the face lines of a wall beside walls that are no thinner', () => {
+  it.each([
+    {
+      beside: 'walls of its own thickness',
+      walls: [arm('east', THICK_MM, 0), arm('middle', THICK_MM, 25), arm('north', THICK_MM, 50)],
+    },
+    {
+      beside: 'a thicker wall',
+      walls: [arm('thick', THICK_MM, 0), arm('first', 150, 150), arm('second', 150, 210)],
+    },
+  ])('are all of its standing faces, beside $beside', ({ walls }) => {
+    expectEveryFaceStroked(walls)
+  })
+})

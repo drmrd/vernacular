@@ -1,7 +1,9 @@
 import fc from 'fast-check'
 
+import { distance, midpoint } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
 import { pointOnSegment } from '../geometry/segment'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point, Wall } from '../model/types'
 import { at, deriveDrawing, drawnRings } from './partition-end-test-support'
 import { armsOfLength, type Line } from './wall-cut-test-support'
@@ -30,6 +32,8 @@ const SAMPLE_STEP_MM = 10
 const SAMPLE_MARGIN_MM = 1
 const BESIDE_MM = 0.1
 const ON_LINE_MM = 0.5
+/** A narrower end opens no mouth worth a check, and the one of a buried piece has no width. */
+const LEAST_MOUTH_MM = 3
 
 const starArm = armsOfLength(STAR_WALL_MM)
 
@@ -97,4 +101,53 @@ export function openPointsOffTheLines(walls: readonly Wall[], lines: readonly Li
   return facesOf(walls)
     .flatMap((face) => openPointsOf(face, rings))
     .filter((point) => !lines.some(([from, to]) => pointOnSegment(point, from, to, ON_LINE_MM)))
+}
+
+/** The end of a thinner wall with both corners on a face of the edge `edgeIndex`. */
+export interface Mouth {
+  readonly edgeIndex: number
+  readonly middle: Point
+}
+
+/** Every mouth in the faces of the wall pieces. */
+export function mouthsOf(walls: readonly Wall[]): Mouth[] {
+  const { graph, footprints } = deriveDrawing(walls)
+  const thicknessOf = graph.edges.map(
+    (edge) => walls.find((wall) => wall.id === edge.wallId)!.thickness,
+  )
+  const ends = footprints.flatMap(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) =>
+    (
+      [
+        [aPlus, aMinus],
+        [bPlus, bMinus],
+      ] as Line[]
+    ).map((corners) => ({ edgeIndex, corners })),
+  )
+  return footprints.flatMap(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) => {
+    const faces: Line[] = [
+      [aPlus, bPlus],
+      [aMinus, bMinus],
+    ]
+    return ends
+      .filter((end) => thicknessOf[end.edgeIndex]! < thicknessOf[edgeIndex]!)
+      .filter(({ corners }) => distance(...corners) > LEAST_MOUTH_MM)
+      .filter(({ corners }) =>
+        faces.some(([from, to]) =>
+          corners.every((corner) => pointOnSegment(corner, from, to, LENGTH_TOLERANCE_MM)),
+        ),
+      )
+      .map(({ corners }) => ({ edgeIndex, middle: midpoint(...corners) }))
+  })
+}
+
+/** The mouths that a line of their own edge runs across; `linesByEdge` follows the graph. */
+export function mouthsStrokedAcross(
+  walls: readonly Wall[],
+  linesByEdge: readonly (readonly Line[])[],
+): Mouth[] {
+  return mouthsOf(walls).filter(({ edgeIndex, middle }) =>
+    linesByEdge[edgeIndex]!.some(([from, to]) =>
+      pointOnSegment(middle, from, to, LENGTH_TOLERANCE_MM),
+    ),
+  )
 }
