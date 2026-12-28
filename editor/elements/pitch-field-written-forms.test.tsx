@@ -37,7 +37,7 @@ function renderPitchField(units: UnitSystem, storedPitch = QUARTER_PITCH) {
 describe('a pitch field and a pitch as it is written', () => {
   it.each([
     { units: 'imperial', text: '6/12', pitch: HALF_PITCH, shown: '6' },
-    { units: 'metric', text: '35\u00b0', pitch: THIRTY_FIVE_DEGREES, shown: '35' },
+    { units: 'metric', text: '35\u00b0', pitch: THIRTY_FIVE_DEGREES, shown: '35.0' },
   ] as const)(
     'stores $text in $units units and shows $shown',
     async ({ units, text, pitch, shown }) => {
