@@ -20,13 +20,16 @@ related:
     decisions/ADR-0104-unsaved-changes-guard-and-dirty-state-model,
     decisions/ADR-0116-shared-menu-button-keyboard-hook,
     decisions/ADR-0155-keyboard-and-command-model,
+    decisions/ADR-0328-a-key-does-one-thing-the-focus-has-a-place-to-go-and-a-field-says-what-is-in-use,
   ]
 sourceFiles:
   [
+    editor/design-system/held-key.ts,
     editor/design-system/use-focus-trap.ts,
     editor/design-system/use-focus-trap.test.tsx,
     editor/design-system/use-focus-trap-stack.test.tsx,
     editor/design-system/use-focus-trap-closing-key.test.tsx,
+    editor/design-system/use-focus-trap-held-key.test.tsx,
     editor/commands/command-palette.tsx,
     editor/commands/command-palette-shade-click.test.tsx,
     editor/commands/command-palette-keys.test.tsx,
@@ -37,7 +40,7 @@ sourceFiles:
     editor/shell/discard-dialog.test.tsx,
   ]
 status: current
-updated: 2026-11-18
+updated: 2026-12-28
 ---
 
 # ADR-0106: Modal focus-trap and focus-restore pattern
@@ -258,7 +261,8 @@ straight into the body was not checked. A capture-phase listener, a `keydown` li
 itself that runs before the shared stop, and an event dispatched straight at `document` or `window`
 still see a key. Besides the trap's own `recordKeyDownInFlight`, the editor has one capture-phase
 `keydown` listener, the one `useKeybindings` adds on `window`. It only cancels the browser default
-of a bound chord and runs no command; the next part describes it.
+of a bound chord and runs no command; the next part describes it. (There are more of them now. See
+the update of 2026-12-28.)
 
 A key that is down when a dialog opens keeps its effect until it is released. A walk key held as a
 dialog opens keeps the walker moving behind the dialog until the key is released. Its `keyup`
@@ -365,3 +369,33 @@ browser may spend on releasing the lock, are not known.
 - Enter on a focused row of the command palette runs the first listed command as well as the
   focused row's, and asks the palette to close twice. It was found during this work and is not
   changed here. Issue #861 tracks it.
+
+## Update (2026-12-28): the trap also holds the repeats of a held key
+
+Two statements of the update of 2026-11-18 are no longer true. The hold no longer covers one event
+only, and `useKeybindings` no longer has the only capture-phase `keydown` listener on `window`.
+
+The Enter or Escape that closes a dialog gives the focus back to the button that opened it. While the
+key was still held, its repeats pressed that button again or cleared the selection. Decision 16 of
+ADR-0328 says that a held key does one thing, and the trap applies that to every dialog that uses it:
+
+- A repeated Enter inside the container has its default prevented, so it presses no button and
+  submits no form.
+- Each Enter or Escape heard inside the container, a repeat included, calls `ignoreKeyUntilReleased`
+  in `editor/design-system/held-key.ts`. That adds a `keydown` and a `keyup` listener on `window`, both
+  in the capture phase. The first cancels the default of each repeat of that key and stops its
+  propagation. Both go away when the key is released, or at the next press of it that is no repeat.
+  They outlive the trap, because the key that closed the dialog may still be down.
+
+The stop at `document.body` works as before and still covers only the event in flight.
+
+The editor has these other capture-phase `keydown` listeners on `window`. They see a key behind a
+dialog too, and none of them runs a command.
+
+- `useKeybindings` cancels the browser default of a bound chord.
+- `useClaimBackspaceWhile` marks a Backspace as taken by the armed tool, so that the shortcut for
+  deleting stands down.
+- `useTransactionDrag` listens only during a drag. Escape cancels the drag and goes no further.
+
+A stop of propagation does not reach the other listeners on `window` itself, so these three also see
+the repeats that the trap holds back.

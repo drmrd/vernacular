@@ -14,6 +14,7 @@ related:
   ]
 sourceFiles:
   [
+    bridge/react/scene-display-menu.tsx,
     bridge/react/scene-proxy-overlay.tsx,
     core/commands/handlers/site-commands.ts,
     core/commands/handlers/wall-commands.ts,
@@ -22,6 +23,8 @@ sourceFiles:
     editor/commands/command-palette.tsx,
     editor/commands/editor-commands.ts,
     editor/commands/use-keybindings.ts,
+    editor/design-system/held-key.ts,
+    editor/design-system/use-focus-trap.ts,
     editor/design-system/use-menu-button.ts,
     editor/elements/pitch-entry.ts,
     editor/elements/wall/wall-inspector.tsx,
@@ -36,7 +39,7 @@ sourceFiles:
     editor/plan/underlay-menu.tsx,
   ]
 status: current
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 # ADR-0328: A key does one thing, the focus has a place to go, and a field says what is in use
@@ -142,6 +145,15 @@ into three groups.
     in both unit systems. A text that is no pitch gets a sentence that says what to type. The sentence
     about the range is kept for a number that is out of range, which a negative one is.
 
+16. **A held key does one thing.** The keyboard repeats a key that is held down, and only the first
+    press counts. A repeated Enter presses nothing in a menu, a rename form, the palette, or a dialog,
+    so the Enter that opens a dialog does not also answer it. After an Enter or an Escape is heard in
+    a dialog, its repeats reach nothing until the key is released, also when the key has closed the
+    dialog and the focus is back on the button that opened it. A fresh press ends the hold too,
+    because the page is not told of a release outside its window. The buttons that get the focus back
+    from a menu, from the rename form of a floor or a scene, or from the Display panel of the 3D view
+    ignore a repeated Enter and keep the repeat of an Escape off the selection and the wall run.
+
 ## Alternatives considered
 
 - **Close the palette without moving the focus, or move it a moment later.** Without the move the
@@ -166,6 +178,8 @@ into three groups.
 
 - A new menu gets its Escape and its focus from `useMenuButton`, and a new rename form from the
   shared hooks in `editor/design-system`.
+- A new dialog gets the rule for a held key from `useFocusTrap`. The Display panel has its own copy of
+  the rule for its button, because `bridge/` does not import from `editor/`.
 - A new list of stored choices has to show an unknown one, with the shared option.
 - A test that only checks that a menu is closed proves half of the rule. It has to check that the
   selection or the wall run is still there.
