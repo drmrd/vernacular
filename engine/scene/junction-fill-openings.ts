@@ -44,10 +44,9 @@ interface HeightBand {
 }
 
 /**
- * The void of an opening along one edge of the graph, with the stretch of the edge and the heights
- * that it spans.
+ * The void of an opening along one edge of the graph, with the stretch of the edge that it spans.
  */
-export interface EdgeVoid extends Readonly<WallFaceGap>, HeightBand {
+export interface EdgeVoid extends Readonly<WallFaceGap> {
   /** The `a` end of the edge. */
   readonly start: Point
   readonly along: Point
@@ -106,7 +105,7 @@ export function voidsByEdge(
       .map((opening) => {
         const position = dot(subtract(opening.center, start), along)
         const loop = voidHoleLoop(openingVoidContour(opening), position)
-        return { start, along, loop, ...extentOf(loop) }
+        return { start, along, loop, ...stretchOf(loop) }
       })
   })
 }
@@ -136,15 +135,9 @@ function isWhole({ voids }: GroundPiece): boolean {
   return voids.length === 0
 }
 
-function extentOf(loop: EdgeVoid['loop']): WallFaceGap & HeightBand {
+function stretchOf(loop: readonly Point[]): WallFaceGap {
   const stations = loop.map((point) => point.x)
-  const heights = loop.map((point) => point.y)
-  return {
-    from: Math.min(...stations),
-    to: Math.max(...stations),
-    bottom: Math.min(...heights),
-    top: Math.max(...heights),
-  }
+  return { from: Math.min(...stations), to: Math.max(...stations) }
 }
 
 /** The grounds of the openings beside a fill, each with its void, for the given gaps. */
@@ -159,8 +152,8 @@ function voidGrounds(
 }
 
 /**
- * The heights from the floor to `height`, split at the sills and heads of the openings beside the
- * fill and at the tops of its walls. There are none where no opening is near.
+ * The heights from the floor to `height`, split at the corners of the openings beside the fill and at
+ * the tops of its walls. There are none where no opening is near.
  */
 function bandsBesideOpenings(input: JunctionFillInput, height: number): HeightBand[] {
   const grounds = voidGrounds(input, input.voidsByEdge)
@@ -168,7 +161,7 @@ function bandsBesideOpenings(input: JunctionFillInput, height: number): HeightBa
   const whole = { bottom: 0, top: height }
   const levels = [
     ...input.fill.edgeIndexes.map((edgeIndex) => input.heightsByEdge[edgeIndex] as number),
-    ...grounds.flatMap(({ opening }) => [opening.bottom, opening.top]),
+    ...grounds.flatMap(({ opening }) => opening.loop.map((corner) => corner.y)),
   ].map((level) => heightWithin(whole, level))
   const ordered = [0, ...levels, height].sort((first, second) => first - second)
   return ordered
@@ -183,16 +176,23 @@ function bandsBesideOpenings(input: JunctionFillInput, height: number): HeightBa
  */
 function gapsWithin(
   { voidsByEdge, heightsByEdge }: JunctionFillInput,
-  { bottom, top }: HeightBand,
+  band: HeightBand,
 ): WallFaceGap[][] {
-  const middle = (bottom + top) / 2
+  const middle = (band.bottom + band.top) / 2
   return voidsByEdge.map((voids, edgeIndex) => {
-    const gaps = voids.map((opening) => {
-      const isOpen = opening.bottom < middle && middle < opening.top
-      return { from: opening.from, to: isOpen ? opening.to : opening.from }
-    })
+    const gaps = voids.map((opening) => gapWithin(opening, band))
     return (heightsByEdge[edgeIndex] as number) < middle ? [...gaps, WHOLE_EDGE] : gaps
   })
+}
+
+/** The widest stretch of a void within a band: a curved head is narrower than its opening. */
+function gapWithin({ loop, from }: EdgeVoid, { bottom, top }: HeightBand): WallFaceGap {
+  const up = { x: 0, y: 1 }
+  const open = clipToHalfPlanes(loop, [
+    { normal: up, offset: bottom },
+    reversed({ normal: up, offset: top }),
+  ])
+  return open.length === 0 ? { from, to: from } : stretchOf(open)
 }
 
 function fillWithin(input: JunctionFillInput, band: HeightBand): BandOfFill {
