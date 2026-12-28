@@ -237,6 +237,12 @@ hide the part of it behind them.
 The opening builder rebuilds an opening when its stones change, so a new cladding on a wall
 reaches the windows in it without rebuilding the others.
 
+A roof edit works the same way. A wall node carries the roofs that go below its flat top
+(`roofBelowTop`), whole, because the length and the side of a stone depend on the cladding and the
+outdoor faces, which the node does not know. Nearly every roof with an overhang is in that field.
+The wall builder does not draw it and leaves it out when it compares walls, so a roof edit rebuilds
+an opening only when it changes one of its stones, and the walls only when it changes a `topCut`.
+
 ### 9. The inspector has one list for each part
 
 The opening inspector shows a "Sill" list and a "Lintel" list when the opening has an outdoor

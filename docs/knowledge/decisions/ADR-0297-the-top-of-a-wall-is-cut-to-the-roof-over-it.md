@@ -31,6 +31,7 @@ related:
     decisions/ADR-0286-an-edge-courtyard-leaves-its-garden-walls-bare-and-the-roof-tool-draws-an-outline-by-its-corners,
     decisions/ADR-0291-a-box-gutter-is-a-lined-trough-set-into-the-top-of-a-roof-along-an-eave-edge,
     decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
+    decisions/ADR-0310-an-opening-has-a-sill-setting-and-a-lintel-setting-and-masonry-cladding-makes-them-stone,
   ]
 sourceFiles:
   [
@@ -292,9 +293,11 @@ it answers for one point where a wall top needs areas.
    kind do. A roof node holds that surface, already cut back at the walls of decision 6, so the
    node is derived again when one of those walls changes. The pure projection and the cached
    deriver both use the surface and give equal graphs. The
-   cached deriver compares a cut by value and keeps the wall node while the wall and its cut are
-   the same, because the 3D view rebuilds the walls of a floor when a wall node is a new object
-   (`engine/scene-view/wall-element-builder.ts:26`).
+   cached deriver compares a cut by value and keeps the cut node while the wall, its cut, and the
+   roofs below its flat top (`roofBelowTop`) are the same. The 3D view rebuilds the walls of a
+   floor when a wall node differs in anything but `roofBelowTop`, which only the stones of an
+   opening read ([[ADR-0310-an-opening-has-a-sill-setting-and-a-lintel-setting-and-masonry-cladding-makes-them-stone]],
+   decision 8).
 
 10. **One function in core gives the top over a piece of ground.** It takes a polygon, the flat
     height, and cut pieces, and returns the flat parts and the cut parts that tile the polygon.
@@ -392,7 +395,8 @@ it answers for one point where a wall top needs areas.
   a fill, or a head band lies above the roof surface over it, and that the roofs of decisions 5
   and 6 lower no wall that they leave alone. A wall under two roofs, such as the wall of a house
   that a porch roof ends against, is cut by the roof of the house only.
-- A roof edit now reaches the walls under that roof, so those walls are rebuilt with it.
+- A roof edit that changes the `topCut` of a wall rebuilds the walls of that floor with it. This
+  includes an edit that changes only pieces past the end of a wall (decision 8), which draw nothing.
 - With the edge overlay on, as in the drafting view style, the cut part of a wall top has no lines.
   Under a drawn roof nobody can see that part. With the roof hidden, it shows as a plain face: the
   line along its outer edge is missing, and so are the lines between its pieces and at the foot of
