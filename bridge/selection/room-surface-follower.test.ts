@@ -4,6 +4,7 @@ import {
   colorFromHex,
   roomSurfaceRef,
   roomTarget,
+  setRoomName,
   setRoomPurpose,
   type Project,
   type RoomSurfaceKind,
@@ -97,6 +98,21 @@ describe('followActiveRoomSurface', () => {
     expect(active).toEqual(groundRoomSurface(session, 'room-walls'))
   })
 
+  it('follows a room that loses its record after a change of its walls kept its id', () => {
+    const { session, surfaces, active } = followingGroundRoom(
+      twoLoopsWithRecordHolding({ name: 'Kitchen' }),
+    )
+    session.dispatch(drawPartition())
+    expect(surfaces.getActiveSurface()).toBe(active)
+
+    const room = roomTarget(roomNodeAt(session.getProject(), LEFT_POINT))
+    session.dispatch(setRoomName(room, ''))
+
+    const walls = groundRoomSurface(session, 'room-walls')
+    expect(walls.roomId).toMatch(/^room:faces:/)
+    expect(surfaces.getActiveSurface()).toEqual(walls)
+  })
+
   it.each<RoomSurfaceKind>(['room-floor', 'room-ceiling'])(
     'keeps the %s of a room active through its first finish, the undo, and the redo',
     (kind) => {
@@ -119,9 +135,9 @@ describe('followActiveRoomSurface', () => {
   )
 
   it.each(SURFACES_OF_NO_ROOM)(
-    'keeps an active $kind as it is through the first finish of a room',
+    'keeps an active $kind, selected after a room surface, through the first finish of the room',
     (surface) => {
-      const { session, surfaces } = followingSurfacesOf(twoLoopsWithoutRecords())
+      const { session, surfaces } = followingGroundRoom(twoLoopsWithoutRecords())
       surfaces.select(surface)
       const unfinished = groundRoomSurface(session, 'room-walls')
 
@@ -131,6 +147,16 @@ describe('followActiveRoomSurface', () => {
       expect(surfaces.getActiveSurface()).toBe(surface)
     },
   )
+
+  it('leaves nothing active through the first finish of a room whose surface was cleared', () => {
+    const { session, surfaces, active } = followingGroundRoom(twoLoopsWithoutRecords())
+    surfaces.clear()
+
+    session.dispatch(assignSurfacePaint(active, PLASTER))
+
+    expect(groundRoomSurface(session, 'room-walls').roomId).not.toBe(active.roomId)
+    expect(surfaces.getActiveSurface()).toBeNull()
+  })
 
   it('stops following once the returned function is called', () => {
     const { session, surfaces, unsubscribe, active } = followingGroundRoom(twoLoopsWithoutRecords())
