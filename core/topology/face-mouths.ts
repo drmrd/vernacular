@@ -2,6 +2,7 @@ import { expandBounds, planBoundsOverlap, requiredPlanBounds } from '../geometry
 import { distance } from '../geometry/point'
 import { pointOnSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { leftTurn } from '../geometry/vector'
 import type { Point } from '../model/types'
 
 /** The two corners of one end of a wall piece. */
@@ -16,13 +17,13 @@ type FaceLine = readonly [Point, Point]
  */
 function nearFace([start, end]: FaceLine): (wallEnd: WallEnd) => boolean {
   const reach = expandBounds(requiredPlanBounds([start, end]), LENGTH_TOLERANCE_MM)
-  const alongX = end.x - start.x
-  const alongY = end.y - start.y
-  const farthestCross = LENGTH_TOLERANCE_MM * Math.hypot(alongX, alongY)
+  const mostTurn = LENGTH_TOLERANCE_MM * distance(start, end)
   return (wallEnd) => {
     const [corner] = wallEnd
-    const cross = alongX * (corner.y - start.y) - alongY * (corner.x - start.x)
-    return Math.abs(cross) <= farthestCross && planBoundsOverlap(reach, requiredPlanBounds(wallEnd))
+    return (
+      Math.abs(leftTurn(start, end, corner)) <= mostTurn &&
+      planBoundsOverlap(reach, requiredPlanBounds(wallEnd))
+    )
   }
 }
 
