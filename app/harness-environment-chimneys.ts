@@ -21,7 +21,7 @@ const CHIMNEY_COURSES_CLOSE_CAMERA_POSE: CameraPose = {
 }
 
 /** The environment states of the chimney scenes, at the given site and observation instant. */
-export function chimneyBreastEnvironmentStates(
+export function chimneyEnvironmentStates(
   site: Site,
   observedAt: ObservationInstant,
 ): [string, HarnessEnvironmentState][] {

@@ -1,7 +1,7 @@
 import type { HarnessScene } from '../bridge'
 import type { CameraPose, ObservationInstant, QualityLevel, Site } from '../core'
 import { openingInstant, referenceLightingInput } from '../core'
-import { chimneyBreastEnvironmentStates } from './harness-environment-chimney-breasts'
+import { chimneyEnvironmentStates } from './harness-environment-chimneys'
 import { imageTexturesEnvironmentStates } from './harness-environment-image-textures'
 import { TWO_STORY_SCENE_KEYS } from './harness-environment-two-story'
 
@@ -312,7 +312,7 @@ const HARNESS_ENVIRONMENT_STATES = new Map<string, HarnessEnvironmentState>([
       scene: 'porch-steps-ghost',
     },
   ],
-  ...chimneyBreastEnvironmentStates(CANONICAL_SITE, EQUINOX_NOON_OBSERVATION),
+  ...chimneyEnvironmentStates(CANONICAL_SITE, EQUINOX_NOON_OBSERVATION),
   ...imageTexturesEnvironmentStates(CANONICAL_SITE, EQUINOX_NOON_OBSERVATION),
 ])
 
