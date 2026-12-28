@@ -66,3 +66,9 @@ export const builtinCladdingPatterns: Registry<CladdingPattern> = createRegistry
     ...BRICK_BONDS,
   ],
 )
+
+/** The claddings a chimney stack lists: every cladding whose material is not wood, in registry order. */
+export const builtinMasonryCladdings: Registry<CladdingPattern> = createRegistry(
+  builtinCladdingPatterns.version,
+  Object.values(builtinCladdingPatterns.entries).filter(({ material }) => material !== 'wood'),
+)

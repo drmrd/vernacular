@@ -3,7 +3,7 @@ import { patternTreatment, type SurfaceRef, type SurfaceTreatment } from '../mod
 import type { PatternMotif } from '../patterns/pattern-motif'
 import { motifUnitSize } from '../patterns/pattern-tiling'
 import { DEFAULT_BRICK_SIZE } from './brick-sizes'
-import { builtinCladdingPatterns } from './claddings'
+import { builtinCladdingPatterns, builtinMasonryCladdings } from './claddings'
 import { builtinFloorPatterns } from './floor-patterns'
 import { builtinInteriorWallCoverings } from './interior-wall-coverings'
 import { mergeRegistries, type Registry, type RegistryEntry } from './registry'
@@ -64,13 +64,15 @@ function takesInteriorCovering(surface: SurfaceRef): boolean {
 /**
  * The pattern family a picker lists for a surface: claddings and interior coverings for the
  * surfaces that take them, floor patterns for `floor` and `room-floor`, roofing for `roof-plane`
- * and the `roof-deck`. Undefined means the surface offers no patterns.
+ * and the `roof-deck`, and the masonry claddings for a `chimney`. Undefined means the surface
+ * offers no patterns.
  */
 export function patternFamilyFor(surface: SurfaceRef): Registry<SurfacePattern> | undefined {
   if (takesCladding(surface)) return builtinCladdingPatterns
   if (takesInteriorCovering(surface)) return builtinInteriorWallCoverings
   if (surface.kind === 'floor' || surface.kind === 'room-floor') return builtinFloorPatterns
   if (surface.kind === 'roof-plane' || surface.kind === 'roof-deck') return builtinRoofingPatterns
+  if (surface.kind === 'chimney') return builtinMasonryCladdings
   return undefined
 }
 

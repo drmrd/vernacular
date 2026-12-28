@@ -138,7 +138,11 @@ export { FINISH_REGISTRY_VERSION, builtinFinishes } from './registries/finishes'
 export type { FloorPattern } from './registries/floor-patterns'
 export { FLOOR_PATTERN_REGISTRY_VERSION, builtinFloorPatterns } from './registries/floor-patterns'
 export type { CladdingMaterial, CladdingPattern } from './registries/claddings'
-export { CLADDING_PATTERN_REGISTRY_VERSION, builtinCladdingPatterns } from './registries/claddings'
+export {
+  CLADDING_PATTERN_REGISTRY_VERSION,
+  builtinCladdingPatterns,
+  builtinMasonryCladdings,
+} from './registries/claddings'
 export type {
   InteriorWallCovering,
   InteriorWallMaterial,

@@ -27,6 +27,7 @@ const PATTERN_LEGENDS = new Map<SurfaceRef['kind'], string>([
   ['room-floor', 'Floor pattern'],
   ['roof-plane', 'Roofing'],
   ['roof-deck', 'Roofing'],
+  ['chimney', 'Masonry'],
 ])
 
 function legendFor(surface: SurfaceRef): string | undefined {
@@ -43,7 +44,7 @@ function swatchColors(pattern: SurfacePattern, finish: SurfaceTreatment): readon
   return finish.kind === 'pattern' && finish.colors.length > 0 ? finish.colors : pattern.colors
 }
 
-/** Pick a plain color or a pattern from the family of the surface (floor patterns, roofing, claddings). */
+/** Pick a plain color or a pattern from the family of the surface (floor patterns, roofing, claddings, masonry). */
 export function PatternPicker({ surface, treatment, dispatch }: PatternPickerProps) {
   const family = patternFamilyFor(surface)
   const legend = legendFor(surface)
