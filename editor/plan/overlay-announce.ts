@@ -1,5 +1,6 @@
 import { SNAP_KIND_LABELS } from '../commands/snap-commands'
 import type { ToolId } from '../tools/active-tool-context'
+import { wholeBearing } from './angles'
 import type { OverlayEntity } from './overlay-entities'
 import { rejectionMessage, type CommitOutcome } from './rejection-message'
 import type { SnapResult } from './snap'
@@ -91,7 +92,7 @@ export function refusalText(tool: ToolId, refusal: PlacementRefusal | null): str
 
 /** Screen-reader text naming the angle the drawn wall is locked to. */
 export function angleLockAnnouncement(bearingDeg: number): string {
-  return `Locked to ${Math.round(bearingDeg)} degrees`
+  return `Locked to ${wholeBearing(bearingDeg)} degrees`
 }
 
 /** Visible status text naming the engaged snap kind, or empty when none is active. */
