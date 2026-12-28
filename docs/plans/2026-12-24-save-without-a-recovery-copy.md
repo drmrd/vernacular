@@ -15,7 +15,7 @@
 - No schema change. No cycle raises `schemaVersion` or `schemaRevision` or touches a published schema folder.
 - `session/` imports no React and uses no DOM global. `app/` names no store.
 - ESLint limits: 40-line functions, 300-line files (120 and 300 in tests), 3 parameters, no magic numbers, no boolean flag parameters.
-- Do not edit `session/flows/*`, `session/handle/read-for-open.ts` or `storage/filesystem/folder-access*.ts`: other branches change them. No cycle needs them. A test may import a flow.
+- Do not edit `session/flows/*`, `session/handle/read-for-open.ts` or `storage/filesystem/folder-access*.ts`: other branches change them. There is one exception, in cycle 2: one call and the doc comment of `restoreSnapshot` in `session/flows/restore-snapshot.ts`, with its test `session/flows/restore-snapshot-recovered-copy.test.ts`. The branch `fix/correct-camera-walking-and-files` changes only `decideDocument` in that file and not the test, so the edits do not overlap. A test may import a flow.
 - The order snapshot, save, report, removal stays for a write in which nothing fails. These tests hold it and must not change: `session/autosave/create-autosave-write.test.ts`, `session/autosave/create-autosave-report.test.ts`, "a write goes snapshot, save, report, prune" in `session/handle/handle-snapshots.test.ts`, `app/app-project-menu.test.tsx`.
 - US spelling, no em-dashes, no names of other planner products, invented test buildings only.
 - Conventional Commits, subject at most 100 characters, no milestone tags, no trailers. Author `Dan Moore <9156191+drmrd@users.noreply.github.com>`.
@@ -27,7 +27,7 @@
 
 - True: `storeProject` in `session/autosave/autosave-write.ts` awaits `writeSnapshot` before `saveAndReport`, with no catch. Save, the timer, `flush()` (the hidden page), `close()` and `switchProject` (a flush and a close) all reach it through the queue of `createAutosave`. There is no second path, so one change covers all five.
 - True: `session-start.json` stays after a failed write. `SnapshotStore.writeSnapshot` writes it first and the rolling snapshot second, and does not take it back.
-- True, with a limit: "that file alone would fit". It fits only if the session-start file of the failed snapshot goes first, so cycle 1 alone does not repair nearly full storage. Cycle 2 does.
+- True, with a limit: "that file alone would fit". It fits only if the session-start file of the failed snapshot goes first, so cycle 2 alone does not repair nearly full storage. Cycle 3 does.
 - True: edits after the first failure cannot be recovered. The rolling snapshot of the next write fails too.
 - Correction: the issue calls the fault hard to reach by hand. Nearly full storage reaches it.
 
@@ -39,6 +39,8 @@
 - `DocumentStore.save` makes its own copies in `.house-backups/` before it replaces bytes it cannot read, or sound bytes with faulty ones. A failure there rejects the save. That stays (decision 6).
 - `DocumentStore.save` does not list the autosave directory. The listing after its write (`changedAt`) catches its own errors.
 - The project record, with the preview for the card, is written after the save. A failure there is a console warning (`session/handle/handle-record.ts`).
+- `setAsideRecoveredCopy` copies `snapshot-<time>.json` to `recovered-<time>.json`. The original and `session-start.json` stay until a prune. `removeRecoveredCopy` removes only the recovered copy. `discardRecoveredCopy` also removes `session-start.json` and the rolling snapshots that are not newer than it; on a handle that leaves its snapshots it does what `removeRecoveredCopy` does (`snapshotsOfHandle` in `session/handle/document-handle.ts`).
+- `handle.flush()` writes only when a change is unsaved or the last write failed. `handle.save()` always writes.
 - `HandleNotice` values are delivered once for each handle and cannot be taken back, so the missing recovery copy is not one of them.
 - A warning toast fades after 4 seconds, and at most 3 toasts show. A banner stays until it is dismissed, and `BannerRegion` is on the editor and on the Projects page.
 - `useHandleNotices` lives in the editor, which unmounts while the Projects page shows. `useStaleSaveNotice` in `AppWorkspace` does not.
@@ -47,17 +49,30 @@
 
 ## Review Focus
 
-1. Cycle 1: the save error wins when both fail. The outcome of `save()` has the message of the store and never that of the snapshot.
-2. Cycle 1: nothing is removed from `.house-autosave/` in a write whose snapshot failed, whatever the save did.
-3. Cycle 2: only a `session-start.json` that this same call wrote is removed. One from an earlier write stays, byte for byte.
-4. Cycle 3: the flag is never set by a write whose save failed.
-5. Cycle 4: the banner is not raised again at each autosave after the user dismissed it.
+1. Cycle 2: the save error wins when both fail. The outcome of `save()` has the message of the store and never that of the snapshot.
+2. Cycle 2: the write itself removes nothing from `.house-autosave/` when its snapshot failed, whatever the save did. Only a Restore whose save worked removes the copy that it answered, and a snapshot newer than that copy stays.
+3. Cycle 3: only a `session-start.json` that this same call wrote is removed. One from an earlier write stays, byte for byte.
+4. Cycle 4: the flag is never set by a write whose save failed.
+5. Cycle 5: the banner is not raised again at each autosave after the user dismissed it.
 
 ---
 
-### Cycle 1: A save runs when its recovery snapshot cannot be written
+### Cycle 1: Pin what a save without a recovery copy relies on
 
-- **Behavior:** a snapshot write that rejects does not end the write. The project is saved, the report and the status follow as after any save, and no snapshot is removed. The error of the snapshot goes to `console.error` once. When the save fails too, the outcome and the status are those of the failed save (decisions 1, 2, 5).
+This is one `test:` commit that passes at once, before any product code. It checks the premise of the whole design. If a case fails, stop and report: a store that loses the old file changes the design, and cycle 2 must not start.
+
+- **Behavior:** a save that fails halfway leaves the last stored project readable in every store, with no snapshot to fall back on.
+- **Test files:** `storage/documents/document-store-failed-save.test.ts` (new). It uses only `DocumentStore.save` and `DocumentStore.read`.
+- **Cases:** save a first project, make the write of the second fail, expect the save to reject, and read the first project back through a new store over the same bytes.
+  1. `new OpfsProjectStore(new FileSystemDirectory(fakeFileSystemRoot().handle))`, failing at `createWritable`, `write` and `close`.
+  2. `new FileSystemFolderProjectStore(id, new FileSystemDirectory(...))`, the same three steps.
+  3. `new WorkspaceDocumentStore(new WorkspaceFiles(new IndexedDbDirectory(name), { durable: true }))` over `stubIndexedDb()` with `writeFailure` set to a `QuotaExceededError`.
+- **Commit:** `test: hold the stored project whole when a save fails halfway`
+- [ ] Test commit
+
+### Cycle 2: A save runs when its recovery snapshot cannot be written
+
+- **Behavior:** a snapshot write that rejects does not end the write. The project is saved, the report and the status follow as after any save, and that write removes no snapshot. A Restore whose save worked removes the copy that it answered and the snapshots that are not newer than it, also when no snapshot could be written. The error of the snapshot goes to `console.error` once. When the save fails too, the outcome and the status are those of the failed save (decisions 1, 2, 5).
 - **Public signatures (unchanged):**
 
   ```ts
@@ -76,25 +91,29 @@
   restoreSnapshot(current: DocumentHandle): Promise<RestoreResult>
   ```
 
-- **Test files:** `session/handle/save-without-recovery-copy.test.ts` (new), `session/autosave/create-autosave-failed-snapshot.test.ts` (new), `session/handle/handle-snapshots.test.ts` (one case).
+- **Test files:** `session/handle/save-without-recovery-copy.test.ts` (new), `session/autosave/create-autosave-failed-snapshot.test.ts` (new), `session/handle/handle-snapshots.test.ts` (one case), `session/flows/restore-snapshot-recovered-copy.test.ts` (one helper).
 - **RED cases, handle (durable ports, a stored project, snapshot writes fail through the directory):**
   1. The defect with the steps of a user: rename the project and choose Save (`handle.save()`). The outcome is `{ ok: true }`, the status is `saved`, and the store holds the new name.
   2. The same edit is stored by the timer (`DEFAULT_AUTOSAVE_DELAY_MS`), by `flush()`, by `close()`, and by `switchProject` to a second stored project, which then opens. One `it.each`.
   3. Both writes fail (`failSaves`): `save()` gives `{ ok: false, message: 'disk full' }`, the status is `error`, and `close()` leaves the handle open.
   4. An old snapshot stays: a first save fails after its snapshot was written; then snapshot writes fail and saves work. After the second save, `.house-autosave/` holds the same files with the same bytes as before it. After a third write in which everything works, `isRecoverable()` is false.
-  5. A restore while snapshots cannot be written: a recovered copy is set aside at the open, `restoreSnapshot` succeeds, the store holds the recovered project, and the recovered copy is gone only then. With failing saves the recovered copy stays.
+  5. A restore while snapshots cannot be written. A crash left a rolling snapshot, the open sets it aside, and only then do snapshot writes start to fail. `restoreSnapshot` succeeds, the store holds the recovered project, and afterwards neither the recovered copy nor the rolling snapshot it was copied from is there: `isRecoverable()` is false, and a reload offers nothing. With failing saves both stay.
   6. The snapshot error reaches `console.error` once for each write.
+  7. The autosave directory cannot be listed from some moment after the open: the snapshot fails on it, and the save works and is stored.
+  8. Snapshots cannot be written and the index rejects its `put`: the save works, and a close frees the lock.
 - **RED cases, autosave (doubles):** the call order is `writeSnapshot`, `save`, with no `prune`; the statuses are `pending`, `saved`; `onReport` gets the report once; a `writeSnapshot` that throws before it returns a promise gives the same result.
 - **Same RED step:**
   - `session/handle/handle-snapshots.test.ts`: "a snapshot write that fails stops the write before the store save" becomes "a snapshot write that fails stops neither the store save nor the saved status, and prunes nothing". It opens with `{ durable: true }` and expects the log `writeSnapshot:a`, `save:a` and the status `saved`. The body of the commit says why: ADR-0332 replaces the old rule. New cases go into the new file.
-  - New test support `session/handle/failed-snapshot-test-kit.ts` with `failSnapshotWrites(ports: TestPorts): { readonly error: Error; stop(): void }`. From the call until `stop()`, each write to a path under `.house-autosave/` in `ports.root` rejects with `error`; every other write works. Cycles 3 and 4 use it too.
+  - New test support `session/handle/failed-snapshot-test-kit.ts` with `failSnapshotWrites(ports: TestPorts): { readonly error: Error; stop(): void }`. From the call until `stop()`, each write to a path under `.house-autosave/` in `ports.root` rejects with `error`; every other write works. Cycles 4 and 5 use it too.
+  - `rejectRecoveredCopyRemoval` in `session/flows/restore-snapshot-recovered-copy.test.ts` replaces only `removeRecoveredCopy`, so its case "a restore whose removal rejects still gives the restored handle and logs one error" would break once the restore calls the other method. Make `discardRecoveredCopy` reject there too. The case passes before and after the change.
   - Sweep already done: `git grep "step: 'writeSnapshot'"` names only `handle-snapshots.test.ts`.
-- **Implementer may touch:** `session/autosave/autosave-write.ts`; the doc comments of `SnapshotWriter` and `Autosave` in `session/autosave/create-autosave.ts`.
+- **Already held, do not repeat:** a failed prune and a failed removal of an old snapshot (`session/handle/handle-snapshots.test.ts`), the cap of the rolling snapshots (`storage/snapshots/snapshot-store.test.ts`), a failed record write (`session/handle/handle-record-save-edges.test.ts`), a restore and a discard on a handle that leaves its snapshots (`session/handle/handle-recovered-copy-failures.test.ts`).
+- **Implementer may touch:** `session/autosave/autosave-write.ts`; the doc comments of `SnapshotWriter` and `Autosave` in `session/autosave/create-autosave.ts`; `session/flows/restore-snapshot.ts` (one call: after a save that worked, `discardRecoveredCopy()` in place of `removeRecoveredCopy()`, and its doc comment). The new call removes the answered copy and the snapshots that are not newer than it. A handle that leaves its snapshots still removes only the recovered copy.
 - **GREEN approach:** a small `writeAhead(snapshots, project): Promise<boolean>` that awaits the snapshot, logs a failure, and says whether it was written. `storeProject` saves in either case and returns before the prune when it was not written or when the handle left its snapshots. Rewrite the comment of `storeProject`.
 - **Commits:** `test: expect a save to run when its recovery snapshot cannot be written` / `fix: save the project when its recovery snapshot cannot be written`
 - [ ] RED, GREEN, BLUE
 
-### Cycle 2: A failed snapshot does not take the room that the save needs
+### Cycle 3: A failed snapshot does not take the room that the save needs
 
 - **Behavior:** a snapshot write that fails leaves the autosave directory as it found it. A project whose plan file alone fits is then saved (decision 3).
 - **Public signatures (unchanged):**
@@ -126,7 +145,7 @@
 - **Commits:** `test: expect a failed snapshot to leave its room to the save` / `fix: take back the files of a recovery snapshot that cannot be written`
 - [ ] RED, GREEN, BLUE
 
-### Cycle 3: An open project knows that its recovery copy is missing
+### Cycle 4: An open project knows that its recovery copy is missing
 
 - **Behavior:** `recoveryCopyMissing()` is true from the moment a save succeeded whose snapshot failed until a snapshot is written. Listeners of the handle hear of each change of the answer and of nothing else new (decision 4).
 - **Public signatures:**
@@ -168,7 +187,7 @@
 - **Commits:** `test: expect an open project to know that its recovery copy is missing` / `fix: let an open project say that its recovery copy could not be written`
 - [ ] RED, GREEN, BLUE
 
-### Cycle 4: The app says once that the recovery copy could not be written
+### Cycle 5: The app says once that the recovery copy could not be written
 
 - **Behavior:** a warning banner shows while the open project has no recovery copy, and goes when a later snapshot works or the project closes. A dismissal holds for that run of failures (decision 4).
 - **Public signatures:**
@@ -191,29 +210,12 @@
   5. No banner when both writes fail.
 - **RED cases, application (`openFirstProject`, `addAFloor`, `chooseFromTheProjectMenu`, `failSnapshotWrites`):**
   1. The steps of a user: snapshots cannot be written, add a floor, choose Save. The banner shows, "All changes saved" shows, "Save failed" does not, and the store holds the floor.
-  2. The banner stays while the Projects page shows. It goes when a write works there after the page was hidden (`changeVisibilityTo('hidden')`), as in `app/app-save-failure-notice.test.tsx`.
+  2. The banner stays while the Projects page shows. Then, back in the editor (`backToTheProject`), let snapshots work again, make one more edit (`expectTheEditAndUndoIt` undoes the added floor), show the Projects page at once, and hide the page (`changeVisibilityTo('hidden')`). The write of that edit, by the flush or by the timer if it comes first, writes a snapshot, and the banner goes. Hiding the page with nothing unsaved writes nothing, so the edit is needed. (In `app/app-save-failure-notice.test.tsx` no edit is needed, because there the last save failed.)
   3. With failing saves as well, only the notice of the failed save shows.
 - **Implementer may touch:** new `app/use-recovery-copy-notice.ts`; `app/app.tsx` (one call in `AppWorkspace`, next to `useStaleSaveNotice`).
 - **GREEN approach:** an effect on `[handle, banner, dismiss]` with a local `shown`. A function compares `handle.recoveryCopyMissing()` with `shown` and raises or dismisses the banner only when they differ; run it once and on each call of `handle.subscribe`. The cleanup unsubscribes and dismisses. Fixed id `recovery-copy-missing`, severity `warning`, `dismissible: true`, as in `use-degraded-storage-banner.ts`.
 - **Commits:** `test: expect a banner while the recovery copy of the open project is missing` / `fix: say when the recovery copy of a project could not be written`
 - [ ] RED, GREEN, BLUE
-
-### Cycle 5: Pin what a save without a recovery copy relies on
-
-This is one `test:` commit that passes at once. It has no product code. If a case fails, stop and report: a store that loses the old file changes the design.
-
-- **Behavior:** a save that fails halfway leaves the last stored project readable in every store, with no snapshot to fall back on. The steps around a save never stop it.
-- **Test files:** `storage/documents/document-store-failed-save.test.ts` (new), `session/handle/save-without-recovery-copy.test.ts` (more cases).
-- **Cases, stores:** save a first project, make the write of the second fail, expect the save to reject, and read the first project back through a new store over the same bytes.
-  1. `new OpfsProjectStore(new FileSystemDirectory(fakeFileSystemRoot().handle))`, failing at `createWritable`, `write` and `close`.
-  2. `new FileSystemFolderProjectStore(id, new FileSystemDirectory(...))`, the same three steps.
-  3. `new WorkspaceDocumentStore(new WorkspaceFiles(new IndexedDbDirectory(name), { durable: true }))` over `stubIndexedDb()` with `writeFailure` set to a `QuotaExceededError`.
-- **Cases, handle:**
-  1. The autosave directory cannot be listed: the save works and is stored. (The snapshot fails on it, which cycle 1 lets pass.)
-  2. Snapshots cannot be written and the index rejects its `put`: the save works, and a close frees the lock.
-- **Already held, do not repeat:** a failed prune and a failed removal of an old snapshot (`session/handle/handle-snapshots.test.ts`), the cap of the rolling snapshots (`storage/snapshots/snapshot-store.test.ts`), a failed record write (`session/handle/handle-record-save-edges.test.ts`).
-- **Commit:** `test: hold the stored project whole when a save without a recovery copy fails`
-- [ ] Test commit
 
 ---
 
@@ -229,7 +231,7 @@ This is one `test:` commit that passes at once. It has no product code. If a cas
 1. The save goes on for every write, not only for an explicit Save.
 2. The message is a banner and not a toast, and it is raised once for each run of failures.
 3. The banner has no button. Export is in the project menu and on the project card.
-4. A write whose snapshot failed removes no old snapshot, also when its save worked. The cost is in the consequences of ADR-0332: the next start can offer a copy that is older than the stored project.
+4. A write whose snapshot failed removes no old snapshot, also when its save worked. The cost is in the consequences of ADR-0332: the next start can offer a copy that is older than the stored project. A Restore whose save worked does remove the copy that it answered.
 5. The safety copies that `DocumentStore.save` makes before it replaces unreadable or sound bytes still stop the save.
 
 ## Left out
