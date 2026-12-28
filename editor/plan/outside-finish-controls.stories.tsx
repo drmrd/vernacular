@@ -35,7 +35,7 @@ const meta: Meta<typeof OutsideFinishControls> = {
     (story) => (
       <EditorSessionProvider session={session}>
         <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-          {story()}
+          <section className="finish-section">{story()}</section>
         </SurfaceSelectionProvider>
       </EditorSessionProvider>
     ),
