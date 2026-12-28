@@ -99,6 +99,26 @@ describe('the face lines of a thick run of two walls that meet inside a mouth', 
   })
 })
 
+describe('the face lines of a thick run that a buried stub of another thickness breaks', () => {
+  it('stop at both corners of the mouth, also on the wall behind the stub', () => {
+    const walls = [
+      wallOf('near', [at(0, 0), at(200, 0)], THICK_MM),
+      wallOf('stub', [at(200, 0), at(260, 0)], 100),
+      wallOf('onward', [at(260, 0), at(RUN_MM, 0)], THICK_MM),
+      fromTheSouth('crossing', 200, MIDDLE_MM),
+      arm('thin', THIN_MM, 45),
+    ]
+
+    const cut = cutLines(walls)
+
+    expect(northFace(cut, 'near')).toEqual([line([0, HALF_THICK], [144.4, HALF_THICK])])
+    expect(cut['onward']!.stroked).toEqual([
+      line([305.6, HALF_THICK], [RUN_MM, HALF_THICK]),
+      line([350, -HALF_THICK], [RUN_MM, -HALF_THICK]),
+    ])
+  })
+})
+
 /** Each wall of `walls` strokes all of its standing faces and nothing else. */
 function expectEveryFaceStroked(walls: readonly Wall[]): void {
   const cut = cutLines(walls)
