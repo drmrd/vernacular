@@ -10,6 +10,7 @@ import { openingProjectionBox } from '../../scene/opening-projection'
 import { sceneGraphOf } from '../../scene/scene-graph-of'
 import { scopeSceneGraph } from '../../scene/scene-scope'
 import type { DimensionSceneNode, OpeningSceneNode, SceneGraph } from '../../scene/scene-graph'
+import { type FloorWallCut, wallCutsByFloor } from '../../scene/wall-cut-of-floor'
 import {
   planPrimitivesWithoutLayer,
   planPrimitivesWithoutRoofLines,
@@ -27,10 +28,10 @@ import type { SvgPlanLabel } from './svg-plan-labels'
 import { SVG_PLAN_LAYER_STROKE_WIDTH_MM, SVG_PLAN_PALETTE } from './svg-plan-palette'
 import { collectDrawnPrimitives, renderPlanPrimitiveLayer } from './svg-plan-primitives'
 import { svgRoomShape } from './svg-room-shape'
-import { createSvgView, planContentBounds } from './svg-view'
+import { boundsOfPlanContent, createSvgView } from './svg-view'
 import type { SvgView } from './svg-view'
 import { openingJambPoints } from './svg-wall-gaps'
-import { wallStrokes } from './svg-wall-strokes'
+import { svgWallShape } from './svg-wall-shapes'
 
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
 const LABEL_INK = '#37414d'
@@ -82,7 +83,8 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
     const graph = narrowGraph(wholeGraph, options)
     const preferences = options?.preferences ?? preferencesForUnits(project.meta.units)
     const labels = showsAnnotations(options) ? svgPlanLabels(graph, preferences) : []
-    const view = createSvgView(planContentBounds(graph, drawn, labels), options)
+    const walls = wallCutsByFloor(graph)
+    const view = createSvgView(boundsOfPlanContent({ graph, walls, drawn, labels }), options)
     const context: SvgPlanContext = { view, preferences }
     const primitiveLayer = (layer: PlanLayer): string[] =>
       renderPlanPrimitiveLayer(drawn, layer, view)
@@ -99,7 +101,7 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
         ...primitiveLayer('belowRooms'),
         renderRooms(graph, context),
         ...primitiveLayer('belowWalls'),
-        renderWalls(graph, context),
+        renderWalls(walls, context),
         ...primitiveLayer('atWalls'),
         // Openings paint no fill of their own; see `renderOpening`.
         renderOpenings(graph, context),
@@ -149,11 +151,11 @@ function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefine
   })
 }
 
-/** Render every wall as the strokes of its standing stretches, wrapped in a walls layer group. */
-function renderWalls(graph: SceneGraph, { view }: SvgPlanContext): string {
-  const strokes = graph.walls.flatMap((wall) => wallStrokes(wall, graph.openings, view))
+/** Render the cut walls of every floor as one shape, wrapped in a walls layer group. */
+function renderWalls(walls: readonly FloorWallCut[], { view }: SvgPlanContext): string {
+  const shapes = walls.map((floor) => svgWallShape(floor, view))
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
-  return svgGroup(strokes, { 'data-layer': 'walls' })
+  return svgGroup(shapes, { 'data-layer': 'walls' })
 }
 
 /** Render every opening as its jamb caps, wrapped in an openings layer group. */
@@ -167,7 +169,7 @@ function renderOpenings(graph: SceneGraph, context: SvgPlanContext): string {
 /**
  * Render one opening as its two jamb caps, and the box outside the wall of a window that projects.
  *
- * The wall stroke already breaks at the opening's jambs (see `wallOpeningGaps`),
+ * The wall shape already breaks at the opening's jambs (see `cutWallsOfFloor`),
  * so the opening itself paints nothing over the plan beneath it; it only caps the
  * break. The coarse per-family glyph (swing leaf, window frame lines) is deferred
  * per Decision 4: registry-driven symbol classification is an editor/bridge
