@@ -1,6 +1,13 @@
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
 import { standingFaces } from '../geometry/wall-face'
+import {
+  openPointsOffTheLines,
+  starArbitrary,
+  starWalls,
+  type StarArm,
+} from './open-face-test-support'
 import { at, wallOf } from './partition-end-test-support'
 import { cutWalls } from './wall-cut'
 import { arm, cutInputOf, cutLines, line, type Line } from './wall-cut-test-support'
@@ -14,6 +21,8 @@ const HALF_THICK = THICK_MM / 2
 /** A 114 mm wall that leaves the origin at 45 degrees ends on that face between these. */
 const MOUTH_NEAR_X = 144.4
 const MOUTH_FAR_X = 305.6
+const STAR_RUNS = 200
+const STAR_SEED = 20261228
 
 /** A 450 mm wall along the x axis and a 114 mm wall that leaves its start at 45 degrees. */
 const thick = arm('thick', THICK_MM, 0)
@@ -108,7 +117,7 @@ describe('the face lines of a wall with an opening beside the end of a thinner w
     ])
   })
 
-  it('open beside a side of a junction fill that stands on a face because a door cut the fill', () => {
+  it('stay whole on a face that a junction fill, cut by a door, stands on from inside the wall', () => {
     const half = MIDDLE_MM / 2
     const slanted = arm('slanted', MIDDLE_MM, -20)
     const walls = [
@@ -122,8 +131,7 @@ describe('the face lines of a wall with an opening beside the end of a thinner w
     const cut = cutLines(walls, [{ wall: slanted, from: 37.6, to: 1400 }])
 
     expect(cut['east']!.stroked.filter(([start]) => start.y === -half)).toEqual([
-      line([0, -half], [200.3, -half]),
-      line([227.9, -half], [RUN_MM, -half]),
+      line([0, -half], [RUN_MM, -half]),
     ])
   })
 
@@ -222,5 +230,38 @@ describe('the face lines of walls that are all of one thickness', () => {
 
     expect(faceLines).toHaveLength(input.graph.edges.length)
     expect(faceLines).toEqual(stretches.map((each) => each.flatMap(standingFaces)))
+  })
+})
+
+/**
+ * Walls of 1500 mm from one point. A junction fill lies inside the 450 mm wall, flush with its face
+ * at y = 225, where open ground runs beside the first 240 mm.
+ */
+const FLUSH_FILL: StarArm[] = [
+  { thickness: 450, degrees: 180 },
+  { thickness: 150, degrees: 150 },
+  { thickness: 75, degrees: 0 },
+  { thickness: 75, degrees: 330 },
+]
+
+describe('the face lines of walls that leave one point', () => {
+  it('run whole along a face that a junction fill lies flush with from inside the wall', () => {
+    const cut = cutLines(starWalls(FLUSH_FILL))
+
+    expect(cut['arm-0']!.stroked.filter(([start]) => start.y === HALF_THICK)).toEqual([
+      line([0, HALF_THICK], [-1500, HALF_THICK]),
+    ])
+  })
+
+  it('cover each point of a face with open ground beside it', () => {
+    fc.assert(
+      fc.property(starArbitrary(), (arms) => {
+        const walls = starWalls(arms)
+        const lines = cutWalls(cutInputOf(walls)).faceLines.flat()
+
+        expect(openPointsOffTheLines(walls, lines)).toEqual([])
+      }),
+      { examples: [[FLUSH_FILL]], numRuns: STAR_RUNS, seed: STAR_SEED },
+    )
   })
 })

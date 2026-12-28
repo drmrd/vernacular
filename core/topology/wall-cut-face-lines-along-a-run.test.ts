@@ -47,3 +47,54 @@ describe('the face lines of a split thick wall beside a junction fill', () => {
     expect(northFace(cut, 'thick')).toEqual(face)
   })
 })
+
+describe('the face lines of a thick wall that two walls split on the far side of a mouth', () => {
+  it.each([
+    {
+      where: 'both before the mouth',
+      degrees: 20,
+      beyond: { thickness: THIN_MM, splits: [200, 400] },
+      face: [
+        line([0, HALF_THICK], [200, HALF_THICK]),
+        line([200, HALF_THICK], [400, HALF_THICK]),
+        line([400, HALF_THICK], [451.5, HALF_THICK]),
+        line([784.8, HALF_THICK], [RUN_MM, HALF_THICK]),
+      ],
+    },
+    {
+      where: 'one before the mouth and one inside it',
+      degrees: 45,
+      beyond: { thickness: 50, splits: [60, 200] },
+      face: [
+        line([0, HALF_THICK], [60, HALF_THICK]),
+        line([60, HALF_THICK], [144.4, HALF_THICK]),
+        line([305.6, HALF_THICK], [RUN_MM, HALF_THICK]),
+      ],
+    },
+  ])('stop at both corners of the mouth, with the splits $where', ({ degrees, beyond, face }) => {
+    const walls = [
+      arm('thick', THICK_MM, 0),
+      arm('thin', THIN_MM, degrees),
+      ...beyond.splits.map((x, index) => fromTheSouth(`beyond-${index}`, x, beyond.thickness)),
+    ]
+
+    const cut = cutLines(walls)
+
+    expect(northFace(cut, 'thick')).toEqual(face)
+  })
+})
+
+describe('the face lines of a thick run of two walls that meet inside a mouth', () => {
+  it('stop at both corners of the mouth', () => {
+    const walls = [
+      wallOf('west', [at(0, 0), at(200, 0)], THICK_MM),
+      wallOf('east', [at(200, 0), at(RUN_MM, 0)], THICK_MM),
+      arm('thin', THIN_MM, 45),
+    ]
+
+    const cut = cutLines(walls)
+
+    expect(northFace(cut, 'west')).toEqual([line([0, HALF_THICK], [144.4, HALF_THICK])])
+    expect(northFace(cut, 'east')).toEqual([line([305.6, HALF_THICK], [RUN_MM, HALF_THICK])])
+  })
+})
