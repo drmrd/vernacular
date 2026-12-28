@@ -48,6 +48,25 @@ describe('the face lines of a split thick wall beside a junction fill', () => {
   })
 })
 
+describe('the face lines of a thick wall behind a buried stub beside a junction fill', () => {
+  it('stop at the fill, on both faces as far as it stands', () => {
+    const walls = [
+      wallOf('stub', [at(0, 0), at(60, 0)], 100),
+      wallOf('onward', [at(60, 0), at(RUN_MM, 0)], THICK_MM),
+      arm('middle', MIDDLE_MM, 25),
+      arm('thin', THIN_MM, 70),
+    ]
+
+    const cut = cutLines(walls)
+
+    expect(cut['onward']!.stroked).toEqual([
+      line([0, HALF_THICK], [21.2, HALF_THICK]),
+      line([837.4, HALF_THICK], [RUN_MM, HALF_THICK]),
+      line([0, -HALF_THICK], [RUN_MM, -HALF_THICK]),
+    ])
+  })
+})
+
 describe('the face lines of a thick wall that two walls split on the far side of a mouth', () => {
   it.each([
     {
@@ -147,5 +166,24 @@ describe('the face lines of a wall beside walls that are no thinner', () => {
     },
   ])('are all of its standing faces, beside $beside', ({ walls }) => {
     expectEveryFaceStroked(walls)
+  })
+})
+
+describe('the face lines of a wall with a short piece between two junctions', () => {
+  it('stop at both mouths and go on past the short piece', () => {
+    const walls = [
+      wallOf('through', [at(-RUN_MM, 0), at(RUN_MM, 0)], MIDDLE_MM),
+      wallOf('north', [at(0, 0), at(0, RUN_MM)], THIN_MM),
+      fromTheSouth('south', 20),
+    ]
+
+    const cut = cutLines(walls)
+
+    expect(cut['through']!.stroked).toEqual([
+      line([-RUN_MM, 150], [-57, 150]),
+      line([-RUN_MM, -150], [-37, -150]),
+      line([57, 150], [RUN_MM, 150]),
+      line([77, -150], [RUN_MM, -150]),
+    ])
   })
 })
