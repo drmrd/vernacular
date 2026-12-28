@@ -15,7 +15,7 @@ import {
   type TypedBayMeasure,
   type UnitPreferences,
 } from '../../../core'
-import { Field } from '../../design-system'
+import { Field, UnknownOption } from '../../design-system'
 import { AngleField, type AngleFieldProps } from '../../plan/angle-field'
 import { DEG_TO_RAD, storedDegrees } from '../../plan/angles'
 import { LengthField, type LengthFieldProps } from '../../plan/length-field'
@@ -118,11 +118,12 @@ type FacetCountFieldProps = Pick<BaySizeFieldsProps, 'bay' | 'onPress'>
 
 function BowFacetCountField({ bay, onPress }: FacetCountFieldProps): ReactElement {
   const selectId = `bay-segments-${bay.id}`
+  const stored = bowSegmentCount(bay)
   return (
     <Field htmlFor={selectId} label="Number of facets">
       <select
         id={selectId}
-        value={bowSegmentCount(bay)}
+        value={stored}
         onChange={(event) => onPress({ segments: Number(event.target.value) })}
       >
         {BOW_FACET_COUNTS.map((count) => (
@@ -130,6 +131,11 @@ function BowFacetCountField({ bay, onPress }: FacetCountFieldProps): ReactElemen
             {count}
           </option>
         ))}
+        <UnknownOption
+          value={String(stored)}
+          known={BOW_FACET_COUNTS.includes(stored)}
+          label={String(stored)}
+        />
       </select>
     </Field>
   )
