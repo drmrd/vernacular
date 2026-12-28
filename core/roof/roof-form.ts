@@ -149,6 +149,15 @@ function gableKindsWithEavesOn(
   )
 }
 
+/** The gable form with its ridge as the outline has it, and an eave on each joined end. */
+export function gableKindsOnTheRidge(
+  outline: readonly RoofEdge[],
+  joinedEnds: ReadonlySet<string>,
+): Record<string, RoofEdgeKind> {
+  const eavePair = pairOf(outline.findIndex((edge) => edge.kind === 'gable') + 1)
+  return gableKindsWithEavesOn(outline, eavePair, joinedEnds)
+}
+
 function gableKinds(
   outline: readonly RoofEdge[],
   joinedEnds: ReadonlySet<string>,

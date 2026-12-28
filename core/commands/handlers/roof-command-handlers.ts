@@ -3,6 +3,7 @@ import type { Floor, Project } from '../../model/types'
 import { isRoofPaintKey } from '../../paint/roof-paint-keys'
 import { requireRule } from '../../model/require-rule'
 import { requireNoRoofIdTaken } from '../../model/taken-ids'
+import { gableKindsAfterChange } from '../../roof/gable-ends-beside-a-changed-roof'
 import { requireDistinctRoofFootprint } from '../../roof/roof-footprint'
 import { checkedRoof } from '../../roof/roof-rules'
 import { withoutGutter, withoutStrayGutters, withoutStrayGuttersOf } from '../../roof/stray-gutters'
@@ -204,7 +205,16 @@ const setRoofParametersHandler: CommandHandler<Project, SetRoofParametersParams>
   },
 }
 
-// The parameters go first, so the roof rules check only the roof with both changes.
+function withNeighborsJudgedAgain(before: Floor, after: Floor): Floor {
+  return gableKindsAfterChange(before, after).reduce(
+    (floor, { roofId, kinds }) =>
+      withRoofChanged(floor, roofId, (roof) => withEdgeKinds(roof, kinds)),
+    after,
+  )
+}
+
+// The parameters go first, so the roof rules check only the roof with both changes. The new pitch
+// and profile can hide or show an end of another roof, so those ends change in the same undo step.
 const setRoofFormHandler: CommandHandler<Project, SetRoofFormParams> = {
   apply(state, params) {
     requireRoofOnFloor(state, params.floorId, params.roofId)
@@ -214,8 +224,11 @@ const setRoofFormHandler: CommandHandler<Project, SetRoofFormParams> = {
       'A set-roof-form command needs an edge',
     )
     mapTargetFloor(state, params.floorId, (floor) =>
-      withRoofChanged(floor, params.roofId, (roof) =>
-        withEdgeKinds(withParameters(roof, params.parameters), params.kinds),
+      withNeighborsJudgedAgain(
+        floor,
+        withRoofChanged(floor, params.roofId, (roof) =>
+          withEdgeKinds(withParameters(roof, params.parameters), params.kinds),
+        ),
       ),
     )
   },
