@@ -22,8 +22,12 @@ export function isBrickBond({ patternId }: PatternFinish): boolean {
   return getEntry(builtinSurfacePatterns, patternId)?.motif.kind === 'bond'
 }
 
+function isDrawableLength(mm: number): boolean {
+  return Number.isFinite(mm) && mm > 0
+}
+
 function canBeDrawn({ length, width, joint }: BrickSize): boolean {
-  return [length, width, joint].every((mm) => Number.isFinite(mm) && mm > 0)
+  return [length, width, joint].every(isDrawableLength)
 }
 
 function laidBrickOfBond({ brick, scale }: PatternFinish): LaidBrick {
@@ -75,7 +79,15 @@ export function treatmentInPattern(
   return staysInBrick ? { ...present, patternId: pattern.id } : treatmentForPattern(pattern)
 }
 
-/** The motif a treatment draws: a bond at its stored size, any other motif as it is. */
+/**
+ * The motif a treatment draws: a bond at its stored size, any other motif as it is. A course that
+ * cannot be drawn is drawn at the default height.
+ */
 export function drawnMotif({ motif }: SurfacePattern, treatment: PatternFinish): PatternMotif {
-  return motif.kind === 'bond' ? bondAtSize(motif, laidBrickOfBond(treatment)) : motif
+  if (motif.kind !== 'bond') return motif
+  const { brick, courseHeight } = laidBrickOfBond(treatment)
+  return bondAtSize(motif, {
+    brick,
+    courseHeight: isDrawableLength(courseHeight) ? courseHeight : DEFAULT_BRICK_SIZE.courseHeight,
+  })
 }

@@ -44,19 +44,22 @@ function requireJointFits(treatment: PatternFinish, storedBonds: readonly Patter
 /**
  * A size out of range is taken when an entry of the project, under any key, already holds the same
  * pattern at that size, so an old file can still be edited: a surface that shows an inherited
- * pattern gets its own copy when one value changes. The lengths of a brick are taken in the same
- * way from an entry in any bond. `stored` is the paint before the command.
+ * pattern gets its own copy when one value changes. A bond takes its size and the lengths of its
+ * brick from an entry in any bond, because a change of the bond keeps them. `stored` is the paint
+ * before the command.
  */
 export function requirePatternSize(treatment: SurfaceTreatment, stored: Project['paint']): void {
   if (treatment.kind !== 'pattern') return
   const { patternId, scale } = treatment
+  const isBond = isBrickBond(treatment)
   const storedPatterns = Object.values(stored ?? {}).filter((entry) => entry.kind === 'pattern')
-  const isStored = storedPatterns.some(
-    (entry) => entry.patternId === patternId && entry.scale === scale,
-  )
-  if (!isStored) assertPositiveLength(scale, 'Size')
-  if (!isBrickBond(treatment)) return
   const storedBonds = storedPatterns.filter(isBrickBond)
+  const sizeHolders = isBond
+    ? storedBonds
+    : storedPatterns.filter((entry) => entry.patternId === patternId)
+  const isStored = sizeHolders.some((entry) => entry.scale === scale)
+  if (!isStored) assertPositiveLength(scale, 'Size')
+  if (!isBond) return
   requireBrickLengths(treatment, storedBonds)
   requireJointFits(treatment, storedBonds)
 }

@@ -7,7 +7,6 @@ import {
   takesCladding,
   treatmentInPattern,
   type Color,
-  type PatternFinish,
   type ProjectCommand,
   type SurfacePattern,
   type SurfaceRef,
@@ -39,12 +38,9 @@ type Choice = Pick<SurfacePattern, 'id' | 'name' | 'motif'>
 const PLAIN_COLOR: Choice = { id: 'plain-color', name: 'Plain color', motif: { kind: 'plain' } }
 
 // The chosen entry shows the colors stored with the surface. Every other entry shows the colors
-// that choosing it stores.
-function swatchColors(
-  pattern: SurfacePattern,
-  chosen: PatternFinish | undefined,
-): readonly Color[] {
-  return chosen !== undefined && chosen.colors.length > 0 ? chosen.colors : pattern.colors
+// that choosing it stores. A finish that holds no colors is drawn in those of its pattern.
+function swatchColors(pattern: SurfacePattern, finish: SurfaceTreatment): readonly Color[] {
+  return finish.kind === 'pattern' && finish.colors.length > 0 ? finish.colors : pattern.colors
 }
 
 /** Pick a plain color or a pattern from the family of the surface (floor patterns, roofing, claddings). */
@@ -70,7 +66,7 @@ export function PatternPicker({ surface, treatment, dispatch }: PatternPickerPro
             <PatternChoice
               key={pattern.id}
               pattern={pattern}
-              colors={swatchColors(pattern, chosen)}
+              colors={swatchColors(pattern, chosen ?? treatmentInPattern(pattern, treatment))}
               group={group}
               checked={chosen !== undefined}
               onChoose={() =>
