@@ -1,11 +1,16 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { pressEscape } from '../roof/roof-tool-plan-test-support'
+import { liveRegionText, pressEscape } from '../roof/roof-tool-plan-test-support'
 import { GROUND_FLOOR_ID } from '../roof/roof-tool-test-support'
 import { onlyThePorch, selectThePorchFromTheUpperFloor } from './porch-other-floor-test-support'
 import { EAST_MIDDLE, mountPorchWithGround } from './porch-steps-ghost-test-support'
-import { ghostAt, pressOnAddSteps, startingPoint } from './porch-steps-keyboard-test-support'
+import {
+  ghostAt,
+  pressOnAddSteps,
+  readySentence,
+  startingPoint,
+} from './porch-steps-keyboard-test-support'
 import {
   activeToolName,
   addStepsButton,
@@ -48,6 +53,7 @@ describe('"Add steps" pressed by pointer on a porch of another floor', () => {
     await clickAddSteps()
 
     expectArmedOnTheFloorOfThePorch(mounted)
+    expect(liveRegionText()).toBe('Click an open edge of the porch to add steps')
   })
 
   it('adds a flight to that porch with the next click on a free side', async () => {
@@ -81,6 +87,7 @@ describe('Enter on "Add steps" for a porch of another floor', () => {
     expectArmedOnTheFloorOfThePorch(mounted)
     mounted.expectGhostToShow(mounted.drawnAt(startingPoint(mounted)))
     expect(mounted.ghostFloats()).toBe(false)
+    expect(liveRegionText()).toBe(readySentence(ghostAt(mounted, startingPoint(mounted)).name))
   })
 
   it('leaves the focus on "Add steps", so a second Enter adds the flight to that porch', async () => {
