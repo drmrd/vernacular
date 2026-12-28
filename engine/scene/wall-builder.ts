@@ -16,6 +16,7 @@ import {
   type DrawnIndoorFace,
   type GraphEdge,
   type JunctionFill,
+  type JunctionOpeningInput,
   type OpeningSceneNode,
   type PlanarGraph,
   type Point,
@@ -26,8 +27,8 @@ import {
 import type { MaterialProvider } from '../materials/material-provider'
 
 import { reverseTriangleWinding, type GeometrySection } from './geometry-utils'
-import { buildJunctionFill } from './junction-fill-builder'
 import { withIndoorFaces } from './indoor-wall-sections'
+import { buildJunctionFillBesideOpenings, voidsByEdge } from './junction-fill-openings'
 import { withOutdoorFaces, type OutdoorWalls } from './outdoor-wall-sections'
 import { withFinishRegions } from './region-wall-sections'
 import { buildWallSectionMesh, wallFaceSection, wallPrismSections } from './wall-prism'
@@ -105,7 +106,11 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
     })
     group.add(mesh)
   })
-  for (const mesh of buildJunctionFills(input, fills, wallsByModelId)) {
+  for (const mesh of buildJunctionFills(
+    { ...input, thicknessByEdge, footprints },
+    fills,
+    wallsByModelId,
+  )) {
     group.add(mesh)
   }
   addHeadBands(group, { ...input, footprints })
@@ -136,17 +141,18 @@ export function buildFloorWalls({ openings, ...input }: FloorWallsInput): THREE.
  * incident walls all resolve to no wall node is skipped (no height to rise to).
  */
 function buildJunctionFills(
-  input: WallBuildInput,
+  input: WallBuildInput & Pick<JunctionOpeningInput, 'thicknessByEdge' | 'footprints'>,
   fills: readonly JunctionFill[],
   wallsByModelId: Map<string, WallSceneNode>,
 ): THREE.Mesh[] {
+  const beside = { ...input, voidsByEdge: voidsByEdge(input.graph, input.openingsByWall) }
   const meshes: THREE.Mesh[] = []
   for (const fill of fills) {
     const walls = incidentWalls(fill, input.graph, wallsByModelId)
     if (walls.length === 0) continue
     const height = Math.max(...walls.map(wallHeight))
     const topCut = walls.flatMap((wall) => wall.topCut ?? [])
-    meshes.push(buildJunctionFill({ ...fill, topCut }, height, input.materials))
+    meshes.push(buildJunctionFillBesideOpenings({ ...beside, fill: { ...fill, topCut } }, height))
   }
   return meshes
 }

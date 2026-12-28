@@ -25,7 +25,7 @@ interface WallElevation {
  * with the contour-local `x` shifted to the opening's distance along the edge. A
  * straight (all-line) contour yields its four corners unchanged.
  */
-function voidHoleLoop(contour: Contour, positionAlongEdge: number): THREE.Vector2[] {
+export function voidHoleLoop(contour: Contour, positionAlongEdge: number): THREE.Vector2[] {
   return tessellateContourLoop(contour).map(
     (point) => new THREE.Vector2(positionAlongEdge + point.x, point.y),
   )
