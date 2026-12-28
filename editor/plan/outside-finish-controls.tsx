@@ -20,6 +20,7 @@ import { shownOutdoorTreatment, type OutdoorWallSide } from '../paint/shown-outd
 import { InstalledTexturePicker } from '../paint/texture-picker'
 import type { OutdoorWall } from './outdoor-wall'
 import { StoryCladdingActions } from './story-cladding-actions'
+import './finish-section.css'
 
 /** What the controls call the thing that stands outdoors: a wall, or a facet of a bay. */
 const PART_WORDS = {
@@ -35,8 +36,10 @@ const PART_WORDS = {
   },
 }
 
+type OutdoorPart = keyof typeof PART_WORDS
+
 export interface OutsideFinishControlsProps {
-  part?: keyof typeof PART_WORDS
+  part?: OutdoorPart
   face: Omit<OutdoorWallSide, 'floorId'>
   outdoor: OutdoorWall
   /** The surface that the controls finish: the story of the face, or the face itself. */
@@ -52,7 +55,7 @@ interface AppliesToSwitchProps {
   region: SurfaceRef
   surface: SurfaceRef
   onSelect: (surface: SurfaceRef) => void
-  part: keyof typeof PART_WORDS
+  part: OutdoorPart
 }
 
 function AppliesToSwitch({ story, region, surface, onSelect, part }: AppliesToSwitchProps) {
@@ -88,9 +91,8 @@ function SolidFinish({ surface, treatment, dispatch }: SolidFinishProps) {
   return <FinishPicker {...{ surface, color, finishId, dispatch }} />
 }
 
-type FaceCladdingProps = Pick<AppliesToSwitchProps, 'story' | 'region'> &
-  Pick<OutsideFinishControlsProps, 'treatmentFor' | 'dispatch'> &
-  Pick<AppliesToSwitchProps, 'part'> & { onGiveUp: () => void }
+type FaceCladdingProps = Pick<AppliesToSwitchProps, 'story' | 'region' | 'part'> &
+  Pick<OutsideFinishControlsProps, 'treatmentFor' | 'dispatch'> & { onGiveUp: () => void }
 
 /** What a face says about the cladding of its story, or the button that gives up its own. */
 function FaceCladding(props: FaceCladdingProps) {
