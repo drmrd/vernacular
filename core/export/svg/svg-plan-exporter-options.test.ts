@@ -11,7 +11,7 @@ import {
   createTwoFloorProject,
 } from './svg-plan-exporter-test-fixtures'
 import { oneStoryHouseWithRoofAndStack, withoutRoofs } from './svg-plan-roof-test-support'
-import { wallPathsOf } from './wall-ink-test-support'
+import { wallFloorIdsOf } from './wall-ink-test-support'
 
 function exportOf(project: Project, options?: SvgPlanExportOptions): Document {
   const content = new SvgPlanExporter().export(project, options).content
@@ -36,11 +36,6 @@ function nodeIdsOf(document: Document, prefix: string): string[] {
   return [...document.querySelectorAll('[data-node-id]')]
     .map((element) => element.getAttribute('data-node-id') ?? '')
     .filter((id) => id.startsWith(prefix))
-}
-
-/** The floor of each wall shape, in document order. */
-function wallFloorIdsOf(document: Document): (string | null)[] {
-  return wallPathsOf(document).map((path) => path.getAttribute('data-floor-id'))
 }
 
 function withoutDimensions(project: Project): Project {

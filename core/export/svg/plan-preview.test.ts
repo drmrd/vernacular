@@ -18,13 +18,13 @@ import {
   createTwoFloorProject,
 } from './svg-plan-exporter-test-fixtures'
 import { oneStoryHouseWithRoofAndStack, withoutRoofs } from './svg-plan-roof-test-support'
-import { wallPathsOf } from './wall-ink-test-support'
+import { wallFloorIdsOf } from './wall-ink-test-support'
 
-const ALLOWED_ELEMENTS = ['svg', 'g', 'line', 'path', 'polygon', 'circle']
+const ALLOWED_ELEMENTS = ['svg', 'g', 'line', 'path', 'polygon']
 const ALLOWED_ATTRIBUTES = [
   ...['xmlns', 'viewBox', 'width', 'height', 'data-layer', 'data-node-id', 'fill'],
-  ...['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'points'],
-  ...['stroke', 'stroke-width', 'stroke-linecap'],
+  ...['x1', 'y1', 'x2', 'y2', 'points'],
+  ...['stroke', 'stroke-width'],
   ...['d', 'fill-rule', 'data-floor-id'],
 ]
 const MARKUP_ID = 'x"><script>alert(1)</script>&'
@@ -52,11 +52,6 @@ function nodeIds(document: Document, prefix: string): string[] {
   return [...document.querySelectorAll('[data-node-id]')]
     .map((element) => element.getAttribute('data-node-id') ?? '')
     .filter((id) => id.startsWith(prefix))
-}
-
-/** The floor of each wall shape, in document order. */
-function wallFloorIdsOf(document: Document): (string | null)[] {
-  return wallPathsOf(document).map((path) => path.getAttribute('data-floor-id'))
 }
 
 function firstFloorOf(project: Project) {

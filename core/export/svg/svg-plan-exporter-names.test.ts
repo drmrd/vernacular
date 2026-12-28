@@ -8,7 +8,7 @@ import {
   createSingleRoomProject,
   createSingleWallProject,
 } from './svg-plan-exporter-test-fixtures'
-import { wallPathsOf } from './wall-ink-test-support'
+import { wallFloorIdsOf } from './wall-ink-test-support'
 
 const NAME_WITH_VERTICAL_TAB = 'Front\u000bParlor'
 
@@ -45,8 +45,7 @@ describe('a control character in a name in the SVG plan export', () => {
 
     expect(document.querySelector('parsererror')).toBeNull()
     const spaces = ' '.repeat(FORBIDDEN_XML_CHARACTERS.length)
-    const floorIds = wallPathsOf(document).map((path) => path.getAttribute('data-floor-id'))
-    expect(floorIds).toEqual([`floor-${spaces}-end`])
+    expect(wallFloorIdsOf(document)).toEqual([`floor-${spaces}-end`])
     const dimension = document.querySelector('[data-node-id^="dimension:"]')
     expect(dimension?.getAttribute('data-node-id')).toBe(`dimension:dim-${spaces}-end`)
   })
