@@ -21,7 +21,9 @@ related:
 sourceFiles:
   [
     core/format/codec/decode-document.ts,
+    core/format/codec/own-ids.ts,
     core/format/codec/own-floor-ids.ts,
+    core/format/codec/own-finish-region-ids.ts,
     core/format/codec/room-records-on-each-floor.ts,
     core/format/codec/finish-regions-on-each-floor.ts,
     core/format/codec/floor-ids-in-use.ts,
@@ -35,7 +37,7 @@ sourceFiles:
     session/handle/read-for-open.ts,
   ]
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # ADR-0190: A document that fails the strict check does not open, and repairs come in two classes
@@ -215,3 +217,16 @@ A copy has a new region id and the finish of its original. It stands right after
 list, so the regions of each room and each story lie over each other in the same order as before. The
 new floor, record, and region ids pass over the ids that a region, or the finish of a removed region,
 still names. A region whose room record is missing is not copied, because no floor shows it.
+
+In one case the look of the house changes for regions too. Suppose every wall of the upper floor
+was drawn again under new ids, so that a room record names only walls of the ground floor. The
+record goes to the ground floor. A room on the upper floor that only the point of the record named
+then shows neither the finish of the record nor its areas.
+
+## Update, 2026-12-28: a repeated finish region id is replaced when the document is read
+
+A file edited by hand can also give two finish regions one id. Removing one of them, or the floor
+of one, then took the other or its finish with it. The decode now keeps the id for the first region
+and gives each repeat a free id with the same finish (ADR-0326). Like the floor repair it loses no
+data and is not a step in the migration chain. It changes nothing that is drawn, and it shows no
+notice. Section 4.2 of the format specification states the rule.

@@ -412,6 +412,12 @@ surface of the format.
   (section 4.1), and all are referenced by id (for example
   `Opening.hostWallId`). Registry ids (`period`, `style`, `type`, `purpose`) are validated as
   well-formed strings only; their meaning is resolved against registries (section 5).
+- **Finish region ids are unique.** A finish region `id` is unique in the whole Document, because
+  its finish is stored under `finish-region:<regionId>`. A writer MUST NOT repeat one. A reader
+  that meets a repeat keeps the id for the first region in `finishRegions` and gives each later one
+  a new `id` that no other region and no region key in `paint` uses. The later region keeps its
+  place in the list and gets the finish stored under the repeated `id` (ADR-0326). A reader does
+  this before it applies the rule for floor ids below.
 - **Floor ids are unique.** A floor `id` is unique in the whole Document, because a reader finds a
   floor by its id alone. A writer MUST NOT repeat one. A reader that meets a repeat keeps the id
   for the first floor in `floors`, gives each later floor an id that nothing in the Document uses,

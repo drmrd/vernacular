@@ -34,6 +34,8 @@ sourceFiles:
     docs/specs/2026-06-29-finishes-system.md,
     docs/plans/2026-12-25-divide-finishes-on-walls-and-ceilings.md,
     core/model/paint.ts,
+    core/format/codec/own-ids.ts,
+    core/format/codec/own-finish-region-ids.ts,
     core/model/types.ts,
     core/paint/surface-drawn-as.ts,
     core/paint/paintable-surfaces.ts,
@@ -50,7 +52,7 @@ sourceFiles:
     editor/plan/wall-finish-section.tsx,
   ]
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # ADR-0326: A finish region is a record with anchored parts that lies over the finishes of a room or of the outside of a story
@@ -117,6 +119,15 @@ stays the one home of a finish (ADR-0056). `scope` in the ref is `'room'` or `'s
 It is not part of the key. It tells the pickers which registry family to offer.
 
 A region with several parts has one finish. A region with no paint entry draws nothing.
+
+No two regions in a project have the same `id`, because a command names a region by its `id`
+alone and the finish is stored under it. A file edited by hand can repeat one. The reader keeps
+the `id` for the first region in `finishRegions` and gives each repeat an `id` that no region and
+no region key in `paint` uses. The repeat keeps its place in the list and gets the finish stored
+under the repeated `id`, so the house looks as it did. The new ids follow from the document, so
+each read of one file gives the same ids. This happens before the repair of repeated floor ids
+(ADR-0190), so each region that the floor repair copies has one original. A repaired copy of a
+file that breaks the format rules takes the same step.
 
 ### 2. A region belongs to one room or to the outside of one story
 
