@@ -272,6 +272,20 @@ describe('the face lines of walls that leave one point', () => {
     ])
   })
 
+  it('run whole along a far face that a thinner wall reaches through the thicker one', () => {
+    const walls = [
+      wallOf('stub', [at(0, 0), at(0, 167)], MIDDLE_MM),
+      wallOf('onward', [at(0, 167), at(0, RUN_MM)], 75),
+      arm('thick', MIDDLE_MM, 210),
+      arm('through', 75, 60),
+    ]
+
+    const { faceLines } = cutWalls(cutInputOf(walls))
+
+    expect(cutLines(walls)['thick']!.stroked).toContainEqual(line([150, -86.6], [-2523.1, -1629.9]))
+    expect(mouthsStrokedAcross(walls, faceLines)).toEqual([])
+  })
+
   it('cover each point of a face with open ground beside it', () => {
     fc.assert(
       fc.property(starArbitrary(), (arms) => {
