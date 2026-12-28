@@ -16,15 +16,20 @@ function brickOf({ brick }: PatternFinish): BrickSize {
   return brick ?? DEFAULT_BRICK_SIZE.brick
 }
 
-function requireBrickSize(treatment: PatternFinish, stored: readonly PatternFinish[]): void {
-  if (!isBrickBond(treatment)) return
-  const { scale } = treatment
+function requireBrickLengths(
+  treatment: PatternFinish,
+  storedBonds: readonly PatternFinish[],
+): void {
   const brick = brickOf(treatment)
-  const storedBonds = stored.filter(isBrickBond)
   for (const [name, label] of BRICK_LENGTH_LABELS) {
     const isStored = storedBonds.some((bond) => brickOf(bond)[name] === brick[name])
     if (!isStored) assertPositiveLength(brick[name], label)
   }
+}
+
+function requireJointFits(treatment: PatternFinish, storedBonds: readonly PatternFinish[]): void {
+  const { scale } = treatment
+  const brick = brickOf(treatment)
   const isFitStored = storedBonds.some((bond) => {
     const { length, joint } = brickOf(bond)
     return bond.scale === scale && length === brick.length && joint === brick.joint
@@ -50,5 +55,8 @@ export function requirePatternSize(treatment: SurfaceTreatment, stored: Project[
     (entry) => entry.patternId === patternId && entry.scale === scale,
   )
   if (!isStored) assertPositiveLength(scale, 'Size')
-  requireBrickSize(treatment, storedPatterns)
+  if (!isBrickBond(treatment)) return
+  const storedBonds = storedPatterns.filter(isBrickBond)
+  requireBrickLengths(treatment, storedBonds)
+  requireJointFits(treatment, storedBonds)
 }

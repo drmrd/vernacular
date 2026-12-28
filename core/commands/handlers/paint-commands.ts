@@ -19,8 +19,6 @@ import { replacePaint } from './replace-paint'
 import { roomTarget, type RoomTarget } from './room-commands'
 import { dropUnusedRoomRecord, ensureRoomRecord } from './room-finish-record'
 
-export { requirePatternSize }
-
 /** The finish a surface takes when none is named explicitly. */
 const DEFAULT_FINISH_ID = 'matte'
 
