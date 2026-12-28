@@ -60,6 +60,7 @@ sourceFiles:
     core/geometry/convex-clip.ts,
     core/geometry/convex-subtract.ts,
     core/topology/wall-footprint.ts,
+    core/topology/wall-ground.ts,
     engine/scene/wall-builder.ts,
     engine/scene/wall-prism.ts,
     engine/scene/wall-head-band.ts,
@@ -84,7 +85,7 @@ sourceFiles:
     e2e/tests/scene-live-view-visual-regression.spec.ts,
   ]
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # ADR-0297: The top of a wall is cut to the roof over it
@@ -281,10 +282,21 @@ it answers for one point where a wall top needs areas.
    the rectangle of the wall lengthened at each end by the longest miter (`longestMiter`,
    `core/topology/wall-footprint.ts`): `MITER_LIMIT` times half the thickness of the thickest wall
    of the floor. The thicker of two walls sets the miter limit at their corner, so a thin wall can
-   reach farther there than its own thickness allows. A wall that no roof cuts has no such field,
-   so its node is the same as today. A wall whose only pieces lie past its ends and outside its
-   footprint, as at a corner under an eave, carries the field and is built with a flat top.
-   `height` keeps its meaning, the flat height, and `wallHeight` does not change.
+   reach farther there than its own thickness allows.
+
+   A piece stays only if it cuts the ground that the wall is built on (`wallGrounds`,
+   `core/topology/wall-ground.ts`). That ground is the convex outline of the mitered pieces of the
+   wall, of the fills at its junctions, and of its open stretches, where a head band can stand. It
+   comes from the wall network of the floor, which has the same pieces and fills as the 3D view. A
+   piece that stays is not trimmed: the corners of a trimmed one round differently, and the wall
+   under it then gets other triangles. A wall that no piece cuts has no such field, so its node is
+   the same as today. That includes a wall under an eave that only passes its corner, as in a house
+   with the plate line of its roof on the outer wall faces. `height` keeps its meaning, the flat
+   height, and `wallHeight` does not change.
+
+   Until 2026-12-28 every piece in the rectangle stayed. The walls of such a house carried pieces
+   past their ends, which drew nothing but changed with the pitch and the plate height, and each
+   change rebuilt the walls of the floor.
 
 9. **The scene graph derives the cut after the roofs.** `assembleSceneGraph` already derives the
    element nodes before the walls (`core/scene/scene-graph-assembly.ts:139`). An element kind can
@@ -384,8 +396,8 @@ it answers for one point where a wall top needs areas.
 ## Consequences
 
 - A house whose roof edges lie on outer wall faces, with the plate at the wall height and no
-  garden walls under an eave, gets the same meshes as before. Its wall nodes at a corner under an
-  eave carry pieces that lie past the end of the wall (decision 8).
+  garden walls under an eave, gets the same meshes as before, and its wall nodes carry no cut
+  (decision 8).
 - Every other roofed scene changes by the strip that stood above the roofing. The plan lists the
   screenshot baselines that move, for darwin and for linux.
 - The older scene fixtures keep their roof outlines on the wall center lines. They are the
@@ -395,8 +407,11 @@ it answers for one point where a wall top needs areas.
   a fill, or a head band lies above the roof surface over it, and that the roofs of decisions 5
   and 6 lower no wall that they leave alone. A wall under two roofs, such as the wall of a house
   that a porch roof ends against, is cut by the roof of the house only.
-- A roof edit that changes the `topCut` of a wall rebuilds the walls of that floor with it. This
-  includes an edit that changes only pieces past the end of a wall (decision 8), which draw nothing.
+- A roof edit that changes the `topCut` of a wall rebuilds the walls of that floor with it. In a
+  house whose roof cuts no wall top, a new pitch, plate height, or overhang that leaves the tops
+  uncut rebuilds no wall.
+- Where the roof does cut the walls, an overhang edit can still rebuild them without a visible
+  change: if the eave ends within the longest miter of a wall end, the pieces there end with it.
 - With the edge overlay on, as in the drafting view style, the cut part of a wall top has no lines.
   Under a drawn roof nobody can see that part. With the roof hidden, it shows as a plain face: the
   line along its outer edge is missing, and so are the lines between its pieces and at the foot of

@@ -22,9 +22,9 @@
 - `refactor:` commits never edit test bodies. A test fix from review lands as `test:`.
 - ADR number: only ADR-0297. If a second record seems needed, stop and report.
 
-## Probe results this plan relies on (2026-12-24, corrected 2026-12-27)
+## Probe results this plan relies on (2026-12-24, corrected 2026-12-28)
 
-A throwaway test (not committed) built the walls of every harness fixture with a roof twice: as they are now, and with `wallTopCut` (Task 4) applied to every wall node. It compared the whole of every mesh triangle with the `wallCover` over it, corner miters included. The first probe, of 2026-12-24, sampled points away from the corners against the drawn roofing, and three of its results were wrong. The roof of a house with a wrap-around porch cuts the south and the west wall too. A wall with a flat top can carry a `topCut` that lies past its ends. A wall that a roof cuts in part keeps its highest top corner at the flat height.
+A throwaway test (not committed) built the walls of every harness fixture with a roof twice: as they are now, and with `wallTopCut` (Task 4) applied to every wall node. It compared the whole of every mesh triangle with the `wallCover` over it, corner miters included. The first probe, of 2026-12-24, sampled points away from the corners against the drawn roofing, and three of its results were wrong. The roof of a house with a wrap-around porch cuts the south and the west wall too. A wall with a flat top could then carry a `topCut` past its ends; since 2026-12-28 it carries none (decision 8). A wall that a roof cuts in part keeps its highest top corner at the flat height.
 
 The amount is how far the roof surface is below the flat top at the lowest corner of the top of the wall, in millimeters. The built top is 0.1 mm lower still (decision 4).
 
@@ -38,18 +38,18 @@ The amount is how far the roof surface is below the flat top at the lowest corne
 | `every-roof-building`, `every-roof-building-rear`                                                                             | `wing-1` (300, garden wall under the eave), `wing-back-0` (75, outline on its center line), and the junction fill beside it | every other wall                                                                                          |
 | `edge-courtyard-roof`                                                                                                         | `yard-west`, `yard-east`, 300                                                                                               | every other wall                                                                                          |
 | `story-joint`, `story-joint-interior`, `story-joint-painted`                                                                  | none                                                                                                                        | all, and no wall node carries a `topCut` (the porch roof ends against `main-0`, 243 below its top)        |
-| `porch`, `porch-steps-ghost`, `porch-steps-ghost-floating`, `porch-inside-corner`, `two-plane-roof-house`, `box-gutter-house` | none                                                                                                                        | all (some wall nodes carry a `topCut` whose pieces lie only past the ends of the wall)                    |
+| `porch`, `porch-steps-ghost`, `porch-steps-ghost-floating`, `porch-inside-corner`, `two-plane-roof-house`, `box-gutter-house` | none                                                                                                                        | all, and no wall node carries a `topCut`                                                                  |
 
 28.5 is half of the 114 mm wall times the pitch 0.5. Outlines on outer wall faces give 0. `hip-roof-finishes` is a picture of the `hip-roof` fixture, not a fixture of its own.
 
-With the cut, no mesh of the 20 fixtures stands above the cover over it. Without it, the walls of the middle column do, by the listed amount. A wall of the last column builds the same mesh with the cut as without it, corner for corner, also where its node carries a `topCut` past its ends.
+With the cut, no mesh of the 20 fixtures stands above the cover over it. Without it, the walls of the middle column do, by the listed amount. A wall of the last column builds the same mesh with the cut as without it, corner for corner.
 
 ## Review Focus
 
 1. Clause B is a geometric clip, not a per-wall exemption: at the corner of a wrap-around porch the end of the neighbor wall inside the attached wall keeps its flat top (Task 3).
 2. A cap piece must not span a valley: the invariant test checks the whole of each top triangle against the cover, not only its corners (Task 9).
 3. The cap and the faces share corners: no T-junction along a long face, on the prism path and on the opening path (Tasks 5 and 6).
-4. A wall that no roof lowers builds a mesh equal to today's, vertex for vertex. Its node has no `topCut`, unless pieces of a cover reach the rectangle of the wall lengthened by its longest miter (decision 8). Such a `topCut` changes no mesh (Tasks 4, 5, 9).
+4. A wall that no roof lowers builds a mesh equal to today's, vertex for vertex. Its node has no `topCut`, unless a roof cuts the fill at one of its junctions (decision 8). Such a `topCut` changes only the fill (Tasks 4, 5, 9).
 5. A furniture move or an edit to a roof that covers no part of a wall keeps that wall node object, so the floor's wall group is not rebuilt (Task 10).
 
 ---
@@ -82,7 +82,7 @@ With the cut, no mesh of the 20 fixtures stands above the cover over it. Without
 
 ### Task 4: The cut of one wall
 
-- **Behavior:** `wallTopCut(wall, covers)` returns the `topCut` of a flat wall node, or `undefined`. It reads covers of roofs on the wall's story and on stories above it only (decision 5; a cover carries the elevation of its host floor, and heights are converted to the wall's floor). The region is the wall's center-line rectangle at full thickness, lengthened at each end by `MITER_LIMIT` times half the thickness of the thickest wall of the floor. The result is the cut parts of `wallTopOver` over that region, with exact roof heights (no 0.1 mm). `undefined` when no part is cut. `WallSceneNode` gains the optional field `topCut`.
+- **Behavior:** `wallTopCut(wall, covers)` returns the `topCut` of a flat wall node, or `undefined`. It reads covers of roofs on the wall's story and on stories above it only (decision 5; a cover carries the elevation of its host floor, and heights are converted to the wall's floor). The region is the wall's center-line rectangle at full thickness, lengthened at each end by `MITER_LIMIT` times half the thickness of the thickest wall of the floor. Since 2026-12-28 a part that cuts nothing from the ground that the wall is built on (`wallGrounds`) is left out. The result is the cut parts of `wallTopOver` over that region, with exact roof heights (no 0.1 mm). `undefined` when no part is cut. `WallSceneNode` gains the optional field `topCut`.
 - **Test file:** `core/scene/wall-top-cut.test.ts`.
 - **Implementer may touch:** new `core/scene/wall-top-cut.ts`; `core/scene/scene-graph.ts` (the type and the optional field only).
 - **Fixtures to update:** none (the field is optional).
@@ -136,7 +136,7 @@ Tests in this part build wall nodes by hand with a `topCut`. The scene graph doe
   4. every other wall builds the same mesh corners as in the same graph with every `topCut` taken off. Its node may carry a `topCut` (decision 8);
   5. the three `story-joint` fixtures have no wall node with `topCut`;
   6. for the projects of `chimney-roof`, `every-roof-building`, and `edge-courtyard-roof`, the cached deriver gives wall nodes equal to those of the pure projection, and its walls pass rule 2.
-- **Implementer may touch:** `core/elements/element-kind.ts` (the hook), `core/scene/roof-kind.ts`, `core/scene/porch-kind.ts`, `core/scene/scene-graph-assembly.ts`, `core/scene/scene-graph.ts` (`PURE_NODE_DERIVATIONS`), `core/scene/scene-graph-deriver.ts` (with `cachedWallNodes`), `core/scene/wall-node.ts`, `core/scene/wall-top-cut.ts` (a value key). New code that would push `scene-graph-assembly.ts` or `scene-graph-deriver.ts` over 300 lines goes into a new module beside `core/scene/room-cut.ts`. `wallTopCut` is not narrowed to the mitered footprint of the wall: a wall with a flat top may carry pieces past its ends.
+- **Implementer may touch:** `core/elements/element-kind.ts` (the hook), `core/scene/roof-kind.ts`, `core/scene/porch-kind.ts`, `core/scene/scene-graph-assembly.ts`, `core/scene/scene-graph.ts` (`PURE_NODE_DERIVATIONS`), `core/scene/scene-graph-deriver.ts` (with `cachedWallNodes`), `core/scene/wall-node.ts`, `core/scene/wall-top-cut.ts` (a value key). New code that would push `scene-graph-assembly.ts` or `scene-graph-deriver.ts` over 300 lines goes into a new module beside `core/scene/room-cut.ts`. In this task `wallTopCut` kept pieces past the ends of a wall with a flat top; a later change leaves them out (decision 8).
 - **Fixtures to update:** none. With the cut simulated in every assembled graph, the 56 test files that read scene graphs of projects with a roof or a porch failed only in the 8 identity cases named above, and only because the simulation made a new node each time. No sweep over `ElementKind` members names `roomCut`. No fixture project changes.
 - [ ] RED, GREEN, BLUE
 
