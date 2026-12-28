@@ -35,7 +35,9 @@ afterEach(() => {
 async function withServer(run: (port: number) => Promise<void>): Promise<void> {
   const server = createStaticServer(rootDir)
   await new Promise<void>((resolveListen) => {
-    server.listen(0, resolveListen)
+    // The address the requests ask: on all addresses, another program could hold the same port
+    // on 127.0.0.1 and answer them.
+    server.listen(0, '127.0.0.1', resolveListen)
   })
   try {
     const { port } = server.address() as AddressInfo
