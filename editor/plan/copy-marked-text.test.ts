@@ -19,6 +19,7 @@ interface Pressed {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks()
   restoreSystemClipboard()
   window.getSelection()?.removeAllRanges()
   document.body.replaceChildren()
@@ -176,5 +177,43 @@ describe('Mod+C from a focused list', () => {
 
     expect(event.defaultPrevented).toBe(false)
     expect(clipboard.read()).toBeUndefined()
+  })
+})
+
+/**
+ * Chromium and Firefox still answer with the text marked in a field after the focus has left it,
+ * as a collapsed selection that does not lead to the field. jsdom does not, so the answer is set.
+ */
+function answerWithMarkingLeftInAField(anchorNode: Node | null): void {
+  const selection = { isCollapsed: true, toString: () => '12', anchorNode }
+  vi.spyOn(window, 'getSelection').mockReturnValue(selection as unknown as Selection)
+}
+
+const LEFT_IN_A_FIELD: readonly (readonly [string, () => Node | null])[] = [
+  ['names the element around the field', () => addToPage('<div><input value="12"></div>')],
+  ['names no node', () => null],
+]
+
+describe('Mod+C after the focus has left a field with marked text', () => {
+  it.each(LEFT_IN_A_FIELD)('copies the wall when the selection %s', (_names, anchorNode) => {
+    const editor = buildEditorWithSelectedWall()
+    answerWithMarkingLeftInAField(anchorNode())
+
+    const { event, clipboard } = pressFrom(editor, 'c')
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(clipboard.read()?.walls).toEqual([firstWall(editor)])
+  })
+})
+
+describe('Mod+C on a page that gives no selection', () => {
+  it('copies the wall', () => {
+    const editor = buildEditorWithSelectedWall()
+    vi.spyOn(window, 'getSelection').mockReturnValue(null)
+
+    const { event, clipboard } = pressFrom(editor, 'c')
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(clipboard.read()?.walls).toEqual([firstWall(editor)])
   })
 })
