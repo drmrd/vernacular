@@ -33,6 +33,8 @@ sourceFiles:
     editor/plan/plan-primitive-inks.ts,
     editor/elements/roof/roof-inspector.tsx,
     editor/elements/roof/roof-shape-change.ts,
+    editor/elements/roof/roof-change-sentences.ts,
+    editor/elements/roof/use-roof-press.ts,
     core/commands/handlers/roof-command-handlers.ts,
   ]
 status: current
@@ -60,6 +62,12 @@ Amended on 2026-12-28. The joins of a roof depend on the pitch and the profile o
 it, so the order still mattered next to a mansard or a gambrel: "Gable" on that roof changed both
 after the wing had been judged. Decision 6 now has a press judge the gable ends of the other roofs
 again.
+
+Amended again on 2026-12-28. That press gave a neighbor the whole result of the button, so a press on
+the main roof could turn the ridge of a wide wing by 90 degrees and delete the box gutters of its
+outer eaves. The ridge now follows from the outlines alone (decision 1), and a press on one roof
+leaves the ridge of every other roof where it is (decision 6). The inspector names the roofs that a
+press changed.
 
 ## Context
 
@@ -89,12 +97,15 @@ whole upstairs plan. From above, all of that hides the roof.
 
 ### The gable button
 
-1. **An end that joins another roof stays an eave.** When one side of a roof joins another roof of
-   the same floor, that side and the side opposite it are the ends, also when the wing is wider than
-   it is deep. "Gable" and "Gambrel" gable the free end and leave the joined one an eave. Otherwise
-   the closer pair of sides takes the eaves, as before. That also holds when both sides of a pair
-   join, when each pair has one joined side, and when an abutting edge leaves one pair for the
-   eaves. In all of these a joined end stays an eave, and an abutting edge stays abutting.
+1. **An end that joins another roof stays an eave.** The ridge of a wing follows from the outlines
+   alone. When one side of a pair runs into another roof, that side and the one opposite are the ends,
+   whatever the pitch, the profile or the plate of either roof. The joins of decision 2 say only
+   whether such an end takes an eave or a gable. A side runs into another roof when the first three
+   conditions of decision 2 hold and decision 3 does not make its own roof the main one. "Gable" and
+   "Gambrel" gable each end that does not join. Otherwise the closer pair of sides takes the eaves, as
+   before. That also holds when both sides of a pair run into other roofs, when each pair has one such
+   side, and when an abutting edge leaves one pair for the eaves. In all of these a joined end stays an
+   eave, and an abutting edge stays abutting.
 2. **What "joins" means.** An end joins another roof when it runs on into the far slope of that
    roof. A gable there would stand up out of the slope, and an eave gives a hip that lies on it. An
    end that stops in the near slope or under the ridge is free. Its gable is hidden or shows as the
@@ -152,15 +163,21 @@ whole upstairs plan. From above, all of that hides the roof.
    pitch and the profile.
 
    A new pitch or profile can hide an end of another roof or lift it into the open. The command of
-   the press (`floor/set-roof-form`) therefore reads the joins of every other roof of the floor
-   before and after the change, and one undo step takes all of it back. A gable or gambrel with the
-   kinds that the button gave for the old joins gets the kinds it gives for the new ones. On a
-   gable or gambrel with other kinds, such as one with its ridge turned, the ridge stays, and an
-   end changes only when it still has the kind that the old joins gave. An end that the user set
-   otherwise keeps its kind. Hips, sheds, and roofs that read as "Mixed" are left alone. An eave on
+   the press (`floor/set-roof-form`) therefore reads the joins of each other gable or gambrel of the
+   floor before and after the change, and one undo step takes all of it back. A press on one roof
+   never turns the ridge of another. On another gable or gambrel only the two ends of the ridge it has
+   can change, and only an end that still has the kind the old joins gave. Such an end becomes an eave
+   when it now joins and a gable when it no longer does. An end that the user set otherwise keeps its
+   kind. Hips, sheds, and roofs that read as "Mixed" are left alone. An eave on
    the inner end of a hip has the kind the old joins gave, too, but a gable there would undo the
    form the user chose. A roof also keeps its last gable. A wing with its other end against a wall
    would otherwise turn into a hip, and the notice names the gable that stays.
+
+   The inspector of the pressed roof says what changed on the others, under the Form buttons and
+   "Turn ridge", with one line for each roof: "Also changed: the north end of Roof 2 is now a gable,
+   and its box gutter is gone." The lines stand until the next command or a change of the selection.
+   They are in a status region that is there before the press, because some screen readers announce
+   only a change inside a region that they already know.
 
 "Shed" and the forms of a porch roof keep their rules.
 
@@ -214,6 +231,11 @@ whole upstairs plan. From above, all of that hides the roof.
   then stand up out of the mansard.
 - **Set the button's kinds on every roof of the floor at each press.** The order would not matter,
   but a press on one roof would undo a turned ridge or a stray gable that the user kept on another.
+- **Give a neighbor that still has the button's kinds the button's whole result.** Built first; the
+  result can choose the other pair of sides, so a press on the main roof turned the ridge of a wide
+  wing and deleted the gutters of its outer eaves.
+- **A stored mark for "as the button left it".** It would tell a turned ridge from an untouched one,
+  but it adds a field to the format for a fact that the ridge rule of decision 1 no longer needs.
 - **The fill in the layer below the walls.** That layer comes after the rooms, so the roof would
   still cover the rooms, and it would share its order with porch decks.
 - **The fill stays while "Roof lines" is off.** It would show the shape of the lower roof as a plain
@@ -225,16 +247,18 @@ whole upstairs plan. From above, all of that hides the roof.
   order, with no gable on a slope of another roof. A probe of ten plans in both orders found no
   gable edge above another roof. A T and an L with a wing wider than it is deep were among them.
   With a mansard or a gambrel among the roofs the order still mattered, on 326 of 4320 plans of a main
-  roof and a wing. Since the amendment of 28 December the two orders give the same roofs on all 4320.
+  roof and a wing. Since the amendments of 28 December the two orders give the same roofs on all 4320,
+  and on 400 plans with a wing that is wider than it is deep.
 - The order can still matter among three or more roofs when one of them can take no gable beside the
   others as they stand. A press on "Gable" is not offered at that moment, or "Gambrel" leaves four
-  eaves. That happened on 3 of 3000 random plans of three roofs. It can also matter after a pitch or
+  eaves. That happened on 2 of 3000 random plans of three roofs. It can also matter after a pitch or
   a plate height was typed between the presses, because that judges no other roof.
 - Nothing records who set the kind of an end. A gable that the user kept on a joined end stays while
   the main roof becomes a mansard that hides it, but it then looks like one the button gave. When the
   main roof becomes a hip again, that end gets an eave.
-- A box gutter on an inner end goes away when a press on the main roof makes that end a gable, as it
-  does on the pressed roof. Undo brings it back.
+- The only gutter that a press on another roof removes is one on a joined end that becomes a gable. It
+  lay under the other roof. Undo brings it back; a later press that makes the end an eave again does
+  not.
 - A roof that laps another by less than half the length of its end keeps both gables. A second
   press on "Gable" leaves such a roof alone.
 - A short cross gable that stops in the near slope of the main roof now takes a gable on both ends.
@@ -247,11 +271,13 @@ whole upstairs plan. From above, all of that hides the roof.
 - A saved wing with an eave on an end that no longer counts as joined reads as "Mixed" until
   "Gable" is pressed. The roof itself is drawn as it was saved, because the joins only feed the
   Form picker and its buttons.
-- Some gables can still stand on another roof. The main roof can hide the inner end of a cross gable
-  that is at least as wide as it is deep. That end does not count as joined, so the closer pair
-  takes the eaves and the gables land on the flanks. The same can happen when each pair of sides has
-  one joined side. The notice about a gable above another roof names these edges, and for the cross
-  gable one press on "Turn ridge" puts the gable on the free end.
+- A wing wider than it is deep that runs into a roof which hides its inner end takes its ridge toward
+  that roof, with a gable on each end. A raised wing does the same. When the tip of the inner gable
+  still shows, over a quarter of the end at most, the notice names it. A saved wing with gables on its
+  flanks keeps them until "Turn ridge".
+- Some gables can still stand on another roof, as when each pair of sides has one side that runs into
+  another roof and the closer pair takes the eaves. The notice about a gable above another roof names
+  these edges.
 - The Form picker of a roof can change when another roof of the floor is moved or removed: a wing
   with one gable that no longer joins anything reads as "Mixed", and a press on "Gable" completes
   it.
