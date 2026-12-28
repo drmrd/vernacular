@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { endsJoiningAnotherRoof, twoPlaneRoofPresetFor, type Roof } from '../../../core'
-import {
-  GROUND_FLOOR_ID,
-  projectWithRoofs,
-  roofDispatcher,
-} from '../../../core/commands/handlers/roof-commands-test-support'
+import type { Roof } from '../../../core'
 import {
   gableSidesOfEach,
   hip,
@@ -12,45 +7,16 @@ import {
   withSides,
   type JoinedSides,
 } from '../../../core/roof/ends-joining-another-roof-test-support'
-import { roofInShape, roofShapeChangeCommand, type RoofShapeChoice } from './roof-shape-change'
+import type { RoofShapeChoice } from './roof-shape-change'
+import {
+  houseOf,
+  inTwoPlanes,
+  mainRoof,
+  mansardMain,
+  pressedIn,
+  type Press,
+} from './roof-shape-change-test-support'
 import { TERNE_GUTTER } from './roof-gutter-inspector-test-support'
-
-const PERIOD = 'victorian'
-
-type TwoPlaneShape = 'mansard' | 'gambrel'
-type Press = [roofId: string, shape: RoofShapeChoice]
-
-function inTwoPlanes(roof: Roof, shape: TwoPlaneShape): Roof {
-  return { ...roof, ...twoPlaneRoofPresetFor(PERIOD, shape) }
-}
-
-/** A floor of roofs whose Form picker is pressed the way the roof inspector does it. */
-function houseOf(roofs: Roof[]) {
-  const project = projectWithRoofs(roofs)
-  const dispatcher = roofDispatcher(project)
-  const standing = (): Roof[] => project.floors[0]?.roofs ?? []
-  const press = (...[roofId, shape]: Press): void => {
-    const floor = project.floors[0]
-    const roof = standing().find(({ id }) => id === roofId)
-    if (floor === undefined || roof === undefined) throw new Error(`There is no roof ${roofId}`)
-    const joinedEnds = endsJoiningAnotherRoof(roofInShape(roof, PERIOD, shape), floor)
-    const host = { floorId: GROUND_FLOOR_ID, roof, period: PERIOD, joinedEnds }
-    const outcome = dispatcher.dispatch(roofShapeChangeCommand(host, shape))
-    expect(outcome.status).not.toBe('rejected')
-  }
-  const gablesOf = (roofId: string): string[] | undefined =>
-    gableSidesOfEach(standing()).find(([id]) => id === roofId)?.[1]
-  return { dispatcher, standing, press, gablesOf }
-}
-
-function pressedIn(roofs: Roof[], presses: Press[]): Roof[] {
-  const { press, standing } = houseOf(roofs)
-  presses.forEach((each) => press(...each))
-  return standing()
-}
-
-const mainRoof = (): Roof => hip('main', [0, 0, 12000, 6000])
-const mansardMain = (): Roof => inTwoPlanes(mainRoof(), 'mansard')
 
 /** A wing that ends near the far eave of the main roof: a plain main roof does not hide that end. */
 const wingToTheFarSlope = (): Roof => hip('wing', [4000, -3000, 8000, 5400])
@@ -62,7 +28,7 @@ const gabledAtBothEnds = (): Roof =>
 /** The wing as "Gable" leaves it beside a plain main roof. */
 const gabledAtItsFreeEnd = (): Roof => withSides(wingToTheFarSlope(), { south: 'gable' })
 
-/** A wing that is wider than it is deep, so its gables face east and west when no end joins. */
+/** A wing that is wider than it is deep. */
 const wideWing = (): Roof => hip('wing', [2000, -2000, 10000, 5400])
 
 interface TwoRoofPlan {

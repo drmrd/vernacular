@@ -41,11 +41,13 @@ function rectangle(width: number, depth: number): RoofEdge[] {
   ).outline
 }
 
-const roofWithJoinedEnds = roofArbitrary.chain(({ outline }) =>
-  fc.record({
-    outline: fc.constant(outline),
-    joinedEnds: fc.subarray(outline.map(({ id }) => id)).map((ids) => new Set(ids)),
-  }),
+const roofWithEnds = roofArbitrary.chain(({ outline }) =>
+  fc.subarray(outline.map(({ id }) => id)).chain((runningIn) =>
+    fc.subarray(runningIn).map((joined) => ({
+      outline,
+      ends: { runningIn: new Set(runningIn), joined: new Set(joined) },
+    })),
+  ),
 )
 
 describe('roofFormsFor', () => {
@@ -95,16 +97,16 @@ describe('roofFormsFor', () => {
 
   it('offers only forms that read back as themselves once set', () => {
     fc.assert(
-      fc.property(roofWithJoinedEnds, ({ outline, joinedEnds }) => {
-        for (const form of roofFormsFor(outline, joinedEnds)) {
-          const kinds = edgeKindsForForm(outline, form, joinedEnds)
+      fc.property(roofWithEnds, ({ outline, ends }) => {
+        for (const form of roofFormsFor(outline, ends)) {
+          const kinds = edgeKindsForForm(outline, form, ends)
           const set = outline.map((edge) => ({ ...edge, kind: kinds[edge.id] ?? edge.kind }))
 
           expect(Object.keys(kinds).sort()).toEqual(outline.map(({ id }) => id).sort())
           for (const edge of outline) {
             if (edge.kind === 'abutting') expect(kinds[edge.id]).toBe('abutting')
           }
-          expect(roofFormOf(set, joinedEnds)).toBe(form)
+          expect(roofFormOf(set, ends.joined)).toBe(form)
         }
       }),
       { numRuns: PROPERTY_RUNS, seed: PROPERTY_SEED },

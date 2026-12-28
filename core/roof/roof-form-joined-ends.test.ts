@@ -19,12 +19,17 @@ function joined(...sides: SampleSide[]): ReadonlySet<string> {
   return new Set(sides)
 }
 
+/** The ends of a roof that joins another one with each side that runs into it. */
+function allJoined(...sides: SampleSide[]) {
+  return { runningIn: joined(...sides), joined: joined(...sides) }
+}
+
 /** The kinds the gable form gives the 10 m by 6 m sample, whose ends by its spans are east and west. */
 function gableKindsWith(
   joinedSides: SampleSide[],
   stored: Partial<Record<SampleSide, RoofEdgeKind>> = {},
 ): Record<string, RoofEdgeKind> {
-  return edgeKindsForForm(sampleRoof(stored).outline, 'gable', joined(...joinedSides))
+  return edgeKindsForForm(sampleRoof(stored).outline, 'gable', allJoined(...joinedSides))
 }
 
 describe('the gable form of a roof with a joined end', () => {
@@ -62,6 +67,24 @@ describe('the gable form of a roof with a joined end', () => {
   })
 })
 
+describe('the gable form of a roof with an end that runs into another roof and joins none', () => {
+  it.each<SampleSide>(['south', 'north'])(
+    'takes the %s side and its opposite as the ends, with a gable on each',
+    (side) => {
+      const ends = { runningIn: joined(side), joined: joined() }
+
+      expect(edgeKindsForForm(sampleRoof().outline, 'gable', ends)).toEqual(SIDE_GABLES)
+    },
+  )
+
+  it('is offered when both ends run in, because each can take a gable', () => {
+    const ends = { runningIn: joined('east', 'west'), joined: joined() }
+
+    expect(edgeKindsForForm(sampleRoof().outline, 'gable', ends)).toEqual(GABLE_KINDS)
+    expect(roofFormsFor(sampleRoof().outline, ends)).toEqual(['hip', 'gable', 'shed'])
+  })
+})
+
 describe('the gable form of a roof with a joined end and an abutting edge', () => {
   const westAbuts = kindsRecord('eave', 'gable', 'eave', 'abutting')
 
@@ -87,8 +110,8 @@ describe('the other forms of a roof with a joined end', () => {
   ])('are set the same with %s joined', (_case, sides) => {
     const { outline } = sampleRoof()
 
-    expect(edgeKindsForForm(outline, 'hip', joined(...sides))).toEqual(HIP)
-    expect(edgeKindsForForm(outline, 'shed', joined(...sides))).toEqual(
+    expect(edgeKindsForForm(outline, 'hip', allJoined(...sides))).toEqual(HIP)
+    expect(edgeKindsForForm(outline, 'shed', allJoined(...sides))).toEqual(
       kindsRecord('eave', 'gable', 'gable', 'gable'),
     )
   })
@@ -147,7 +170,7 @@ describe('roofFormsFor an outline with joined ends', () => {
       forms: ['hip', 'shed'],
     },
   ])('offers the forms that read back with $name', ({ sides, stored, forms }) => {
-    expect(roofFormsFor(sampleRoof(stored).outline, joined(...sides))).toEqual(forms)
+    expect(roofFormsFor(sampleRoof(stored).outline, allJoined(...sides))).toEqual(forms)
   })
 })
 

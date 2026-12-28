@@ -4,7 +4,7 @@ import type { RoofForm } from '../index'
 import type { Roof } from '../model/roof'
 import type { Floor, Point } from '../model/types'
 import { coverStoryRoofs } from './cover-story'
-import { endsJoiningAnotherRoof } from './ends-joining-another-roof'
+import { endsJoiningAnotherRoof, roofEndsOnFloor } from './ends-joining-another-roof'
 import { hip } from './ends-joining-another-roof-test-support'
 import { deriveJoinedRoofGeometry } from './joined-roof-geometry'
 import { mainRoof, oneStory, sampleFloor } from './joined-roof-samples-test-support'
@@ -173,8 +173,7 @@ function withGableForm(roofs: readonly Roof[], roofId: string): Roof[] {
   const floor = floorOf(roofs)
   return roofs.map((roof) => {
     if (roof.id !== roofId) return roof
-    const joined = endsJoiningAnotherRoof(roof, floor)
-    const kinds = edgeKindsForForm(roof.outline, 'gable', joined)
+    const kinds = edgeKindsForForm(roof.outline, 'gable', roofEndsOnFloor(roof, floor))
     return { ...roof, outline: withKinds(roof.outline, kinds) }
   })
 }
