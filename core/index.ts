@@ -688,6 +688,15 @@ export type { OutdoorFace } from './scene/outdoor-faces'
 export { outdoorFaceAt, outdoorFaces, wallFaceAt } from './scene/outdoor-faces'
 export type { DrawnIndoorFace, IndoorFace } from './scene/indoor-faces'
 export { drawnIndoorFaces, indoorFaces } from './scene/indoor-faces'
+export type {
+  FaceCover,
+  FacePolygon,
+  FinishRegionInput,
+  WallFaceCovers,
+} from './scene/finish-region-covers'
+export { faceExtent, finishRegionFaces, wallFaceCovers } from './scene/finish-region-covers'
+export type { FinishRegionProblem } from './scene/finish-region-problems'
+export { finishRegionProblems } from './scene/finish-region-problems'
 export type { OutdoorExtent } from './scene/outdoor-faces-of-story'
 export {
   outdoorExtentOf,
