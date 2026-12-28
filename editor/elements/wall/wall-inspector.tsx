@@ -1,20 +1,13 @@
 import { useMemo } from 'react'
 import {
-  gableWallsOfStory,
-  outdoorExtentOf,
   outdoorFaces,
-  ownCladdingCount,
-  ownCladdingsOnStory,
-  pathLength,
   preferencesForUnits,
   resolveSurfacePaint,
-  storyHasCladding,
   type OutdoorFace,
-  type Project,
   type SceneGraph,
   type WallSceneNode,
 } from '../../../core'
-import type { OutdoorWall, StoryCladding } from '../../plan/outdoor-wall'
+import { outdoorWallOf } from '../../plan/outdoor-wall'
 import { WallFinishSection } from '../../plan/wall-finish-section'
 import { WallThicknessEditor } from '../../plan/wall-thickness-editor'
 import type { ElementInspectorProps } from '../element-editor'
@@ -25,43 +18,6 @@ import { nodeForFloor } from '../selected-element'
 function useOutdoorFaces(graph: SceneGraph, floorId: string | undefined): readonly OutdoorFace[] {
   const geometry = graph.planGeometry?.find((candidate) => candidate.floorId === floorId)
   return useMemo(() => (geometry === undefined ? [] : outdoorFaces(geometry)), [geometry])
-}
-
-interface WallSurroundings {
-  project: Readonly<Project>
-  graph: SceneGraph
-  /** The outdoor faces of the story of the wall. */
-  faces: readonly OutdoorFace[]
-}
-
-function storyCladdingOf(
-  floorId: string,
-  { project, graph, faces }: WallSurroundings,
-): StoryCladding {
-  const { paint, floors } = project
-  const exterior = { floorId, outdoorFaces: faces, gableWalls: gableWallsOfStory(graph, floorId) }
-  return {
-    hasCladding: storyHasCladding(paint, exterior),
-    ownCladdings: ownCladdingCount(paint, exterior),
-    ownCladdingRefs: ownCladdingsOnStory(paint, graph.walls, floorId),
-    otherFloorIds: floors.map(({ id }) => id).filter((id) => id !== floorId),
-  }
-}
-
-function outdoorWallOf(
-  { element, floorId, path }: WallSceneNode,
-  surroundings: WallSurroundings,
-): OutdoorWall {
-  const { project, faces } = surroundings
-  const lengthMm = pathLength(path)
-  const extentOf = (side: 'left' | 'right') =>
-    outdoorExtentOf(faces, { wallId: element.id, side, lengthMm })
-  return {
-    floorId,
-    extents: { left: extentOf('left'), right: extentOf('right') },
-    preferences: preferencesForUnits(project.meta.units),
-    story: storyCladdingOf(floorId, surroundings),
-  }
 }
 
 export function WallInspector({
