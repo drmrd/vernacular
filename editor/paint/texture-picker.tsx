@@ -12,6 +12,7 @@ import {
 } from '../../core'
 import { useTextureChoices } from '../../bridge'
 import type { TextureItem } from '../../session'
+import { UnknownOption } from '../design-system'
 import { chooseTextureCommand } from './texture-choice'
 
 export interface TexturePickerProps {
@@ -46,6 +47,11 @@ function RotationSelect({ rotation, onChange }: RotationSelectProps): ReactEleme
             {`${degrees}°`}
           </option>
         ))}
+        <UnknownOption
+          value={String(rotation)}
+          known={ROTATIONS.includes(rotation)}
+          label={`${rotation}°`}
+        />
       </select>
     </label>
   )
