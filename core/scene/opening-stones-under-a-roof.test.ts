@@ -6,7 +6,6 @@ import {
   houseWalls,
   upperWalls,
 } from '../bay/bay-house-test-support'
-import { boxRoof } from '../commands/testing/box-roof'
 import { openingStoneStatesOfGraph } from '../index'
 import type { OpeningStone } from '../index'
 import type { Porch } from '../model/porch'
@@ -20,22 +19,14 @@ import {
   graphOf,
   roofAt,
   roofFromTheOuterFaces,
+  roofOverTheEastEnd,
+  roofThatRisesAlongTheEastWall,
   roofWithASouthGutter,
   stateOf,
   stoneStory,
   storyPaint,
   windowWith,
 } from './opening-stones-test-support'
-
-/** A roof that rises along the east wall from the south: the wall top slopes along its window. */
-function roofThatRisesAlongTheEastWall(plateHeight: number): Roof {
-  const roof = roofAt(plateHeight)
-  const rakes = ['roof-east', 'roof-west']
-  const outline = roof.outline.map((edge) =>
-    rakes.includes(edge.id) ? { ...edge, kind: 'gable' as const } : edge,
-  )
-  return { ...roof, outline }
-}
 
 function stonesOf(floors: Floor[], paint = stoneStory()): readonly OpeningStone[] {
   return stateOf(openingStoneStatesOfGraph(graphOf(houseProject(...floors)), paint)).stones
@@ -147,12 +138,6 @@ describe('the stones of a window under a roof that starts at the outer face of i
     expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2100, 2303]])
   })
 })
-
-/** A roof from the outer faces of the walls over the east end of the house only. */
-function roofOverTheEastEnd(): Roof {
-  const end = { westMm: 4500, southMm: -75, widthMm: 3575, depthMm: 6150 }
-  return { ...boxRoof('roof', { ...end, pitch: 0.5, overhang: 400 }), plateHeight: 2700 }
-}
 
 describe('the stones of a window in a wall that a roof passes over at one end only', () => {
   it.each([

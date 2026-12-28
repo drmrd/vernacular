@@ -1,22 +1,27 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import type { Opening } from '../../core'
+import { worldToPlan, type Opening } from '../../core'
 import { houseFloor, houseProject } from '../../core/bay/bay-house-test-support'
 import {
   graphOf,
   roofAt,
   roofFromTheOuterFaces,
+  roofOverTheEastEnd,
+  roofThatRisesAlongTheEastWall,
   roofWithASouthGutter,
   stoneStory,
   windowWith,
+  withGables,
 } from '../../core/scene/opening-stones-test-support'
 import type { Roof } from '../../core/model/roof'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
+import { gutterFloorRole } from '../materials/role-appearance'
 import { edgeOverlayLines, type OverlayLine } from '../scene/edge-overlay-lines-test-support'
 import { meshesOf, worldBoxOf } from '../scene/opening-motion-test-support'
 import { OPENING_STONE_PART_KEY } from '../scene/opening-stone-builder'
 import { UNDER_THE_ROOF } from '../scene/wall-top-cut-test-support'
+import { readPositions } from '../testing'
 
 import { floorContext, onlyObject } from './element-builder-test-support'
 import { openingBuilder } from './opening-element-builder'
@@ -49,9 +54,8 @@ function stoneMesh({ part, roofs, window }: StoneCase): THREE.Mesh {
 }
 
 /** How many lines the edge overlay draws along the top of a stone, along its foot, and upright. */
-function overlayOf(stone: THREE.Mesh) {
+function overlayOf(stone: THREE.Mesh, lines = edgeOverlayLines(stone)) {
   const { min, max } = worldBoxOf(stone)
-  const lines = edgeOverlayLines(stone)
   const isAt = (height: number, { from, to }: OverlayLine): boolean =>
     [from, to].every((end) => Math.abs(end.height - height) < NEAR_MM)
   return {
@@ -122,5 +126,152 @@ describe('a stone that no roof lowers', () => {
 
     expect(worldBoxOf(stone).max.y).toBeCloseTo(stoneCase.top, 2)
     expect(overlayOf(stone)).toEqual(EVERY_EDGE)
+  })
+})
+
+/** A run along the wall of a stone, from its lower end. */
+type Stretch = [number, number]
+
+interface ClearStretchCase extends StoneCase {
+  /** The plan axis that the wall runs along, and where the front of the stone is across it. */
+  along: 'x' | 'y'
+  front: number
+  /** Where the top of the stone is clear of the roofing, and the end of the stone in that stretch. */
+  clear: Stretch
+  clearEnd: number
+}
+
+/** The lines along the top of a stone: along its front, along its back, and across it. */
+function topLinesOf(lines: OverlayLine[], top: number, { along, front }: ClearStretchCase) {
+  const across = along === 'x' ? 'y' : 'x'
+  const atTop = lines.filter(({ from, to }) =>
+    [from, to].every((end) => Math.abs(end.height - top) < NEAR_MM),
+  )
+  const isAcross = ({ from, to }: OverlayLine) => Math.abs(to[along] - from[along]) < NEAR_MM
+  const isAtFront = ({ from }: OverlayLine) => Math.abs(from[across] - front) < NEAR_MM
+  const stretchOf = ({ from, to }: OverlayLine): Stretch => [
+    Math.round(Math.min(from[along], to[along])),
+    Math.round(Math.max(from[along], to[along])),
+  ]
+  const runs = atTop.filter((line) => !isAcross(line))
+  return {
+    front: runs.filter(isAtFront).map(stretchOf),
+    back: runs.filter((line) => !isAtFront(line)).map(stretchOf),
+    across: atTop.filter(isAcross).map(({ from }) => Math.round(from[along])),
+  }
+}
+
+describe('a stone that a roof lowers along a part of its top', () => {
+  it.each<ClearStretchCase>([
+    {
+      // The roof meets the lintel at its south end only and climbs 1 in 2 from there.
+      where: 'under a rake that climbs away from one end',
+      part: 'lintel',
+      roofs: [roofThatRisesAlongTheEastWall(1720)],
+      window: { hostWallId: 'east', position: 1600 },
+      top: 2220,
+      along: 'y',
+      front: 8095,
+      clear: [1000, 2200],
+      clearEnd: 2200,
+    },
+    {
+      // The roof starts at x 4500 and its gable end reaches 400 farther west.
+      where: 'under a roof that ends over the lintel',
+      part: 'lintel',
+      roofs: [withGables(roofOverTheEastEnd(), ['roof-west'])],
+      window: { position: 4100, height: 1600 },
+      top: 2690,
+      along: 'x',
+      front: -95,
+      clear: [3500, 4100],
+      clearEnd: 3500,
+    },
+  ])('draws the top lines only over the stretch clear of the roofing: $where', (stoneCase) => {
+    const stone = stoneMesh(stoneCase)
+    const lines = edgeOverlayLines(stone)
+    const { max } = worldBoxOf(stone)
+
+    expect(max.y).toBeCloseTo(stoneCase.top - UNDER_THE_ROOF, 2)
+    expect(topLinesOf(lines, max.y, stoneCase)).toEqual({
+      front: [stoneCase.clear],
+      back: [stoneCase.clear],
+      across: [stoneCase.clearEnd],
+    })
+    expect(overlayOf(stone, lines)).toMatchObject({ alongTheFoot: 4, upright: 4 })
+  })
+})
+
+const CORNERS_OF_A_TRIANGLE = 3
+
+/** Each drawn triangle of a mesh, with its corners on the plan and the material that draws it. */
+function facesOf(mesh: THREE.Mesh) {
+  mesh.updateMatrixWorld(true)
+  const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry
+  const corners = readPositions(geometry).map(({ x, y, z }) => {
+    const world = new THREE.Vector3(x, y, z).applyMatrix4(mesh.matrixWorld)
+    return { ...worldToPlan(world), height: world.y }
+  })
+  const materialAt = (first: number): THREE.Material => {
+    if (!Array.isArray(mesh.material)) return mesh.material
+    const group = geometry.groups.find(
+      ({ start, count }) => first >= start && first < start + count,
+    )!
+    return mesh.material[group.materialIndex!]!
+  }
+  return Array.from({ length: corners.length / CORNERS_OF_A_TRIANGLE }, (_, index) => {
+    const first = index * CORNERS_OF_A_TRIANGLE
+    return {
+      corners: corners.slice(first, first + CORNERS_OF_A_TRIANGLE),
+      material: materialAt(first),
+    }
+  })
+}
+
+type Corner = ReturnType<typeof facesOf>[number]['corners'][number]
+
+/** The materials of the faces of which every corner is at `value`. */
+function materialsAt(mesh: THREE.Mesh, axis: keyof Corner, value: number): THREE.Material[] {
+  return facesOf(mesh)
+    .filter(({ corners }) => corners.every((corner) => Math.abs(corner[axis] - value) < NEAR_MM))
+    .map(({ material }) => material)
+}
+
+describe('the faces of a lintel under the floor of a box gutter', () => {
+  const underTheGutter = (): THREE.Mesh =>
+    stoneMesh({
+      where: 'the lintel under the floor of a box gutter',
+      part: 'lintel',
+      roofs: [roofWithASouthGutter(400)],
+      window: { height: 1335 },
+      top: 2400,
+    })
+
+  it('draws the top farther back in depth than the gutter floor', () => {
+    const stone = underTheGutter()
+    const floor = new NeutralMaterialProvider().material(gutterFloorRole('copper'))
+
+    const tops = materialsAt(stone, 'height', worldBoxOf(stone).max.y)
+
+    expect(tops.length).toBeGreaterThan(0)
+    for (const top of tops) {
+      expect(top.polygonOffset).toBe(true)
+      expect(top.polygonOffsetFactor).toBeGreaterThan(floor.polygonOffsetFactor)
+      expect(top.polygonOffsetUnits).toBeGreaterThan(floor.polygonOffsetUnits)
+    }
+  })
+
+  it('draws the front and the ends with no depth bias', () => {
+    const stone = underTheGutter()
+
+    const upright = [
+      ...materialsAt(stone, 'y', -95),
+      ...materialsAt(stone, 'x', 3400),
+      ...materialsAt(stone, 'x', 4600),
+    ]
+
+    // Two triangles for the front and two for each end.
+    expect(upright).toHaveLength(6)
+    expect(upright.map((material) => material.polygonOffset)).not.toContain(true)
   })
 })

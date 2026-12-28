@@ -212,3 +212,21 @@ export function roofWithASouthGutter(width: number): Roof {
   )
   return { ...roof, outline }
 }
+
+/** `roofAt` with gables east and west, so the top of the east wall rises from the south. */
+export function roofThatRisesAlongTheEastWall(plateHeight: number): Roof {
+  return withGables(roofAt(plateHeight), ['roof-east', 'roof-west'])
+}
+
+export function withGables(roof: Roof, edgeIds: readonly string[]): Roof {
+  const outline = roof.outline.map((edge) =>
+    edgeIds.includes(edge.id) ? { ...edge, kind: 'gable' as const } : edge,
+  )
+  return { ...roof, outline }
+}
+
+/** A roof from the outer faces of the walls over the east end of the house only, from x 4500. */
+export function roofOverTheEastEnd(): Roof {
+  const end = { westMm: 4500, southMm: -75, widthMm: 3575, depthMm: 6150 }
+  return { ...boxRoof('roof', { ...end, pitch: 0.5, overhang: 400 }), plateHeight: 2700 }
+}
