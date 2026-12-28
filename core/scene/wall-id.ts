@@ -1,4 +1,5 @@
-import { WALL_NODE_PREFIX, type WallSceneNode } from './scene-graph'
+import type { WallSceneNode } from './scene-graph'
+import { WALL_NODE_PREFIX } from './wall-node'
 
 /**
  * The raw wall id behind a wall scene-node id: the `wall:` prefix that

@@ -173,8 +173,8 @@ export function assembleSceneGraph(
   )
   return sceneGraphOf({
     nodes: project.floors.map((floor) => derive.floorNode(floor)),
-    walls: project.floors.flatMap((floor) =>
-      wallsOnFloor(floor, derive.wallNodes(floor)).map((wall) =>
+    walls: roomSources.flatMap(({ floor, geometry }) =>
+      wallsOnFloor(floor, derive.wallNodes(floor), geometry.network).map((wall) =>
         derive.cutWallNode(wall, wallCovers),
       ),
     ),
