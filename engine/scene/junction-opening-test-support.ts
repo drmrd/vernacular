@@ -44,14 +44,18 @@ export function openingOn(wall: Wall, { type, from, width, height, sill }: Cut):
   })
 }
 
-/** The wall meshes of a floor of these walls, all of one height. */
-export function meshesFor(walls: readonly Wall[], openings: OpeningSceneNode[] = []): THREE.Mesh[] {
-  const nodes = walls.map((wall) =>
+/** The wall meshes of a floor of these walls, `WALL_MM` high where `heights` names no other. */
+export function meshesFor(
+  walls: readonly Wall[],
+  openings: OpeningSceneNode[] = [],
+  heights: readonly number[] = [],
+): THREE.Mesh[] {
+  const nodes = walls.map((wall, index) =>
     horizontalWall({
       id: `wall:${wall.id}`,
       path: linePath(wall.start, wall.end),
       thickness: wall.thickness,
-      height: WALL_MM,
+      height: heights[index] ?? WALL_MM,
     }),
   )
   const materials = new NeutralMaterialProvider()
