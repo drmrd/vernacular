@@ -10,6 +10,7 @@ related:
     decisions/ADR-0189-one-writer-and-second-tab-sees-projects-page,
     decisions/ADR-0212-one-owner-holds-the-open-project,
     decisions/ADR-0244-a-recovery-copy-of-a-project-that-did-not-open-opens-as-a-new-project,
+    decisions/ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save,
   ]
 sourceFiles:
   [
@@ -26,7 +27,7 @@ sourceFiles:
     app/use-workspace-state.ts,
   ]
 status: current
-updated: 2026-12-05
+updated: 2026-12-28
 ---
 
 # ADR-0240: The recovered copy is set aside until the user answers the recovery prompt
@@ -45,6 +46,10 @@ See the bullet on how the start picks among never-saved projects, and issue #124
 Decided on 2026-12-24. A project whose first save was interrupted has an empty plan file. When it
 also holds a copy that restores, the start treats it as never saved. See
 [[ADR-0318-stored-projects-stay-reachable-when-a-store-or-a-write-fails]].
+
+Extended on 2026-12-28 by [[ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save]].
+A save can now work without a snapshot, and it then prunes nothing. So once the restored document is
+stored, Restore removes the same files as "Delete recovered copy".
 
 ## Context
 

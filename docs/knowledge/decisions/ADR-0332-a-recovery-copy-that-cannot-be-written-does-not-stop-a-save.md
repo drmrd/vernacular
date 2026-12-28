@@ -15,6 +15,7 @@ sourceFiles:
     docs/plans/2026-12-24-save-without-a-recovery-copy.md,
     docs/specs/2026-11-15-session-layer-and-document-identity.md,
     session/autosave/autosave-write.ts,
+    session/flows/restore-snapshot.ts,
     session/handle/document-handle.ts,
     session/handle/handle-types.ts,
     storage/snapshots/snapshot-store.ts,
@@ -33,9 +34,11 @@ updated: 2026-12-28
 
 Accepted with the plan `docs/plans/2026-12-24-save-without-a-recovery-copy.md`; the code follows in
 the cycles of that plan. It amends [[ADR-0119-write-ahead-crash-recovery]] in one point: the save no
-longer depends on the snapshot before it. It also explains the additions to points 8 and 10 of
-section 5.4 in `docs/specs/2026-11-15-session-layer-and-document-identity.md`. The choices below
-were made without an owner decision and are open to change.
+longer depends on the snapshot before it. It extends
+[[ADR-0240-the-recovered-copy-is-set-aside-until-the-recovery-prompt-is-answered]] in one point: a
+Restore removes the same files as "Delete recovered copy". It also explains the changes to points 8
+and 10 of section 5.4 in `docs/specs/2026-11-15-session-layer-and-document-identity.md`. The choices
+below were made without an owner decision and are open to change.
 
 ## Context
 
@@ -73,6 +76,14 @@ save or the save fails. A blocked save protects that edit even less.
 
 2. **That write removes no snapshot.** A snapshot that an earlier write left stays until a later
    write has stored both its own snapshot and the project.
+
+   The user's answer still removes one: a Restore whose save worked removes the answered copy and
+   the snapshots that are not newer than it. An open copies the crash snapshot aside and leaves the
+   original where it is. A write that prunes removes that original, but a write without a snapshot
+   does not. The next start would then offer the answered copy again, and a second Restore would
+   replace newer work.
+   The restored project is stored by then, so nothing is lost. A handle that could not set the crash
+   copy aside still removes only the recovered copy, as ADR-0240 says.
 
 3. **A snapshot write that failed leaves none of its own files.** If it had just made
    `session-start.json`, it removes that file again, which gives the room back to the save. A
@@ -112,10 +123,13 @@ writes a thumbnail file.
 - If the tab ends during a save that has no snapshot, the edits since the last save are gone. For a
   project that was never stored, that is the whole project. Under the old rule the same edits lived
   only in the tab.
-- A snapshot kept under point 2 can be older than the stored project. It gets there when a save
-  fails after its snapshot was written, and the next save works after its snapshot failed. If the
-  project is then closed, the next start offers the older copy with its time. Restoring it replaces
-  the newer project. ADR-0119 has the same limit for a removal that fails at each write.
+- A snapshot kept under point 2 can be older than the stored project. One way there is a save that
+  fails after its snapshot was written, followed by a save that works after its snapshot failed. If
+  the project is then closed, the next start offers the older copy with its time. Restoring it
+  replaces the newer project. ADR-0119 has the same limit for a removal that fails at each write.
+- After a Restore whose save worked, the next start does not offer the same crash copy again, also
+  when no snapshot could be written. The exception is the one that ADR-0240 accepts: a crash copy
+  that could not be set aside is offered once more.
 - A snapshot that does fit can take the room that the save needs. The save then fails, and the
   changes up to that moment are in the snapshot. Later saves keep failing until the user frees some
   storage, because point 2 keeps the snapshot. This was so before.
