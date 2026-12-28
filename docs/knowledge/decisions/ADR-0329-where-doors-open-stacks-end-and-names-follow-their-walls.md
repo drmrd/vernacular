@@ -149,7 +149,7 @@ No correction changes the plan file.
    parlor as soon as a partition divided it, or one of its walls was deleted and drawn again. The rule
    also holds for the room that moved. A parlor moved so that it stops around a closet, or across a
    part of a neighboring room, can carry its anchor into that other room, and the anchor then goes to
-   a point of the parlor outside it. The rule also holds when the closet has a name of its own, when
+   a point of the parlor outside it. Nothing changes when the closet has a name of its own, when
    it stands across a wall of the parlor, and when only a wall of it covers the anchor. The anchor
    does not go back when the closet moves on.
 
@@ -170,11 +170,16 @@ No correction changes the plan file.
    try would follow the wrong walls and lose the name. A room that only passes by changes none of the
    named walls, so it cannot take the name this way.
 
-   Two cases are still open. In the first, a partition and a closet came into the named room together,
-   so its record still has the faces of the whole room. When another closet stops on the anchor before
-   a wall is added or removed on the floor, that closet takes the name at once. In the second, a room
-   of about the same size stops across a part of the named room and covers the anchor. If a wall of the
-   named room is then deleted, the other room takes the name.
+   Three cases are still open. In the first, a partition and a closet came into the named room
+   together, so its record still has the faces of the whole room. When another closet stops on the
+   anchor before a wall is added or removed on the floor, that closet takes the name at once. In the
+   second, a room of about the same size stops across a part of the named room and covers the anchor.
+   If a wall of the named room is then deleted or moved, the other room takes the name. In the third,
+   a strip that reaches from wall to wall stands in the named room beside the anchor and is then moved
+   onto it. The strip shows the name at once, and it keeps the name when a partition is then drawn.
+   The name goes back when the strip moves on first. The record is not lost in any of these cases, and
+   an undo of the last step brings the name back. No single rule was found that corrects them without
+   a wrong name in another case.
 
 7. **The name stays with the original and not with the copy, when only one of the two is moved.** After
    a paste, the original is the room whose walls the record named before the paste. It keeps the name
