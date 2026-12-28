@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. In this repository each cycle runs as red-green-blue: a `test:` commit, a `fix:` commit, a clean-code review, then a `refactor:` commit or an empty marker commit. The coordinator runs the green proof of each `fix:` commit.
 
-**Goal:** Correct eleven confirmed defects of the plan tools and of the measures they show or speak: calibration of a tracing image, the in-app clipboard, the selection after an undo, handles and porch buttons of another floor, the known distance, the fraction chips, a tracing image that stays blank, the spoken length of a dimension, and a bearing of 360 degrees. Issue #1380 is one of them; the others have no issue yet.
+**Goal:** Correct eleven confirmed defects of the plan tools and of the measures they show or speak: calibration of a tracing image, the in-app clipboard, the selection after an undo, handles and porch buttons of another floor, the known distance, the fraction chips, a tracing image that stays blank, the spoken length of a dimension, and a bearing of 360 degrees. Issue #1380 is one of them; the others have no issue yet. (`main` corrected one of the eleven first, in `07259c48d`; see cycle 8.)
 
 **Architecture:** Most of the defects come from state that outlives what the plan shows. The calibration tool keeps its first point in image pixels and ends after a scale. The clipboard moves from the plan view to a provider in the application. The bridge drops selected references whose element is gone. The rest are local corrections in `editor/`.
 
@@ -97,7 +97,7 @@ stopCalibration: () => void
 - **GREEN approach:** move `commitCalibration`, its sentences, and `useCalibrationInteraction` to the new module and export `commitCalibration` from `use-underlay.ts` as before. Look the armed image up in the current graph at every click and at every render of the preview. The effect that disarms when the user leaves the tool must only disarm; it must not set a tool, or a change to another tool would end in Select.
 - **Sweep:** `editor/plan/*calibration*`, `editor/plan/*underlay*`, `editor/plan/plan-press-with-another-button.test.tsx`, `scripts/story-coverage`.
 - **Commits:** `test: a calibration keeps its first point on the image and ends after the scale is set` / `fix: measure a calibration on the image and return to Select after it`
-- [ ] RED, GREEN, BLUE
+- [x] RED, GREEN, BLUE
 
 ### Cycle 2: A copy lasts through a change of view, and an empty paste says so
 
@@ -130,7 +130,7 @@ export function useClipboard(): ClipboardStore
 - **GREEN approach:** mount the provider in `App` inside `NotificationProvider`, around `AppWorkspace`. Show the sentence through the `showRefusal` that the other clipboard notices use.
 - **Sweep:** `editor/plan/*clipboard*`, `editor/plan/refused-paste.test.tsx`, `app/app-projects-page.test.tsx`, `scripts/story-coverage`.
 - **Commits:** `test: a copy outlives the plan view and an empty paste gives a reason` / `fix: keep the copied elements while the view, the page, or the project changes`
-- [ ] RED, GREEN, BLUE
+- [x] RED, GREEN, BLUE
 
 ### Cycle 3: Handles show only for an element that the plan draws
 
@@ -150,7 +150,7 @@ export function useClipboard(): ClipboardStore
 - **GREEN approach:** use the rule of the handle buttons: the active-floor graph has a node of the element whose id is not in `hiddenNodeIds`. In `usePlanLayers` both exist before `useElementHandles` is called. Do not write a second rule.
 - **Sweep:** `editor/plan/element-handles*.test.tsx`, `editor/elements/porch/porch-handle*.test.ts*`.
 - **Commits:** `test: the plan offers no handles of an element on another floor` / `fix: show and grab handles only of an element that the plan draws`
-- [ ] RED, GREEN, BLUE
+- [x] RED, GREEN, BLUE
 
 ### Cycle 4: The selection drops what a change removed
 
@@ -181,7 +181,7 @@ export function dropMissingElements(session: EditorSession, selection: Selection
 - **GREEN approach:** `withoutMissingElements(project, BUILTIN_ELEMENT_KINDS, elements)` of `core` for stored kinds; it keeps rooms, so drop a room when no room node of the scene graph has its id. No transaction is open exactly when `session.getProject() === session.getCommittedProject()`. A commit notifies with an empty `working` change, so remember in a flag that an earlier step touched elements or room records, and check when the transaction is over. Attach it in the effect of the provider after `followSelectedRooms`, because listeners run in the order in which they subscribed.
 - **Sweep:** `bridge/selection`, `bridge/react`, `editor/commands`, `editor/elements`, `editor/plan`, `editor/shell`, `editor/library`, `editor/paint`, `tests/cross-layer`.
 - **Commits:** `test: the selection drops an element that a command or an undo removed` / `fix: drop removed elements from the selection when a change is complete`
-- [ ] RED, GREEN, BLUE
+- [x] RED, GREEN, BLUE
 
 ## Part B: measures and units
 
@@ -242,7 +242,7 @@ In `CalibrationArming` and `UnderlayContextValue`, `knownDistance: KnownDistance
 - **GREEN approach:** do not reuse `LengthField` itself. It keeps the last accepted value when an entry is refused, and the plan would then calibrate with a distance that the field no longer shows. Use its picker, its classes, and its rule that a press on the picker does not take the focus from the input. `readKnownDistance` and `inUnit` both ask one helper for the length, and that helper drops `exactMm` when `pickedUnit` is absent or of the other unit system. A change of the text by typing removes `exactMm`.
 - **Sweep:** `editor/plan/*calibration*`, `editor/plan/*underlay*`, `editor/plan/length-field*`, `scripts/story-coverage`.
 - **Commits:** `test: the known distance shows its unit and refuses a length over the limit` / `fix: let the known distance of a calibration pick its unit and keep the length limits`
-- [ ] RED, GREEN, BLUE
+- [x] RED, GREEN, BLUE
 
 ### Cycle 6: A fraction chip starts from the inches that the field shows
 
@@ -255,7 +255,7 @@ In `CalibrationArming` and `UnderlayContextValue`, `knownDistance: KnownDistance
 - **Implementer may touch:** `editor/plan/opening-inspector.tsx`; new `editor/plan/fraction-chips.ts` for the table of the chips and the two functions `withFractionSetMm` and `activeFractionLabel`. ESLint counts 299 lines in `opening-inspector.tsx` today, with a limit of 300, so move them before the correction. The component `FractionChips` stays in `opening-inspector.tsx`; a `.tsx` file that exports it would need a story or an entry in `uncovered-components.ts`.
 - **GREEN approach:** `roundToNearestFraction(inches, 16)` of `core` gives `{ whole, numerator, denominator }`; use it for both functions.
 - **Commits:** `test: a fraction chip keeps the whole inches that the field shows` / `fix: round to the nearest sixteenth before a fraction chip takes the whole inches`
-- [ ] RED, GREEN, BLUE
+- [x] RED, GREEN, BLUE
 
 ## Part C: buttons, images, and spoken text
 
@@ -281,7 +281,7 @@ export function useArmPorchTool(
 - **Implementer may touch:** the two hooks, a new `editor/elements/porch/use-floor-of-porch.ts` that both use, `editor/elements/porch/porch-inspector.tsx`, `editor/elements/porch/porch-steps-props.ts`.
 - **GREEN approach:** in one event: set the active floor, then set the selection to the porch, then start the tool. Only "Add arm" moves the focus: for its press from the keyboard the plan must have drawn the porch before `focusSelectedProxy()` runs, so wrap the three in one `flushSync` or move the focus in an effect. "Add steps" must not call `focusSelectedProxy()`. Do not let React render between the change of floor and the new selection: the selection is empty there, the inspector would unmount, and "Add steps" would lose the focus.
 - **Commits:** `test: adding steps or an arm to a porch of another floor opens that floor` / `fix: show the floor of a porch before a tool adds steps or an arm to it`
-- [ ] RED, GREEN, BLUE
+- [x] RED, GREEN, BLUE
 
 ### Cycle 8: A tracing image appears as soon as it is decoded
 
@@ -301,7 +301,7 @@ export function useArmPorchTool(
 - **GREEN approach:** the reducer or state setter of React may be called after an effect was cleaned up; only an unmount must stop it. Remove the flag of the single effect run. If a flag for the unmount stays, it must be set again on mount, because Strict Mode mounts twice. Correct the comment that names the flag.
 - **Siblings checked:** `use-surface-textures`, `use-ground-texture`, and `use-swatch-image` start their request again in each run, so they do not have this fault.
 - **Commits:** `test: a tracing image appears when an edit comes before the end of its decode` / `fix: paint a tracing image as soon as it is decoded, whatever was edited meanwhile`
-- [ ] RED, GREEN, BLUE
+- [x] RED, GREEN, BLUE
 
 ### Cycle 9: A measured dimension is spoken as the plan writes it
 
@@ -313,7 +313,7 @@ export function useArmPorchTool(
 - **Implementer may touch:** `editor/plan/authoring-tool-handlers.ts`.
 - **GREEN approach:** `formatAdaptiveLength` and `preferencesForUnits` of `core`, with `session.getProject().meta.units`. Remove `DISTANCE_UNIT` and its comment. "Candidate at x, y" keeps its whole millimeters: ADR-0273 sets that sentence.
 - **Commits:** `test: a measured dimension is spoken in the units of the project` / `fix: speak the length of a dimension as its label shows it`
-- [ ] RED, GREEN, BLUE
+- [x] RED, GREEN, BLUE
 
 ### Cycle 10: A bearing never reads 360 degrees
 
@@ -331,7 +331,7 @@ export function wholeBearing(bearingDeg: number): number
 - **Implementer may touch:** `editor/plan/angles.ts`, `editor/plan/draw-readout.ts`, `editor/plan/overlay-announce.ts`.
 - **Siblings checked:** the drag readout uses `formatReadout`. `formatDegrees` writes an angle that a person typed, where 360 can be meant, and stays.
 - **Commits:** `test: a bearing that rounds up to a full turn reads as zero` / `fix: show and speak a bearing just under a full turn as 0 degrees`
-- [ ] RED, GREEN, BLUE
+- [x] RED, GREEN, BLUE
 
 ---
 
