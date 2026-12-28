@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { addFinishRegion } from './finish-region-commands'
 import { assignSurfaceTreatment, setSurfaceEntries } from './paint-commands'
 import { colorFromHex } from '../../color/color'
-import { surfaceKey, type BrickSize, type SurfaceTreatment } from '../../model/paint'
+import {
+  surfaceKey,
+  type BrickSize,
+  type SurfaceRef,
+  type SurfaceTreatment,
+} from '../../model/paint'
 import { ruleBreaksOf } from '../../model/rule-breaks-of'
 import type { Project } from '../../model/types'
 import { exteriorRegionRef } from '../../paint/outdoor-face-surfaces'
+import type { PatternFinish } from '../../paint/pattern-colors'
 import { MODULAR_COURSE_MM, runningBond } from '../testing/brick-bond-fixture'
 import { wainscotParts } from '../testing/finish-region-fixture'
 import { rejectionOfOutcome } from '../testing/outcome-of'
@@ -18,6 +24,7 @@ import {
 
 const WALL = exteriorRegionRef(`${GROUND_FLOOR_ID}-south`, 'right')
 const OTHER = exteriorRegionRef(`${GROUND_FLOOR_ID}-east`, 'right')
+const STORY: SurfaceRef = { kind: 'story-exterior', floorId: GROUND_FLOOR_ID }
 const NEW_COLOR = colorFromHex('#6e3226')
 const JOINT_RULE = {
   rule: 'brick/joint-fits',
@@ -30,8 +37,8 @@ const SIDES: [keyof BrickSize, string][] = [
   ['joint', 'Joint width'],
 ]
 
-function projectHolding(entry?: SurfaceTreatment): Project {
-  const paint = entry === undefined ? {} : { [surfaceKey(WALL)]: entry }
+function projectHolding(entry?: SurfaceTreatment, surface: SurfaceRef = WALL): Project {
+  const paint = entry === undefined ? {} : { [surfaceKey(surface)]: entry }
   return { ...twoLoopsWithoutRecords(), paint }
 }
 
@@ -95,12 +102,35 @@ describe('a brick at the limits of the rules', () => {
   })
 })
 
+function inNewColor(held: PatternFinish): PatternFinish {
+  return { ...held, colors: [NEW_COLOR, ...held.colors.slice(1)] }
+}
+
+const BAD_BRICKS: [string, PatternFinish][] = [
+  ['a joint thicker than a course', runningBond({ joint: 80 })],
+  ['a length of 0', runningBond({ length: 0 })],
+]
+
+describe.each(BAD_BRICKS)('a bond that is stored with %s', (_name, held) => {
+  it('is taken in a new color by a wall that inherits it from its story', () => {
+    const treatment = inNewColor(held)
+
+    expect(assigned(projectHolding(held, STORY), treatment)).toEqual(treatment)
+  })
+
+  it('takes another bond with the same brick and course', () => {
+    const treatment: PatternFinish = { ...held, patternId: 'brick-common-bond' }
+
+    expect(assigned(projectHolding(held), treatment)).toEqual(treatment)
+  })
+})
+
 describe('a bad brick that the entry already has', () => {
   it.each([
     ['a length of 0', runningBond({ length: 0 })],
     ['a joint thicker than a course', runningBond({ joint: 80 })],
   ])('takes a new color with %s', (_name, held) => {
-    const treatment = { ...held, colors: [NEW_COLOR, ...held.colors.slice(1)] }
+    const treatment = inNewColor(held)
 
     expect(assigned(projectHolding(held), treatment)).toEqual(treatment)
   })
@@ -149,6 +179,35 @@ describe('the brick of a pattern that is no bond', () => {
 
   it('is no break of a stored project', () => {
     expect(ruleBreaksOf(projectHolding(slate))).toEqual([])
+  })
+})
+
+describe.each([
+  ['a length of 0', { length: 0 }, 'length/positive'],
+  ['a joint of 80 mm', { joint: 80 }, 'brick/joint-fits'],
+])('a slate that holds a brick with %s', (_name, changed: Partial<BrickSize>, rule) => {
+  it('excuses no bond with that brick', () => {
+    const stray: SurfaceTreatment = { ...runningBond(changed), patternId: 'slate' }
+    const command = assignSurfaceTreatment(WALL, runningBond(changed))
+
+    expect(expectRefused(projectHolding(stray), command).rule).toBe(rule)
+  })
+})
+
+describe('a bond that is sent with no brick', () => {
+  function withoutBrick(scale: number): SurfaceTreatment {
+    const { kind, patternId, colors } = runningBond()
+    return { kind, patternId, scale, colors }
+  }
+
+  it('is refused in courses of 9 mm, which the default joint does not fit', () => {
+    const command = assignSurfaceTreatment(WALL, withoutBrick(9))
+
+    expect(expectRefused(projectHolding(), command)).toMatchObject(JOINT_RULE)
+  })
+
+  it('is taken in courses of 81 mm and stored with no brick', () => {
+    expect(assigned(projectHolding(), withoutBrick(81))).toStrictEqual(withoutBrick(81))
   })
 })
 
