@@ -213,6 +213,16 @@ export function roofWithASouthGutter(width: number): Roof {
   return { ...roof, outline }
 }
 
+/** `roofAt` with its south east corner moved north, so the south eave is out of square. */
+export function roofOutOfSquare(plateHeight: number, northMm: number): Roof {
+  const roof = roofAt(plateHeight)
+  const outline = roof.outline.map((edge) => {
+    if (edge.id !== 'roof-east') return edge
+    return { ...edge, start: { ...edge.start, y: edge.start.y + northMm } }
+  })
+  return { ...roof, outline }
+}
+
 /** `roofAt` with gables east and west, so the top of the east wall rises from the south. */
 export function roofThatRisesAlongTheEastWall(plateHeight: number): Roof {
   return withGables(roofAt(plateHeight), ['roof-east', 'roof-west'])

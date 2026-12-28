@@ -7,6 +7,7 @@ import {
   graphOf,
   roofAt,
   roofFromTheOuterFaces,
+  roofOutOfSquare,
   roofOverTheEastEnd,
   roofOverTheMiddleOfTheWindow,
   roofThatRisesAlongTheEastWall,
@@ -89,6 +90,14 @@ describe('a stone that a roof lowers', () => {
       roofs: [roofWithASouthGutter(400)],
       window: { height: 1335 },
       top: 2400,
+    },
+    {
+      // At x 4600 the front is 106.5 out from the plate line. The roofing rises 1.5 westward.
+      where: 'the lintel under an eave that is a little out of square with its wall',
+      part: 'lintel',
+      roofs: [roofOutOfSquare(2700, 20)],
+      window: { height: 1600 },
+      top: 2646.75,
     },
     {
       where: 'the sill under the cut of its wall',
