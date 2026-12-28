@@ -67,15 +67,15 @@ The rows marked "no foundation drawn" rest on decision 2. The 3D view draws noth
 
 ## Decisions and their defaults
 
-| Question                                                       | Default taken                                                                                                                          |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Is a ground-floor bay solid below its floor?                   | Yes, down to the grade, unless it stands on brackets or over a story (decision 2). Open question for the owner.                        |
-| A bay, wall, stack, grade, or porch outline that changes later | Accepted, the steps stay, and the inspector of the porch says so (decision 6).                                                         |
-| Drag of a porch handle                                         | The same as any outline change. `stepsFittedTo` stays as it is. The porch is selected during the drag, so the notice shows at once.    |
-| A stored flight in the way whose edge has no free place        | A person can still slide it, narrow it, or give it another finish (decision 5).                                                        |
-| Two solids in the way                                          | The sentence names one: a bay before a chimney, a chimney before a wall.                                                               |
-| A value typed digit by digit                                   | Each value starts from the place the flight had when the edit began, so a "2400" on the way to "1200" leaves nothing behind (Cycle 6). |
-| Headroom under a bay that hangs                                | Not checked: awkward, not impossible.                                                                                                  |
+| Question                                                       | Default taken                                                                                                                                     |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is a ground-floor bay solid below its floor?                   | Yes, down to the grade, unless it stands on brackets or over a story (decision 2). Open question for the owner.                                   |
+| A bay, wall, stack, grade, or porch outline that changes later | Accepted, the steps stay, and the inspector of the porch says so (decision 6).                                                                    |
+| Drag of a porch handle                                         | The same as any outline change. `stepsFittedTo` stays as it is. The porch is selected during the drag, so the notice shows at once.               |
+| A stored flight in the way whose edge has no free place        | A person can still slide it, narrow it, or give it another finish (decision 5).                                                                   |
+| Two solids in the way                                          | The sentence names one: a bay before a chimney, a chimney before a wall.                                                                          |
+| A value typed digit by digit                                   | Each value of a field starts from the place the flight had when the edit began, so a "1600" on the way to "1200" leaves nothing behind (Cycle 6). |
+| Headroom under a bay that hangs                                | Not checked: awkward, not impossible.                                                                                                             |
 
 ## Facts checked against the code
 
@@ -143,11 +143,12 @@ The rows marked "no foundation drawn" rest on decision 2. The 3D view draws noth
   - an upper floor at 3000 over the house: its walls and its bay start at 3000 less `floorStructureDepthOverFloorBelow`, with and without brackets;
   - a cellar floor far below the grade does not count as a story: the ground-floor bay still reaches the grade;
   - a chimney gives its `chimneyFootprintCorners` and the `bottomWorld` and `topWorld` of `chimneyExtent` with `NO_ROOF_OVER`;
+  - a chimney whose base floor is not in the project gives no solid, the walls and the other chimneys still give theirs, and `houseSolids` and `porchContextOf` do not throw;
   - a bay that `expandBays` sets aside gives no solid;
   - every footprint is counterclockwise (`polygonArea` above 0) for a house drawn clockwise too;
   - `porchContextOf` gives the floor, `resolveGradeElevation(project.site)`, `overStory` as `standsOverStory` says, and solids equal to `houseSolids(project)`; after the project gets a bay in place, a new call has it.
 - **Sweeps and fixtures in the same RED step:** none.
-- **GREEN approach:** for each floor, `wallGrounds(floorNetworkFor(floor))` gives the ground of walls and bay facets. A wall is its ground. A bay is `convexHull` of the grounds of its facets (`expandBays(floor).walls` by `bayId`). Skip a footprint of fewer than three corners.
+- **GREEN approach:** for each floor, `wallGrounds(floorNetworkFor(floor))` gives the ground of walls and bay facets. A wall is its ground. A bay is `convexHull` of the grounds of its facets (`expandBays(floor).walls` by `bayId`). Skip a footprint of fewer than three corners. Skip a stack whose `baseFloorId` names no floor, as `deriveChimneyNodes` does: `chimneyExtent` throws for it, and a stored project can hold one.
 - **Commit subjects:**
   - `test: pin the solids of a house and how far down each one reaches`
   - `feat: list the bays, walls, and chimneys of a house as solids`
@@ -233,6 +234,7 @@ The rows marked "no foundation drawn" rest on decision 2. The 3D view draws noth
   - set on a stored flight in the way with no free place: narrower and moved is stored as sent; wider, a deeper tread, and another edge are rejected;
   - a list with one changed flight does not touch a second flight that is in the way;
   - two changed flights do not end on top of each other;
+  - the first flight of the list is changed, and its nearest free place beside the bay is taken by an unchanged flight later in the list: it goes to the next free place, and the later flight keeps its own. On the east edge beside the canted bay: the first flight is 600 wide and goes from 400 to 1700, the second is 300 wide at 1200. The first is stored at 750, flush with the second, and not at 1349.93;
   - a position outside the edge, and an overlap with another flight, are still refused by the rules of today, with their messages;
   - one command is one history entry, and one undo gives back the flight and the place of before.
 - **Sweeps and fixtures in the same RED step:**
@@ -240,7 +242,7 @@ The rows marked "no foundation drawn" rest on decision 2. The 3D view draws noth
   - `core/commands/testing/porch-rule-samples.ts`: `entry('porch/steps-in-the-way', () => addPorchSteps(FLOOR, PORCH, flightOnMainPorch()))`. The other samples keep the main porch, because the rules of today judge first.
   - `core/model/rule-breaks-of-each-rule.test.ts`: `CANNOT_BE_STORED` gains `['porch/steps-in-the-way', 'judges the steps that a command places or changes; a stored project opens as it is']`.
   - Nothing else: in the run of the prototype these eight files were the only failures of 668. `REMOVED_OBJECTS` in `core/commands/testing/command-removals.ts` names no steps and stays.
-- **GREEN approach:** `porchWithSteps` checks the list as sent, then each flight that differs from the wound stored one is settled in list order against the porch with the flights settled so far. In order: only the material or cheek walls differ and it was in the way before: keep; `settledFlight` gives a flight: take it; it was in the way before, on the same edge, and neither width nor tread depth grew: keep as sent; otherwise reject with `requireRule`. Get the context from `porchContextOf(state, floor)`.
+- **GREEN approach:** `porchWithSteps` checks the list as sent. Then each flight that differs from the wound stored one is settled in list order against the whole list as sent, with the flights settled so far put in place of their sent versions. So a flight also keeps clear of the unchanged flights that come later in the list. The final list goes through `checkedPorch` again. For each flight, in order: only the material or cheek walls differ and it was in the way before: keep; `settledFlight` gives a flight: take it; it was in the way before, on the same edge, and neither width nor tread depth grew: keep as sent; otherwise reject with `requireRule`. Get the context from `porchContextOf(state, floor)`.
 - **Commit subjects:**
   - `test: pin that added or changed porch steps move clear of the house or are refused`
   - `feat: move porch steps clear of a bay, a wall, or a chimney, or refuse them`
@@ -302,7 +304,7 @@ The rows marked "no foundation drawn" rest on decision 2. The 3D view draws noth
   - parity, `it.each` over the table and both windings: the position of the snapped preview is within `LENGTH_TOLERANCE_MM` of what `floor/add-porch-steps` stores for that flight;
   - the shallow east edge has no room: it is not marked, `startingFlightPlace` picks another edge, and an aim at it floats with `blockedBy` the bay; an aim out of reach of every edge floats with no `blockedBy`; so does an aim at an edge that other flights fill;
   - `startingFlightPlace` is the middle of the longest run of free positions, and so is `startingFlightPoint` in plan; with solids that touch no edge, both and the marks equal the ones without solids;
-  - a marked segment is the whole edge, as today, also when only part of it is free;
+  - a marked segment is the whole edge, as today, also when only part of it is free: a pointer over the blocked part still snaps to that edge (decision 7);
   - when the house blocks every open edge: no candidate, no marks, no starting place, and `solidInTheWayOfNewSteps` names the solid; it is undefined when one edge has room and when flights fill the porch;
   - with no `context`, every function gives what it gives today (the existing tests).
 - **Sweeps and fixtures in the same RED step:** none; the existing tests of these functions pass no solids.
@@ -330,6 +332,12 @@ The rows marked "no foundation drawn" rest on decision 2. The 3D view draws noth
   // porch-tool-messages.ts
   /** "No open edge has room for steps beside a bay window" */
   export function noRoomBesideHouseSentence(kind: HouseSolidKind): string
+  /** The sentence for a candidate that cannot be placed, when the house is the reason. Else undefined. */
+  export function houseRefusalSentence(
+    candidate: FlightCandidate | undefined,
+    porch: Porch,
+    context: PorchContext,
+  ): string | undefined
   ```
 
 - **RED cases** (`mountPorchWithGround` over `rectangleWalls()` with a bay on the front wall; `MountSelectedPorchOptions` gains `bays?: Bay[]`):
@@ -340,9 +348,10 @@ The rows marked "no foundation drawn" rest on decision 2. The 3D view draws noth
   - Enter on "Add steps" starts at a free place;
   - with every open edge blocked by a bay, "Add steps" is unavailable with "No open edge has room for steps beside a bay window"; with every edge filled by flights the reason stays "No open edge has room for steps";
   - a bay that arrives, or an undo of a chimney, while the tool is armed redraws the marks and the ghost in silence;
+  - with the tool armed, a bay arrives that blocks the last free edge: the ghost and the marks go. A press and an arrow key then both say "No open edge has room for steps beside a bay window", and the tool stays armed. With every edge filled by flights, both keep the sentences of today;
   - the 3D aim (`flightAimFromScene` path) at the blocked part gives the ghost of the plan.
 - **Sweeps and fixtures in the same RED step:** the props builders of `porch-steps-props.test.ts` and `porch-steps-list.stories.tsx` for the new props.
-- **GREEN approach:** `usePorchContext` returns `porchContextOf(session.getProject(), floor)`. Add the `floors` and `chimneys` arrays of the project to the dependencies of the effect in `useArmedStepsFeedback`; both are replaced on every change. The refusal sentence of a floating candidate comes from `candidate.blockedBy`.
+- **GREEN approach:** `usePorchContext` returns `porchContextOf(session.getProject(), floor)`. Add the `floors` and `chimneys` arrays of the project to the dependencies of the effect in `useArmedStepsFeedback`; both are replaced on every change. `useFlightPlacement` and `useKeyboardGhostFeedback` ask `houseRefusalSentence` first and fall back to their sentences of today. It reads `candidate.blockedBy` of a floating candidate, which gives `stepsInTheWaySentence`. With no candidate at all it reads `solidInTheWayOfNewSteps(porch, context)`, which gives `noRoomBesideHouseSentence`: the tool then knows no edge that the press was meant for, so the sentence must not say "this edge".
 - **Commit subjects:**
   - `test: pin that the steps tool keeps clear of the house and names what is in the way`
   - `feat: keep the ghost of new porch steps clear of the house and name what blocks an edge`
@@ -374,13 +383,26 @@ The rows marked "no foundation drawn" rest on decision 2. The 3D view draws noth
 - **RED cases:**
   - the notice function: free and nothing asked gives undefined; in the way gives the first sentence for each kind; asked at 1400 and stored at 1049.93 gives the second; the same `asked` after an undo to another position, or after the bay is gone, gives undefined; asked equal to stored gives undefined;
   - inspector: a position typed into the bay stores 1049.93, the field reads that place after Enter, and the group has one `role="status"` with the "Moved" sentence;
-  - a width typed as 2400 and then, with no blur, as 1200 ends at the position the flight had before the edit; after a blur the next width starts from the moved place; a width edit that follows a cheek wall edit with no blur keeps the cheek wall value;
+  - `it.each` over width, tread depth, and cheek wall height: a first value that moves the flight and then, with no blur, a value that fits at the old place ends at the old place (the values are below);
+  - the same for the width with a refused value between the two: 1600, then 1700, then 1200 ends at 900;
+  - a position typed as 1400 and then, with no blur, as 700 ends at 700;
+  - after a blur the next width starts from the moved place; a width edit that follows a cheek wall edit with no blur keeps the cheek wall value;
   - a refused width shows the refusal in its field, as today, and stores nothing;
   - a stored flight in the way shows the first sentence on selection, with no command sent; it goes when the flight is moved or the bay is removed, and comes back on undo;
   - one typed edit is one undo step;
   - a flight that is clear has no status in its group.
+- **Values for the typed fields,** worked out by hand from the setup of the table (canted bay, east edge 2000 long). The width of 1700 is refused because the bay leaves 1649.93 of the edge.
+
+  | Field             | Setup                                                                                                                                     | First value, place | Second value, place |
+  | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------- |
+  | Width             | 1000 wide at 900                                                                                                                          | 1600, 849.93       | 1200, 900           |
+  | Tread depth       | 1200 wide at 1400, treads 180 deep                                                                                                        | 300, 969.93        | 190, 1400           |
+  | Cheek wall height | 1200 wide at 1400, stone, level walls 10 high and 200 thick; bay on brackets (stored, not added by a command), deck drop 100, grade -1500 | 300, 800           | 20, 1400            |
+
+  The second cheek wall height must be 26 or less. The risers are 175, so a level wall 30 high ends at -245, which is still 5 above the underside of the bay.
+
 - **Sweeps and fixtures in the same RED step:** every renderer of `PorchStepsList` gets `context` (`porch-steps-list.test.tsx`, `porch-steps-list.stories.tsx`); the tests that read the single `status` of the inspector (`porch-inspector-hidden-deck.test.tsx`) have no walls and stay.
-- **GREEN approach:** the flight group keeps `{ key, asked }` for the last value a field sent. While the same field sends another value and the flight still stands where `asked` was settled, the command starts from `asked.position`. A blur inside the group ends that memory for the next command but not the sentence. Whether the flight stands there is `settledFlight(porch, asked, context)`, so nothing is remembered about the outcome. Do not read the committed project: a second field with no blur of the first (ADR-0294) would lose the first edit. The sentence is a plain `<p role="status">` after the length fields, like the one in `porch-deck-fields.tsx`.
+- **GREEN approach:** the flight group keeps `{ apply, asked }` for the last value of a field that was not refused. A refused value leaves the last accepted one in the open edit, so it must leave this memory alone too. Tell the fields apart by the `apply` function they send, which `useLiveEdit` keeps the same for the life of a field, so the cheek wall fields need no change. While the same field sends another value and the flight still stands where `asked` was settled, the command starts from `asked.position`. Only a sent flight that has the position of the shown flight is changed in this way, because the Position field sends a position of its own. A blur inside the group ends that memory for the next command but not the sentence. Whether the flight stands there is `settledFlight(porch, asked, context)`, so nothing is remembered about the outcome. Do not read the committed project: a second field with no blur of the first (ADR-0294) would lose the first edit. The sentence is a plain `<p role="status">` after the length fields, like the one in `porch-deck-fields.tsx`.
 - **Commit subjects:**
   - `test: pin the sentence for porch steps that moved or that stand in the way`
   - `feat: say in the porch inspector when steps moved clear of the house or run into it`

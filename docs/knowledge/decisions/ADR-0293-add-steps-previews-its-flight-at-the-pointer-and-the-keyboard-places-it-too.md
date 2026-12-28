@@ -79,9 +79,9 @@ did the notes on the starting flight in
 [[ADR-0292-a-tool-aims-and-places-in-the-3d-pane-through-one-scene-aim-one-placement-ghost-and-a-session-hosted-in-the-shell]].
 
 Note of 28 December 2026:
-[[ADR-0333-steps-of-a-porch-that-a-person-places-keep-clear-of-the-house]] takes the parts of an edge
-where the house is in the way out of the marks, the snap, and the starting place, and it gives a press
-on a blocked edge a sentence that names what is there.
+[[ADR-0333-steps-of-a-porch-that-a-person-places-keep-clear-of-the-house]] takes an edge with
+no free place out of the marks, keeps the snap and the starting place clear of the house, and gives a
+press on a blocked edge a sentence that names what is there.
 
 ## Context
 

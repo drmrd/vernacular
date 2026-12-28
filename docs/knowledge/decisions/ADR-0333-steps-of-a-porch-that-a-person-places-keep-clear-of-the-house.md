@@ -89,10 +89,13 @@ raised ground floor (ADR-0323), so the bay floats and the steps pass below it.
    window. Move or remove them." The sentence comes from the project as it is, so it appears
    whatever caused the overlap and goes when the overlap does. A stored project opens as it is.
 
-7. **A new flight is offered only where it can stand.** The marks, the ghost, the starting place of
-   the keyboard, and the state of "Add steps" all leave out the parts of an edge where the house is
-   in the way. The ghost shows the position the flight will take. If the house is why no flight fits
-   an edge, a press there gives the sentence of the refusal.
+7. **A new flight is offered only where it can stand.** An edge with no free place for a flight has
+   no mark. An edge with some free place is marked along its whole length, as it is beside other
+   flights, and a pointer over the blocked part still snaps to that edge. The ghost, the starting
+   place of the keyboard, and the state of "Add steps" use only the free places. The ghost shows the
+   position the flight will take. If the house is why no flight fits an edge, a press there gives the
+   sentence of the refusal. If the house is why no open edge has room at all, a press anywhere and
+   the arrow keys say "No open edge has room for steps beside a bay window", as "Add steps" does.
 
 8. **A typed value that moves the steps says so:** "Moved to the nearest place clear of a bay
    window." The Position field shows the new position.
