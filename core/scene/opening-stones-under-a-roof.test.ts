@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { houseFloor, houseProject } from '../bay/bay-house-test-support'
+import { houseFloor, houseProject, upperWalls } from '../bay/bay-house-test-support'
 import { boxRoof } from '../commands/testing/box-roof'
 import { openingStoneStatesOfGraph } from '../index'
 import type { OpeningStone } from '../index'
 import type { Roof } from '../model/roof'
-import type { Opening } from '../model/types'
+import type { Floor, Opening } from '../model/types'
 import { createRoof } from '../roof/create-roof'
-import { graphOf, stateOf, stoneStory, windowWith } from './opening-stones-test-support'
+import {
+  UPPER,
+  cladding,
+  graphOf,
+  stateOf,
+  stoneStory,
+  storyPaint,
+  windowWith,
+} from './opening-stones-test-support'
 
 /** The house is 8000 by 6000 with walls 150 thick and 2700 high, so their outer faces are 75 out. */
 const HOUSE = { widthMm: 8000, depthMm: 6000 }
@@ -26,11 +34,14 @@ function roofThatRisesAlongTheEastWall(plateHeight: number): Roof {
   return { ...roof, outline }
 }
 
+function stonesOf(floors: Floor[], paint = stoneStory()): readonly OpeningStone[] {
+  return stateOf(openingStoneStatesOfGraph(graphOf(houseProject(...floors)), paint)).stones
+}
+
 /** The stones of the sample window, which is 1000 wide from 900 to 2100 above the floor. */
 function stonesUnder(roofs: Roof[], changes: Partial<Opening> = {}): readonly OpeningStone[] {
   const window = windowWith({ position: 4000, ...changes })
-  const project = houseProject(houseFloor([], { openings: [window], roofs }))
-  return stateOf(openingStoneStatesOfGraph(graphOf(project), stoneStory())).stones
+  return stonesOf([houseFloor([], { openings: [window], roofs })])
 }
 
 const heightsOf = (stones: readonly OpeningStone[]) =>
@@ -145,6 +156,34 @@ describe('the stones of a window under a roof that starts at the outer face of i
 
   it('stand whole above a lean-to roof that ends against the wall below them', () => {
     const stones = stonesUnder([leanToBelowTheWindow()])
+
+    expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2100, 2303]])
+  })
+})
+
+/** The floor above the ground floor of the house, which stands on its 2700 walls. */
+function upperFloor(changes: Partial<Floor>): Floor {
+  return houseFloor([], { id: UPPER, elevation: 2700, walls: [], ...changes })
+}
+
+describe('the stones of a window and a roof of another story', () => {
+  it('end under a roof of the story above, at the height of that floor and its plate', () => {
+    const window = windowWith({ position: 4000, height: 1600 })
+    const roof = { ...roofFromTheOuterFaces(), plateHeight: 10, pitch: 1 }
+
+    const stones = stonesOf([houseFloor([], { openings: [window] }), upperFloor({ roofs: [roof] })])
+
+    expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2500, 2690]])
+  })
+
+  it('are as in a plain wall above a roof of the story below', () => {
+    const window = windowWith({ hostWallId: 'upper-south', position: 4000 })
+    const floors = [
+      houseFloor([], { roofs: [roofFromTheOuterFaces()] }),
+      upperFloor({ walls: upperWalls(), openings: [window] }),
+    ]
+
+    const stones = stonesOf(floors, storyPaint(cladding('coursed-stone'), UPPER))
 
     expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2100, 2303]])
   })
