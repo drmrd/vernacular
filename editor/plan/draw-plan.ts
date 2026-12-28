@@ -7,7 +7,6 @@ import {
   openingSpansAlong,
   pathEnd,
   pathStart,
-  standingFaces,
   uncoveredPartsOf,
   type HostWallRun,
   type OpeningSceneNode,
@@ -19,7 +18,6 @@ import {
   type StairSceneNode,
   type UnitPreferences,
   type WallCoverage,
-  type WallFaceStretch,
   type WallSceneNode,
 } from '../../core'
 import { drawDimension, type DrawableDimension } from './draw-dimension'
@@ -444,7 +442,7 @@ interface FacePainter {
   ink: string
 }
 
-/** Stroke the standing face lines of every wall stretch above the surface-paint strips. */
+/** Stroke the face lines of every wall edge above the surface-paint strips. */
 function drawWallFaces(
   ctx: PlanDrawingContext,
   edges: readonly DrawableWallEdge[],
@@ -454,9 +452,7 @@ function drawWallFaces(
   for (const edge of edges) {
     const ink = edge.selected ? palette.selection : palette.wall
     const facePainter: FacePainter = { viewport: options.viewport, ink }
-    for (const stretch of edge.stretches) {
-      for (const face of standingFaces(stretch)) strokeFaceLine(ctx, face, facePainter)
-    }
+    for (const face of edge.faceLines) strokeFaceLine(ctx, face, facePainter)
   }
 }
 
@@ -496,8 +492,8 @@ function strokeFaceLine(
  */
 interface DrawableWallEdge {
   centerline: PaintCenterline
-  /** The standing stretches the edge's openings leave, in order from its start. */
-  stretches: readonly WallFaceStretch[]
+  /** The face lines beside the edge's openings and the walls that end on it, in order from its start. */
+  faceLines: readonly (readonly [Point, Point])[]
   /** Whether the wall node this edge came from is selected. */
   selected: boolean
 }
@@ -526,13 +522,13 @@ function drawableWalls(options: DrawPlanOptions) {
     }),
   )
   const gapsByEdge = centerlines.map((centerline) => openingSpansAlong(centerline, openings))
-  const { stretches, solid } = cutWalls({ graph, thicknessByEdge, gapsByEdge })
+  const { faceLines, solid } = cutWalls({ graph, thicknessByEdge, gapsByEdge })
   const wallEdges = centerlines.map((centerline, index): DrawableWallEdge => {
     const wall = wallByEdgeId.get(centerline.wallId)
     const selected =
       wall !== undefined &&
       (options.selectedIds.has(wall.id) || inSelectedElement(wall, options.selectedNodeIds))
-    return { centerline, stretches: stretches[index]!, selected }
+    return { centerline, faceLines: faceLines[index]!, selected }
   })
   const stripWalls: StripWalls = { graph, walls: options.walls, thicknessByEdge, gapsByEdge }
   const jambThickness = jambThicknessFor(graph, thicknessByEdge)

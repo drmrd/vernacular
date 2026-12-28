@@ -1,14 +1,14 @@
 import { expandBounds, planBoundsOverlap, requiredPlanBounds } from '../geometry/plan-bounds'
 import { distance } from '../geometry/point'
-import { pointOnSegment } from '../geometry/segment'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { nearestPointOnSegment, pointOnSegment } from '../geometry/segment'
+import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { leftTurn } from '../geometry/vector'
 import type { Point } from '../model/types'
 
 /** The two corners of one end of a wall piece. */
 export type WallEnd = readonly [Point, Point]
 
-type FaceLine = readonly [Point, Point]
+export type FaceLine = readonly [Point, Point]
 
 /**
  * A cheap test that passes every wall end with both corners on `face`, so the exact test runs only
@@ -27,16 +27,19 @@ function nearFace([start, end]: FaceLine): (wallEnd: WallEnd) => boolean {
   }
 }
 
+/** Whether both corners of `wallEnd` lie on `face`. */
+function standsOn([start, end]: FaceLine, wallEnd: WallEnd): boolean {
+  return wallEnd.every((corner) => pointOnSegment(corner, start, end, LENGTH_TOLERANCE_MM))
+}
+
 /**
  * `face` without the stretch that `wallEnd` stands on: the two pieces beside it when both corners
  * of the end lie on the face, as where a thin wall ends on the near face of a thick one at a sharp
  * corner (ADR-0320, rule 8), and the whole face otherwise.
  */
 function withoutStretchUnder(face: FaceLine, wallEnd: WallEnd): readonly FaceLine[] {
+  if (!standsOn(face, wallEnd)) return [face]
   const [start, end] = face
-  const liesOnFace = (corner: Point): boolean =>
-    pointOnSegment(corner, start, end, LENGTH_TOLERANCE_MM)
-  if (!wallEnd.every(liesOnFace)) return [face]
   const fromStart = (corner: Point): number => distance(start, corner)
   const [near, far] = [...wallEnd].sort((one, other) => fromStart(one) - fromStart(other)) as [
     Point,
@@ -55,4 +58,25 @@ export function withoutMouths(face: FaceLine, ends: readonly WallEnd[]): readonl
     .reduce<
       readonly FaceLine[]
     >((pieces, wallEnd) => pieces.flatMap((piece) => withoutStretchUnder(piece, wallEnd)), [face])
+}
+
+/**
+ * What `withoutMouths` leaves of one part of a face, as where openings cut the face. The wall ends
+ * are looked up on the whole `face`, because a part can hold just one corner of an end.
+ */
+export function partWithoutMouths(
+  face: FaceLine,
+  part: FaceLine,
+  ends: readonly WallEnd[],
+): readonly FaceLine[] {
+  const heldInPart = ends
+    .filter(nearFace(face))
+    .filter((wallEnd) => standsOn(face, wallEnd))
+    .map(
+      ([one, other]): WallEnd => [
+        nearestPointOnSegment(one, ...part),
+        nearestPointOnSegment(other, ...part),
+      ],
+    )
+  return withoutMouths(part, heldInPart).filter(([from, to]) => !pointsCoincide(from, to))
 }
