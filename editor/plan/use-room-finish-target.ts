@@ -22,8 +22,6 @@ export interface RoomFinishTarget {
 
 /**
  * What the Finish section of a room edits. The scope and the kind are read from the active surface.
- * The surface is built from the room itself, because the active surface can still name the room by an
- * id it had before its record was made or removed.
  */
 export function useRoomFinishTarget(
   room: Pick<RoomSceneNode, 'id' | 'floorId' | 'recordId'>,

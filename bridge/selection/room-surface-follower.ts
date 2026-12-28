@@ -7,6 +7,7 @@ import {
   type SceneGraph,
 } from '../../core'
 import type { EditorSession } from '../../session'
+import { canMoveARoom } from './room-id-change'
 import type { SurfaceSelectionStore } from './surface-selection-store'
 
 /** The surface under the new id of its room. Undefined when the room keeps its id or is gone. */
@@ -41,11 +42,12 @@ export function followActiveRoomSurface(
   }
   remember()
   const stopRemembering = surfaces.subscribe(remember)
-  const stopFollowing = session.subscribe(() => {
-    if (active === undefined) return
+  const stopFollowing = session.subscribe(({ working }) => {
+    if (active === undefined || !canMoveARoom(working)) return
     const followed = surfaceAfterChange(active.graph, session.getSceneGraph(), active.surface)
-    if (followed !== undefined) surfaces.select(followed)
-    remember()
+    // A newly selected surface already refreshed `active` through the store subscription.
+    if (followed === undefined) remember()
+    else surfaces.select(followed)
   })
   return () => {
     stopRemembering()
