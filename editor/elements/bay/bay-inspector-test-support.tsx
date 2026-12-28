@@ -28,10 +28,7 @@ export function lockButton(): HTMLElement {
   return screen.getByRole('button', { name: LOCK_NAME })
 }
 
-type BayInspectorScene = Pick<
-  ReturnType<typeof renderElementInspector>,
-  'session' | 'surfaceSelection'
->
+type BayInspectorScene = ReturnType<typeof renderElementInspector>
 
 /**
  * The inspector of the bay in the middle of the south wall of the sample house, on a live session.
@@ -51,7 +48,10 @@ export function renderBayInspector(
 }
 
 /** Selects the bay as the app does, so that the active paint surface follows the selection. */
-export function selectBay({ session, surfaceSelection }: BayInspectorScene): void {
+export function selectBay({
+  session,
+  surfaceSelection,
+}: Pick<BayInspectorScene, 'session' | 'surfaceSelection'>): void {
   const selection = createSelectionStore()
   selection.select(BAY_REF)
   renderHook(() => useEntitySurfaceBridge(), {

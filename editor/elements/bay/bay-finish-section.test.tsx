@@ -2,6 +2,7 @@ import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  BAY_KIND_ID,
   MAX_BOW_SEGMENTS,
   deriveFloorPlanGeometry,
   exteriorRegionRef,
@@ -167,6 +168,24 @@ describe('cladding a facet on a clad story', () => {
   })
 })
 
+describe('a facet pressed while "This story" is on and the story counts as clad', () => {
+  it.each([
+    { cladding: 'of the story', surface: STORY },
+    { cladding: "a facet's own", surface: outsideOf(LEFT) },
+  ])('is clad alone, when the cladding there is $cladding', async ({ surface }) => {
+    const { stored } = renderSelected(paintOf([surface, claddingOf('clapboard')]))
+    await press(scopeOption('This story'))
+    expect(pressedScope()).toEqual(['This story'])
+
+    await press(facetOption('Front'))
+
+    expect(pressedScope()).toEqual(['This facet'])
+    expect(pressedFacet()).toEqual(['Front'])
+    await choose('Stucco')
+    expect(stored()).toEqual(patterns([surface, 'clapboard'], [outsideOf(FRONT), 'stucco']))
+  })
+})
+
 describe('the Finish section of a bay after a click in 3D', () => {
   it('moves to the facet clicked outdoors, and keeps it under "This story"', async () => {
     const { active, clickInThreeD } = renderSelected(CLAD_STORY)
@@ -248,6 +267,21 @@ describe('the facets that the Finish section of a bay offers', () => {
     expect(pressedFacet()).toEqual(['Left side'])
     await choose('Stucco')
     expect(stored()).toEqual(patterns([outsideOf(LEFT), 'stucco']))
+  })
+})
+
+describe('the facet chosen on one bay', () => {
+  it('is not carried to another bay that is selected', async () => {
+    const floor = houseFloor([southBay(), southBay({ id: 'bay-2', hostWallId: 'north' })])
+    const { select } = renderBayInspector(southBay(), undefined, floor)
+    await press(scopeOption('This story'))
+    await press(facetOption('Left side'))
+    expect(pressedFacet()).toEqual(['Left side'])
+
+    select({ kind: BAY_KIND_ID, id: 'bay-2' })
+
+    expect(pressedScope()).toEqual(['This story'])
+    expect(pressedFacet()).toEqual(['Right side'])
   })
 })
 
