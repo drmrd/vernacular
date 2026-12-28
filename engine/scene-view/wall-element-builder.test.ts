@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   deriveFloorPlanGeometry,
   deriveSceneGraph,
-  linePath,
   outdoorFaces,
   type ElementSceneNode,
   type Floor,
@@ -28,33 +27,7 @@ import { readPositions } from '../testing'
 import type { FloorBuildContext } from './element-builder'
 import { floorContext, nodesOfKinds } from './element-builder-test-support'
 import { wallBuilder } from './wall-element-builder'
-
-const SECOND_WALL_Y = 3000
-const WALL_LENGTH = 4000
-
-function secondWall(): WallSceneNode {
-  return horizontalWall({
-    id: 'wall:w2',
-    path: linePath({ x: 0, y: SECOND_WALL_Y }, { x: WALL_LENGTH, y: SECOND_WALL_Y }),
-  })
-}
-
-function floorWalls(): [WallSceneNode, WallSceneNode] {
-  return [horizontalWall(), secondWall()]
-}
-
-/** Level roofing over the whole length of the second wall. */
-function roofingAt(height: number): NonNullable<WallSceneNode['topCut']> {
-  const [south, north] = [SECOND_WALL_Y - 100, SECOND_WALL_Y + 100]
-  return [
-    [
-      { x: 0, y: south, height },
-      { x: WALL_LENGTH, y: south, height },
-      { x: WALL_LENGTH, y: north, height },
-      { x: 0, y: north, height },
-    ],
-  ]
-}
+import { floorWalls } from './wall-element-builder-test-support'
 
 function contextWith(
   openings: readonly ElementSceneNode[],
@@ -212,39 +185,6 @@ describe('wallBuilder', () => {
     expect(meshesOf(build.group).every((mesh) => !mesh.castShadow && !mesh.receiveShadow)).toBe(
       true,
     )
-  })
-})
-
-describe('wallBuilder and a changed wall node', () => {
-  it('returns the previous build when only the roofs over the stones of a wall differ', () => {
-    const materials = new NeutralMaterialProvider()
-    const [first, second] = floorWalls()
-    const under = (height: number) => ({ ...second, roofBelowTop: [roofingAt(height)] })
-    const plain = wallBuilder.reconcile([first, second], contextWith([], materials), undefined)
-
-    const lowered = wallBuilder.reconcile([first, under(2300)], contextWith([], materials), plain)
-    const lower = wallBuilder.reconcile([first, under(2200)], contextWith([], materials), lowered)
-
-    expect(lowered).toBe(plain)
-    expect(lower).toBe(plain)
-  })
-
-  it.each<[string, Partial<WallSceneNode>]>([
-    ['is thicker', { thickness: 300 }],
-    ['gets a cut top', { topCut: roofingAt(2200) }],
-  ])('rebuilds the whole group and retires the old one when a wall %s', (_name, change) => {
-    const materials = new NeutralMaterialProvider()
-    const [first, second] = floorWalls()
-    const previous = wallBuilder.reconcile([first, second], contextWith([], materials), undefined)
-
-    const next = wallBuilder.reconcile(
-      [first, { ...second, ...change }],
-      contextWith([], materials),
-      previous,
-    )
-
-    expect(next.group).not.toBe(previous.group)
-    expect(next.retired).toContain(previous.group)
   })
 })
 
