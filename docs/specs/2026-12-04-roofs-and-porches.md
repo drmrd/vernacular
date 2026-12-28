@@ -736,12 +736,12 @@ joined end that becomes a gable. The inspector of the pressed roof names each ro
 changed, in a status region under the Form buttons and "Turn ridge", until the next command or a
 change of the selection. A roof that laps another by less than half the length of its end keeps both
 gables, and so does a cross gable that stops short of the main ridge. The inner end of a cross gable
-that the main roof hides can take the gable. When each of two roofs ends inside the other, as in an L, the one with the
-larger outline is the main roof and gables both ends; of two equal ones it is the first in the
-floor's list. The ridge of a wing follows from the outlines alone. When one side of a pair runs into
-another roof, that side and the one opposite are the ends, whatever the pitch, the profile or the
-plate of either roof. The joins say only whether such an end takes an eave or a gable. Otherwise the
-closer pair of sides takes the eaves (ADR-0303, decision 1).
+that the main roof hides can take the gable. When each of two roofs ends inside the other, as in an
+L, the one with the larger outline is the main roof and gables both ends; of two equal ones it is
+the first in the floor's list. The ridge of a wing follows from the outlines alone. When one side of
+a pair runs into another roof, that side and the one opposite are the ends, whatever the pitch, the
+profile or the plate of either roof. The joins say only whether such an end takes an eave or a
+gable. Otherwise the closer pair of sides takes the eaves (ADR-0303, decision 1).
 
 **Refit.** When an eave or gable edge no longer lies on the outer face of an exterior wall, within
 `OUTLINE_TOLERANCE_MM`, the roof inspector says so and offers "Refit to walls", which moves the
