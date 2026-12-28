@@ -37,7 +37,7 @@ export interface ShownFacet {
 }
 
 /** The held side of a facet if it stands outdoors, else the first side that does. */
-export function outdoorSideOf(
+export function heldOrFirstSide(
   { sides }: CladdableFacet,
   heldSide: 'left' | 'right' | undefined,
 ): 'left' | 'right' {
@@ -60,7 +60,7 @@ export function shownFacet(
     facets.find(({ index }) => index === chosenIndex) ??
     nearestStart
   if (facet === undefined) return undefined
-  return { facet, side: outdoorSideOf(facet, sideOnWall(active, facet.wallId)) }
+  return { facet, side: heldOrFirstSide(facet, sideOnWall(active, facet.wallId)) }
 }
 
 /**

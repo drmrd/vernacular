@@ -16,7 +16,7 @@ import type { ElementInspectorProps } from '../element-editor'
 import {
   claddableFacets,
   matchingFacetEntries,
-  outdoorSideOf,
+  heldOrFirstSide,
   type CladdableFacet,
   type ShownFacet,
 } from './bay-facet-finish'
@@ -34,7 +34,7 @@ function BayFacetSwitch({ facets, shown, onSelect }: BayFacetSwitchProps): React
   const facetOf = (value: string) => facets.find(({ wallId }) => wallId === value) as CladdableFacet
   const highlightOption = useWallFaceHighlight(
     exteriorRegionRef(shown.facet.wallId, shown.side),
-    (value) => exteriorRegionRef(value, outdoorSideOf(facetOf(value), shown.side)),
+    (value) => exteriorRegionRef(value, heldOrFirstSide(facetOf(value), shown.side)),
   )
   return (
     <Segmented

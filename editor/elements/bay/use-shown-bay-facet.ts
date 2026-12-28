@@ -17,7 +17,7 @@ import { isFacetFaceOfBay } from '../../paint/entity-surface'
 import { sideOnWall } from '../../plan/wall-face-options'
 import {
   facetTarget,
-  outdoorSideOf,
+  heldOrFirstSide,
   shownFacet,
   type CladdableFacet,
   type ShownFacet,
@@ -110,8 +110,9 @@ function facetAndSideOf(
   chosen: ChosenFacet | undefined,
 ): ShownFacet | undefined {
   const shown = shownFacet(facets, active, chosen?.index)
-  if (shown === undefined || sideOnWall(active, shown.facet.wallId) !== undefined) return shown
-  return { facet: shown.facet, side: outdoorSideOf(shown.facet, chosen?.side) }
+  if (shown === undefined) return undefined
+  const heldSide = sideOnWall(active, shown.facet.wallId) ?? chosen?.side
+  return { facet: shown.facet, side: heldOrFirstSide(shown.facet, heldSide) }
 }
 
 /**
@@ -148,7 +149,7 @@ export function useShownBayFacet(
     ...shown,
     selectSurface: (target) => surfaceSelection.select(target),
     selectFacet: (next, hasCladding) => {
-      const target = { facet: next, side: outdoorSideOf(next, side) }
+      const target = { facet: next, side: heldOrFirstSide(next, side) }
       setChosen({ index: next.index, side: target.side })
       surfaceSelection.select(facetTarget(target, surface, { floorId, hasCladding }))
     },
