@@ -16,7 +16,7 @@ import { meshesOf } from './wall-test-support'
 const UPPER_STORY_ELEVATION_MM = 3000
 const IMAGE: SurfaceImagePlacement = {
   tileSize: { width: 900, height: 300 },
-  rotationDeg: 0,
+  rotationDeg: 30,
   floorElevation: UPPER_STORY_ELEVATION_MM,
 }
 
