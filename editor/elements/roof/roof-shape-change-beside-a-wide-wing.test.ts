@@ -23,19 +23,30 @@ function expectWing({ gablesOf, guttersOf }: House, gables: string[], gutters: s
 
 describe('"Gable" on a wide wing that runs into a main roof', () => {
   it.each([
-    { name: 'a mansard, which hides its inner end', main: mansardMain(), wing: wideWing() },
     {
-      name: 'a gambrel, which hides its inner end',
+      name: 'a mansard, which hides its inner end',
+      main: mansardMain(),
+      wing: wideWing(),
+      gables: ['south', 'north'],
+    },
+    {
+      name: 'a hip with lower eaves',
+      main: mainRoof(),
+      wing: raised(wideWing(), 1200),
+      gables: ['south', 'north'],
+    },
+    {
+      name: 'a gambrel, where a gable on its inner end would show',
       main: inTwoPlanes(mainRoof(), 'gambrel'),
       wing: wideWing(),
+      gables: ['south'],
     },
-    { name: 'a hip with lower eaves', main: mainRoof(), wing: raised(wideWing(), 1200) },
-  ])('takes the ridge toward $name', ({ main, wing }) => {
+  ])('takes the ridge toward $name', ({ main, wing, gables }) => {
     const house = houseOf([main, wing])
 
     house.press('wing', 'gable')
 
-    expect(house.gablesOf('wing')).toEqual(['south', 'north'])
+    expect(house.gablesOf('wing')).toEqual(gables)
   })
 })
 
