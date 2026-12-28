@@ -1,5 +1,6 @@
 /* eslint-disable no-magic-numbers -- the places and sizes of the sample openings */
 import { houseProject } from '../bay/bay-house-test-support'
+import { boxRoof } from '../commands/testing/box-roof'
 import {
   BUILTIN_ELEMENT_KINDS,
   OPENING_NODE_PREFIX,
@@ -16,6 +17,7 @@ import {
   treatmentForPattern,
 } from '../index'
 import type { OpeningStoneState, SceneGraph, SurfaceRef, SurfaceTreatment } from '../index'
+import type { Roof } from '../model/roof'
 import type { Floor, Opening, Project, Wall } from '../model/types'
 import { expectedStones, type Extent } from './opening-stone-boxes-test-support'
 import type { OpeningStoneInput } from './opening-stones'
@@ -185,4 +187,28 @@ export function expectedState({
       ...(lintel ? { lintel: boxOf('lintel', lintel) } : {}),
     }),
   }
+}
+
+/** The house is 8000 by 6000 with walls 150 thick and 2700 high, so their outer faces are 75 out. */
+const HOUSE = { widthMm: 8000, depthMm: 6000 }
+
+/** A hip roof on the center lines of the walls, so it falls outward across each of them. */
+export function roofAt(plateHeight: number, pitch = 0.5): Roof {
+  return { ...boxRoof('roof', { ...HOUSE, pitch }), plateHeight }
+}
+
+/** As the roof tools draw it: the outline, and so the plate line, on the outer faces of the walls. */
+export function roofFromTheOuterFaces(overhang = 400): Roof {
+  const outer = { westMm: -75, southMm: -75, widthMm: 8150, depthMm: 6150 }
+  return { ...boxRoof('roof', { ...outer, pitch: 0.5, overhang }), plateHeight: 2700 }
+}
+
+/** The same roof with a box gutter 100 deep on its south eave, of which the floor is at 2400. */
+export function roofWithASouthGutter(width: number): Roof {
+  const roof = roofFromTheOuterFaces()
+  const gutter = { kind: 'box' as const, width, depth: 100, liner: 'copper' as const }
+  const outline = roof.outline.map((edge) =>
+    edge.id === 'roof-south' ? { ...edge, gutter } : edge,
+  )
+  return { ...roof, outline }
 }
