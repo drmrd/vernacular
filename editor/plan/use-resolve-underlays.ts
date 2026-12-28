@@ -35,10 +35,14 @@ interface DecodeDeps {
 // the bitmap cache. Returns true when a bitmap was cached. A missing asset (the
 // backend did not persist it) or a decode failure still leaves the underlay
 // undrawn (returns false), but the user is told which of the two happened and
-// what to do about it rather than the open degrading in silence.
+// what to do about it rather than the open degrading in silence. Bytes that arrive
+// after an unmount are not decoded.
 async function resolveUnderlayBitmap(deps: DecodeDeps, contentHash: string): Promise<boolean> {
   try {
     const bytes = await deps.assets.get(contentHash)
+    if (!deps.isMounted()) {
+      return false
+    }
     if (bytes === undefined) {
       deps.notify(MISSING_UNDERLAY_IMAGE_MESSAGE)
       return false
