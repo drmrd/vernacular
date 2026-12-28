@@ -42,6 +42,10 @@ request of the plan. No view draws a porch yet.
 This record changes sections 4.2, 4.4, 5, 8.1, 13, and 17 of
 `docs/specs/2026-12-04-roofs-and-porches.md` (see "Spec changes"). The spec edits land in the same commit.
 
+Note of 28 December 2026: the rules for steps below compare a flight with its own porch only.
+[[ADR-0333-steps-of-a-porch-that-a-person-places-keep-clear-of-the-house]] adds a rule against the
+house. It holds in the two commands that add and set steps, and `checkedPorch` does not know it.
+
 ## Context
 
 ADR-0245 made the porch one parametric entity, and ADR-0246 put it in the public beta with the
