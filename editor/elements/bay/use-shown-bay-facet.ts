@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import {
   exteriorRegionRef,
-  facetWallIdPrefix,
   storyExteriorRef,
   surfaceKey,
+  takesCladding,
   type Bay,
   type SurfaceRef,
 } from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
+import { isFacetFaceOfBay } from '../../paint/entity-surface'
 import { sideOnWall } from '../../plan/wall-face-options'
 import { facetTarget, shownFacet, type CladdableFacet, type ShownFacet } from './bay-facet-finish'
 
@@ -21,17 +22,14 @@ export interface ShownBayFacet extends ShownFacet {
 
 /** Whether a surface is the outside of a facet of the bay, also of one that is gone or indoors. */
 function isFacetRegionOfBay(surface: SurfaceRef | null, bay: Bay): surface is SurfaceRef {
-  return (
-    surface?.kind === 'wall-face' &&
-    surface.region === 'exterior' &&
-    surface.wallId.startsWith(facetWallIdPrefix(bay.id))
-  )
+  return surface !== null && isFacetFaceOfBay(surface, bay.id) && takesCladding(surface)
 }
 
 /**
  * Makes the surface that the section shows active in place of the outside of a facet of this bay
  * that the section offers no more, as after a bow lost segments, because "Apply texture" writes to
- * the active surface. A face of anything else stays active: the selection may be about to change it.
+ * the active surface. A room side of a facet stays active, as after a click on it in 3D. A face of
+ * another wall or bay stays too: the selection may be about to change it.
  */
 function useReplaceLostRegion(bay: Bay, shownSurface: SurfaceRef | undefined): void {
   const active = useActiveSurface()
@@ -59,12 +57,12 @@ export function useShownBayFacet(
   const surfaceSelection = useSurfaceSelection()
   const [chosenIndex, setChosenIndex] = useState<number>()
   const isStory = active === null || active.kind === 'story-exterior'
-  const facetShown = shownFacet(facets, active, chosenIndex)
-  const shown = facetShown && {
-    ...facetShown,
+  const facetAndSide = shownFacet(facets, active, chosenIndex)
+  const shown = facetAndSide && {
+    ...facetAndSide,
     surface: isStory
       ? storyExteriorRef(floorId)
-      : exteriorRegionRef(facetShown.facet.wallId, facetShown.side),
+      : exteriorRegionRef(facetAndSide.facet.wallId, facetAndSide.side),
   }
   useReplaceLostRegion(bay, shown?.surface)
   if (shown === undefined) return undefined

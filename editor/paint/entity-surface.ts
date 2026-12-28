@@ -125,7 +125,7 @@ function isSameSurface(one: SurfaceRef, other: SurfaceRef): boolean {
 }
 
 /** Whether a surface is a face of a facet of the bay `bayId`. */
-function isFacetFaceOfBay(surface: SurfaceRef, bayId: string): boolean {
+export function isFacetFaceOfBay(surface: SurfaceRef, bayId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId.startsWith(facetWallIdPrefix(bayId))
 }
 
