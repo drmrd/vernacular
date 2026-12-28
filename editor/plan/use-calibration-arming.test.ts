@@ -2,6 +2,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest'
 import { renderHook, act, cleanup } from '@testing-library/react'
 import type { ActiveToolValue, ToolId } from '../tools/active-tool-context'
 import { IDLE_CALIBRATION_TOOL, type CalibrationToolState } from './calibration-tool'
+import { ESCAPES_OF_A_LIST, focusedList } from './focused-list-test-support'
 import { wasKeystrokeClaimed } from './keyboard-guard'
 import { useCalibrationArming } from './use-calibration-arming'
 
@@ -173,17 +174,6 @@ describe('useCalibrationArming disarms when the tool leaves calibrate', () => {
     expect(view.result.current.knownDistanceText).toBe('3 m')
   })
 })
-
-const ESCAPES_OF_A_LIST: readonly (readonly [string, KeyboardEventInit])[] = [
-  ['Escape', {}],
-  ['Ctrl+Escape', { ctrlKey: true }],
-]
-
-function focusedList(): HTMLSelectElement {
-  const list = document.body.appendChild(document.createElement('select'))
-  list.focus()
-  return list
-}
 
 describe('useCalibrationArming leaves Escape on a focused list to the list', () => {
   it.each(ESCAPES_OF_A_LIST)(

@@ -9,6 +9,7 @@ import {
   type Editor,
 } from './selection-keyboard-test-support'
 import { buildEditorOfTwoStories } from './clipboard-test-support'
+import { focusedList } from './focused-list-test-support'
 import { handleSelectionKey, type SelectionKeyContext } from './selection-key-actions'
 
 const PANEL_TEXT = 'Invented cottage, north room'
@@ -151,12 +152,6 @@ describe('a clipboard key that the plan keeps while text is marked', () => {
     await vi.waitFor(() => expect(walls()).toHaveLength(1))
   })
 })
-
-function focusedList(): HTMLElement {
-  const list = addToPage('<select><option>Single door</option></select>')
-  list.focus()
-  return list
-}
 
 describe('Mod+C from a focused list', () => {
   it('copies the wall while no text is marked', () => {
