@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { standingFaces } from '../geometry/wall-face'
 import {
+  mouthsOf,
+  mouthsStrokedAcross,
   openPointsOffTheLines,
   starArbitrary,
   starWalls,
@@ -262,6 +264,24 @@ describe('the face lines of walls that leave one point', () => {
         expect(openPointsOffTheLines(walls, lines)).toEqual([])
       }),
       { examples: [[FLUSH_FILL]], numRuns: STAR_RUNS, seed: STAR_SEED },
+    )
+  })
+
+  it('hold no line across the mouth of a thinner wall that ends on them', () => {
+    const sharpCorner: StarArm[] = [
+      { thickness: THICK_MM, degrees: 0 },
+      { thickness: THIN_MM, degrees: 45 },
+    ]
+    expect(mouthsOf(starWalls(sharpCorner))).not.toEqual([])
+
+    fc.assert(
+      fc.property(starArbitrary(), (arms) => {
+        const walls = starWalls(arms)
+        const { faceLines } = cutWalls(cutInputOf(walls))
+
+        expect(mouthsStrokedAcross(walls, faceLines)).toEqual([])
+      }),
+      { examples: [[sharpCorner]], numRuns: STAR_RUNS, seed: STAR_SEED },
     )
   })
 })
