@@ -7,9 +7,16 @@ import {
   UPPER_FLOOR_ID,
   houseWithUpperFloor,
 } from '../../../core/bay/bay-house-test-support'
-import { bondOf, inSize, sizeList } from '../../paint/cladding-values-brick-size-test-support'
+import {
+  bondOf,
+  field,
+  inSize,
+  sizeList,
+} from '../../paint/cladding-values-brick-size-test-support'
 import { paintOf } from '../../paint/cladding-values-fixtures-test-support'
+import { installFakeClock, typingUser } from '../../plan/live-field-test-support'
 import { scopeOption } from '../../plan/wall-finish-section-outside-fixtures-test-support'
+import { typeAndPause } from '../live-inspector-test-support'
 import { inspect, storyProject } from './wall-inspector-live-test-support'
 
 afterEach(cleanup)
@@ -43,5 +50,23 @@ describe('the story actions of the wall inspector with a brick bond', () => {
 
     expect(paint()).toStrictEqual(paintOf([STORY, STORY_BOND]))
     expect(sizeList()).toHaveDisplayValue('Roman, 1889')
+  })
+})
+
+describe('a brick length typed for a wall that shows the bond of its story', () => {
+  installFakeClock()
+
+  it('gives the wall a bond of its own and keeps the focus in the same field', async () => {
+    const project = { ...storyProject(), paint: paintOf([STORY, STORY_BOND]) }
+    const { paint } = inspect('south', project)
+    await typingUser().click(scopeOption('This wall'))
+    const input = field('Brick length')
+
+    await typeAndPause(input, '250')
+
+    const own = { ...STORY_BOND, brick: { ...STORY_BOND.brick!, length: 250 } }
+    expect(paint()).toStrictEqual(paintOf([STORY, STORY_BOND], [SOUTH_FACE, own]))
+    expect(field('Brick length')).toBe(input)
+    expect(input).toHaveFocus()
   })
 })
