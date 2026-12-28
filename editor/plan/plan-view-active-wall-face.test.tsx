@@ -114,6 +114,21 @@ describe('the plan view marks the outdoor faces that a cladding choice reaches',
     expect(markedOuterWalls(plan)).toEqual(['south'])
   })
 
+  it('draws nothing anew while the pointer moves along the face that it has highlighted', () => {
+    const recorder = recordThePaint()
+    const story = mountRoofTool()
+    act(() => story.selection.setSelection([elementRefOf('wall:wall-0')]))
+    story.moveTo({ x: 2000, y: -WALL_THICKNESS_MM / 2 })
+    const drawings = drawingsOf(recorder)
+
+    story.moveTo({ x: 2100, y: -WALL_THICKNESS_MM / 2 })
+    expect(drawingsOf(recorder)).toBe(drawings)
+
+    // The inner side is another highlight, so the pointer above was not simply unheard.
+    story.moveTo({ x: 2100, y: WALL_THICKNESS_MM / 2 })
+    expect(drawingsOf(recorder)).toBeGreaterThan(drawings)
+  })
+
   it('marks every outdoor face for the active story', () => {
     const plan = mountPlanOverAHouseWithAStack()
 
