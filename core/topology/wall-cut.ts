@@ -5,7 +5,13 @@ import { type WallFaceGap, wallFaceGeometry, type WallFaceStretch } from '../geo
 import type { Point } from '../model/types'
 import { canonicalOuterLoop } from '../scene/winding'
 
-import { type FaceLine, partWithoutMouths, type WallEnd } from './face-mouths'
+import {
+  type FaceLine,
+  partWithoutMouths,
+  type WallBody,
+  type WallEnd,
+  withoutHiddenEnds,
+} from './face-mouths'
 import { junctionFans, type JunctionFans } from './junction-fans'
 import { simpleLoops } from './junction-fill'
 import { type JunctionOpeningInput, openingGroundAt, type WallCutInput } from './junction-openings'
@@ -24,8 +30,8 @@ export interface WallCut {
   readonly solid: readonly Point[][]
   /**
    * For each edge of the graph, the face lines to stroke, in the order of its stretches, the plus
-   * face first. A line stops at the two corners of a wall end that stands on it and goes on past
-   * them (ADR-0331, decision 10).
+   * face first. A line is open where the end of a thinner wall stands on it or hides it (ADR-0331,
+   * decision 10).
    */
   readonly faceLines: readonly (readonly FaceLine[])[]
 }
@@ -84,38 +90,46 @@ interface CutMaterial {
   readonly cores: readonly JunctionCore[]
 }
 
-/** The face lines of each edge, open where other cut material at its two junctions stands on them. */
+/** The face lines of each edge, open where other cut material near it stands on them or hides an end. */
 function strokedFaceLines(cut: CutMaterial): FaceLine[][] {
   return cut.footprints.map(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) => {
-    const sides = sidesBeside(cut, edgeIndex)
+    const bodies = bodiesBeside(cut, edgeIndex)
+    const sides = bodies.flatMap(ringEdges).map(({ from, to }): WallEnd => [from, to])
+    const stroked = (face: FaceLine, part: FaceLine): readonly FaceLine[] =>
+      withoutHiddenEnds(part, bodies).flatMap((shown) => partWithoutMouths(face, shown, sides))
     return (cut.stretches[edgeIndex] as WallFaceStretch[]).flatMap(({ plusFace, minusFace }) => [
-      ...partWithoutMouths([aPlus, bPlus], plusFace, sides),
-      ...partWithoutMouths([aMinus, bMinus], minusFace, sides),
+      ...stroked([aPlus, bPlus], plusFace),
+      ...stroked([aMinus, bMinus], minusFace),
     ])
   })
 }
 
 /**
- * The sides of the thinner walls and of the fills that meet an edge at its junctions. A wall no
- * thinner than the edge is not looked at, so walls of one thickness cost one comparison each. The
- * pieces held in an opening are left out: they can be part of the wall of the edge itself.
+ * The thinner walls and the fills that meet an edge at its junctions, or meet the next piece of the
+ * same wall: a wall that ends on the far side can split the thick wall inside the mouth of a thin
+ * one, and the thin wall then meets only one of the two pieces. A wall no thinner than the edge is
+ * not looked at, so walls of one thickness cost one comparison each. The pieces held in an opening
+ * are left out: they can be part of the wall of the edge itself.
  */
-function sidesBeside(cut: CutMaterial, edgeIndex: number): WallEnd[] {
+function bodiesBeside(cut: CutMaterial, edgeIndex: number): WallBody[] {
   const { graph, thicknessByEdge, fans, stretches, cores } = cut
-  const { a, b } = graph.edges[edgeIndex] as GraphEdge
+  const { wallId } = graph.edges[edgeIndex] as GraphEdge
   const thickness = thicknessByEdge[edgeIndex] as number
-  const thinnerNeighbors = [a, b]
-    .flatMap((junction) => fans.get(junction) as readonly number[])
-    .filter((other) => (thicknessByEdge[other] as number) < thickness)
-  const rings = [
-    ...thinnerNeighbors
-      .flatMap((other) => stretches[other] as WallFaceStretch[])
-      .map(({ poche }) => poche),
+  const meeting = (index: number): readonly number[] => {
+    const { a, b } = graph.edges[index] as GraphEdge
+    return [a, b].flatMap((junction) => fans.get(junction) as readonly number[])
+  }
+  const run = meeting(edgeIndex).filter((other) => graph.edges[other]?.wallId === wallId)
+  const thinner = [...new Set(run.flatMap(meeting))].filter(
+    (other) => (thicknessByEdge[other] as number) < thickness,
+  )
+  return [
+    ...thinner.flatMap((other) => stretches[other] as WallFaceStretch[]).map(({ poche }) => poche),
     ...cores
-      .filter(({ edgeIndexes }) => edgeIndexes.includes(edgeIndex))
-      .flatMap(({ clear }) => clear),
+      .filter(({ edgeIndexes }) => run.some((piece) => edgeIndexes.includes(piece)))
+      .flatMap(({ clear }) => clear)
+      .flatMap(convexParts),
   ]
-  return rings.flatMap(ringEdges).map(({ from, to }) => [from, to])
 }
 
 function gapsOf(gapsByEdge: WallCutInput['gapsByEdge'], edgeIndex: number): readonly WallFaceGap[] {
