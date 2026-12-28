@@ -7,7 +7,7 @@ import { type WallFaceGap, wallFaceGeometry, type WallFaceStretch } from '../geo
 import type { Point } from '../model/types'
 import { canonicalOuterLoop } from '../scene/winding'
 
-import { farEnd } from './buried-wall-ends'
+import { farEnd, standingFan } from './buried-wall-ends'
 import {
   type BodiesAt,
   bodiesMeeting,
@@ -21,7 +21,7 @@ import {
 import { junctionFans, type JunctionFans } from './junction-fans'
 import { simpleLoops } from './junction-fill'
 import { type JunctionOpeningInput, openingGroundAt, type WallCutInput } from './junction-openings'
-import type { WallFootprint } from './wall-footprint'
+import { isPointFootprint, type WallFootprint } from './wall-footprint'
 import type { GraphEdge, PlanarGraph } from './wall-graph'
 import { wallJunctions } from './wall-junctions'
 
@@ -170,18 +170,20 @@ function piecesGoingOnFrom(cut: CutMaterial, edgeIndex: number): number[] {
 }
 
 /**
- * The thinner walls and the fills that meet a straight run at its junctions. A wall no thinner than
- * the run is not looked at. The pieces held in an opening are left out: they can be part of the wall
- * of the run itself.
+ * The thinner walls and the fills that meet a straight run at its junctions. A wall that goes on
+ * from a buried piece meets the run in its place. A wall no thinner than the run is not looked at.
+ * The pieces held in an opening are left out: they can be part of the wall of the run itself.
  */
 function bodiesBeside(cut: CutMaterial, run: ReadonlySet<number>): WallBody[] {
-  const { graph, thicknessByEdge, fans, stretches, cores } = cut
+  const { graph, thicknessByEdge, footprints, stretches, cores } = cut
+  const isBuried = (edgeIndex: number): boolean =>
+    isPointFootprint(footprints[edgeIndex] as WallFootprint)
   const meeting = [...run].flatMap((piece) => {
     const { a, b } = graph.edges[piece] as GraphEdge
     return [a, b].flatMap((junction) =>
-      (fans.get(junction) as readonly number[]).filter(
-        (other) => (thicknessByEdge[other] as number) < (thicknessByEdge[piece] as number),
-      ),
+      standingFan(cut, junction, isBuried)
+        .map(({ edgeIndex }) => edgeIndex)
+        .filter((other) => (thicknessByEdge[other] as number) < (thicknessByEdge[piece] as number)),
     )
   })
   return [
