@@ -19,12 +19,12 @@ const WRITES_ONE_COMMAND_PER_ACTION: readonly string[] = [
   'editor/plan/dispatch-wall-vertex.ts',
   'editor/plan/selection-key-actions.ts',
   'editor/plan/underlay-menu-panel.tsx',
+  'editor/plan/use-calibration-interaction.ts',
   'editor/plan/use-dimension-tool.ts',
   'editor/plan/use-furniture-placement.ts',
   'editor/plan/use-load-underlay-image.ts',
   'editor/plan/use-opening-placement.ts',
   'editor/plan/use-stair-placement.ts',
-  'editor/plan/use-underlay.ts',
 ]
 
 function planFilesWritingToTheSession(): string[] {
