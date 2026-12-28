@@ -1,8 +1,10 @@
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { rotatePoint } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
+import { openPointsOffTheLines, starArbitrary, starWalls } from '../topology/open-face-test-support'
 import { at, partitionEndingAt, wallOf } from '../topology/partition-end-test-support'
 import { wallNetworkFor } from '../topology/wall-network-memo'
 import { LONG_WALL_MM, ORIGIN, radiansOf } from './chimney-sharp-corner-test-support'
@@ -17,6 +19,8 @@ import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
 const HALF_THICKNESS_MM = 100
 const PROBE_MM = 10
 const FREE_WALL_LENGTH_MM = 4000
+const STAR_RUNS = 200
+const STAR_SEED = 20261228
 
 function lineBetween(
   lines: readonly WallFaceLine[],
@@ -202,5 +206,19 @@ describe('wallFaceLines where a face holds only part of the end of a thinner wal
     expect(keys).toHaveLength(8)
     expect(keys).toContain('(0, 225) (144, 225) true')
     expect(keys).toContain('(306, 225) (3000, 225) true')
+  })
+})
+
+describe('wallFaceLines where walls leave one point', () => {
+  it('has a line at each point of a face with open ground beside it', () => {
+    fc.assert(
+      fc.property(starArbitrary(), (arms) => {
+        const walls = starWalls(arms)
+        const lines = wallFaceLines(floorOf(walls)).map(({ start, end }) => [start, end] as const)
+
+        expect(openPointsOffTheLines(walls, lines)).toEqual([])
+      }),
+      { numRuns: STAR_RUNS, seed: STAR_SEED },
+    )
   })
 })

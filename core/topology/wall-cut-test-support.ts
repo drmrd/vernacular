@@ -1,10 +1,56 @@
 import { dot, shift, subtract, unit } from '../geometry/vector'
-import type { WallFaceGap } from '../geometry/wall-face'
+import { standingFaces, type WallFaceGap } from '../geometry/wall-face'
 import type { Point, Wall } from '../model/types'
 import type { ClearSpan } from './wall-cover-test-support'
 import { cutWalls } from './wall-cut'
 import type { WallCutInput } from './junction-openings'
+import { at, wallOf } from './partition-end-test-support'
 import { buildWallGraph } from './wall-graph'
+
+export type Line = readonly [Point, Point]
+
+const TENTHS_PER_MM = 10
+const ARM_MM = 3000
+const HALF_TURN_DEGREES = 180
+
+/** A 3000 mm wall that leaves the origin, `degrees` counterclockwise from the x axis. */
+export function arm(id: string, thickness: number, degrees: number): Wall {
+  const angle = (degrees * Math.PI) / HALF_TURN_DEGREES
+  const far = at(ARM_MM * Math.cos(angle), ARM_MM * Math.sin(angle))
+  return wallOf(id, [at(0, 0), far], thickness)
+}
+
+// Adding zero turns a negative zero into zero, which `toEqual` tells apart.
+const tenth = (value: number): number => Math.round(value * TENTHS_PER_MM) / TENTHS_PER_MM + 0
+
+const rounded = (lines: readonly Line[]): Line[] =>
+  lines.map(
+    ([start, end]): Line => [at(tenth(start.x), tenth(start.y)), at(tenth(end.x), tenth(end.y))],
+  )
+
+export const line = (start: [number, number], end: [number, number]): Line => [
+  at(...start),
+  at(...end),
+]
+
+/** For each wall, the lines that the cut gives to stroke and the standing faces of its stretches. */
+export function cutLines(walls: readonly Wall[], clear: readonly ClearSpan[] = []) {
+  const input = cutInputOf(walls, clear)
+  const { faceLines, stretches } = cutWalls(input)
+  const piecesOf = (wallId: string): number[] =>
+    input.graph.edges.flatMap((edge, index) => (edge.wallId === wallId ? [index] : []))
+  return Object.fromEntries(
+    walls.map(({ id }) => [
+      id,
+      {
+        stroked: rounded(piecesOf(id).flatMap((index) => faceLines[index]!)),
+        standing: rounded(
+          piecesOf(id).flatMap((index) => stretches[index]!.flatMap(standingFaces)),
+        ),
+      },
+    ]),
+  )
+}
 
 /** The solid rings of the walls, cut at the clear spans. */
 export function solidOf(
