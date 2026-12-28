@@ -130,6 +130,16 @@ describe('the schema revision with the size of a brick', () => {
     }
   })
 
+  it('says what a brick means and what the scale of a bond measures', () => {
+    const schema = publishedSchema(VERSION_WITH_BRICK, REVISION_WITH_BRICK)
+    const published = definitionsOf(schema).SurfaceTreatment?.description as string | undefined
+    const description = published?.replace(/\s+/g, ' ')
+
+    expect(description).toContain('stone or brick course height')
+    expect(description).toContain('`brick` belongs to a brick bond')
+    expect(description).toContain('does not scale the lengths of `brick`')
+  })
+
   it('changes nothing but the brick and the description of a surface treatment', () => {
     const before = publishedSchema(VERSION_WITH_BRICK, REVISION_BEFORE_BRICK)
     const after = publishedSchema(VERSION_WITH_BRICK, REVISION_WITH_BRICK)
