@@ -272,9 +272,12 @@ whole upstairs plan. From above, all of that hides the roof.
   "Gable" is pressed. The roof itself is drawn as it was saved, because the joins only feed the
   Form picker and its buttons.
 - A wing wider than it is deep that runs into a roof which hides its inner end takes its ridge toward
-  that roof, with a gable on each end. A raised wing does the same. When the tip of the inner gable
-  still shows, over a quarter of the end at most, the notice names it. A saved wing with gables on its
-  flanks keeps them until "Turn ridge".
+  that roof, with a gable on each end. When the tip of the inner gable still shows, over a quarter of
+  the end at most, the notice names it. A raised wing takes the same ridge, and its inner gable can
+  stand above the main roof along its whole length. The notice names that gable too. A saved wing
+  with gables on its flanks keeps them until "Turn ridge".
+- A wide, low roof that holds most of a taller block also takes its ridge toward the block, because
+  only the outlines count. "Turn ridge" lays it along the block.
 - Some gables can still stand on another roof, as when each pair of sides has one side that runs into
   another roof and the closer pair takes the eaves. The notice about a gable above another roof names
   these edges.
