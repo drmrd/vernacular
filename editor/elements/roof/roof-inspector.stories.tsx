@@ -78,7 +78,8 @@ export const PlateBelowTheWallHeight: Story = {
   args: LOW_PLATE.args,
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
-    await expect(screen.getByRole('status')).toHaveTextContent(
+    const statuses = screen.getAllByRole('status').map((status) => status.textContent)
+    await expect(statuses).toContain(
       'The plate height is below the wall height, so the roof cuts the walls off below their full height.',
     )
   },

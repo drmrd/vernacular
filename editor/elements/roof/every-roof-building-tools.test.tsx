@@ -144,11 +144,9 @@ async function coverWithTheMainRoof(mounted: Mounted): Promise<void> {
   await coverStory()
   const [covering] = mounted.roofsOn(UPPER_FLOOR_ID)
   const host = {
-    floorId: UPPER_FLOOR_ID,
     floor: mounted.session.getProject().floors.find(({ id }) => id === UPPER_FLOOR_ID)!,
     roof: covering!,
     period: PERIOD,
-    joinedEnds: new Set<string>(),
   }
   dispatch(mounted, roofShapeChangeCommand(host, 'gambrel'))
   const [gambrel] = mounted.roofsOn(UPPER_FLOOR_ID)

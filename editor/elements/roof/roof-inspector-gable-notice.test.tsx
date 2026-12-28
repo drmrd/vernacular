@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { screen, cleanup } from '@testing-library/react'
+import { cleanup } from '@testing-library/react'
 import { ROOF_KIND_ID, createEmptyProject, type Project, type Roof } from '../../../core'
 import {
   crossGableRoof,
@@ -9,6 +9,7 @@ import {
 } from '../../../core/roof/joined-roof-samples-test-support'
 import { renderElementInspector } from '../element-editor-test-support'
 import { roofEditor } from './roof-editor'
+import { statusLines } from './roof-inspector-two-plane-test-support'
 
 afterEach(cleanup)
 
@@ -51,13 +52,13 @@ describe('Roof inspector gable-end wall notice', () => {
   it('names the side of a cross gable wall that shows above the main roof', () => {
     renderGableInspector(projectWith(crossGableRoof(NORTH_Y_PAST_THE_MAIN_RIDGE_MM)))
 
-    expect(screen.getByRole('status')).toHaveTextContent(noticeFor('north'))
+    expect(statusLines()).toEqual([noticeFor('north')])
   })
 
   it('shows no notice once the gable is shortened so its walls end on the main roof', () => {
     renderGableInspector(projectWith(crossGableRoof()))
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(statusLines()).toEqual([])
   })
 
   it('names the side by the compass of the site when north is turned', () => {
@@ -68,13 +69,12 @@ describe('Roof inspector gable-end wall notice', () => {
 
     renderGableInspector(project)
 
-    expect(screen.getByRole('status')).toHaveTextContent(noticeFor('east'))
+    expect(statusLines()).toEqual([noticeFor('east')])
   })
 
   it('shows one notice for each gable-end wall above the main roof', () => {
     renderGableInspector(projectWith(gableWithBothWallsAboveTheMainRoof()))
 
-    const notices = screen.getAllByRole('status').map((notice) => notice.textContent)
-    expect(notices).toEqual([noticeFor('south'), noticeFor('north')])
+    expect(statusLines()).toEqual([noticeFor('south'), noticeFor('north')])
   })
 })

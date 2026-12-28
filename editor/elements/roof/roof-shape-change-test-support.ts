@@ -15,7 +15,7 @@ import {
   roofDispatcher,
 } from '../../../core/commands/handlers/roof-commands-test-support'
 import { hip } from '../../../core/roof/ends-joining-another-roof-test-support'
-import { roofInShape, roofShapeChangeCommand, type RoofShapeChoice } from './roof-shape-change'
+import { roofShapeChangeCommand, type RoofShapeChoice } from './roof-shape-change'
 
 const PERIOD = 'victorian'
 
@@ -52,9 +52,7 @@ export function houseOf(roofs: Roof[]) {
     expect(dispatcher.dispatch(command).status).not.toBe('rejected')
   const press = (...[roofId, shape]: Press): void => {
     const { floor, roof } = standingIn(project, roofId)
-    const joinedEnds = endsJoiningAnotherRoof(roofInShape(roof, PERIOD, shape), floor)
-    const host = { floor, floorId: GROUND_FLOOR_ID, roof, period: PERIOD, joinedEnds } as const
-    send(roofShapeChangeCommand(host, shape))
+    send(roofShapeChangeCommand({ floor, roof, period: PERIOD }, shape))
   }
   const turnRidge = (roofId: string): void => {
     const { floor, roof } = standingIn(project, roofId)

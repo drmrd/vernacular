@@ -17,6 +17,7 @@ import {
 } from '../../../core/roof/roof-samples-test-support'
 import { renderElementInspector } from '../element-editor-test-support'
 import { roofEditor } from './roof-editor'
+import { statusLines } from './roof-inspector-two-plane-test-support'
 
 afterEach(cleanup)
 
@@ -179,7 +180,7 @@ describe('Roof inspector low plate notice', () => {
   it('shows a notice with a status role when the plate height is below the wall height of the floor', () => {
     renderRoof(roofWithPlate(LOW_PLATE_HEIGHT_MM))
 
-    expect(screen.getByRole('status')).toHaveTextContent(LOW_PLATE_NOTICE)
+    expect(statusLines()).toEqual([LOW_PLATE_NOTICE])
   })
 
   it.each([
@@ -188,7 +189,6 @@ describe('Roof inspector low plate notice', () => {
   ])('shows no notice for a plate %s the wall height', (_relation, plateHeight) => {
     renderRoof(roofWithPlate(plateHeight))
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(screen.queryByText(LOW_PLATE_NOTICE)).not.toBeInTheDocument()
+    expect(statusLines()).toEqual([])
   })
 })
