@@ -1,5 +1,5 @@
 import type { Roof, RoofEdgeKind } from '../model/roof'
-import { endsJoiningAnotherRoof } from './ends-joining-another-roof'
+import { endsJoiningAnotherRoof, roofEndsOnFloor } from './ends-joining-another-roof'
 import { roofOfCorners, sampleFloor } from './joined-roof-samples-test-support'
 import { edgeKindsForForm } from './roof-form'
 import { rotated, withKinds } from './roof-form-test-support'
@@ -49,7 +49,7 @@ function withGablePressed(roofs: Roof[], roofId: string): Roof[] {
   const floor = sampleFloor('ground', 0, { roofs })
   return roofs.map((roof) => {
     if (roof.id !== roofId) return roof
-    const kinds = edgeKindsForForm(roof.outline, 'gable', endsJoiningAnotherRoof(roof, floor))
+    const kinds = edgeKindsForForm(roof.outline, 'gable', roofEndsOnFloor(roof, floor))
     return { ...roof, outline: withKinds(roof.outline, kinds) }
   })
 }
