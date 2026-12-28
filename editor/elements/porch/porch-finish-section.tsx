@@ -59,6 +59,7 @@ type PartFinishControlsProps = Pick<PorchFinishSectionProps, 'recent' | 'dispatc
 function PartFinishControls({ surface, treatment, recent, dispatch }: PartFinishControlsProps) {
   return (
     <>
+      <PatternPicker surface={surface} treatment={treatment} dispatch={dispatch} />
       <ColorPicker
         surface={surface}
         finishId={finishIdOf(treatment)}
@@ -74,7 +75,6 @@ function PartFinishControls({ surface, treatment, recent, dispatch }: PartFinish
           dispatch={dispatch}
         />
       )}
-      <PatternPicker surface={surface} treatment={treatment} dispatch={dispatch} />
     </>
   )
 }
