@@ -16,7 +16,7 @@ import { useViewMode, type ViewControls } from '../viewport/view-mode'
 import { DEFAULT_SNAP_PREFERENCES } from './snap-preferences'
 import { useSnapPreferencesStore } from './snap-preferences-context'
 import type { SnapPreferencesStore } from './snap-preferences-store'
-import { surfaceActivator } from './surface-activation-test-support'
+import { surfaceProbes } from './surface-activation-test-support'
 import { screenToWorld, worldToScreen, type Viewport } from './viewport'
 import { useViewport, type ViewportValue } from './viewport-context'
 
@@ -211,7 +211,7 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
     changeActiveFloor: (floorId: string) => act(() => activeFloor.setActiveFloorId(floorId)),
     /** Makes the tool of that id the active one, which puts the tool in use away. */
     changeTool: (toolId: string) => act(() => activeTools(probed).setTool(toolId)),
-    activateSurface: surfaceActivator(probed),
+    ...surfaceProbes(probed),
     turnSnappingOff: () => act(() => probed.snap?.setEnabled(false)),
     /** Zooms the plan to `scale` pixels per millimeter, which sets the catch radius in millimeters. */
     zoomTo: (scale: number) =>

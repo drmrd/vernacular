@@ -14,8 +14,14 @@ function surfaceStore({ surfaces }: SurfaceProbe): SurfaceSelectionStore {
 }
 
 /** Makes `surface` the active one, which a paint would go onto; null leaves none active. */
-export const surfaceActivator = (probe: SurfaceProbe) => (surface: SurfaceRef | null) =>
+const surfaceActivator = (probe: SurfaceProbe) => (surface: SurfaceRef | null) =>
   act(() => {
     if (surface === null) surfaceStore(probe).clear()
     else surfaceStore(probe).select(surface)
   })
+
+/** Sets the active surface, and reads the one that the inspector and the library would read. */
+export const surfaceProbes = (probe: SurfaceProbe) => ({
+  activateSurface: surfaceActivator(probe),
+  activeSurface: () => surfaceStore(probe).getActiveSurface(),
+})

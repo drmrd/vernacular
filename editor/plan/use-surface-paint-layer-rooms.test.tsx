@@ -220,6 +220,24 @@ describe('the mark of the active walls on the plan', () => {
     expect(plan.accentLines()).toEqual([])
   })
 
+  it('stays on the active room when its first finish, and the undo of it, rename the room', () => {
+    const plan = mountCladPlan(houseProject(partitionedFloor()))
+    const westWallsNow = () => wallsOfRoomAt(plan.session.getProject(), WEST_POINT)
+    const unfinished = westWallsNow()
+    plan.activateSurface(unfinished)
+
+    plan.paint(unfinished, FINISHES.paint)
+
+    expect(westWallsNow()).not.toEqual(unfinished)
+    expect(plan.markedAt(MARKS)).toEqual(WEST_STRETCHES)
+    expect(plan.activeSurface()).toEqual(westWallsNow())
+
+    plan.undo()
+
+    expect(plan.markedAt(MARKS)).toEqual(WEST_STRETCHES)
+    expect(plan.activeSurface()).toEqual(unfinished)
+  })
+
   it('runs along every stretch toward a room for the walls of the story, of that story only', () => {
     const upper = houseFloor([], { id: UPPER_FLOOR_ID, elevation: STOREY_MM, walls: [] })
     const plan = mountCladPlan(houseProject(partitionedFloor(), upper))
