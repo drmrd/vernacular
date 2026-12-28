@@ -15,6 +15,7 @@ related:
     decisions/ADR-0211-stored-indexeddb-records-become-files,
     decisions/ADR-0240-the-recovered-copy-is-set-aside-until-the-recovery-prompt-is-answered,
     decisions/ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing,
+    decisions/ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save,
   ]
 sourceFiles:
   [
@@ -36,7 +37,7 @@ sourceFiles:
     tests/architecture/app-reaches-stores-through-flows.test.ts,
   ]
 status: current
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 # ADR-0318: Stored projects stay reachable when a store or a write fails
@@ -46,6 +47,11 @@ updated: 2026-12-26
 Accepted on 24 December 2026 with the plan `docs/plans/2026-12-24-keep-user-data-safe.md`. The
 code follows in the cycles of that plan. This record explains the changes to sections 5.6, 5.7,
 5.8, 5.9 and 5.10 of `docs/specs/2026-11-15-session-layer-and-document-identity.md`.
+
+This record does not say what happens when a recovery snapshot cannot be written.
+[[ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save]] does: the save runs without
+it. A first save can therefore run with no snapshot behind it. If the tab ends during that save, it
+leaves the empty plan file with no readable snapshot of decision 10, and the project did not open.
 
 ## Context
 
