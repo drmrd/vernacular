@@ -10,7 +10,7 @@ import {
 } from '../plan/live-field-test-support'
 import { APPLIED_OUTCOME, rejectedOutcome } from '../plan/rejected-outcome-test-support'
 import { LIVE_ENTRY_PAUSE_MS } from '../plan/use-live-entry'
-import { pitchRangeMessage } from './pitch-entry'
+import { pitchHint, pitchRangeMessage } from './pitch-entry'
 import { PitchField } from './pitch-field'
 
 installFakeClock()
@@ -164,6 +164,32 @@ describe('Enter and blur in a live pitch field', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(pitchRangeMessage('imperial'))
     expect(field.input).toHaveValue(BEYOND_THE_RANGE)
     expect(field.liveEdit.commit).not.toHaveBeenCalled()
+  })
+})
+
+describe('a ratio in a live pitch field', () => {
+  it('says nothing while 6/ is typed, and sends the pitch once 6/12 stands', async () => {
+    const field = renderLivePitchField(0.75)
+    await field.retype('6/')
+    elapse(LIVE_ENTRY_PAUSE_MS)
+    expect(field.sent()).toEqual([])
+    expect(field.input).not.toHaveAttribute('aria-invalid')
+
+    await field.user.type(field.input, '12')
+    elapse(LIVE_ENTRY_PAUSE_MS)
+
+    expect(field.sent()).toEqual([STORED_PITCH])
+    expect(field.input).toHaveValue('6/12')
+  })
+
+  it('says what to type when the field is left at 6/', async () => {
+    const field = renderLivePitchField()
+    await field.retype('6/')
+
+    await field.user.tab()
+
+    expect(screen.getByText(pitchHint('imperial'))).toBeInTheDocument()
+    expect(field.sent()).toEqual([])
   })
 })
 

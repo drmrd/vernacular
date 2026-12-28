@@ -8,7 +8,7 @@ import {
   mansardRoof,
 } from '../../../core/roof/two-plane-roof-samples-test-support'
 import { typeInto } from '../field-entry-test-support'
-import { formatPitch, parsePitchOrLevel, pitchOrLevelRangeMessage } from '../pitch-entry'
+import { formatPitch, parsePitchOrLevel, pitchHint, pitchOrLevelRangeMessage } from '../pitch-entry'
 import {
   renderRoofInspector,
   ruleSentenceFor,
@@ -254,16 +254,21 @@ describe('Roof inspector refusals of the fields of a two-plane roof', () => {
     },
   )
 
-  it.each(['-1', 'abc'])(
-    'says the range that Upper pitch takes, 0 included, for %s',
-    async (text) => {
-      renderRoofInspector(roof)
+  it('says the range that Upper pitch takes, 0 included, for -1', async () => {
+    renderRoofInspector(roof)
 
-      await typeInto('Upper pitch', text)
+    await typeInto('Upper pitch', '-1')
 
-      expect(screen.getByText(pitchOrLevelRangeMessage('metric'))).toBeInTheDocument()
-    },
-  )
+    expect(screen.getByText(pitchOrLevelRangeMessage('metric'))).toBeInTheDocument()
+  })
+
+  it('says what to type in Upper pitch for abc', async () => {
+    renderRoofInspector(roof)
+
+    await typeInto('Upper pitch', 'abc')
+
+    expect(screen.getByText(pitchHint('metric'))).toBeInTheDocument()
+  })
 })
 
 describe('Roof inspector fields after an undo', () => {
