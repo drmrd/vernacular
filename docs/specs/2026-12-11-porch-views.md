@@ -15,7 +15,8 @@ steps") and ADR-0289 (handles that an element editor defines) explain the edits 
 pane) explain the edits to sections 8 and 9.4. Revised 2026-12-23: ADR-0293 also explains what an
 armed placement does while a measure is typed (section 8). After the owner's browser check of that
 day it also explains why a new porch has no steps (section 9.2 and decision 4), and the sentences,
-the legend, and the visible flight names (sections 3.4 and 8).
+the legend, and the visible flight names (sections 3.4 and 8). Revised 2026-12-28: ADR-0333 explains
+why steps keep clear of the bays, walls, and chimneys of the house (sections 3.4, 8, and 9.4).
 
 ## 1. Purpose
 
@@ -195,6 +196,14 @@ The inspector also carries the notice of section 12.4 of the roofs and porches s
 whose deck is at or below the grade. It stands with the deck fields, whether or not the porch has
 steps: "The deck is at or below the ground, so the ground hides it. Lower the ground level in the
 Site settings." For a porch with steps it ends with "The steps have no risers." (ADR-0323).
+
+A position, a size, or cheek walls that would bring a flight into a bay window, a wall of the house,
+or a chimney move the flight to the nearest free position on its edge. The Position field shows that
+position, and a sentence under the fields says "Moved to the nearest place clear of a bay window."
+When the edge has no free position the field shows the refusal: "The steps would run into a bay
+window, and this edge has no other place for them". No later change of the house or of the porch
+outline moves steps. If they then run into something, the sentence under their fields is "These steps
+run into a bay window. Move or remove them." (ADR-0333).
 
 ### 3.5 Moving and resizing
 
@@ -500,6 +509,11 @@ spoken. A change of the ground level does the same. In the 3D-only view, a place
 room shows its start, and says so, once a change makes room. The measure and the added flight are
 two undo steps (ADR-0293).
 
+The flight keeps clear of the bays, walls, and chimneys of the house (ADR-0333). Where one of them is
+in the way, the flight snaps to the nearest free position on the edge. An edge with no free position
+has no mark, and a click there gives the refusal of section 3.4 in place of "Place steps on an open
+edge of the selected porch". The arrow keys say the same sentence.
+
 From the keyboard, Enter or Space on the button arms the placement with the flight snapped at the
 starting place, the middle of the longest free stretch of any open edge. The arrow keys move it
 100 mm per press, each press says where it stands, and Enter adds it. While no flight is on show,
@@ -518,7 +532,8 @@ to place steps" in walk mode, and "Walk to place steps" with the orbit camera. A
 view with the plan keeps the flight where it stood. In the 3D-only view the arrow keys follow the
 camera, so Up moves the flight away from the viewer (ADR-0293). They work together with W, A, S, and
 D, which walk. The button never adds a flight at a place of its own choosing. When no open edge has
-room for a flight, the button is unavailable and says why.
+room for a flight, the button is unavailable and says why. If the house is the reason, it names what
+is in the way: "No open edge has room for steps beside a bay window".
 
 The entry also gives a selected porch the handles of 3.5 (decision 5) through the handles field of
 its element editor (ADR-0289). Each step of a drag sends one command with the outline, its edges
@@ -589,7 +604,8 @@ porch and the new outline itself, so a caller must not wind the steps again, for
 edge and a position along it, is required: the flight is centered there and moved into the nearest
 gap between the flights already on the edge. The flight is 1200 mm wide, or as wide as a shorter
 edge allows. The function returns nothing when the edge is unknown or attached, or when no gap
-holds the flight. `startingFlightPlace(porch)` gives the place where a keyboard placement starts,
+holds the flight. With a context that carries the solids of the house, the flight also keeps clear of
+those, here and in the functions below (ADR-0333). `startingFlightPlace(porch)` gives the place where a keyboard placement starts,
 the middle of the longest free stretch of any open edge, and nothing when no open edge has room,
 which is when the button is unavailable.
 
