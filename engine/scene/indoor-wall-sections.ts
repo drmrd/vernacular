@@ -1,4 +1,4 @@
-import { outdoorFaceAt, type DrawnIndoorFace } from '../../core'
+import { wallFaceAt, type DrawnIndoorFace } from '../../core'
 
 import type { GeometrySection } from './geometry-utils'
 import { isWallFaceSection, middleAlongMm, type WallPiece } from './outdoor-wall-sections'
@@ -16,9 +16,7 @@ export function withIndoorFaces(
   const alongMm = middleAlongMm(piece)
   return sections.map((section) => {
     if (!isWallFaceSection(section)) return section
-    const place = { ...section.ref, alongMm }
-    // Indoor and outdoor faces are found by the same rule: wall, side, and distance.
-    const face = indoor.find((candidate) => outdoorFaceAt([candidate], place) !== undefined)
+    const face = wallFaceAt(indoor, { ...section.ref, alongMm })
     return face === undefined
       ? section
       : { ...section, ref: face.surface, pickRef: section.pickRef ?? section.ref }

@@ -19,11 +19,11 @@ interface WallSidePlace {
   alongMm: number
 }
 
-/** The outdoor face that holds a place on a side of a wall; both ends of a face count as on it. */
-export function outdoorFaceAt(
-  faces: readonly OutdoorFace[],
+/** The face that holds a place on a side of a wall; both ends of a face count as on it. */
+export function wallFaceAt<Face extends OutdoorFace>(
+  faces: readonly Face[],
   { wallId, side, alongMm }: WallSidePlace,
-): OutdoorFace | undefined {
+): Face | undefined {
   return faces.find(
     (face) =>
       face.wallId === wallId &&
@@ -31,6 +31,14 @@ export function outdoorFaceAt(
       face.fromMm <= alongMm &&
       alongMm <= face.toMm,
   )
+}
+
+/** The outdoor face that holds a place on a side of a wall. */
+export function outdoorFaceAt(
+  faces: readonly OutdoorFace[],
+  place: WallSidePlace,
+): OutdoorFace | undefined {
+  return wallFaceAt(faces, place)
 }
 
 /** The stretches of the wall sides of a story that stand in the weather, in wall order. */

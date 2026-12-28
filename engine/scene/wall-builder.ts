@@ -56,7 +56,7 @@ export interface WallBuildInput {
   walls: WallSceneNode[]
   openingsByWall: Map<string, OpeningSceneNode[]>
   materials: MaterialProvider
-  /** Without it, every face draws the finish of its whole side. */
+  /** Without it, no face draws the cladding of its story. */
   outdoor?: OutdoorWalls
   /** Without it, no face draws the finish of its room. */
   indoor?: readonly DrawnIndoorFace[]
