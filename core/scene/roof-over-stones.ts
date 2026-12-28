@@ -93,16 +93,30 @@ function cutHeightsOver(
 const CLEAR_OF_ROOFING_MM = 5
 
 /**
- * The lowest of the heights of the roofing, and where each part of it is about that low: between its
- * lowest corners. A part at the flat top of the wall is no roofing.
+ * The places along the wall that bound the stretch where a part of the roofing is no higher than the
+ * limit: its corners up to there, and where its plane reaches the limit between two corners.
+ */
+function boundsUpTo(limitMm: number, part: readonly RoofHeight[]): number[] {
+  const under = part.filter(({ height }) => height <= limitMm)
+  const over = part.filter(({ height }) => height > limitMm)
+  const crossings = under.flatMap((low) =>
+    over.map((high) => {
+      const share = (limitMm - low.height) / (high.height - low.height)
+      return low.alongMm + share * (high.alongMm - low.alongMm)
+    }),
+  )
+  return [...under.map(({ alongMm }) => alongMm), ...crossings]
+}
+
+/**
+ * The lowest of the heights of the roofing, and where each part of it is about that low: up to where
+ * it comes to clear that height. A part at the flat top of the wall is no roofing.
  */
 function lowestOf(parts: readonly RoofHeight[][], flatTopMm: number): RoofOverStone {
   const roofing = parts.filter((part) => part.some(({ height }) => height < flatTopMm))
   const lowestMm = Math.min(...roofing.flat().map(({ height }) => height))
   const lowestAlong = roofing.flatMap((part) => {
-    const places = part
-      .filter(({ height }) => height <= lowestMm + CLEAR_OF_ROOFING_MM)
-      .map(({ alongMm }) => alongMm)
+    const places = boundsUpTo(lowestMm + CLEAR_OF_ROOFING_MM, part)
     return places.length === 0 ? [] : [{ min: Math.min(...places), max: Math.max(...places) }]
   })
   return { lowestMm, lowestAlong }
