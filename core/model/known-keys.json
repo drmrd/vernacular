@@ -1575,9 +1575,15 @@
           "kind": "object",
           "type": "Color"
         }
+      },
+      "brick": {
+        "kind": "object",
+        "type": "BrickSize"
       }
     },
-    "optional": []
+    "optional": [
+      "brick"
+    ]
   },
   "SurfaceTreatment.tiled-image": {
     "keys": {
@@ -1594,6 +1600,20 @@
       "tint": {
         "kind": "object",
         "type": "Color"
+      }
+    },
+    "optional": []
+  },
+  "BrickSize": {
+    "keys": {
+      "length": {
+        "kind": "leaf"
+      },
+      "width": {
+        "kind": "leaf"
+      },
+      "joint": {
+        "kind": "leaf"
       }
     },
     "optional": []

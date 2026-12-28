@@ -48,9 +48,14 @@ export interface RoomSurfaceRef {
 
 /** A brick without its mortar, and the width of the joint between bricks. Millimeters. */
 export interface BrickSize {
+  /** @exclusiveMinimum 0 */
   length: number
-  /** The depth of the brick into the wall, which is the length of a header on the face. */
+  /**
+   * The depth of the brick into the wall, which is the length of a header on the face.
+   * @exclusiveMinimum 0
+   */
   width: number
+  /** @exclusiveMinimum 0 */
   joint: number
 }
 
@@ -59,13 +64,15 @@ export interface BrickSize {
  * entry (floor, roofing, or cladding), the `scale` and the resolved colors the pattern is
  * drawn in. `scale` is the motif unit size in millimeters: the plank width, the tile size, the
  * shingle or slate exposure, the seam spacing, the parquet block size, the lapped board exposure,
- * the batten spacing, or the stone course height (ADR-0270). A `tiled-image` treatment names a
- * texture by content-addressed reference, turns it by `rotation` degrees, and carries the `tint`
- * a surface shows without the image.
+ * the batten spacing, or the stone or brick course height (ADR-0270). `brick` belongs to a brick
+ * bond and means nothing on another pattern (ADR-0296). Its lengths are actual sizes, without
+ * mortar. In a brick bond `scale` is the height of a course with its joint, and it does not scale
+ * the lengths of `brick`. A `tiled-image` treatment names a texture by content-addressed reference,
+ * turns it by `rotation` degrees, and carries the `tint` a surface shows without the image.
  */
 export type SurfaceTreatment =
   | { kind: 'solid'; color: Color; finishId: string }
-  | { kind: 'pattern'; patternId: string; scale: number; colors: Color[] }
+  | { kind: 'pattern'; patternId: string; scale: number; colors: Color[]; brick?: BrickSize }
   | { kind: 'tiled-image'; texture: AssetReference; rotation: number; tint: Color }
 
 export function solidTreatment(color: Color, finishId: string): SurfaceTreatment {

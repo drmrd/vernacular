@@ -66,9 +66,10 @@ export const CURRENT_SCHEMA_VERSION = 19
  * of a story, and the surface treatment description for cladding patterns and the meaning of
  * their `scale`. It adds no field and no migration.
  * Revision 10 adds the optional Project.finishRegions field and rewords the description of
- * Project.paint for the key of a finish region.
+ * Project.paint for the key of a finish region. Revision 11 adds the optional `brick` field of the
+ * `pattern` surface treatment.
  */
-export const CURRENT_SCHEMA_REVISION = 10
+export const CURRENT_SCHEMA_REVISION = 11
 
 /** MVP default ceiling height: eight feet (2438.4 mm), rounded to the nearest whole millimeter. */
 export const DEFAULT_CEILING_HEIGHT_MM = 2438
