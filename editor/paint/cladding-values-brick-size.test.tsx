@@ -31,7 +31,7 @@ const MODULAR_NOTE =
   '7 5/8 by 2 1/4 in., 3/8 in. joint (nominal 8 by 2 2/3 in.). The usual brick of the United States today.'
 const ROMAN_1889_NOTE =
   '12 by 1 1/2 in., 1/4 in. joint. The size the United States trade adopted in 1889.'
-const CUSTOM_NOTE = 'The lengths below. Measure a few bricks and ten courses of the wall.'
+const CUSTOM_NOTE = 'The lengths below. Measure a few bricks and ten courses.'
 
 /** Flemish bond in a brick length that no listed size has. */
 const TYPED: PatternFinish = { ...FLEMISH, brick: { ...MODULAR_BRICK, length: 250 } }
