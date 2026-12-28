@@ -107,6 +107,17 @@ describe('the schema revision with the walls of a room and of a story', () => {
     expect(paintDescriptionWithWallKeys()).toContain(keyForm)
   })
 
+  it('gives the draw order of a stretch toward a room, and what a missing record does', () => {
+    const description = String(paintDescriptionWithWallKeys()).replace(/\s+/g, ' ')
+
+    expect(description).toContain(
+      'A stretch of a wall toward a room draws the first of these that has an entry: the whole side under `wall-face:<wallId>:<side>`, the walls of its room, then the walls of its story.',
+    )
+    expect(description).toContain(
+      'An entry whose room record is missing is kept and shows nowhere.',
+    )
+  })
+
   it('names the coverings of interior walls in the description of a treatment', () => {
     const description = treatmentDescriptionWithWallKeys()
 
