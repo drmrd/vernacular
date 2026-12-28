@@ -220,7 +220,7 @@ export function patternParameters(
   }
   return {
     color: new THREE.Color('#ffffff'),
-    map: textures.get(pattern.id, drawnMotif(pattern, treatment), treatment.colors),
+    map: textures.get(drawnMotif(pattern, treatment), treatment.colors),
     roughness: pattern.roughness,
     userData,
   }

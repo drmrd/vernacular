@@ -25,16 +25,15 @@ function patternTexture(raster: PatternRaster): THREE.DataTexture {
 }
 
 /**
- * The pattern textures one provider has drawn, shared by pattern id, drawn motif, and colors. The
- * motif is in the key because one bond is drawn in bricks of many sizes. Each texture is marked
- * held so a scene tree walk never frees it; only dispose() does, once, and a second call finds
- * nothing.
+ * The pattern textures one provider has drawn, shared by drawn motif and colors. Each texture is
+ * marked held so a scene tree walk never frees it; only dispose() does, once, and a second call
+ * finds nothing.
  */
 export class PatternTextureCache {
   private readonly textures = new Map<string, THREE.DataTexture>()
 
-  get(patternId: string, motif: PatternMotif, colors: readonly Color[]): THREE.DataTexture {
-    const key = `${patternId}:${JSON.stringify(motif)}:${colors.map((color) => color.srgbHex).join(',')}`
+  get(motif: PatternMotif, colors: readonly Color[]): THREE.DataTexture {
+    const key = `${JSON.stringify(motif)}:${colors.map((color) => color.srgbHex).join(',')}`
     let texture = this.textures.get(key)
     if (texture === undefined) {
       texture = patternTexture(rasterPattern(motif, colors))
