@@ -55,9 +55,9 @@ const mountedTraps: HTMLElement[] = []
 
 // The keydown that started while a trap was the active one, and that may still be on its way to
 // the body. The capture listener records it before React's handlers run; the shared body listener
-// stops it there even when the trap has unmounted in the meantime. Only the event in flight is
-// held, so nothing else is kept and a later key is never touched. Like `mountedTraps`, it is
-// module state that a keyboard router with a modal scope is meant to replace.
+// stops it there even when the trap has unmounted in the meantime. This record covers only the
+// event in flight; `ignoreKeyUntilReleased` holds the repeats that follow it. Like `mountedTraps`,
+// it is module state that a keyboard router with a modal scope is meant to replace.
 let keyDownInFlight: KeyboardEvent | null = null
 
 function isActiveTrap(container: HTMLElement): boolean {
@@ -128,7 +128,7 @@ function pullFocusIntoTrap(event: KeyboardEvent, container: HTMLElement): void {
   first.focus()
 }
 
-// The one place that holds a key back: it stops the event, so the bubble-phase listeners on
+// Holds back the key press in flight: it stops the event, so the bubble-phase listeners on
 // `document` and `window` do not see it, when a trap was the active one as the dispatch started.
 // It is a single shared listener, so adding it again for another key is a no-op rather than a
 // second copy. It acts for the recorded event only and removes itself on whatever event reaches
@@ -191,16 +191,17 @@ function restoreFocus(opener: HTMLElement | null, container: HTMLElement): void 
  *   focusable descendant (the container when there is none), not to the one marked with
  *   `data-initial-focus`. A `keydown` that starts while a trap
  *   is the active one is held back from the bubble-phase listeners on `document` and `window`
- *   even when the trap unmounts while that event is being handled. The hold is for that one event
+ *   even when the trap unmounts while that event is being handled. That hold is for the one event
  *   only.
  * - When several traps are mounted, only the most recently mounted one acts.
  *
  * Keys are held back at `document.body`, which assumes that the React root renders inside the
  * body. A capture-phase listener, an earlier listener on the body itself, and an event
  * dispatched straight at `document` or `window` still see every key. The editor's global key
- * listeners that run commands listen in the bubble phase; the one capture-phase `keydown` listener
- * on `window`, in `use-keybindings.ts`, only prevents the browser default of a bound chord and
- * runs no command.
+ * listeners that run commands listen in the bubble phase. A few `keydown` listeners on `window`
+ * listen in the capture phase and run no command: they prevent the browser default of a bound
+ * chord, claim a Backspace for the armed tool, cancel a drag on Escape, or hold back the repeats of
+ * a held key (`ignoreKeyUntilReleased`). ADR-0106 lists them.
  */
 export function useFocusTrap<T extends HTMLElement = HTMLElement>(): RefObject<T | null> {
   const ref = useRef<T | null>(null)
