@@ -203,3 +203,26 @@ describe('TexturePicker', () => {
     expect(choiceNames(screen.getAllByRole('radio'))).toEqual(['No image'])
   })
 })
+
+describe('TexturePicker with a stored rotation that the list leaves out', () => {
+  it('shows it after the listed ones, and takes the first of those in one step', async () => {
+    const dispatch = renderPicker(
+      tiledImageTreatment(BRICK.reference, { tint: COLOR, rotation: 45 }),
+    )
+    const rotation = screen.getByRole('combobox', { name: 'Rotation' })
+
+    expect(rotation).toHaveDisplayValue('45°')
+    expect(within(rotation).getAllByRole('option').at(-1)).toHaveTextContent('45°')
+    expect(dispatch).not.toHaveBeenCalled()
+
+    await userEvent.setup().selectOptions(rotation, '0°')
+
+    expectDispatchedOnce(
+      dispatch,
+      assignSurfaceTreatment(
+        REF,
+        tiledImageTreatment(BRICK.reference, { tint: COLOR, rotation: 0 }),
+      ),
+    )
+  })
+})
