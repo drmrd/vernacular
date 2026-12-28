@@ -40,8 +40,9 @@ const groundsByNetwork = new WeakMap<WallNetwork, ReadonlyMap<string, readonly P
  * The ground that each wall of a network is built on, by wall id: the convex, counterclockwise
  * outline of its mitered pieces, of the fills at its junctions, and of its open stretches, where a
  * band of the wall can stand over a bay. A fill counts for all the walls that meet there, because
- * the roof over any of them cuts it. The ground is empty for a wall of no length that meets no
- * other. Built once for each network.
+ * the roof over any of them cuts it. The ground is empty for a wall that nothing is built for,
+ * such as a wall of no length at a corner or a stub buried in a straight wall. Built once for each
+ * network.
  */
 export function wallGrounds(network: WallNetwork): ReadonlyMap<string, readonly Point[]> {
   return getOrCreate(groundsByNetwork, network, () => buildWallGrounds(network))
