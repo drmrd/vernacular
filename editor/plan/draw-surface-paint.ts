@@ -41,8 +41,8 @@ export interface SurfacePaintLayer {
    */
   highlightedSurface?: SurfaceRef | null
   /**
-   * The outdoor faces that the marks follow. Without them an exterior region or a story has no
-   * mark.
+   * The faces of the story that the marks follow. Without them an exterior region, a room, or a
+   * story has no mark.
    */
   outdoor?: StoryOutdoorFaces | null
   viewport: Viewport

@@ -65,7 +65,7 @@ import { usePlanSelection, type PlanSelection } from './use-plan-selection'
 import { hiddenPlanNodeIds } from './hidden-plan-nodes'
 import { nodeIdsOfKeys } from './node-ids-of-keys'
 import { useElementPrimitives } from './use-element-primitives'
-import { useStoryOutdoorFaces } from './use-story-outdoor-faces'
+import { useStoryWallFaces } from './use-story-outdoor-faces'
 import { useSurfacePaintLayer } from './use-surface-paint-layer'
 import type { StoryOutdoorFaces } from './wall-face-finish'
 import { useRoomFillColors } from './use-room-fill-colors'
@@ -247,7 +247,7 @@ function useActiveFloorGraph(): SceneGraph {
 function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers {
   const session = useEditorSession()
   const graph = useActiveFloorGraph()
-  const outdoor = useStoryOutdoorFaces(graph.planGeometry?.[0])
+  const outdoor = useStoryWallFaces(graph.planGeometry?.[0])
   const buildingGraph = useSceneGraph()
   const activeFloorId = useActiveFloorId()
   const selection = useSelection()

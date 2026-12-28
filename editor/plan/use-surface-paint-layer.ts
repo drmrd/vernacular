@@ -4,22 +4,30 @@ import { useEditorSession, useHighlightedSurface, useSurfaceSelection } from '..
 import type { DrawPlanOptions } from './draw-plan'
 import { wallFaceFinish, type StoryOutdoorFaces } from './wall-face-finish'
 
+/** The kinds of active surface that the plan marks. */
+const MARKED_KINDS: ReadonlySet<SurfaceRef['kind']> = new Set([
+  'wall-face',
+  'story-exterior',
+  'room-walls',
+  'story-walls',
+])
+
 /**
- * The active surface when it is a wall face or the outside of a story, the only active surfaces
- * the plan marks. Another kind of surface reads as none, so a change to one does not draw the plan
- * again.
+ * The active surface when it is a wall face, the outside of a story, or the walls of a room or of
+ * a story, the only active surfaces the plan marks. Another kind of surface reads as none, so a
+ * change to one does not draw the plan again.
  */
 function useActiveWallSurface(): SurfaceRef | null {
   const { subscribe, getActiveSurface } = useSurfaceSelection()
   return useSyncExternalStore(subscribe, () => {
     const active = getActiveSurface()
-    return active?.kind === 'wall-face' || active?.kind === 'story-exterior' ? active : null
+    return active !== null && MARKED_KINDS.has(active.kind) ? active : null
   })
 }
 
 /**
- * The per-face treatment lookup, the active surface, the highlighted face, and the outdoor faces
- * that the plan renders as finish strips and marks. The lookup closes over the current paint
+ * The per-face treatment lookup, the active surface, the highlighted face, and the faces of the
+ * story that the plan renders as finish strips and marks. The lookup closes over the current paint
  * record, so a paint dispatch (which replaces the record) shows up at once. It has a memo of its
  * own, so a hover makes no new lookup.
  */

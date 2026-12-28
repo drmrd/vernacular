@@ -3,15 +3,21 @@ import {
   outdoorFaceDrawList,
   surfaceDrawnAs,
   surfaceKey,
+  wallFaceAt,
+  type DrawnIndoorFace,
   type OutdoorFace,
   type Project,
+  type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
+import type { FacePlace } from './wall-face-strips'
 
-/** The outdoor faces of one story, with the floor whose cladding they show. */
+/** The faces of the walls of one story, with the floor whose cladding the outdoor ones show. */
 export interface StoryOutdoorFaces {
   readonly floorId: string
   readonly faces: readonly OutdoorFace[]
+  /** The stretches toward a room, each with the surface whose finish it draws. */
+  readonly indoor?: readonly DrawnIndoorFace[]
 }
 
 /**
@@ -24,19 +30,26 @@ export type WallFaceFinish = (
   alongMm?: number,
 ) => SurfaceTreatment | undefined
 
-/** With no story faces, or no distance, the entry of the whole side. */
+/** With no story faces, no distance, or no room along the stretch, the entry of the whole side. */
 export function wallFaceFinish(
   paint: Project['paint'],
   outdoor: StoryOutdoorFaces | null,
 ): WallFaceFinish {
   return (wallId, side, alongMm) => {
-    const isOutdoors =
-      outdoor !== null &&
-      alongMm !== undefined &&
-      outdoorFaceAt(outdoor.faces, { wallId, side, alongMm }) !== undefined
-    const surface = isOutdoors
-      ? surfaceDrawnAs(paint, outdoorFaceDrawList(wallId, side, outdoor.floorId))
-      : ({ kind: 'wall-face', wallId, side } as const)
-    return paint?.[surfaceKey(surface)]
+    const surface =
+      outdoor === null || alongMm === undefined
+        ? undefined
+        : surfaceDrawnAt(paint, outdoor, { wallId, side, alongMm })
+    return paint?.[surfaceKey(surface ?? { kind: 'wall-face', wallId, side })]
   }
+}
+
+function surfaceDrawnAt(
+  paint: Project['paint'],
+  { floorId, faces, indoor = [] }: StoryOutdoorFaces,
+  place: FacePlace,
+): SurfaceRef | undefined {
+  return outdoorFaceAt(faces, place) === undefined
+    ? wallFaceAt(indoor, place)?.surface
+    : surfaceDrawnAs(paint, outdoorFaceDrawList(place.wallId, place.side, floorId))
 }
