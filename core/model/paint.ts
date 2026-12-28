@@ -15,6 +15,8 @@ export type SurfaceRef =
   | { kind: 'ceiling'; floorId: string }
   // The cladding of a story, which the outdoor faces of its walls take.
   | { kind: 'story-exterior'; floorId: string }
+  // The covering of a story, which the walls of its rooms take.
+  | { kind: 'story-walls'; floorId: string }
   // `scope` says which finishes suit the region and is not part of the key (ADR-0326).
   | { kind: 'finish-region'; regionId: string; scope: 'room' | 'story-exterior' }
   // `tier` names an upper plane above a break (1 is the first) and has meaning only with an `edgeId`.
@@ -34,7 +36,7 @@ export type SurfaceRef =
 
 export type PorchPart = 'columns' | 'piers' | 'steps' | 'railing' | 'trim'
 
-export type RoomSurfaceKind = 'room-floor' | 'room-ceiling'
+export type RoomSurfaceKind = 'room-floor' | 'room-ceiling' | 'room-walls'
 
 export interface RoomSurfaceRef {
   kind: RoomSurfaceKind
@@ -173,13 +175,15 @@ export function paintKeyOwnedBy(key: string, kinds: ReadonlySet<string>, ownerId
 const WALL_FACE_SIDES: ReadonlySet<string> = new Set(['left', 'right'])
 
 /* eslint-disable @typescript-eslint/naming-convention -- the keys are surface kinds, which are data. */
-const ROOM_SURFACE_KINDS: ReadonlySet<string> = new Set(
-  Object.keys({
-    'room-floor': true,
-    'room-ceiling': true,
-  } satisfies Record<RoomSurfaceKind, true>),
-)
+/** The kind of story surface that each kind of room surface falls back to. */
+const STORY_KIND_OF_ROOM_KIND = {
+  'room-floor': 'floor',
+  'room-ceiling': 'ceiling',
+  'room-walls': 'story-walls',
+} as const satisfies Record<RoomSurfaceKind, StorySurfaceRef['kind']>
 /* eslint-enable @typescript-eslint/naming-convention */
+
+export const ROOM_SURFACE_KINDS: ReadonlySet<string> = new Set(Object.keys(STORY_KIND_OF_ROOM_KIND))
 
 /**
  * The id of the element a surface key belongs to, or '' for a malformed key. That is its second
@@ -290,7 +294,7 @@ export function roomSurfaceKey(kind: RoomSurfaceKind, roomRecordId: string): str
 
 /** The surface of the whole story that a room surface falls back to. */
 export function storySurfaceOf(ref: RoomSurfaceRef): SurfaceRef {
-  return { kind: ref.kind === 'room-floor' ? 'floor' : 'ceiling', floorId: ref.floorId }
+  return { kind: STORY_KIND_OF_ROOM_KIND[ref.kind], floorId: ref.floorId }
 }
 
 /** The edge of a roof plane, then its `upper-<tier>` part: the one place a tier is encoded in a key. */

@@ -19,12 +19,14 @@ export const FLOOR_PAINT_KEYS: readonly PaintKeyOf[] = Object.values({
   floor: (floorId) => surfaceKey({ kind: 'floor', floorId }),
   ceiling: (floorId) => surfaceKey({ kind: 'ceiling', floorId }),
   'story-exterior': (floorId) => surfaceKey({ kind: 'story-exterior', floorId }),
+  'story-walls': (floorId) => surfaceKey({ kind: 'story-walls', floorId }),
 } satisfies Record<FloorSurfaceKind, PaintKeyOf>)
 
 /** The keys of the surfaces that belong to the room of a room record. */
 export const ROOM_PAINT_KEYS: readonly PaintKeyOf[] = Object.values({
   'room-floor': (recordId) => roomSurfaceKey('room-floor', recordId),
   'room-ceiling': (recordId) => roomSurfaceKey('room-ceiling', recordId),
+  'room-walls': (recordId) => roomSurfaceKey('room-walls', recordId),
 } satisfies Record<RoomSurfaceKind, PaintKeyOf>)
 /* eslint-enable @typescript-eslint/naming-convention */
 

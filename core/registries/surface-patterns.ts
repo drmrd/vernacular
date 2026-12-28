@@ -48,9 +48,14 @@ export function takesCladding(surface: SurfaceRef): boolean {
   )
 }
 
-/** Whether a surface is one that interior coverings finish: a whole wall side or a gable from inside. */
+/**
+ * Whether a surface is one that interior coverings finish: the walls of a room or a story, a whole
+ * wall side, or a gable from inside.
+ */
 function takesInteriorCovering(surface: SurfaceRef): boolean {
   return (
+    surface.kind === 'room-walls' ||
+    surface.kind === 'story-walls' ||
     (surface.kind === 'wall-face' && surface.region === undefined) ||
     (surface.kind === 'gable-wall' && surface.side === 'inside')
   )
