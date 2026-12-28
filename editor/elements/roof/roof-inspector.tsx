@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import {
   edgeKindsWithRidgeTurned,
-  endsJoiningAnotherRoof,
   isRoofSceneNode,
   preferencesForUnits,
   resolveSurfacePaint,
   resolvePeriod,
+  roofEndsOnFloor,
   roofFormsFor,
   roofParametersOf,
   roofParametersWithoutPlateHeight,
@@ -32,7 +32,6 @@ import { RoofGutterGroup } from './roof-gutter-group'
 import { RoofParameterFields } from './roof-parameter-fields'
 import {
   currentShapePressCommand,
-  roofInShape,
   roofShapeChangeCommand,
   type RoofShapeChoice,
 } from './roof-shape-change'
@@ -69,21 +68,19 @@ interface RoofShapeControlsProps {
 }
 
 function RoofShapeControls({ roof, floor, project, dispatch }: RoofShapeControlsProps) {
-  const joinedEnds = useMemo(() => endsJoiningAnotherRoof(roof, floor), [roof, floor])
-  const shapes = shapesFor(roofFormsFor(roof.outline, joinedEnds))
-  const shapeRead = roofShapeOf(roof, joinedEnds)
+  const ends = useMemo(() => roofEndsOnFloor(roof, floor), [roof, floor])
+  const shapes = shapesFor(roofFormsFor(roof.outline, ends))
+  const shapeRead = roofShapeOf(roof, ends.joined)
   const currentShape = shapes.find((shape) => shape === shapeRead) ?? 'mixed'
   const choose = (shape: RoofShapeChoice) => {
-    const period = resolvePeriod(project, floor.id)
-    const host = { floorId: floor.id, roof, period, joinedEnds }
-    const joinedInShape = () => endsJoiningAnotherRoof(roofInShape(roof, period, shape), floor)
+    const host = { floor, roof, period: resolvePeriod(project, floor.id) }
     const command =
       shape === currentShape
         ? currentShapePressCommand(host, shape)
-        : roofShapeChangeCommand({ ...host, joinedEnds: joinedInShape() }, shape)
+        : roofShapeChangeCommand(host, shape)
     if (command !== undefined) dispatch(command)
   }
-  const turned = edgeKindsWithRidgeTurned(roof.outline, joinedEnds)
+  const turned = edgeKindsWithRidgeTurned(roof.outline, ends.joined)
   const turnRidge = () => dispatch(setRoofEdgeKinds(floor.id, roof.id, turned))
   return (
     <>
