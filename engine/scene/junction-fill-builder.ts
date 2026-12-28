@@ -27,7 +27,7 @@ function pushWorldPoint(positions: number[], point: Point, height: number): void
 }
 
 /** Triangulates the fill polygon (no holes) into index triples over `polygon`. */
-function capTriangles(polygon: Point[]): Triangle[] {
+export function capTriangles(polygon: Point[]): Triangle[] {
   const contour = polygon.map((p) => new THREE.Vector2(p.x, p.y))
   return THREE.ShapeUtils.triangulateShape(contour, []) as Triangle[]
 }
@@ -101,10 +101,20 @@ export function buildJunctionFill(
 ): THREE.Mesh {
   const cut = cutSolidOver(fill.polygon, height, fill.topCut ?? [])
   const sections = cut === undefined ? fillSections(fill.polygon, height) : cutFillSections(cut)
+  const mesh = junctionFillMesh(fill, sections, materials)
+  omitCutTopEdges(mesh, sections, height)
+  return mesh
+}
+
+/** The mesh of a fill from its sections, with one material group each and the key of its junction. */
+export function junctionFillMesh(
+  fill: JunctionFill,
+  sections: GeometrySection[],
+  materials: MaterialProvider,
+): THREE.Mesh {
   const geometry = geometryFromSections(sections)
   const fillMaterials = sections.map((section) => materials.material(section.role))
   const mesh = new THREE.Mesh(geometry, fillMaterials)
-  omitCutTopEdges(mesh, sections, height)
   mesh.userData.junctionKey = fill.edgeIndexes.join(':')
   return mesh
 }
