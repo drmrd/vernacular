@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import {
+  builtinBrickSizes,
   builtinCladdingPatterns,
   deriveSceneGraph,
   exteriorRegionRef,
   getEntry,
+  inBrickSize,
   outdoorFaces,
   surfaceKey,
   treatmentForPattern,
   type CladdingPattern,
+  type ChimneySceneNode,
+  type FloorPlanGeometry,
+  type NamedBrickSize,
+  type SurfaceRef,
   type SurfaceTreatment,
 } from '../core'
 import { everyRoofProject } from '../bridge/react/every-roof-harness-fixtures'
+import { HARNESS_FIXTURES } from '../bridge/react/harness-fixtures'
 import { resolveHarnessPaint } from './harness-paint'
 
 const SIDES = ['left', 'right'] as const
@@ -52,8 +59,12 @@ const stackKey = (chimneyId: string): string => surfaceKey({ kind: 'chimney', ch
 const wallSideKey = (wallId: string, side: 'left' | 'right'): string =>
   surfaceKey(exteriorRegionRef(wallId, side))
 
-function outdoorSides(floorId: string, wallId: string): ('left' | 'right')[] {
-  const geometry = planGeometry.find((candidate) => candidate.floorId === floorId)
+function outdoorSides(
+  floorId: string,
+  wallId: string,
+  stories: readonly FloorPlanGeometry[] = planGeometry,
+): ('left' | 'right')[] {
+  const geometry = stories.find((candidate) => candidate.floorId === floorId)
   if (geometry === undefined) throw new Error(`no plan geometry for the story "${floorId}"`)
   const faces = outdoorFaces(geometry).filter((face) => face.wallId === wallId)
   return SIDES.filter((side) => faces.some((face) => face.side === side))
@@ -127,5 +138,70 @@ describe('the paint store of the clad test building', () => {
     )
 
     expect([...new Set(kinds)].sort()).toEqual(['battens', 'bond', 'courses', 'laps', 'plain'])
+  })
+})
+
+const CLADDING_IDS = Object.keys(builtinCladdingPatterns.entries)
+
+const BRICK_SIZE_IDS = Object.keys(builtinBrickSizes.entries)
+
+const roomStoryKey = storyKey('demo')
+
+function brickSize(id: string): NamedBrickSize {
+  const entry = getEntry(builtinBrickSizes, id)
+  if (entry === undefined) throw new Error(`no built-in brick size "${id}"`)
+  return entry
+}
+
+describe('the paint stores that clad the harness room', () => {
+  it.each(CLADDING_IDS)('clads the story of the room in %s', (id) => {
+    expect(resolveHarnessPaint(`cladding:${id}`)).toEqual({
+      [roomStoryKey]: treatmentForPattern(cladding(id)),
+    })
+  })
+
+  it.each(['cladding:', 'cladding:unknown', 'cladding:slate', 'cladding:plank'])(
+    'gives no paint for %s, which names no cladding',
+    (param) => {
+      expect(resolveHarnessPaint(param)).toBeUndefined()
+    },
+  )
+
+  it.each(BRICK_SIZE_IDS)('lays the story of the room in Flemish bond at the %s size', (id) => {
+    const flemish = treatmentForPattern(cladding('brick-flemish-bond'))
+    if (flemish.kind !== 'pattern') throw new Error('Flemish bond is no pattern')
+
+    expect(resolveHarnessPaint(`brick-size:${id}`)).toEqual({
+      [roomStoryKey]: inBrickSize(flemish, brickSize(id)),
+    })
+  })
+
+  it.each(['brick-size:', 'brick-size:unknown'])(
+    'gives no paint for %s, which names no brick size',
+    (param) => {
+      expect(resolveHarnessPaint(param)).toBeUndefined()
+    },
+  )
+
+  it('adds clapboard to the outdoor face of the east wall beside the brick of the story', () => {
+    const roomStories = HARNESS_FIXTURES['image-textures'].planGeometry ?? []
+
+    expect(outdoorSides('demo', 'east', roomStories)).toContain('right')
+    expect(resolveHarnessPaint('brick-and-siding')).toEqual({
+      [roomStoryKey]: treatmentForPattern(cladding('brick-flemish-bond')),
+      [wallSideKey('east', 'right')]: treatmentForPattern(cladding('clapboard')),
+    })
+  })
+})
+
+describe('the paint store of the harness stack', () => {
+  it('lays the stack of the chimney scenes in common bond', () => {
+    const surface: SurfaceRef = { kind: 'chimney', chimneyId: 'stack' }
+    const chimneys = (HARNESS_FIXTURES['chimney-roof'].elements.chimney ?? []) as ChimneySceneNode[]
+
+    expect(chimneys.map((node) => node.surface)).toContainEqual(surface)
+    expect(resolveHarnessPaint('brick-stack')).toEqual({
+      [surfaceKey(surface)]: treatmentForPattern(cladding('brick-common-bond')),
+    })
   })
 })
