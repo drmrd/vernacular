@@ -41,6 +41,12 @@ describe('plan-overlay.css', () => {
     expect(stage).not.toMatch(/(?:width|height):\s*[\d.]+px/)
   })
 
+  it('marks no text when a drag starts on the plan', () => {
+    const stage = css.match(/(?<![-\w])\.plan-stage\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(stage).toMatch(/(?<![-\w])user-select:\s*none/)
+    expect(stage).toMatch(/-webkit-user-select:\s*none/)
+  })
+
   describe('the ghost of a tool', () => {
     const GHOST_FILL_OPACITY = '0.35'
     const FLOATING_FILL_OPACITY = '0.12'
