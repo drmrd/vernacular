@@ -42,13 +42,13 @@ const OTHER_WALL: SurfaceRef = { kind: 'wall-face', wallId: 'north', side: 'left
 const STORY: SurfaceRef = { kind: 'story-exterior', floorId: 'ground' }
 
 /** A pointer move over a canvas at the screen origin, under a viewport with no pan. */
-function pointerAt(point: Point): PointerEvent<HTMLCanvasElement> {
+function pointerAt(point: Point, buttons = 0): PointerEvent<HTMLCanvasElement> {
   const canvas = document.createElement('canvas')
   canvas.getBoundingClientRect = () => new DOMRect(0, 0, canvas.width, canvas.height)
   return {
     clientX: point.x * SCALE,
     clientY: -point.y * SCALE,
-    buttons: 0,
+    buttons,
     currentTarget: canvas,
   } as unknown as PointerEvent<HTMLCanvasElement>
 }
@@ -78,7 +78,8 @@ function mountHighlight({ faces = ONE_OUTDOOR_SIDE, selectedWall = WALL }: Setup
     },
   )
   return {
-    moveTo: (point: Point) => act(() => result.current.onPointerMove(pointerAt(point))),
+    moveTo: (point: Point, buttons?: number) =>
+      act(() => result.current.onPointerMove(pointerAt(point, buttons))),
     leave: () => act(() => result.current.onPointerLeave()),
     /** A highlight that a section of the inspector sets. */
     highlight: (surface: SurfaceRef) => act(() => store.highlight(surface)),
@@ -119,6 +120,17 @@ describe('the plan highlight under a pointer on a face of the selected wall', ()
     plan.moveTo({ x: OVER_FACE.x, y })
 
     expect(plan.highlighted()).toEqual(region)
+  })
+
+  it('stays as it was while a button is held, as in a pan or a drag across the face', () => {
+    const plan = mountHighlight({ faces: GARDEN_WALL })
+    plan.highlight(RIGHT_REGION)
+
+    plan.moveTo(OVER_FACE, 1)
+    expect(plan.highlighted()).toEqual(RIGHT_REGION)
+
+    plan.moveTo(OVER_FACE)
+    expect(plan.highlighted()).toEqual(LEFT_REGION)
   })
 })
 
