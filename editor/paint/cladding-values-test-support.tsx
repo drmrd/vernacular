@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { vi } from 'vitest'
 import { EditorSessionProvider, type EditorSession } from '../../bridge'
 import {
@@ -12,6 +12,7 @@ import {
 } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import { FollowsOwner } from '../plan/follows-owner-test-support'
+import { typingUser } from '../plan/live-field-test-support'
 import { CladdingValues } from './cladding-values'
 import { LEFT } from './cladding-values-fixtures-test-support'
 import { newHouseProject } from './texture-picker-test-support'
@@ -60,4 +61,17 @@ export function renderCladdingValues({
   const stored = entryOf(surface)
   const show = (next: SurfaceRef) => view.rerender(values(next))
   return { session, dispatch, stored, show }
+}
+
+/** The unit that the length field with the label has pressed. */
+export function pressedUnits(label: string) {
+  const picker = screen.getByRole('group', { name: `${label} unit` })
+  return within(picker)
+    .getAllByRole('button', { pressed: true })
+    .map((button) => button.textContent)
+}
+
+/** Moves the focus off the field, to the button that `renderCladdingValues` puts beside the values. */
+export async function leaveField(): Promise<void> {
+  await typingUser().click(screen.getByRole('button', { name: 'Elsewhere' }))
 }

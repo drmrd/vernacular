@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { act, screen, within } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
@@ -10,7 +10,7 @@ import {
 import { textField, typeAndPause } from '../elements/live-inspector-test-support'
 import { installFakeClock, typingUser } from '../plan/live-field-test-support'
 import { DISTINCT_COLORS, LEFT, OTHER, claddingOf } from './cladding-values-fixtures-test-support'
-import { renderCladdingValues } from './cladding-values-test-support'
+import { leaveField, pressedUnits, renderCladdingValues } from './cladding-values-test-support'
 
 installFakeClock()
 
@@ -19,17 +19,6 @@ const STONE = claddingOf('coursed-stone', undefined, COLORS)
 
 function renderSize(treatment = STONE, preferences: UnitPreferences = DEFAULT_METRIC_PREFERENCES) {
   return renderCladdingValues({ paint: { [surfaceKey(LEFT)]: treatment }, preferences })
-}
-
-function pressedUnits(label: string) {
-  const picker = screen.getByRole('group', { name: `${label} unit` })
-  return within(picker)
-    .getAllByRole('button', { pressed: true })
-    .map((button) => button.textContent)
-}
-
-async function leaveField(): Promise<void> {
-  await typingUser().click(screen.getByRole('button', { name: 'Elsewhere' }))
 }
 
 describe('the size field of a cladding', () => {

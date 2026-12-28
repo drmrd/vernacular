@@ -51,7 +51,3 @@ export const field = (name: string) => screen.getByRole<HTMLInputElement>('textb
 export async function chooseSize(name: string): Promise<void> {
   await typingUser().selectOptions(sizeList(), name)
 }
-
-export async function leaveField(): Promise<void> {
-  await typingUser().click(screen.getByRole('button', { name: 'Elsewhere' }))
-}

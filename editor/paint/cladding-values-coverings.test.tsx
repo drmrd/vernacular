@@ -17,7 +17,7 @@ import { textField, typeAndPause } from '../elements/live-inspector-test-support
 import { installFakeClock, typingUser } from '../plan/live-field-test-support'
 import { bondOf } from './cladding-values-brick-size-test-support'
 import { DISTINCT_COLORS, claddingOf } from './cladding-values-fixtures-test-support'
-import { renderCladdingValues } from './cladding-values-test-support'
+import { leaveField, pressedUnits, renderCladdingValues } from './cladding-values-test-support'
 
 type NamedColor = (typeof DISTINCT_COLORS)[number]
 const [FIRST, STORED_SECOND, NEW_SECOND] = DISTINCT_COLORS as [NamedColor, NamedColor, NamedColor]
@@ -39,17 +39,6 @@ function renderOnSide(
 ) {
   const paint = { [surfaceKey(SIDE)]: treatment }
   return renderCladdingValues({ paint, surface: SIDE, preferences })
-}
-
-function pressedUnits(label: string) {
-  const picker = screen.getByRole('group', { name: `${label} unit` })
-  return within(picker)
-    .getAllByRole('button', { pressed: true })
-    .map((button) => button.textContent)
-}
-
-async function leaveField(): Promise<void> {
-  await typingUser().click(screen.getByRole('button', { name: 'Elsewhere' }))
 }
 
 describe.each([

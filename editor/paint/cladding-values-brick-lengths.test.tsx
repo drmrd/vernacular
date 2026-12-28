@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { act, screen, within } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
@@ -15,12 +15,11 @@ import {
   chooseSize,
   field,
   inSize,
-  leaveField,
   renderBond,
   sizeList,
 } from './cladding-values-brick-size-test-support'
 import { LEFT, OTHER, paintOf } from './cladding-values-fixtures-test-support'
-import { renderCladdingValues } from './cladding-values-test-support'
+import { leaveField, pressedUnits, renderCladdingValues } from './cladding-values-test-support'
 
 installFakeClock()
 
@@ -44,13 +43,6 @@ const PROJECTS = [
 const UNSIZED = patternTreatment('brick-flemish-bond', 67.7, FLEMISH.colors!)
 
 const shownTexts = () => BRICK_FIELDS.map((name) => field(name).value)
-
-function pressedUnits(label: string) {
-  const picker = screen.getByRole('group', { name: `${label} unit` })
-  return within(picker)
-    .getAllByRole('button', { pressed: true })
-    .map((button) => button.textContent)
-}
 
 describe('a length typed for a brick', () => {
   it.each([
