@@ -23,6 +23,7 @@ import {
 } from './finish-region-covers-test-support'
 import { wall } from './outdoor-faces-test-support'
 import type { FaceSpan, FinishRegion, FinishRegionScope } from '../model/finish-regions'
+import type { Wall } from '../model/types'
 
 const SOUTH_LEFT = side('south', 'left')
 
@@ -81,6 +82,32 @@ describe('faceExtent', () => {
       expect(extentText(input, scope, side('south', which))).toBe(`${stretch} at 0 to 2400`)
     },
   )
+})
+
+/** The house with a south wall 300 mm thick, and more walls in its left room. */
+function thickSouthAnd(...more: Wall[]) {
+  return houseInput({ walls: [...thickSouth(), ...more] })
+}
+
+describe('a face inside a thicker wall', () => {
+  it.each(['left', 'right'] as const)(
+    'gives nothing for the %s side of a stub that ends inside the wall',
+    (which) => {
+      const input = thickSouthAnd(wall('stub', { x: 1500, y: 0 }, { x: 1500, y: 100 }))
+
+      expect(extentText(input, LEFT, side('stub', which))).toBe('none')
+      expect(extentText(input, OUTSIDE, side('stub', which))).toBe('none')
+    },
+  )
+
+  it('does not widen the extent of a side that shows further on', () => {
+    const input = thickSouthAnd(
+      wall('stub', { x: 1500, y: 0 }, { x: 1500, y: 2000 }),
+      wall('cross', { x: 1500, y: 150 }, { x: 2200, y: 150 }),
+    )
+
+    expect(extentText(input, LEFT, side('stub', 'right'))).toBe('200 to 2000 at 0 to 2400')
+  })
 })
 
 /** The stretches of one band from 0 to 900 along the listed span. */

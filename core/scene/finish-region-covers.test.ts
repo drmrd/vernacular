@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { houseFloor, houseProject, southBay } from '../bay/bay-house-test-support'
 import { regionKey } from '../commands/testing/finish-region-fixture'
 import { colorFromHex } from '../color/color'
-import { finishRegionRef, wallFaceCovers } from '../index'
+import { finishRegionFaces, finishRegionRef, wallFaceCovers } from '../index'
 import type { FinishRegionInput } from '../index'
 import { solidTreatment } from '../model/paint'
 import {
@@ -10,6 +10,8 @@ import {
   OUTSIDE,
   RIGHT,
   alongSpans,
+  atEnd,
+  atStart,
   band,
   coverLines,
   extentText,
@@ -37,6 +39,11 @@ const LEFT_ROOM_FACES = [
 /** The lines of `LEFT_ROOM_FACES` as covers of one region. */
 function coversBy(regionId: string, faces: readonly string[]): string[] {
   return faces.map((line) => line.replace(': ', ` ${regionId}: `))
+}
+
+/** One name for each entry, so a wall side that is listed twice shows twice. */
+function sidesOf(entries: readonly { wallId: string; side: string }[]): string[] {
+  return entries.map(({ wallId, side: which }) => `${wallId} ${which}`).sort()
 }
 
 function surfacesOf(input: FinishRegionInput) {
@@ -80,6 +87,28 @@ describe('wallFaceCovers of a band in a room', () => {
     const input = houseInput({ regions: [band('wainscot', LEFT, { run })] })
 
     expect(coverLines(input)).toEqual(['south left wainscot: 50 to 2950 at 0 to 900'])
+  })
+
+  it('covers every span that a run lists for one wall side', () => {
+    const run = alongSpans(
+      { ...side('south', 'left'), from: atStart(0), to: atStart(450) },
+      { ...side('south', 'left'), from: atEnd(600) },
+    )
+
+    const input = houseInput({ regions: [band('wainscot', LEFT, { run })] })
+
+    expect(coverLines(input)).toEqual([
+      'south left wainscot: 2350 to 2950 at 0 to 900',
+      'south left wainscot: 50 to 500 at 0 to 900',
+    ])
+  })
+
+  it('keeps a face in one stretch where a wall joins its other side', () => {
+    const outside = wall('garden', { x: 1500, y: 0 }, { x: 1500, y: -2000 })
+
+    const input = houseInput({ walls: [...partitioned(), outside], regions: [WAINSCOT] })
+
+    expect(coverLines(input)).toEqual(coversBy('wainscot', LEFT_ROOM_FACES))
   })
 
   it('lists regions that overlap on a face, the later one of the project first', () => {
@@ -200,6 +229,32 @@ describe('wallFaceCovers of a band outside a story', () => {
       ]),
     )
     expect(extentText(input, OUTSIDE, side('south', 'right'))).toBe('-50 to 6050 at 0 to 2400')
+  })
+})
+
+describe('the wall sides that the covers and the faces of a region list', () => {
+  it('names a side that a garden wall splits once, and no side outside the scope', () => {
+    const input = houseInput({ walls: [...partitioned(), GARDEN], regions: [WATER_TABLE] })
+    const outdoors = [
+      'east right',
+      'garden left',
+      'garden right',
+      'north right',
+      'south right',
+      'west right',
+    ]
+
+    expect(sidesOf(wallFaceCovers(input))).toEqual(outdoors)
+    expect(sidesOf(finishRegionFaces(input, 'water-table'))).toEqual(outdoors)
+  })
+
+  it('names for one region no excepted side and no side of another region', () => {
+    const run = { kind: 'all' as const, except: [side('west', 'left')] }
+    const regions = [band('wainscot', LEFT, { run }), WATER_TABLE]
+
+    const faces = finishRegionFaces(houseInput({ regions }), 'wainscot')
+
+    expect(sidesOf(faces)).toEqual(['north left', 'partition left', 'south left'])
   })
 })
 
