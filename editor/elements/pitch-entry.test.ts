@@ -145,6 +145,21 @@ describe('a pitch written as a ratio or an angle', () => {
     expect(parsePitch('6', 'metric')).toBeCloseTo(tangentOfDegrees(6), 10)
   })
 
+  it('takes the printed limit written as an angle as the maximum pitch in both unit systems', () => {
+    const printedAngle = `${formatPitch(MAXIMUM_ROOF_PITCH, 'metric')}°`
+
+    for (const units of BOTH_UNIT_SYSTEMS) {
+      expect(parsePitch(printedAngle, units)).toBe(MAXIMUM_ROOF_PITCH)
+    }
+  })
+
+  it('gives a ratio none of the tolerance of the printed degrees in either unit system', () => {
+    for (const units of BOTH_UNIT_SYSTEMS) {
+      expect(parsePitch('60/12', units)).toBe(MAXIMUM_ROOF_PITCH)
+      expect(parsePitch('60.04/12', units)).toBeNull()
+    }
+  })
+
   it.each(['6/0', '6/', '/12', '6/12/3', '6 in', '6,5', '0x10', '1e1'])(
     'does not read %s as a pitch',
     (text) => {
