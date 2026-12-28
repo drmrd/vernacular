@@ -1,16 +1,10 @@
-import type { FinishRegion, FinishRegionPart, FinishRegionScope } from '../model/finish-regions'
-import { faceExtent, type FinishRegionInput } from './finish-region-covers'
+import type { FinishRegion, FinishRegionPart } from '../model/finish-regions'
+import { faceExtent, isScopeOnStory, type FinishRegionInput } from './finish-region-covers'
 
 export interface FinishRegionProblem {
   regionId: string
   partIndex: number
   problem: 'wall-not-in-scope'
-}
-
-function isOnStory({ geometry }: FinishRegionInput, scope: FinishRegionScope): boolean {
-  return scope.kind === 'room'
-    ? geometry.rooms.some(({ recordId }) => recordId === scope.roomRecordId)
-    : scope.floorId === geometry.floorId
 }
 
 function namesWallOutOfScope(
@@ -28,7 +22,7 @@ function namesWallOutOfScope(
  */
 export function finishRegionProblems(input: FinishRegionInput): FinishRegionProblem[] {
   return (input.regions ?? [])
-    .filter(({ scope }) => isOnStory(input, scope))
+    .filter(({ scope }) => isScopeOnStory(input.geometry, scope))
     .flatMap((region) =>
       region.parts.flatMap((part, partIndex) =>
         namesWallOutOfScope(input, region, part)

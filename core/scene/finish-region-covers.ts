@@ -10,7 +10,7 @@ import {
 } from '../model/finish-regions'
 import { surfaceKey, type SurfaceRef } from '../model/paint'
 import type { Point, Project } from '../model/types'
-import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
+import type { FloorPlanGeometry, PlanRoom } from '../topology/floor-plan-geometry'
 import { getOrCreate } from '../topology/get-or-create'
 import { heightAt, spanAlong, type FaceExtent } from './finish-region-anchors'
 import { indoorFaces, type IndoorFace } from './indoor-faces'
@@ -68,6 +68,21 @@ function stretchesOfStory(geometry: FloorPlanGeometry): StoryStretches {
   }))
 }
 
+export function roomOfScope(
+  geometry: FloorPlanGeometry,
+  scope: FinishRegionScope,
+): PlanRoom | undefined {
+  return scope.kind === 'room'
+    ? geometry.rooms.find(({ recordId }) => recordId === scope.roomRecordId)
+    : undefined
+}
+
+export function isScopeOnStory(geometry: FloorPlanGeometry, scope: FinishRegionScope): boolean {
+  return scope.kind === 'room'
+    ? roomOfScope(geometry, scope) !== undefined
+    : scope.floorId === geometry.floorId
+}
+
 function stretchesOfScope(
   geometry: FloorPlanGeometry,
   scope: FinishRegionScope,
@@ -85,10 +100,7 @@ function isSameFace(one: WallFaceId, other: WallFaceId): boolean {
 
 /** The ceiling of the room or the top of the walls, whichever is lower; outdoors the top of the walls. */
 function topOfScope({ geometry, wallTopMm }: FinishRegionInput, scope: FinishRegionScope): number {
-  const room =
-    scope.kind === 'room'
-      ? geometry.rooms.find(({ recordId }) => recordId === scope.roomRecordId)
-      : undefined
+  const room = roomOfScope(geometry, scope)
   return Math.min(room?.ceilingHeight ?? wallTopMm, wallTopMm)
 }
 
