@@ -1,11 +1,12 @@
 import {
   builtinGutterLiners,
+  getEntry,
   preferencesForUnits,
   type GutterLiner,
   type RoofGutter,
   type UnitSystem,
 } from '../../../core'
-import { Field } from '../../design-system'
+import { Field, UnknownOption } from '../../design-system'
 import { LiveLengthField } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
 import type { ApplyCommand } from '../../plan/use-live-edit'
@@ -33,6 +34,7 @@ function LinerField({ selectId, label, liner, onChange }: LinerFieldProps) {
             {name}
           </option>
         ))}
+        <UnknownOption value={liner} known={getEntry(builtinGutterLiners, liner) !== undefined} />
       </select>
     </Field>
   )
