@@ -3,10 +3,10 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { createFloor, createWall } from '../model/factories'
 import type { Point } from '../model/types'
 import type { RoofPoint } from '../roof/roof-body'
-import { effectiveWallThickness } from './construction-profile'
+import { wallNetworkFor } from '../topology/wall-network-memo'
 import type { WallSceneNode } from './scene-graph'
 import { deriveWallNode } from './wall-node'
-import { wallTopCut } from './wall-top-cut'
+import { wallsOnFloor, wallTopCut } from './wall-top-cut'
 import {
   expectCornerHeights,
   expectNoPartAcross,
@@ -30,32 +30,34 @@ interface CutWall {
  * 200, four half thicknesses, past each end.
  */
 const EAST: CutWall = { start: { x: 0, y: 0 }, end: { x: 1000, y: 0 }, thickness: 100 }
+const NO_WALLS: readonly CutWall[] = []
 const GROUND = rectangle({ x: -200, y: -50 }, { x: 1200, y: 50 })
 const SAMPLES: readonly Point[] = [-163, 37, 463, 911, 1163].flatMap((x) => [
   { x, y: -31 },
   { x, y: 19 },
 ])
 
+/** The cut of the wall on a floor where it stands with the `others`. */
 function cutOf(
   covers: { elevation: number; pieces: RoofPoint[][] }[],
-  { wall = EAST, elevation = 0, flatHeight = FLAT, thickestWall = 0 } = {},
+  { wall = EAST, others = NO_WALLS, elevation = 0, flatHeight = FLAT, thickestWall = 0 } = {},
 ): WallSceneNode['topCut'] {
+  const walls = [wall, ...others].map(({ start, end, thickness, constructionProfile }, index) => ({
+    ...createWall(start, end, { id: `wall-${index}`, thickness }),
+    ...(constructionProfile !== undefined && { constructionProfile }),
+  }))
   const floor = createFloor('Story', {
     id: 'story',
     elevation,
     defaultCeilingHeight: flatHeight,
+    walls,
   })
-  const { constructionProfile } = wall
-  const node = deriveWallNode(floor, {
-    ...createWall(wall.start, wall.end, wall),
-    ...(constructionProfile !== undefined && { constructionProfile }),
-  })
-  const wallOnFloor = {
-    node,
-    elevation,
-    thickestWall: Math.max(thickestWall, effectiveWallThickness(node)),
-  }
-  return wallTopCut(wallOnFloor, covers)
+  const nodes = walls.map((each) => deriveWallNode(floor, each))
+  const onFloor = wallsOnFloor(floor, nodes, wallNetworkFor(walls))[0]!
+  return wallTopCut(
+    { ...onFloor, thickestWall: Math.max(thickestWall, onFloor.thickestWall) },
+    covers,
+  )
 }
 
 function level(height: number, low: Point, high: Point): RoofPoint[] {
@@ -193,5 +195,59 @@ describe('the cut of one wall', () => {
     },
   ])('is nothing when $when', ({ covers, elevation, wall }) => {
     expect(cutOf(covers, { elevation, wall })).toBeUndefined()
+  })
+})
+
+/** A wall 100 thick that runs north from the east end of `EAST`, so its outer face is at x = 1050. */
+const CORNER: CutWall = { start: { x: 1000, y: 0 }, end: { x: 1000, y: 2000 }, thickness: 100 }
+/** Two walls in line, 300 thick, that `EAST` runs into. The fill between the three ends at x = 1150. */
+const JUNCTION: readonly CutWall[] = [
+  { start: { x: 1000, y: -2000 }, end: { x: 1000, y: 0 }, thickness: 300 },
+  { start: { x: 1000, y: 0 }, end: { x: 1000, y: 2000 }, thickness: 300 },
+]
+
+/** A level cover over the ground east of `fromX`, as an eave beyond the plate line. */
+function eastOf(fromX: number) {
+  return { elevation: 0, pieces: [level(2200, { x: fromX, y: -500 }, { x: 2000, y: 500 })] }
+}
+
+describe('the cut of a wall beside a roof that starts at its end', () => {
+  it.each([
+    { where: 'a free end', others: NO_WALLS, fromX: 1000 },
+    { where: 'the outer face of the wall at its corner', others: [CORNER], fromX: 1050 },
+    { where: 'the end of the fill at its junction', others: JUNCTION, fromX: 1150 },
+  ])('is nothing where the roof starts at $where', ({ others, fromX }) => {
+    expect(cutOf([eastOf(fromX)], { others })).toBeUndefined()
+  })
+
+  it.each([
+    { where: 'a free end', others: NO_WALLS, fromX: 990, reach: 1200 },
+    {
+      where: 'the outer face of the wall at its corner',
+      others: [CORNER],
+      fromX: 1040,
+      reach: 1200,
+    },
+    { where: 'the end of the fill at its junction', others: JUNCTION, fromX: 1100, reach: 1600 },
+  ])('is the whole part under the roof where it starts before $where', (roof) => {
+    const cut = cutOf([eastOf(roof.fromX)], { others: roof.others }) ?? []
+
+    expectToTile(cut, rectangle({ x: roof.fromX, y: -50 }, { x: roof.reach, y: 50 }), [
+      { x: roof.fromX + 7, y: -31 },
+      { x: roof.reach - 13, y: 19 },
+    ])
+    expectCornerHeights(cut, () => 2200)
+  })
+
+  it('leaves out a part past the end beside a part that cuts the wall', () => {
+    const west = { elevation: 0, pieces: [level(2100, { x: -500, y: -500 }, { x: 400, y: 500 })] }
+
+    const cut = cutOf([west, eastOf(1050)], { others: [CORNER] }) ?? []
+
+    expectToTile(cut, rectangle({ x: -200, y: -50 }, { x: 400, y: 50 }), [
+      { x: -163, y: 19 },
+      { x: 311, y: -31 },
+    ])
+    expectCornerHeights(cut, () => 2100)
   })
 })

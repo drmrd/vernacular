@@ -10,7 +10,7 @@ import {
   type RoofParameters,
 } from '../../core'
 import { houseFloor, HOUSE_FLOOR_ID } from '../../core/bay/bay-house-test-support'
-import { roofFromTheOuterFaces } from '../../core/scene/opening-stones-test-support'
+import { roofAt, roofFromTheOuterFaces } from '../../core/scene/opening-stones-test-support'
 import { UNDER_THE_ROOF } from '../scene/wall-top-cut-test-support'
 import {
   STONE_STORY,
@@ -34,19 +34,24 @@ const SOFA = createFurnitureInstance({
   footprint: { width: 2000, depth: 900 },
 })
 
+interface HouseOptions {
+  southWindow?: Partial<Opening>
+  roof?: Roof
+}
+
 /** A window in each wall of a house, and a sofa, under a roof with an overhang. */
-function houseOnScreen(southWindow: Partial<Opening> = {}) {
+function houseOnScreen({ southWindow = {}, roof = ROOF }: HouseOptions = {}) {
   const openings = [
     windowWith(southWindow),
     windowWith({ id: 'east-window', hostWallId: 'east', position: 3000 }),
     windowWith({ id: 'north-window', hostWallId: 'north' }),
     windowWith({ id: 'west-window', hostWallId: 'west', position: 3000 }),
   ]
-  const floor = houseFloor([], { openings, furniture: [SOFA], roofs: [ROOF] })
+  const floor = houseFloor([], { openings, furniture: [SOFA], roofs: [roof] })
   const screen = onScreen(floor, STONE_STORY)
   const editRoof = (change: Partial<RoofParameters>): void => {
-    const parameters = { ...roofParametersOf(ROOF), ...change }
-    screen.dispatcher.dispatch(setRoofParameters(HOUSE_FLOOR_ID, ROOF.id, parameters))
+    const parameters = { ...roofParametersOf(roof), ...change }
+    screen.dispatcher.dispatch(setRoofParameters(HOUSE_FLOOR_ID, roof.id, parameters))
     screen.show()
   }
   return { ...screen, editRoof }
@@ -86,7 +91,7 @@ describe('an edit of a roof that cuts no wall top', () => {
   })
 
   it('rebuilds the window whose lintel it lowers, and no wall and no other window', () => {
-    const { view, editRoof } = houseOnScreen(UNDER_THE_EAVE)
+    const { view, editRoof } = houseOnScreen({ southWindow: UNDER_THE_EAVE })
 
     const rebuilt = rebuiltBy(view, () => editRoof({ pitch: 0.55 }))
 
@@ -95,7 +100,7 @@ describe('an edit of a roof that cuts no wall top', () => {
   })
 
   it('brings the whole lintel back when it lifts the roof clear, and rebuilds no wall', () => {
-    const { view, editRoof } = houseOnScreen(UNDER_THE_EAVE)
+    const { view, editRoof } = houseOnScreen({ southWindow: UNDER_THE_EAVE })
     expect(lintelTop(view.root)).toBeCloseTo(loweredTo({ plateHeight: PLATE_MM, pitch: PITCH }), 2)
 
     const rebuilt = rebuiltBy(view, () => editRoof({ plateHeight: 2900 }))
@@ -105,7 +110,37 @@ describe('an edit of a roof that cuts no wall top', () => {
   })
 
   it('rebuilds no window where it leaves the roofing over a lowered lintel as it is', () => {
-    const { view, editRoof } = houseOnScreen(UNDER_THE_EAVE)
+    const { view, editRoof } = houseOnScreen({ southWindow: UNDER_THE_EAVE })
+
+    expect(rebuiltBy(view, () => editRoof({ overhang: 450 }))).toEqual(['roof roof'])
+  })
+})
+
+const WALLS = ['wall south', 'wall east', 'wall north', 'wall west']
+
+describe('an edit of a roof with its plate at the wall tops', () => {
+  it.each<[string, Partial<RoofParameters>]>([
+    ['pitch', { pitch: 0.55 }],
+    ['plate height', { plateHeight: WALL_TOP_MM + 20 }],
+    ['overhang', { overhang: 450 }],
+    ['overhang that ends just past the outer faces', { overhang: 50 }],
+  ])('rebuilds no wall on a new %s where the plate lies on the outer faces', (_name, change) => {
+    const { view, editRoof } = houseOnScreen({ roof: roofFromTheOuterFaces() })
+
+    expect(rebuiltBy(view, () => editRoof(change))).toEqual(['roof roof'])
+  })
+
+  it.each<[string, Partial<RoofParameters>]>([
+    ['pitch', { pitch: 0.55 }],
+    ['plate height', { plateHeight: WALL_TOP_MM + 20 }],
+  ])('rebuilds the walls on a new %s where the roof cuts them', (_name, change) => {
+    const { view, editRoof } = houseOnScreen({ roof: roofAt(WALL_TOP_MM) })
+
+    expect(rebuiltBy(view, () => editRoof(change))).toEqual(expect.arrayContaining(WALLS))
+  })
+
+  it('rebuilds no wall on a new overhang where the roof cuts them', () => {
+    const { view, editRoof } = houseOnScreen({ roof: roofAt(WALL_TOP_MM) })
 
     expect(rebuiltBy(view, () => editRoof({ overhang: 450 }))).toEqual(['roof roof'])
   })

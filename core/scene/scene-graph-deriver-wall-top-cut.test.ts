@@ -40,6 +40,8 @@ const UPPER_RAISED_MM = 2448
 const UPPER_CLEAR_MM = 2938
 const GROUND_LOWERED_MM = -10
 const THICK_WALL_MM = 500
+const WALL_MM = 100
+const THICKER_WALL_MM = 200
 
 const sidesOf = (room: string): string[] =>
   ['south', 'east', 'north', 'west'].map((side) => `${room}-${side}`)
@@ -110,6 +112,25 @@ function houseUnderAnUpstairsRoof(): Project {
     { ...ground, defaultCeilingHeight: CEILING_HEIGHT_MM },
     { ...upper, roofs: [{ ...boxRoof('upstairs-roof', ROOM), plateHeight: PLATE_UPSTAIRS_MM }] },
   ])
+}
+
+/** Walls 100 thick under a roof with its plate line on their outer faces, and a thick garden wall. */
+function houseUnderARoofFromItsOuterFaces(): Project {
+  const house = roomWalls('house', 0).map((wall) => ({ ...wall, thickness: WALL_MM }))
+  const garden = createWall(
+    { x: 0, y: GARDEN_Y_MM },
+    { x: ROOM.widthMm, y: GARDEN_Y_MM },
+    { id: 'garden', thickness: THICK_WALL_MM },
+  )
+  const outerFaces = {
+    westMm: -WALL_MM / 2,
+    southMm: -WALL_MM / 2,
+    widthMm: ROOM.widthMm + WALL_MM,
+    depthMm: ROOM.depthMm + WALL_MM,
+  }
+  const ground = createFloor('Ground', { id: GROUND, walls: [...house, garden] })
+  const roofs = [boxRoof('house-roof', outerFaces)]
+  return projectWithFloors([{ ...ground, defaultCeilingHeight: CEILING_HEIGHT_MM, roofs }])
 }
 
 function roofOf(project: Project, id: string): Roof {
@@ -267,20 +288,48 @@ describe('a wall node from a warm scene graph deriver under a roof on the floor 
   })
 })
 
-describe('a wall node from a warm scene graph deriver after another wall of its floor', () => {
-  it('gets thicker than all others is a new object with the cut of the pure projection', () => {
+describe('a wall node from a warm scene graph deriver after another wall of its floor gets thicker', () => {
+  function withAnEastWallOf(thickness: number, project: Project): Project {
+    const [ground] = project.floors
+    const walls = ground!.walls.map((wall) =>
+      wall.id === 'house-east' ? { ...wall, thickness } : wall,
+    )
+    return { ...project, floors: [{ ...ground!, walls }] }
+  }
+
+  it('is a new object with the cut of the pure projection where it meets that wall', () => {
     const project = yard()
     const derive = createSceneGraphDeriver()
     const before = derive(project)
-    const [ground] = project.floors
-    const walls = ground!.walls.map((wall) =>
-      wall.id === 'house-east' ? { ...wall, thickness: THICK_WALL_MM } : wall,
-    )
-    const thickened = { ...project, floors: [{ ...ground!, walls }] }
+    const thickened = withAnEastWallOf(THICK_WALL_MM, project)
 
     const after = derive(thickened)
 
-    expectNewCuts(after, before, HOUSE_WALLS)
+    expectNewCuts(after, before, nodeIds(['house-south', 'house-east', 'house-north']))
     expect(after.walls).toEqual(deriveSceneGraph(thickened).walls)
+  })
+
+  it('is the same object where it does not meet that wall, though the miters can be longer', () => {
+    const project = yard()
+    const derive = createSceneGraphDeriver()
+    const before = derive(project)
+
+    const after = derive(withAnEastWallOf(THICK_WALL_MM, project))
+
+    expectSameWalls(after, before, ['wall:house-west', GARDEN_WALL])
+  })
+
+  it('is a new object with a cut where only its corner moves out under the eave', () => {
+    const project = houseUnderARoofFromItsOuterFaces()
+    const derive = createSceneGraphDeriver()
+    const before = derive(project)
+    const thickened = withAnEastWallOf(THICKER_WALL_MM, project)
+
+    const after = derive(thickened)
+
+    expect(cutWalls(before)).toEqual([])
+    expect(cutWalls(after)).toEqual(nodeIds(['house-south', 'house-east', 'house-north']))
+    expect(after.walls).toEqual(deriveSceneGraph(thickened).walls)
+    expectSameWalls(after, before, ['wall:house-west', GARDEN_WALL])
   })
 })

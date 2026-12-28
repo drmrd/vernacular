@@ -97,9 +97,6 @@ const CUT_WALLS: readonly (readonly [string, Record<string, number>])[] = [
 /** A roof cuts the junction fill beside `wing-back-0` of these. */
 const ROOF_CUTS_A_FILL = ['every-roof-building', 'every-roof-building-rear']
 
-/** No roof surface comes near a wall of these, not even past the end of one. */
-const OUT_OF_REACH_OF_EVERY_ROOF = ['story-joint', 'story-joint-interior', 'story-joint-painted']
-
 const ROOFED: readonly (readonly [string, SceneGraph])[] = Object.entries(HARNESS_FIXTURES).filter(
   ([, graph]) => hasRoof(graph),
 )
@@ -156,8 +153,6 @@ describe('the walls of the harness fixtures with a roof', () => {
     }
   })
 
-  // A wall with a flat top can carry a cut that lies only past its end, inside a corner (ADR-0297
-  // decision 8). Its meshes are then the same as without the cut, corner for corner.
   it.each(CUT_WALLS)('%s: a wall that no roof lowers is built as without a roof', (name, drops) => {
     const graph = fixture(name)
     const flat = graph.walls.map((wall) => wall.id).filter((id) => !(id in drops))
@@ -169,10 +164,11 @@ describe('the walls of the harness fixtures with a roof', () => {
     expect(cornersOf(graph)).toEqual(cornersOf(withFlatWallTops(graph)))
   })
 
-  it.each(OUT_OF_REACH_OF_EVERY_ROOF)('%s: no wall node carries a cut', (name) => {
+  // ADR-0297 decision 8.
+  it.each(CUT_WALLS)('%s: only a wall that the roof lowers carries a cut', (name, drops) => {
     const cut = fixture(name).walls.filter((wall) => wall.topCut !== undefined)
 
-    expect(cut.map((wall) => wall.id)).toEqual([])
+    expect(cut.map((wall) => wall.id).sort()).toEqual(Object.keys(drops).sort())
   })
 })
 
