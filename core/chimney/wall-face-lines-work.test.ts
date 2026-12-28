@@ -21,6 +21,9 @@ const ROOM_MM = 3000
 const NODES_ACROSS = 6
 const BUILDING_WALLS = 100
 const MOST_TESTS_PER_FACE = 12
+const MOST_TESTS_PER_FACE_BESIDE_A_LONG_WALL = 3
+const LONG_WALL_MM = 30000
+const STUB_SPACING_MM = 300
 const MOST_GROWTH_FOR_TWICE_THE_WALLS = 2.5
 const RANDOM_PLANS = 50
 const SEED = 20261228
@@ -51,6 +54,15 @@ function buildingOf(count: number): Wall[] {
   const walls: Wall[] = []
   for (let row = 0; walls.length < count; row += 1) walls.push(...rowOfRooms(row))
   return walls.slice(0, count)
+}
+
+/** One long wall along the x axis and 99 short walls that stand clear of it, in a row beside it. */
+function stubsBesideALongWall(): Wall[] {
+  const stubs = Array.from({ length: BUILDING_WALLS - 1 }, (_, index) => {
+    const x = (index + 1) * STUB_SPACING_MM
+    return wallOf(`stub-${index}`, [at(x, ROOM_MM), at(x, 2 * ROOM_MM)])
+  })
+  return [wallOf('long', [at(0, 0), at(LONG_WALL_MM, 0)]), ...stubs]
 }
 
 function standingPieces(floor: ReturnType<typeof floorOf>): WallFootprint[] {
@@ -130,6 +142,15 @@ describe('the work of finding the wall face lines of a floor', () => {
     expect(faces).toBeGreaterThanOrEqual(2 * BUILDING_WALLS)
     expect(calls).toBeGreaterThan(0)
     expect(calls).toBeLessThanOrEqual(MOST_TESTS_PER_FACE * faces)
+  })
+
+  it('tests at most 3 points for each face where many walls stand beside a long slanted wall', () => {
+    // Turned by 45 degrees, the box of each face of the long wall holds the short walls beside it.
+    const { calls, faces } = exactTestsFor(turned(45).walls(stubsBesideALongWall()))
+
+    expect(faces).toBeGreaterThanOrEqual(2 * BUILDING_WALLS)
+    expect(calls).toBeGreaterThan(0)
+    expect(calls).toBeLessThanOrEqual(MOST_TESTS_PER_FACE_BESIDE_A_LONG_WALL * faces)
   })
 
   it('does at most 2.5 times the tests for a building with twice the walls', () => {
