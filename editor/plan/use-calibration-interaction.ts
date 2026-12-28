@@ -36,8 +36,7 @@ const MISSING_UNDERLAY_MESSAGE =
   'The underlay being calibrated is no longer on this floor. Start the calibration again from the underlay menu.'
 const MISSING_KNOWN_DISTANCE_MESSAGE =
   'Enter the known distance, such as 3 m, before the second click.'
-const NO_SCALE_MESSAGE =
-  'Click two different points on the underlay, with a known distance above 0.'
+const SAME_POINT_MESSAGE = 'Click two different points on the underlay.'
 
 // The armed underlay's scene node, matched by its raw underlay id against the
 // namespaced node id; null when the armed underlay is no longer present.
@@ -70,7 +69,7 @@ export function commitCalibration(segment: PixelSegment, commit: CalibrationComm
     return false
   }
   if (!isUnderlayScale(known.mm / distance(segment.start, segment.end))) {
-    commit.notify(NO_SCALE_MESSAGE)
+    commit.notify(SAME_POINT_MESSAGE)
     return false
   }
   const scale = calibrationScale(segment, known.mm)
