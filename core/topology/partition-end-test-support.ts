@@ -50,6 +50,7 @@ export function deriveDrawing(walls: readonly Wall[]) {
   )
   return {
     graph,
+    thicknesses,
     footprints: wallFootprints(graph, thicknesses),
     fills: junctionFills(graph, thicknesses),
   }
