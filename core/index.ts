@@ -81,6 +81,7 @@ export { ruleBreaksOf, type RuleBreak } from './model/rule-breaks-of'
 export { floorAbove, floorAboveOf, floorBelow, floorBelowOf } from './model/floor-above'
 export { storyHeightUpTo } from './model/story-height'
 export { isBlankName } from './model/name-rules'
+export { profileSetsThickness, WALL_THICKNESS_FROM_PROFILE_MESSAGE } from './model/wall-rules'
 export { UNDERLAY_OPACITY_RANGE } from './model/underlay-rules'
 export { furnitureFootprintCorners } from './model/furniture-footprint'
 export {
