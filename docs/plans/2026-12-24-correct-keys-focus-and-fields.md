@@ -475,6 +475,7 @@ Refresh with `.github/workflows/refresh-story-baselines.yml` on the pushed branc
 - [ ] Place, turn, and place again a library item from the keyboard. Look at the arrow keys on the pressed button: they move the marker and do not scroll the panel.
 - [ ] Delete three elements in a row from the keyboard, then undo; the focus ring is always visible.
 - [ ] Mark a text in the inspector with the mouse and copy it; press on the plan and copy the wall. Drag from the plan over a panel: no text is marked, also in WebKit.
+- [ ] In Chromium and Firefox: double-click a field to mark its text, press Tab to reach a button, select a wall, and press Mod+C: the wall is copied.
 - [ ] Change an opening type and undo with the focus still on the list. On macOS WebKit check that a closed list lets the chord through.
 - [ ] The accessibility specs (`accessibility.spec.ts`, `scene-accessibility.spec.ts`) accept the two new groups.
 
