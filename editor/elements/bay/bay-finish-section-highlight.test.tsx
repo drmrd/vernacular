@@ -150,4 +150,27 @@ describe('the side that the Finish section of a bay holds, on facets with both s
 
     expect(active()).toEqual(outsideOf(option.index))
   })
+
+  it('stays on a facet chosen while a bare story is active', async () => {
+    const user = userEvent.setup()
+    const { highlighted, active, clickInThreeD } = renderSelected(undefined, GARDEN_WALL_FLOOR)
+    clickInThreeD(outsideOf(FRONT))
+    await press(scopeOption('This story'))
+
+    act(() => facetOption('Left side').focus())
+    await user.keyboard('{Enter}')
+
+    expect(active()).toEqual(STORY)
+    expect(highlighted()).toEqual(outsideOf(LEFT))
+  })
+
+  it('gives way to the outdoor side once a room takes it indoors', async () => {
+    const { session, highlighted, active } = renderHeldRightSide()
+    await press(scopeOption('This story'))
+
+    drawWalls(session, SHED)
+
+    expect(active()).toEqual(STORY)
+    expect(highlighted()).toEqual(exteriorRegionRef(facetWallId('bay-1', FRONT), 'left'))
+  })
 })
