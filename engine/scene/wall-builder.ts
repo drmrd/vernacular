@@ -144,7 +144,15 @@ function buildJunctionFills(
   fills: readonly JunctionFill[],
   wallsByModelId: Map<string, WallSceneNode>,
 ): THREE.Mesh[] {
-  const beside = { ...input, voidsByEdge: voidsByEdge(input.graph, input.openingsByWall) }
+  const heightsByEdge = input.graph.edges.map((edge) => {
+    const node = wallsByModelId.get(edge.wallId)
+    return node === undefined ? 0 : wallHeight(node)
+  })
+  const beside = {
+    ...input,
+    heightsByEdge,
+    voidsByEdge: voidsByEdge(input.graph, input.openingsByWall),
+  }
   const meshes: THREE.Mesh[] = []
   for (const fill of fills) {
     const walls = incidentWalls(fill, input.graph, wallsByModelId)
