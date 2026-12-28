@@ -34,6 +34,14 @@ function shownAt(index: number, side: 'left' | 'right' = 'right'): ShownFacet {
   return { facet: { index, name: 'Front', wallId, sides: [side] }, side }
 }
 
+/** A copy with the keys of every record reversed, as a hand edit of a project file can leave them. */
+function withKeysReversed<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(withKeysReversed) as T
+  if (typeof value !== 'object' || value === null) return value
+  const entries = Object.entries(value).reverse()
+  return Object.fromEntries(entries.map(([key, held]) => [key, withKeysReversed(held)])) as T
+}
+
 const inKeyOrder = (changes: readonly SurfaceEntryChange[]) =>
   [...changes].sort((one, other) =>
     surfaceKey(one.surface).localeCompare(surfaceKey(other.surface)),
@@ -90,6 +98,20 @@ describe('matching the facets of a bay whose facets agree already', () => {
       [region(FRONT), SHINGLES],
       [region(RIGHT), structuredClone(SHINGLES)],
       [region(LEFT), structuredClone(SHINGLES)],
+    )
+
+    expect(changes).toEqual([])
+  })
+
+  it('changes nothing when a cladding of the same value has its keys in another order', () => {
+    const reordered = withKeysReversed(SHINGLES)
+    expect(reordered).toEqual(SHINGLES)
+    expect(JSON.stringify(reordered)).not.toBe(JSON.stringify(SHINGLES))
+
+    const changes = matchFront(
+      [region(FRONT), SHINGLES],
+      [region(RIGHT), reordered],
+      [region(LEFT), withKeysReversed(SHINGLES)],
     )
 
     expect(changes).toEqual([])
