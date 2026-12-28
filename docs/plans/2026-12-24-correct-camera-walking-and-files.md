@@ -17,7 +17,7 @@
 - No schema revision and no change to a published schema folder.
 - No em-dashes in new text; US spelling; no names of other planner products; invented test buildings only.
 - Conventional Commits, subject at most 100 characters, no trailer of any kind. Author `Dan Moore <9156191+drmrd@users.noreply.github.com>`.
-- Commit with `git commit --no-verify` after eslint, `prettier --check`, `pnpm typecheck`, and `pnpm exec commitlint` by hand; never run `git stash`; node v22 first on PATH (`$HOME/.nvm/versions/node/v22.22.3/bin`). Heavy commands go through the script that the lane brief names.
+- Commit with `git commit --no-verify` after eslint, `prettier --check`, `pnpm typecheck`, and `pnpm exec commitlint` by hand; never run `git stash`; node v22 first on PATH (`$HOME/.nvm/versions/node/v22.22.3/bin`). Run one heavy command of a kind at a time.
 - A `test:` commit changes test files and test support only. `refactor:` commits never edit test bodies. Only decision record number 0330 belongs to this work.
 - The test author works from the signatures, the cases, and the facts in this plan. In a RED step that names a new export, `pnpm typecheck` fails until GREEN; that is expected.
 - Where a test outside a list fails for the reason that the task states, update it in the RED step and name it in the report. Where it fails for another reason, stop.
