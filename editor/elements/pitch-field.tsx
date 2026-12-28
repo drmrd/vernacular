@@ -6,9 +6,10 @@ import { useLiveEdit, type ApplyCommand } from '../plan/use-live-edit'
 import { useLiveEntry, type EntryReading, type LiveEntryEdit } from '../plan/use-live-entry'
 import {
   formatPitch,
-  isPitchNumber,
+  isPitchText,
   parsePitch,
   parsePitchOrLevel,
+  pitchHint,
   pitchOrLevelRangeMessage,
   pitchRangeMessage,
 } from './pitch-entry'
@@ -49,7 +50,8 @@ const POSITIVE_OR_LEVEL_PITCH: PitchRules = {
 function readPitch(text: string, units: UnitSystem, rules: PitchRules): EntryReading {
   const value = rules.parse(text, units)
   if (value !== null) return { value }
-  return { problem: rules.rangeMessage(units), halfTyped: !isPitchNumber(text) }
+  if (!isPitchText(text)) return { problem: pitchHint(units), halfTyped: true }
+  return { problem: rules.rangeMessage(units), halfTyped: false }
 }
 
 type PitchEntryProps = Pick<PitchFieldProps, 'pitch' | 'units' | 'onCommitPitch' | 'liveEdit'> & {
@@ -58,36 +60,33 @@ type PitchEntryProps = Pick<PitchFieldProps, 'pitch' | 'units' | 'onCommitPitch'
 
 // Holds the editable text, which follows the formatted pitch unless an edit is pending. A refused
 // value is settled on blur, so the next outside change shows the stored pitch; the error message
-// (the range hint or a rule rejection) stays until then.
+// (what to type, the range, or a rule rejection) stays until then.
 function usePitchEntry({ pitch, units, onCommitPitch, rules, liveEdit }: PitchEntryProps) {
   const shown = formatPitch(pitch, units)
   const following = useFollowingText(shown)
   const { text, edited, followCount, typeText, settle, settleOn } = following
   const [error, setError] = useErrorUntilFollow(followCount)
+  // The text is rounded, so a value that prints as the one shown would shift a finer pitch.
+  const send = (value: number): CommitOutcome =>
+    formatPitch(value, units) === shown ? undefined : onCommitPitch(value)
   const live = useLiveEntry({
     liveEdit,
     storedValue: pitch,
     storedText: shown,
     draft: { ...following, error, setError, showStored: () => settleOn(shown) },
     read: (typed) => readPitch(typed, units, rules),
-    // The text is rounded, so a value that prints as the one shown would shift a finer pitch.
-    send: (value) => (formatPitch(value, units) === shown ? undefined : onCommitPitch(value)),
+    send,
   })
   const commit = () => {
     if (!edited && error === null) return
-    const parsed = rules.parse(text, units)
-    if (parsed === null) {
-      setError(rules.rangeMessage(units))
+    const reading = readPitch(text, units, rules)
+    if ('problem' in reading) {
+      setError(reading.problem)
       return
     }
-    if (formatPitch(parsed, units) === shown) {
-      setError(null)
-      settle()
-      return
-    }
-    const refusal = commitRefusal(() => onCommitPitch(parsed))
+    const refusal = commitRefusal(() => send(reading.value))
     setError(refusal)
-    if (refusal === null) settle()
+    if (refusal === null) settleOn(formatPitch(reading.value, units))
   }
   const blur = () => {
     commit()
@@ -97,8 +96,9 @@ function usePitchEntry({ pitch, units, onCommitPitch, rules, liveEdit }: PitchEn
 }
 
 /**
- * A roof pitch input: a rise in 12 in an imperial project, degrees in a metric one. A value out
- * of range commits nothing and shows the accepted range.
+ * A roof pitch input: a rise in 12 in an imperial project, degrees in a metric one. Either project
+ * also reads 6/12 and 35° as they are written. A value out of range commits nothing and shows the
+ * accepted range, and a text that is no pitch commits nothing and shows what to type.
  */
 export function PitchField(props: PitchFieldProps): ReactElement {
   const { inputId, label, units } = props

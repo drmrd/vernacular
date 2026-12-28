@@ -1,4 +1,6 @@
 import { SNAP_KIND_LABELS } from '../commands/snap-commands'
+import { answerEntryKey } from '../design-system'
+import { useFollowingText } from '../elements/use-following-text'
 import { TOGGLABLE_SNAP_KINDS, type TogglableSnapKind } from './snap-preferences'
 import { useSnapPreferences, useSnapPreferencesStore } from './snap-preferences-context'
 import './snap-panel.css'
@@ -29,6 +31,38 @@ function SnapKindToggle({ kind, checked, onToggle }: SnapKindToggleProps) {
   )
 }
 
+/**
+ * The catch radius, stored on Enter and on blur. An emptied field, or Escape, goes back to the last
+ * radius. The field then shows the radius that is stored, which can be larger than the typed one.
+ */
+function CatchRadiusField() {
+  const { pixelRadius } = useSnapPreferences()
+  const store = useSnapPreferencesStore()
+  const { text, edited, typeText, settleOn } = useFollowingText(String(pixelRadius))
+
+  function commit(): void {
+    if (!edited) return
+    if (text !== '') store.setPixelRadius(Number(text))
+    settleOn(String(store.getPreferences().pixelRadius))
+  }
+
+  return (
+    <label className="snap-panel__radius">
+      Catch radius
+      <input
+        type="number"
+        min={MIN_RADIUS}
+        value={text}
+        onChange={(event) => typeText(event.target.value)}
+        onKeyDown={(event) =>
+          answerEntryKey(event, { enter: commit, escape: () => settleOn(String(pixelRadius)) })
+        }
+        onBlur={commit}
+      />
+    </label>
+  )
+}
+
 /** The precision snapping panel: a master toggle, a per-kind toggle, and the catch radius. */
 export function SnapPanel() {
   const preferences = useSnapPreferences()
@@ -54,15 +88,7 @@ export function SnapPanel() {
           />
         ))}
       </fieldset>
-      <label className="snap-panel__radius">
-        Catch radius
-        <input
-          type="number"
-          min={MIN_RADIUS}
-          value={preferences.pixelRadius}
-          onChange={(event) => store.setPixelRadius(Number(event.target.value))}
-        />
-      </label>
+      <CatchRadiusField />
     </section>
   )
 }
