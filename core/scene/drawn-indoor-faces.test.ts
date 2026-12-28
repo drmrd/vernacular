@@ -84,6 +84,14 @@ describe('drawnIndoorFaces', () => {
     ).toEqual(roomSurfaceRef('room-walls', { ...west, floorId: 'ground' }))
   })
 
+  it('draws no room walls for a room with no record, even from an entry under its scene id', () => {
+    const east = roomAt(GEOMETRY, { x: 4500, y: 2000 })
+    const bySceneId = roomSurfaceRef('room-walls', { id: east.id, floorId: 'ground' })
+
+    expect(drawnAlongSouth(painted(bySceneId))).toEqual([SIDE, SIDE])
+    expect(drawnAlongSouth(painted(bySceneId, STORY_WALLS))).toEqual([STORY, STORY])
+  })
+
   it.each([
     ['the exterior region of the wall side', exteriorRegionRef('south', 'left')],
     ['the cladding of the story', { kind: 'story-exterior', floorId: 'ground' } as const],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { houseFloor, southBay } from '../bay/bay-house-test-support'
+import { houseFloor, houseWall, houseWalls, southBay } from '../bay/bay-house-test-support'
 import type { RoomRecord, Wall } from '../model/types'
 import { deriveFloorPlanGeometry, type FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { indoorFaces } from './indoor-faces'
@@ -157,6 +157,14 @@ function bayCourtyard(): FloorPlanGeometry {
   return geometry
 }
 
+const DIVIDED_PLACES: RoomPlaces = { west: { x: 1000, y: 3000 }, east: { x: 7000, y: 3000 } }
+
+/** The house with a bay, divided into two rooms by a partition from the front of the bay. */
+function dividedBay(atMm: number): FloorPlanGeometry {
+  const partition = houseWall('partition', { x: atMm, y: -600 }, { x: atMm, y: 6000 })
+  return deriveFloorPlanGeometry(houseFloor([southBay()], { walls: [...houseWalls(), partition] }))
+}
+
 const CASES_OF_A_BAY: readonly Case[] = [
   {
     name: 'a house with a bay',
@@ -176,6 +184,48 @@ const CASES_OF_A_BAY: readonly Case[] = [
     ],
   },
   { name: 'a courtyard with a bay', geometry: bayCourtyard, places: BAY_PLACES, lines: [] },
+  {
+    name: 'a bay divided by a partition west of its middle',
+    geometry: () => dividedBay(3500),
+    places: DIVIDED_PLACES,
+    lines: [
+      'south left 0 to 2800 in west',
+      'south left 2800 to 5200 in east',
+      'south left 5200 to 8000 in east',
+      'south right 2800 to 5200 in east',
+      'east left 0 to 6000 in east',
+      'north left 0 to 4500 in east',
+      'north left 4500 to 8000 in west',
+      'west left 0 to 6000 in west',
+      'partition left 0 to 6600 in west',
+      'partition right 0 to 6600 in east',
+      'bay:bay-1:facet:0 left 0 to 849 in west',
+      'bay:bay-1:facet:1 left 0 to 100 in west',
+      'bay:bay-1:facet:1 left 100 to 1200 in east',
+      'bay:bay-1:facet:2 left 0 to 849 in east',
+    ],
+  },
+  {
+    name: 'a bay divided by a partition east of its middle',
+    geometry: () => dividedBay(4500),
+    places: DIVIDED_PLACES,
+    lines: [
+      'south left 0 to 2800 in west',
+      'south left 2800 to 5200 in west',
+      'south left 5200 to 8000 in east',
+      'south right 2800 to 5200 in west',
+      'east left 0 to 6000 in east',
+      'north left 0 to 3500 in east',
+      'north left 3500 to 8000 in west',
+      'west left 0 to 6000 in west',
+      'partition left 0 to 6600 in west',
+      'partition right 0 to 6600 in east',
+      'bay:bay-1:facet:0 left 0 to 849 in west',
+      'bay:bay-1:facet:1 left 0 to 1100 in west',
+      'bay:bay-1:facet:1 left 1100 to 1200 in east',
+      'bay:bay-1:facet:2 left 0 to 849 in east',
+    ],
+  },
 ]
 
 const CASES = [...CASES_OF_ONE_WALL_SIDE, ...CASES_BESIDE_OTHER_WALLS, ...CASES_OF_A_BAY]
