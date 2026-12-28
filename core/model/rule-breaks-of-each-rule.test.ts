@@ -8,6 +8,7 @@ import { ruleBreaksOf } from './rule-breaks-of'
 import { STORED_BAY_BREAKS } from './stored-bay-breaks-test-support'
 import { groundFloorOf, itemOf, storedBreak, storedProject } from './stored-break-test-support'
 import { STORED_OTHER_BREAKS } from './stored-other-breaks-test-support'
+import { STORED_PAINT_BREAKS } from './stored-paint-breaks-test-support'
 import { STORED_PORCH_BREAKS } from './stored-porch-breaks-test-support'
 import { STORED_ROOF_BREAKS } from './stored-roof-breaks-test-support'
 import type { Opening, Project } from './types'
@@ -47,6 +48,7 @@ const STORED_BREAKS = [
   ...STORED_ROOF_BREAKS,
   ...STORED_PORCH_BREAKS,
   ...STORED_BAY_BREAKS,
+  ...STORED_PAINT_BREAKS,
   ...STONE_SIZE_BREAKS,
 ]
 

@@ -16,6 +16,7 @@ import { assignSurfaceTreatment, setSurfaceEntries } from '../handlers/paint-com
 import { addFinishRegion } from '../handlers/finish-region-commands'
 import { colorFromHex } from '../../color/color'
 import { patternTreatment } from '../../model/paint'
+import { runningBond } from './brick-bond-fixture'
 import { FIXTURE_IDS } from './extensions-fixture'
 import { wainscotParts } from './finish-region-fixture'
 import { entry, type RuleBreakingSample } from './rule-breaking-entry'
@@ -60,6 +61,7 @@ const NEW_AREA = {
   target: { kind: 'story-exterior' as const, floorId: FLOOR },
 }
 const ROOM = { roomId: ids.roomKey, recordId: ids.mainRoomRecord }
+const STORY_CLADDING = { kind: 'story-exterior' as const, floorId: FLOOR }
 
 interface SiteSpec {
   readonly rule: LengthRuleSite['rule']
@@ -74,7 +76,7 @@ function site(name: string, spec: SiteSpec, command: RuleBreakingSample): Length
   return { site: name, ...spec, valueMm, command }
 }
 
-/** Every handler check of a length: seventeen, over wall, furniture, opening, room, and paint. */
+/** Every handler check of a length: twenty, over wall, furniture, opening, room, and paint. */
 export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
   site('set wall thickness', POSITIVE('Thickness'), () => setWallThickness(FLOOR, ids.mainWall, 0)),
   site('resize furniture, width', POSITIVE('Width'), () =>
@@ -134,5 +136,14 @@ export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
   ),
   site('size of the pattern of a new area', POSITIVE('Size'), () =>
     addFinishRegion(NEW_AREA, NO_SIZE_PLANKS),
+  ),
+  site('length of a brick', POSITIVE('Brick length'), () =>
+    assignSurfaceTreatment(STORY_CLADDING, runningBond({ length: 0 })),
+  ),
+  site('width of a brick', POSITIVE('Brick width'), () =>
+    assignSurfaceTreatment(STORY_CLADDING, runningBond({ width: 0 })),
+  ),
+  site('joint of a brick', POSITIVE('Joint width'), () =>
+    assignSurfaceTreatment(STORY_CLADDING, runningBond({ joint: 0 })),
   ),
 ]
