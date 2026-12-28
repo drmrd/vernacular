@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 export interface UnknownOptionProps {
   value: string
   known: boolean
-  label?: string
+  label?: string | undefined
 }
 
 /** An option for a stored value that a list does not hold: `label`, or "Unknown (<value>)". Nothing when `known`. */
