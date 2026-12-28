@@ -9,7 +9,7 @@ import {
   storyPaint,
   windowWith as sampleWindow,
 } from '../../core/scene/opening-stones-test-support'
-import { meshesOf } from '../scene/opening-motion-test-support'
+import { meshesOf, worldBoxOf } from '../scene/opening-motion-test-support'
 import { OPENING_STONE_PART_KEY } from '../scene/opening-stone-builder'
 import { builtObjectFor, inputOf, viewWith } from './scene-view-test-support'
 
@@ -58,4 +58,11 @@ export const partOf = (object: THREE.Object3D): unknown => object.userData[OPENI
 
 export function stonesUnder(object: THREE.Object3D): THREE.Mesh[] {
   return meshesOf(object).filter((mesh) => partOf(mesh) !== undefined)
+}
+
+/** The world height of the top of the lintel over an opening. */
+export function lintelTop(root: THREE.Object3D, openingId = 'w'): number {
+  const lintel = stonesUnder(objectOf(root, openingId)).find((mesh) => partOf(mesh) === 'lintel')
+  if (lintel === undefined) throw new Error(`No lintel over the opening ${openingId}`)
+  return worldBoxOf(lintel).max.y
 }

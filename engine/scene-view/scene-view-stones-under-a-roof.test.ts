@@ -1,18 +1,14 @@
-import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import { roofParametersOf, setRoofParameters, type Roof } from '../../core'
 import { HOUSE_FLOOR_ID } from '../../core/bay/bay-house-test-support'
 import { boxRoof } from '../../core/commands/testing/box-roof'
-import { worldBoxOf } from '../scene/opening-motion-test-support'
 import { UNDER_THE_ROOF } from '../scene/wall-top-cut-test-support'
 import {
   STONE_STORY,
   houseWith,
-  objectOf,
+  lintelTop,
   onScreen,
-  partOf,
-  stonesUnder,
   windowWith,
 } from './scene-view-opening-stones-test-support'
 
@@ -42,12 +38,6 @@ const ROOF_FROM_THE_OUTER_FACES: Roof = {
 /** The top of a lintel that the roof lowers: the height of the roofing less the gap under it. */
 function under(roofing: number): number {
   return roofing - UNDER_THE_ROOF
-}
-
-function lintelTop(root: THREE.Object3D): number {
-  const lintel = stonesUnder(objectOf(root)).find((mesh) => partOf(mesh) === 'lintel')
-  if (lintel === undefined) throw new Error('expected a lintel over the window')
-  return worldBoxOf(lintel).max.y
 }
 
 describe('the lintel of a window under a roof in the 3D view', () => {
