@@ -1,5 +1,12 @@
-import { useState } from 'react'
-import { exteriorRegionRef, storyExteriorRef, type SurfaceRef } from '../../../core'
+import { useEffect, useState } from 'react'
+import {
+  exteriorRegionRef,
+  facetWallIdPrefix,
+  storyExteriorRef,
+  surfaceKey,
+  type Bay,
+  type SurfaceRef,
+} from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
 import { sideOnWall } from '../../plan/wall-face-options'
 import { facetTarget, shownFacet, type CladdableFacet, type ShownFacet } from './bay-facet-finish'
@@ -12,30 +19,62 @@ export interface ShownBayFacet extends ShownFacet {
   readonly selectFacet: (facet: CladdableFacet, hasCladding: boolean) => void
 }
 
+/** Whether a surface is the outside of a facet of the bay, also of one that is gone or indoors. */
+function isFacetRegionOfBay(surface: SurfaceRef | null, bay: Bay): surface is SurfaceRef {
+  return (
+    surface?.kind === 'wall-face' &&
+    surface.region === 'exterior' &&
+    surface.wallId.startsWith(facetWallIdPrefix(bay.id))
+  )
+}
+
+/**
+ * Makes the surface that the section shows active in place of the outside of a facet of this bay
+ * that the section offers no more, as after a bow lost segments, because "Apply texture" writes to
+ * the active surface. A face of anything else stays active: the selection may be about to change it.
+ */
+function useReplaceLostRegion(bay: Bay, shownSurface: SurfaceRef | undefined): void {
+  const active = useActiveSurface()
+  const surfaceSelection = useSurfaceSelection()
+  const hasLostRegion =
+    shownSurface !== undefined &&
+    isFacetRegionOfBay(active, bay) &&
+    surfaceKey(active) !== surfaceKey(shownSurface)
+  useEffect(() => {
+    if (hasLostRegion) surfaceSelection.select(shownSurface)
+  }, [hasLostRegion, surfaceSelection, shownSurface])
+}
+
 /**
  * The facet that the finish section of a bay shows, or undefined when no facet stands outdoors. The
  * facet of the active face is kept as the chosen one, so that it stays when the story, which has no
  * facet of its own, becomes active.
  */
 export function useShownBayFacet(
+  bay: Bay,
   facets: readonly CladdableFacet[],
   floorId: string,
 ): ShownBayFacet | undefined {
   const active = useActiveSurface()
   const surfaceSelection = useSurfaceSelection()
   const [chosenIndex, setChosenIndex] = useState<number>()
-  const shown = shownFacet(facets, active, chosenIndex)
+  const isStory = active === null || active.kind === 'story-exterior'
+  const facetShown = shownFacet(facets, active, chosenIndex)
+  const shown = facetShown && {
+    ...facetShown,
+    surface: isStory
+      ? storyExteriorRef(floorId)
+      : exteriorRegionRef(facetShown.facet.wallId, facetShown.side),
+  }
+  useReplaceLostRegion(bay, shown?.surface)
   if (shown === undefined) return undefined
 
-  const { facet, side } = shown
+  const { facet, surface } = shown
   const isActive = sideOnWall(active, facet.wallId) !== undefined
   if (isActive && facet.index !== chosenIndex) setChosenIndex(facet.index)
 
-  const isStory = active === null || active.kind === 'story-exterior'
-  const surface = isStory ? storyExteriorRef(floorId) : exteriorRegionRef(facet.wallId, side)
   return {
     ...shown,
-    surface,
     selectSurface: (target) => surfaceSelection.select(target),
     selectFacet: (chosen, hasCladding) => {
       setChosenIndex(chosen.index)
