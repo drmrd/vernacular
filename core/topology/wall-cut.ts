@@ -20,7 +20,12 @@ import {
 } from './face-mouths'
 import { junctionFans, type JunctionFans } from './junction-fans'
 import { simpleLoops } from './junction-fill'
-import { type JunctionOpeningInput, openingGroundAt, type WallCutInput } from './junction-openings'
+import {
+  type JunctionOpeningInput,
+  junctionOf,
+  openingGroundAt,
+  type WallCutInput,
+} from './junction-openings'
 import { isPointFootprint, type WallFootprint } from './wall-footprint'
 import type { GraphEdge, PlanarGraph } from './wall-graph'
 import { wallJunctions } from './wall-junctions'
@@ -60,7 +65,7 @@ export function cutWalls(input: WallCutInput): WallCut {
   )
   const pieces = stretches.flat().flatMap(({ poche }) => simpleLoops([...poche]))
   const cores = fills.map((fill) => ({
-    edgeIndexes: fill.edgeIndexes,
+    junction: junctionOf(graph, fill),
     ...clearOfOpenings({ ...input, footprints, fill }),
   }))
   return {
@@ -81,9 +86,10 @@ interface ClearedFill {
   readonly held: readonly Point[][]
 }
 
-/** The cut material of a junction, with the edges that meet there. */
+/** The cut material of a junction, with the junction itself. */
 interface JunctionCore extends ClearedFill {
-  readonly edgeIndexes: readonly number[]
+  /** Index into the vertices of the graph. */
+  readonly junction: number
 }
 
 /** The cut material of a floor by edge and by junction. */
@@ -214,23 +220,21 @@ function bodiesBeside(
   run: ReadonlySet<number>,
   fansByEdge: StandingFansByEdge,
 ): WallBody[] {
-  const { thicknessByEdge, fans, stretches, cores } = cut
+  const { thicknessByEdge, stretches, cores } = cut
   const meeting = [...run].flatMap((piece) =>
     (fansByEdge.get(piece) ?? [])
       .flatMap(({ members }) => members.map(({ edgeIndex }) => edgeIndex))
       .filter((other) => (thicknessByEdge[other] as number) < (thicknessByEdge[piece] as number)),
   )
-  const incident = [...run]
-    .flatMap((piece) => fansByEdge.get(piece) ?? [])
-    .map(({ junction }) => fans.get(junction) as readonly number[])
+  const junctions = new Set(
+    [...run].flatMap((piece) => fansByEdge.get(piece) ?? []).map(({ junction }) => junction),
+  )
   return [
     ...[...new Set(meeting)]
       .flatMap((other) => stretches[other] as WallFaceStretch[])
       .map(({ poche }) => poche),
     ...cores
-      .filter(({ edgeIndexes }) =>
-        incident.some((fan) => fan.every((index) => edgeIndexes.includes(index))),
-      )
+      .filter(({ junction }) => junctions.has(junction))
       .flatMap(({ clear }) => clear)
       .flatMap(convexParts),
   ]
