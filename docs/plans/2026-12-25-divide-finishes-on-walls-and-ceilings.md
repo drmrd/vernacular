@@ -196,6 +196,15 @@ After Part A a plan with regions loads, saves, and is tested without a view.
 - **Commits:** `test: add, change, reorder, and remove a finish region`, `feat: add commands for finish regions`.
 - [ ] RED, GREEN, BLUE
 
+### Cycle 2c: A file that repeats a region id gives the repeat its own id
+
+- **Behavior:** the format specification says that region ids are unique in a project, but nothing makes them so. Two cases go wrong today. A file has a region `a` outside a story and a region `a` in a room: "Remove area" on one removes both, with their finish. Two floors each have a region `a`: removing one floor takes the finish of the other.
+- **Kind:** red-green-blue. Hard (stored data).
+- **Rule:** the first region in reading order keeps its id. Each repeat gets a free id when the file is read. Its finish goes with it, the order of the regions stays, and the same file gives the same ids on each read. A file without a repeat comes back unchanged.
+- **Places:** `core/format/codec/` beside the repair of repeated floor ids, and `core/commands/handlers/finish-region-commands.ts`.
+- **RED cases:** the two cases above, for the remove command and for removing a floor; three regions with one id; a new id that must not meet an id that a later region has; a region that repeats inside a floor whose own id repeats; a second read of the saved project changes nothing.
+- **With it:** save the repaired project of a repeated floor id and read it again (`decode-document-shared-floor-id-finish-regions.test.ts`). Build `REGION_PAINT_KEYS` in `core/format/codec/painted-ids.ts` with `satisfies`, so that a new kind of region ref cannot be left out. In a `docs:` commit, ADR-0326 states this rule, and ADR-0190 names the one case where the look also changes for regions: all walls of the upper floor were redrawn under new ids, and a room record names only walls of the ground floor.
+
 ### Cycle 3: A band covers the faces of its scope
 
 - **Behavior:** decisions 2 to 6, for the part kind `band`. A cover reaches as far as a person sees the face.
