@@ -5,7 +5,7 @@ import type { SurfacePattern } from './surface-patterns'
 
 export type CladdingMaterial = 'brick' | 'stone' | 'stucco' | 'wood'
 
-/** A surface pattern for the outdoor side of a wall (ADR-0296). */
+/** A surface pattern for the outdoor side of a wall, or for a chimney stack if it is not wood (ADR-0296). */
 export interface CladdingPattern extends SurfacePattern {
   material: CladdingMaterial
 }

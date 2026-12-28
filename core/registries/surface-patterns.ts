@@ -39,7 +39,10 @@ export const builtinSurfacePatterns: Registry<SurfacePattern> = mergeRegistries(
   builtinInteriorWallCoverings,
 )
 
-/** Whether a surface is one that claddings finish: an outdoor wall face, a story, or a gable from outside. */
+/**
+ * Whether a surface takes every cladding, wood siding included: an outdoor wall face, a story, or
+ * a gable from outside. A chimney takes only the masonry ones, through `patternFamilyFor`.
+ */
 export function takesCladding(surface: SurfaceRef): boolean {
   return (
     surface.kind === 'story-exterior' ||
