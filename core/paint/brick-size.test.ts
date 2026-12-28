@@ -10,6 +10,7 @@ import {
   laidBrickOf,
   namedBrickSizeOf,
   patternInColor,
+  rasterPattern,
   solidTreatment,
   tiledImageTreatment,
   treatmentForPattern,
@@ -239,6 +240,27 @@ describe('drawnMotif', () => {
     const slate = patternOf('slate')
 
     expect(drawnMotif(slate, finish('slate', 250))).toBe(slate.motif)
+  })
+})
+
+describe.each([0, -5, Number.NaN, Number.POSITIVE_INFINITY])('a course of %s mm', (mm) => {
+  it('is drawn as a default course of the stored brick', () => {
+    const present = { ...inSize('brick-flemish-bond', 'norman'), scale: mm }
+
+    const drawn = drawnMotif(patternOf('brick-flemish-bond'), present)
+
+    expect(drawn).toMatchObject({
+      courseHeight: DEFAULT_BRICK_SIZE.courseHeight,
+      stretcherModule: expect.closeTo(304.8, 5),
+    })
+    expect(() => rasterPattern(drawn, present.colors)).not.toThrow()
+  })
+
+  it('stays the course of the laid brick, which no listed size has', () => {
+    const present = finish('brick-running-bond', mm, DEFAULT_BRICK_SIZE.brick)
+
+    expect(laidBrickOf(present)?.courseHeight).toBe(mm)
+    expect(namedBrickSizeOf(present)).toBeUndefined()
   })
 })
 
