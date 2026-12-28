@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import {
   exteriorRegionRef,
+  outdoorExtentOf,
+  pathLength,
+  rawWallId,
   storyExteriorRef,
   surfaceKey,
   takesCladding,
   type Bay,
+  type OutdoorFace,
   type SurfaceRef,
+  type WallSceneNode,
 } from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
 import { isFacetFaceOfBay } from '../../paint/entity-surface'
@@ -22,19 +27,46 @@ export interface ShownBayFacet extends ShownFacet {
 
 type WallFaceRef = Extract<SurfaceRef, { kind: 'wall-face' }>
 
-/** Whether a surface is the outside of a facet of the bay, also of one that is gone or indoors. */
-function isFacetRegionOfBay(surface: SurfaceRef | null, bay: Bay): surface is WallFaceRef {
-  return surface !== null && isFacetFaceOfBay(surface, bay.id) && takesCladding(surface)
+/** The bay whose finish section is open, with what stands around it. */
+export interface BayOnStory {
+  readonly bay: Bay
+  readonly floorId: string
+  /** The walls of the scene graph, which hold the facets of the bay. */
+  readonly walls: readonly WallSceneNode[]
+  /** The outdoor faces of the story of the bay. */
+  readonly faces: readonly OutdoorFace[]
 }
 
-/** The surface to make active in place of a facet region that the section does not show, or
- *  undefined when the active surface can stay. */
+/** Whether a wall face stands outdoors over its whole length, so that its region is all of it. */
+function isAllOutdoors({ wallId, side }: WallFaceRef, { walls, faces }: BayOnStory): boolean {
+  return walls.some(
+    (wall) =>
+      rawWallId(wall) === wallId &&
+      outdoorExtentOf(faces, { wallId, side, lengthMm: pathLength(wall.path) }) === 'whole',
+  )
+}
+
+/** Whether the section shows the region of a facet in place of this surface: the outside of a facet
+ *  of the bay, also of one that is gone or indoors, or a whole side of one that is all outdoors. */
+function givesWayToRegion(
+  surface: SurfaceRef | null,
+  bayOnStory: BayOnStory,
+): surface is WallFaceRef {
+  return (
+    surface?.kind === 'wall-face' &&
+    isFacetFaceOfBay(surface, bayOnStory.bay.id) &&
+    (takesCladding(surface) || isAllOutdoors(surface, bayOnStory))
+  )
+}
+
+/** The surface to make active in place of a facet face that the section does not show, or undefined
+ *  when the active surface can stay. */
 function replacementFor(
   active: SurfaceRef | null,
-  bay: Bay,
+  bayOnStory: BayOnStory,
   shownSurface: SurfaceRef | undefined,
 ): SurfaceRef | undefined {
-  if (!isFacetRegionOfBay(active, bay)) return undefined
+  if (!givesWayToRegion(active, bayOnStory)) return undefined
   if (shownSurface === undefined) {
     return { kind: 'wall-face', wallId: active.wallId, side: active.side }
   }
@@ -44,14 +76,16 @@ function replacementFor(
 /**
  * Makes the surface that the section shows active in place of the outside of a facet of this bay
  * that the section offers no more, as after a bow lost segments, because "Apply texture" writes to
- * the active surface. When no facet stands outdoors, the whole side of the same facet takes over. A
- * room side of a facet stays active, as after a click on it in 3D. A face of another wall or bay
- * stays too: the selection may be about to change it.
+ * the active surface. When no facet stands outdoors, the whole side of the same facet takes over,
+ * and it gives way to the region again when that side stands outdoors over its whole length, as
+ * after an undo of the room around the bay. A room side of a facet stays active, as after a click on
+ * it in 3D, and so does a side that is partly outdoors. A face of another wall or bay stays too: the
+ * selection may be about to change it.
  */
-function useReplaceLostRegion(bay: Bay, shownSurface: SurfaceRef | undefined): void {
+function useReplaceLostRegion(bayOnStory: BayOnStory, shownSurface: SurfaceRef | undefined): void {
   const active = useActiveSurface()
   const surfaceSelection = useSurfaceSelection()
-  const replacement = replacementFor(active, bay, shownSurface)
+  const replacement = replacementFor(active, bayOnStory, shownSurface)
   useEffect(() => {
     if (replacement !== undefined) surfaceSelection.select(replacement)
   }, [surfaceSelection, replacement])
@@ -63,10 +97,10 @@ function useReplaceLostRegion(bay: Bay, shownSurface: SurfaceRef | undefined): v
  * facet of its own, becomes active.
  */
 export function useShownBayFacet(
-  bay: Bay,
+  bayOnStory: BayOnStory,
   facets: readonly CladdableFacet[],
-  floorId: string,
 ): ShownBayFacet | undefined {
+  const { floorId } = bayOnStory
   const active = useActiveSurface()
   const surfaceSelection = useSurfaceSelection()
   const [chosenIndex, setChosenIndex] = useState<number>()
@@ -78,7 +112,7 @@ export function useShownBayFacet(
       ? storyExteriorRef(floorId)
       : exteriorRegionRef(facetAndSide.facet.wallId, facetAndSide.side),
   }
-  useReplaceLostRegion(bay, shown?.surface)
+  useReplaceLostRegion(bayOnStory, shown?.surface)
   if (shown === undefined) return undefined
 
   const { facet, surface } = shown

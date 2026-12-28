@@ -48,7 +48,7 @@ export function BayFinishSection({
 }: BayFinishSectionProps): ReactElement | null {
   const faces = useOutdoorFaces(graph, floorId)
   const facets = claddableFacets(bay, faces)
-  const shown = useShownBayFacet(bay, facets, floorId)
+  const shown = useShownBayFacet({ bay, floorId, walls: graph.walls, faces }, facets)
   if (shown === undefined) return null
   const { facet, side, surface, selectSurface, selectFacet } = shown
   // The outdoor faces come from the walls of the graph, so the facet is one of them.
