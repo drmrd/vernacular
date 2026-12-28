@@ -29,7 +29,8 @@ function renderMain(main: Roof, ...otherRoofs: Roof[]) {
 }
 
 const linesIn = (region: HTMLElement) => [...region.children].map((line) => line.textContent)
-const shownLines = () => linesIn(screen.getByRole('status'))
+// A notice about a gable above another roof is a status of its own, with plain text and no lines.
+const shownLines = () => screen.getAllByRole('status').flatMap(linesIn)
 
 async function turnRidge() {
   await userEvent.setup().click(screen.getByRole('button', { name: 'Turn ridge' }))
