@@ -512,7 +512,9 @@ two undo steps (ADR-0293).
 The flight keeps clear of the bays, walls, and chimneys of the house (ADR-0333). Where one of them is
 in the way, the flight snaps to the nearest free position on the edge. An edge with no free position
 has no mark, and a click there gives the refusal of section 3.4 in place of "Place steps on an open
-edge of the selected porch". The arrow keys say the same sentence.
+edge of the selected porch". The arrow keys say the same sentence. If a change of the house leaves no
+open edge with room while the placement is armed, the flight and the marks go, and a click or an
+arrow key says "No open edge has room for steps beside a bay window".
 
 From the keyboard, Enter or Space on the button arms the placement with the flight snapped at the
 starting place, the middle of the longest free stretch of any open edge. The arrow keys move it
