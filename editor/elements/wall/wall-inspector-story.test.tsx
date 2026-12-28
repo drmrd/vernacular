@@ -16,7 +16,12 @@ import {
   houseWithUpperFloor,
 } from '../../../core/bay/bay-house-test-support'
 import { GABLE_KINDS, sampleRoof } from '../../../core/roof/roof-samples-test-support'
-import { claddingOf, paintOf } from '../../paint/cladding-values-fixtures-test-support'
+import {
+  DISTINCT_COLORS,
+  claddingOf,
+  paintOf,
+} from '../../paint/cladding-values-fixtures-test-support'
+import { installFakeClock, typingUser } from '../../plan/live-field-test-support'
 import {
   option,
   optionNames,
@@ -24,6 +29,7 @@ import {
   pressedScope,
   scopeOption,
 } from '../../plan/wall-finish-section-outside-fixtures-test-support'
+import { textField, typeAndPause } from '../live-inspector-test-support'
 import { inspect, storyProject, whole } from './wall-inspector-live-test-support'
 
 afterEach(cleanup)
@@ -96,6 +102,27 @@ describe('a wall with a cladding of its own on a clad story', () => {
 
     expect(paint()).toEqual(paintOf([STORY, CLAPBOARD]))
     expect(screen.getByRole('radio', { name: 'Clapboard siding' })).toBeChecked()
+  })
+})
+
+describe('an exposure refused on a wall with a cladding of its own', () => {
+  installFakeClock()
+
+  it("gives way to the story's exposure, also when the wall had the same cladding and size", async () => {
+    const colors = [DISTINCT_COLORS[0]!.color, DISTINCT_COLORS[1]!.color]
+    const own = claddingOf('clapboard', undefined, colors)
+    const project = withPaint(storyProject(), [STORY, CLAPBOARD], [SOUTH_FACE, own])
+    const { paint } = inspect('south', project)
+    await typingUser().click(scopeOption('This wall'))
+    await typeAndPause(textField('Exposure'), '0')
+    await typingUser().tab()
+    expect(textField('Exposure')).toHaveAttribute('aria-invalid', 'true')
+
+    await typingUser().click(screen.getByRole('button', { name: "Use the story's cladding" }))
+
+    expect(paint()).toStrictEqual(paintOf([STORY, CLAPBOARD]))
+    expect(textField('Exposure')).toHaveValue('114')
+    expect(textField('Exposure')).not.toHaveAttribute('aria-invalid')
   })
 })
 
