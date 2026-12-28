@@ -1,14 +1,9 @@
-import { useMemo, type ReactElement } from 'react'
-import {
-  outdoorFacesOfStory,
-  rawWallId,
-  resolveSurfacePaint,
-  type Bay,
-  type WallSceneNode,
-} from '../../../core'
+import type { ReactElement } from 'react'
+import { rawWallId, resolveSurfacePaint, type Bay, type WallSceneNode } from '../../../core'
 import { SectionLabel, Segmented } from '../../design-system'
 import { outdoorWallOf } from '../../plan/outdoor-wall'
 import { OutsideFinishControls } from '../../plan/outside-finish-controls'
+import { useOutdoorFaces } from '../../plan/use-story-outdoor-faces'
 import type { ElementInspectorProps } from '../element-editor'
 import { claddableFacets, type CladdableFacet } from './bay-facet-finish'
 import { useShownBayFacet } from './use-shown-bay-facet'
@@ -51,7 +46,7 @@ export function BayFinishSection({
   graph,
   dispatch,
 }: BayFinishSectionProps): ReactElement | null {
-  const faces = useMemo(() => outdoorFacesOfStory(graph, floorId), [graph, floorId])
+  const faces = useOutdoorFaces(graph, floorId)
   const facets = claddableFacets(bay, faces)
   const shown = useShownBayFacet(facets, floorId)
   if (shown === undefined) return null
@@ -59,14 +54,13 @@ export function BayFinishSection({
   // The outdoor faces come from the walls of the graph, so the facet is one of them.
   const wall = graph.walls.find((node) => rawWallId(node) === facet.wallId) as WallSceneNode
   const outdoor = outdoorWallOf(wall, { project, graph, faces })
-  const { hasCladding } = outdoor.story
   return (
     <section className="finish-section">
       <SectionLabel>Finish</SectionLabel>
       <BayFacetSwitch
         facets={facets}
         shown={facet}
-        onSelect={(chosen) => selectFacet(chosen, { floorId, hasCladding })}
+        onSelect={(chosen) => selectFacet(chosen, outdoor.story.hasCladding)}
       />
       <OutsideFinishControls
         part="facet"

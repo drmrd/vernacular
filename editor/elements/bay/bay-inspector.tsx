@@ -121,7 +121,8 @@ function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): Rea
   )
 }
 
-/** The type and the sizes of a bay. The facet walls and windows of the bay are nodes of it too. */
+/** The type, the sizes and the finish of a bay. The facet walls and windows of the bay are nodes of
+ *  it too. */
 export function BayInspector({
   nodes,
   project,

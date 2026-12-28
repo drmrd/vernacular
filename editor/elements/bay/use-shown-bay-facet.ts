@@ -9,10 +9,7 @@ export interface ShownBayFacet extends ShownFacet {
    *  facet. */
   readonly surface: SurfaceRef
   readonly selectSurface: (surface: SurfaceRef) => void
-  readonly selectFacet: (
-    facet: CladdableFacet,
-    story: { floorId: string; hasCladding: boolean },
-  ) => void
+  readonly selectFacet: (facet: CladdableFacet, hasCladding: boolean) => void
 }
 
 /**
@@ -40,10 +37,10 @@ export function useShownBayFacet(
     ...shown,
     surface,
     selectSurface: (target) => surfaceSelection.select(target),
-    selectFacet: (chosen, story) => {
+    selectFacet: (chosen, hasCladding) => {
       setChosenIndex(chosen.index)
-      const chosenSide = chosen.sides[0] as 'left' | 'right'
-      surfaceSelection.select(facetTarget({ facet: chosen, side: chosenSide }, surface, story))
+      const target = { facet: chosen, side: chosen.sides[0] }
+      surfaceSelection.select(facetTarget(target, surface, { floorId, hasCladding }))
     },
   }
 }

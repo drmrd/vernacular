@@ -1,24 +1,10 @@
-import { useMemo } from 'react'
-import {
-  outdoorFaces,
-  preferencesForUnits,
-  resolveSurfacePaint,
-  type OutdoorFace,
-  type SceneGraph,
-  type WallSceneNode,
-} from '../../../core'
+import { preferencesForUnits, resolveSurfacePaint, type WallSceneNode } from '../../../core'
 import { outdoorWallOf } from '../../plan/outdoor-wall'
+import { useOutdoorFaces } from '../../plan/use-story-outdoor-faces'
 import { WallFinishSection } from '../../plan/wall-finish-section'
 import { WallThicknessEditor } from '../../plan/wall-thickness-editor'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
-
-/** The outdoor faces of a story, kept until its plan changes, because a live field renders the
- *  inspector at each key. */
-function useOutdoorFaces(graph: SceneGraph, floorId: string | undefined): readonly OutdoorFace[] {
-  const geometry = graph.planGeometry?.find((candidate) => candidate.floorId === floorId)
-  return useMemo(() => (geometry === undefined ? [] : outdoorFaces(geometry)), [geometry])
-}
 
 export function WallInspector({
   element,

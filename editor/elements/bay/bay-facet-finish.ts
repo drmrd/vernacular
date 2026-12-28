@@ -13,18 +13,17 @@ import { facetsFromTheLeft, type NamedBayFacet } from './bay-facet-names'
 /** A facet of a bay with at least one side outdoors. */
 export interface CladdableFacet extends NamedBayFacet {
   readonly wallId: string
-  /** The sides that stand outdoors, left before right. At least one. */
-  readonly sides: readonly ('left' | 'right')[]
+  /** The sides that stand outdoors, left before right. */
+  readonly sides: readonly ['left' | 'right', ...('left' | 'right')[]]
 }
 
 /** The facets of a bay that have an outdoor face, from the left. */
 export function claddableFacets(bay: Bay, faces: readonly OutdoorFace[]): CladdableFacet[] {
-  return facetsFromTheLeft(bay)
-    .map((facet) => {
-      const wallId = facetWallId(bay.id, facet.index)
-      return { ...facet, wallId, sides: outdoorSidesOf(faces, wallId) }
-    })
-    .filter(({ sides }) => sides.length > 0)
+  return facetsFromTheLeft(bay).flatMap((facet) => {
+    const wallId = facetWallId(bay.id, facet.index)
+    const [first, ...others] = outdoorSidesOf(faces, wallId)
+    return first === undefined ? [] : [{ ...facet, wallId, sides: [first, ...others] as const }]
+  })
 }
 
 export interface ShownFacet {
@@ -51,7 +50,7 @@ export function shownFacet(
   if (facet === undefined) return undefined
   const activeSide = sideOnWall(active, facet.wallId)
   const side = facet.sides.find((outdoorSide) => outdoorSide === activeSide) ?? facet.sides[0]
-  return { facet, side: side as 'left' | 'right' }
+  return { facet, side }
 }
 
 /**
