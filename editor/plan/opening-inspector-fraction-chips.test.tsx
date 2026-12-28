@@ -95,15 +95,16 @@ describe('OpeningInspector fraction chips', () => {
   })
 })
 
-// A field shows a length to the nearest 1/16", so 711 mm reads as 28", not as 27 63/64".
+// A chip rounds a length to the nearest 1/16" first, so 711 mm (27.992") counts as 28".
 describe('the inches that a fraction chip keeps', () => {
   it.each([
-    { from: '711 mm (shown as 28")', width: 711, chip: '1/2', to: '28 1/2"', mm: 723.9 },
+    { from: '711 mm (rounds to 28")', width: 711, chip: '1/2', to: '28 1/2"', mm: 723.9 },
     { from: '2.333 ft', width: parseLength('2.333 ft'), chip: '1/2', to: '28 1/2"', mm: 723.9 },
     { from: '1.333 ft', width: parseLength('1.333 ft'), chip: '1/4', to: '16 1/4"', mm: 412.75 },
     { from: '3.333 ft', width: parseLength('3.333 ft'), chip: '1/4', to: '40 1/4"', mm: 1022.35 },
     { from: '30 1/4"', width: parseLength('30.25 in'), chip: '1/2', to: '30 1/2"', mm: 774.7 },
     { from: 'exactly 28"', width: parseLength('28 in'), chip: '1/2', to: '28 1/2"', mm: 723.9 },
+    { from: '27 15/16"', width: parseLength('27.9375 in'), chip: '1/2', to: '27 1/2"', mm: 698.5 },
   ])('makes a width of $from into $to with the $chip chip', async ({ width, chip, mm }) => {
     const dispatch = vi.fn()
     renderInspector(dispatch, 'imperial', { opening: buildOpeningOfWidth(width) })
@@ -113,7 +114,7 @@ describe('the inches that a fraction chip keeps', () => {
     expectDispatchedWidth(dispatch, 1, mm)
   })
 
-  it('keeps the whole inches that the height field shows', async () => {
+  it('keeps the whole inches that the height rounds to', async () => {
     const dispatch = vi.fn()
     const opening = { ...buildOpeningOfType('single-swing-door'), height: parseLength('6.666 ft') }
     renderInspector(dispatch, 'imperial', { opening })
@@ -127,7 +128,7 @@ describe('the inches that a fraction chip keeps', () => {
     })
   })
 
-  it('keeps the whole inches that the sill height field shows', async () => {
+  it('keeps the whole inches that the sill height rounds to', async () => {
     const dispatch = vi.fn()
     const opening = buildOpeningOfType('double-hung-window', 914)
     renderInspector(dispatch, 'imperial', { opening })
@@ -142,21 +143,35 @@ describe('the inches that a fraction chip keeps', () => {
   })
 })
 
-describe('the pressed fraction chip of a length that is shown rounded', () => {
+describe('the pressed fraction chip of a length rounded to the nearest 1/16"', () => {
   function widthChips(width: number) {
     renderInspector(vi.fn(), 'imperial', { opening: buildOpeningOfWidth(width) })
     return within(screen.getByRole('list', { name: 'Fraction chips for Width' }))
   }
 
-  it('is none for a width of 711 mm, which is shown as whole inches', () => {
+  it('is none for a width of 711 mm, which rounds to whole inches', () => {
     widthChips(711)
       .getAllByRole('button')
       .forEach((chip) => expect(chip).toHaveAttribute('aria-pressed', 'false'))
   })
 
-  it.each([723.9, 723.8])('is 1/2 for a width of %s mm, which is shown as 28 1/2"', (width) => {
+  it.each([723.9, 723.8])('is 1/2 for a width of %s mm, which rounds to 28 1/2"', (width) => {
     const halfInch = widthChips(width).getByRole('button', { name: 'Set fraction to 1/2 inch' })
 
     expect(halfInch).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('is 1/16 for a width of 30 1/16"', () => {
+    const sixteenth = widthChips(parseLength('30.0625 in')).getByRole('button', {
+      name: 'Set fraction to 1/16 inch',
+    })
+
+    expect(sixteenth).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('is none for a width of 30 3/16", which has no chip', () => {
+    widthChips(parseLength('30.1875 in'))
+      .getAllByRole('button')
+      .forEach((chip) => expect(chip).toHaveAttribute('aria-pressed', 'false'))
   })
 })
