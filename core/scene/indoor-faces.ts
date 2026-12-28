@@ -1,6 +1,6 @@
 import { pointAlong } from '../geometry/wall-path'
 import { roomSurfaceRef, storySurfaceOf, type SurfaceRef } from '../model/paint'
-import type { PaintMap } from '../paint/room-finish'
+import { ownPaintKey, type PaintMap } from '../paint/room-finish'
 import { surfaceDrawnAs, type SurfaceDrawList } from '../paint/surface-drawn-as'
 import type { FloorPlanGeometry, NetworkWall, PlanRoom } from '../topology/floor-plan-geometry'
 import { edgesByWallId } from '../topology/wall-face-records'
@@ -9,6 +9,7 @@ import {
   roofedRoomBeside,
   roofedRoomFinder,
   wallPieces,
+  type WallPiece,
   type WallSpan,
 } from './wall-pieces'
 
@@ -26,7 +27,10 @@ export interface IndoorFace {
   room: { readonly id: string; readonly floorId: string; readonly recordId?: string }
 }
 
-/** The bands of wall over the bays of a wall. The network has no edge there, so no room beside. */
+/**
+ * The open stretches of the bays of a wall. The network has no edge there, so no room beside. One
+ * that is open to the ceiling counts too, although no wall is drawn there.
+ */
 function spansOverBays({ path, openStretches = [] }: NetworkWall): WallSpan[] {
   return openStretches.map(({ from, to }) => ({
     fromMm: from,
@@ -37,6 +41,53 @@ function spansOverBays({ path, openStretches = [] }: NetworkWall): WallSpan[] {
   }))
 }
 
+/** The spans that both sides of one wall are read from. */
+interface WallSpans {
+  wallId: string
+  floorId: string
+  pieces: readonly WallPiece[]
+  overBays: readonly WallSpan[]
+}
+
+/** The spans of one side that face one room. Only the pieces are joined. */
+interface RoomSpans {
+  pieces: WallPiece[]
+  overBays: WallSpan[]
+}
+
+function spansByRoom(
+  { pieces, overBays }: WallSpans,
+  roomBeside: (span: WallSpan) => PlanRoom | undefined,
+): Map<PlanRoom, RoomSpans> {
+  const byRoom = new Map<PlanRoom, RoomSpans>()
+  const spansBeside = (span: WallSpan): RoomSpans | undefined => {
+    const room = roomBeside(span)
+    if (room === undefined) return undefined
+    const spans = byRoom.get(room) ?? { pieces: [], overBays: [] }
+    byRoom.set(room, spans)
+    return spans
+  }
+  for (const piece of pieces) spansBeside(piece)?.pieces.push(piece)
+  for (const span of overBays) spansBeside(span)?.overBays.push(span)
+  return byRoom
+}
+
+function facesOfSide(
+  wall: WallSpans,
+  side: IndoorFace['side'],
+  roofedRoomAt: ReturnType<typeof roofedRoomFinder>,
+): IndoorFace[] {
+  const { wallId, floorId } = wall
+  const byRoom = spansByRoom(wall, (span) => roofedRoomBeside(span, side, roofedRoomAt))
+  return [...byRoom]
+    .flatMap(([{ id, recordId }, { pieces, overBays }]) => {
+      const room = { id, floorId, ...(recordId !== undefined && { recordId }) }
+      const spans = [...joinedPieces(pieces), ...overBays]
+      return spans.map(({ fromMm, toMm }) => ({ wallId, side, fromMm, toMm, room }))
+    })
+    .sort((one, other) => one.fromMm - other.fromMm)
+}
+
 /** The stretches of the wall sides of a story that face a room with a roof, in wall order. */
 export function indoorFaces(geometry: FloorPlanGeometry): IndoorFace[] {
   const { floorId, network } = geometry
@@ -44,27 +95,8 @@ export function indoorFaces(geometry: FloorPlanGeometry): IndoorFace[] {
   const roofedRoomAt = roofedRoomFinder(geometry)
   return network.walls.flatMap((wall) => {
     const pieces = wallPieces(geometry, wall, edgesOfWall.get(wall.id) ?? [])
-    const overBays = spansOverBays(wall)
-    return (['left', 'right'] as const).flatMap((side) => {
-      const roomBeside = (span: WallSpan) => roofedRoomBeside(span, side, roofedRoomAt)
-      const facesToward = (room: PlanRoom): IndoorFace[] => {
-        const isToward = (span: WallSpan): boolean => roomBeside(span) === room
-        const spans = [...joinedPieces(pieces.filter(isToward)), ...overBays.filter(isToward)]
-        const { id, recordId } = room
-        const roomOfFace = { id, floorId, ...(recordId !== undefined && { recordId }) }
-        return spans.map(({ fromMm, toMm }) => ({
-          wallId: wall.id,
-          side,
-          fromMm,
-          toMm,
-          room: roomOfFace,
-        }))
-      }
-      const rooms = new Set([...pieces, ...overBays].map(roomBeside))
-      return [...rooms]
-        .flatMap((room) => (room === undefined ? [] : facesToward(room)))
-        .sort((one, other) => one.fromMm - other.fromMm)
-    })
+    const spans = { wallId: wall.id, floorId, pieces, overBays: spansOverBays(wall) }
+    return (['left', 'right'] as const).flatMap((side) => facesOfSide(spans, side, roofedRoomAt))
   })
 }
 
@@ -78,8 +110,7 @@ function indoorFaceDrawList({ wallId, side, room }: IndoorFace): SurfaceDrawList
   const roomWalls = roomSurfaceRef('room-walls', room)
   return [
     { kind: 'wall-face', wallId, side },
-    // A room without a record has a key only to compare by, and no stored entry is its own.
-    ...(room.recordId === undefined ? [] : [roomWalls]),
+    ...(ownPaintKey(roomWalls) === undefined ? [] : [roomWalls]),
     storySurfaceOf(roomWalls),
   ]
 }
