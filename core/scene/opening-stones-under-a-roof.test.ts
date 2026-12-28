@@ -72,6 +72,13 @@ describe('the stones of a window in a wall that a roof cuts', () => {
     expect(heightsOf(stonesUnder([roofAt(2248)]))).toEqual([SILL])
   })
 
+  it('keep the whole length of a lintel under a level eave that leaves exactly half of it', () => {
+    const stones = stonesUnder([roofAt(2249)])
+
+    expect(heightsOf(stones)).toEqual([SILL, ['lintel', 2100, 2201.5]])
+    expect(stones[1]!.along).toEqual({ min: -600, max: 600 })
+  })
+
   it('have no sill where the wall ends below the window', () => {
     expect(stonesUnder([roofAt(850)])).toEqual([])
   })
