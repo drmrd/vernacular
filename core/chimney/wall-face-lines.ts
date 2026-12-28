@@ -1,6 +1,13 @@
 import type { BayFloor } from '../bay/bay-placement'
+import { halfPlaneLeftOf, signedDistance } from '../geometry/convex-clip'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
-import { withoutMouths, type WallEnd } from '../topology/face-mouths'
+import {
+  type WallBody,
+  type WallEnd,
+  withoutHiddenEnds,
+  withoutMouths,
+} from '../topology/face-mouths'
 import { isPointFootprint, type WallFootprint } from '../topology/wall-footprint'
 import { floorNetworkFor } from '../topology/wall-network-memo'
 
@@ -19,6 +26,19 @@ function endsOf({ aPlus, aMinus, bPlus, bMinus }: WallFootprint): readonly WallE
   ]
 }
 
+function bodyOf({ aPlus, aMinus, bPlus, bMinus }: WallFootprint): WallBody {
+  return [aPlus, bPlus, bMinus, aMinus]
+}
+
+/**
+ * Whether a wall body reaches out past `face`. The wall of the face does not, and neither does one
+ * that lies inside it, flush with the face.
+ */
+function reachesPast({ start, end }: WallFaceLine): (body: WallBody) => boolean {
+  const outside = halfPlaneLeftOf(start, end)
+  return (body) => body.some((corner) => signedDistance(corner, outside) > LENGTH_TOLERANCE_MM)
+}
+
 function longFacesOf({ aPlus, aMinus, bPlus, bMinus }: WallFootprint): readonly WallFaceLine[] {
   return [
     { start: aPlus, end: bPlus, positiveSide: true },
@@ -29,19 +49,18 @@ function longFacesOf({ aPlus, aMinus, bPlus, bMinus }: WallFootprint): readonly 
 /**
  * Both long faces of every wall piece as drawn, with the facets of the bays in place of the open
  * stretches of their walls. The faces are mitered at corners, each running with the wall body on its
- * right, and a face stops where the end of another wall stands on it. A piece with a footprint of
- * one point has no face.
+ * right, and a face stops where the end of another wall stands on it or hides its end. A piece with
+ * a footprint of one point has no face.
  */
 export function wallFaceLines(floor: BayFloor): readonly WallFaceLine[] {
   const footprints = floorNetworkFor(floor).footprints.filter(
     (footprint) => !isPointFootprint(footprint),
   )
   const wallEnds = footprints.flatMap(endsOf)
-  return footprints.flatMap(longFacesOf).flatMap(({ start, end, positiveSide }) =>
-    withoutMouths([start, end], wallEnds).map(([from, to]) => ({
-      start: from,
-      end: to,
-      positiveSide,
-    })),
+  const bodies = footprints.map(bodyOf)
+  return footprints.flatMap(longFacesOf).flatMap((face) =>
+    withoutHiddenEnds([face.start, face.end], bodies.filter(reachesPast(face)))
+      .flatMap((shown) => withoutMouths(shown, wallEnds))
+      .map(([start, end]) => ({ start, end, positiveSide: face.positiveSide })),
   )
 }

@@ -1,5 +1,12 @@
-import { expandBounds, planBoundsOverlap, requiredPlanBounds } from '../geometry/plan-bounds'
-import { distance } from '../geometry/point'
+import { halfPlaneLeftOf, signedDistance } from '../geometry/convex-clip'
+import {
+  expandBounds,
+  planBoundsOf,
+  planBoundsOverlap,
+  requiredPlanBounds,
+} from '../geometry/plan-bounds'
+import { distance, pointBetween } from '../geometry/point'
+import { ringEdges } from '../geometry/ring-edges'
 import { nearestPointOnSegment, pointOnSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { leftTurn } from '../geometry/vector'
@@ -8,7 +15,19 @@ import type { Point } from '../model/types'
 /** The two corners of one end of a wall piece. */
 export type WallEnd = readonly [Point, Point]
 
+/** The corners, in order, of a convex piece of a wall or of a junction fill, as drawn. */
+export type WallBody = readonly Point[]
+
 export type FaceLine = readonly [Point, Point]
+
+/** Whether the box around some corners meets the box around `face`; no corners meet nothing. */
+function boxNearFace(face: FaceLine): (corners: readonly Point[]) => boolean {
+  const reach = expandBounds(requiredPlanBounds(face), LENGTH_TOLERANCE_MM)
+  return (corners) => {
+    const box = planBoundsOf(corners)
+    return box !== null && planBoundsOverlap(reach, box)
+  }
+}
 
 /**
  * A cheap test that passes every wall end with both corners on `face`, so the exact test runs only
@@ -16,14 +35,11 @@ export type FaceLine = readonly [Point, Point]
  * also lie close to the line of the face.
  */
 function nearFace([start, end]: FaceLine): (wallEnd: WallEnd) => boolean {
-  const reach = expandBounds(requiredPlanBounds([start, end]), LENGTH_TOLERANCE_MM)
+  const boxIsNear = boxNearFace([start, end])
   const mostTurn = LENGTH_TOLERANCE_MM * distance(start, end)
   return (wallEnd) => {
     const [corner] = wallEnd
-    return (
-      Math.abs(leftTurn(start, end, corner)) <= mostTurn &&
-      planBoundsOverlap(reach, requiredPlanBounds(wallEnd))
-    )
+    return Math.abs(leftTurn(start, end, corner)) <= mostTurn && boxIsNear(wallEnd)
   }
 }
 
@@ -79,4 +95,47 @@ export function partWithoutMouths(
       ],
     )
   return withoutMouths(part, heldInPart).filter(([from, to]) => !pointsCoincide(from, to))
+}
+
+/** The points where the outline of `body` meets `face`, in order from its start. */
+function pointsOnOutline([start, end]: FaceLine, body: WallBody): readonly Point[] {
+  const line = halfPlaneLeftOf(start, end)
+  return ringEdges(body)
+    .flatMap(({ from, to }) => {
+      const [atFrom, atTo] = [signedDistance(from, line), signedDistance(to, line)]
+      if (Math.abs(atFrom) <= LENGTH_TOLERANCE_MM) return [from]
+      return atFrom * atTo < 0 ? [pointBetween(from, to, atFrom / (atFrom - atTo))] : []
+    })
+    .map((point) => nearestPointOnSegment(point, start, end))
+    .sort((one, other) => distance(start, one) - distance(start, other))
+}
+
+/** `face` from where it leaves `body`, or the whole face when the body hides neither of its ends. */
+function withoutEndInside(face: FaceLine, body: WallBody): readonly FaceLine[] {
+  const [start, end] = face
+  const onOutline = pointsOnOutline(face, body)
+  const [near, far] = [onOutline[0] ?? start, onOutline.at(-1) ?? start]
+  if (pointsCoincide(near, far)) return [face]
+  const beside: readonly FaceLine[] = [
+    [start, near],
+    [far, end],
+  ]
+  const standing = beside.filter(([from, to]) => !pointsCoincide(from, to))
+  return standing.length < beside.length ? standing : [face]
+}
+
+/**
+ * What the other `bodies` leave of a face when they hide an end of it. The face then holds only part
+ * of a mouth: a partition across the outer corner of two walls hides the tip of both faces, and a
+ * wall on the far side can split a thick wall inside a mouth (ADR-0331, decision 10).
+ */
+export function withoutHiddenEnds(
+  face: FaceLine,
+  bodies: readonly WallBody[],
+): readonly FaceLine[] {
+  return bodies
+    .filter(boxNearFace(face))
+    .reduce<
+      readonly FaceLine[]
+    >((pieces, body) => pieces.flatMap((piece) => withoutEndInside(piece, body)), [face])
 }
