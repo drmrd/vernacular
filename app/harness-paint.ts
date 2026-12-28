@@ -15,6 +15,7 @@ import {
   type SurfaceTextureRoleMap,
   type SurfaceTreatment,
 } from '../core'
+import { cladBuildingPaintStore } from './harness-paint-cladding'
 import { parseSurfaceTextureEntries } from './surface-texture-entries'
 
 // Two fixed paint stores share this floor-plus-four-walls shape: the painted-shell demo
@@ -227,6 +228,7 @@ const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatm
   ['story-cladding', storyCladdingPaintStore],
   ['room-finishes', roomFinishesPaintStore],
   ['masonry-openings', masonryOpeningsPaintStore],
+  ['clad-building', cladBuildingPaintStore],
 ])
 
 function floorPatternPaintStore(patternId: string): Record<string, SurfaceTreatment> | undefined {
@@ -300,6 +302,8 @@ const PREFIXED_PAINT_STORES: ReadonlyMap<
  * the `adjacent-rooms-finishes` scene and gives its left room a floor finish of its own,
  * `'masonry-openings'` clads the ground story of the `masonry-openings` scene in brick and the
  * upper one in clapboard,
+ * `'clad-building'` clads the stories, four walls, and the stacks of the `every-roof-building`
+ * scenes,
  * `story-joint-painted:exterior:<asset reference>` puts that image and a solid color on two upper
  * walls of that house, a bare six-hex-digit value paints just the floor with that color,
  * `exterior:` and six hex digits paint the exterior side of the four walls a matte of that color,
