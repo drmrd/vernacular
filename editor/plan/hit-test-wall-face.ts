@@ -12,8 +12,8 @@ const HALF = 0.5
 
 /**
  * The wall face a plan pointer points at: the raw wall id (no `wall:` prefix) plus
- * which paintable side faces the pointer, and how far along the wall. `left`/`right` match the model and the
- * strips of wall-face-strips, so the inspector A/B chips line up.
+ * which paintable side faces the pointer. `left`/`right` match the model and the strips of
+ * wall-face-strips, so the inspector A/B chips line up.
  */
 export interface WallFaceHit {
   wallId: string
@@ -25,8 +25,9 @@ export interface WallFaceHit {
 interface FaceProjection {
   /** Perpendicular distance from the wall centerline (signed: positive is the left side). */
   signed: number
-  /** Position along the segment, clamped to [0, 1]; <0 or >1 means past an endpoint. */
+  /** Fraction along the segment; below 0 or above 1 is past an endpoint. */
   along: number
+  /** The same place as a distance from the start of the wall. */
   alongMm: number
 }
 
