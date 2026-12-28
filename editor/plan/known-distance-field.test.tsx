@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UnitSystem } from '../../core'
 import { NO_KNOWN_DISTANCE, readKnownDistance, type KnownDistance } from './known-distance'
@@ -109,6 +109,17 @@ describe('KnownDistanceField with an entry that cannot scale an image', () => {
     expect(input).not.toHaveAttribute('aria-invalid')
     expect(input).toHaveAccessibleDescription(HINT)
     expect(screen.queryByText(LIMIT_SENTENCE)).toBeNull()
+  })
+
+  it('says nothing on an Enter that belongs to a text composition', async () => {
+    const { user, input } = renderField()
+    await user.type(input, 'abc')
+
+    // user-event does not model a composition, so its Enter is sent as a raw keydown.
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+
+    expect(input).not.toHaveAttribute('aria-invalid')
+    expect(input).toHaveAccessibleDescription(HINT)
   })
 
   it.each(ENDINGS)('shows the limit under the field on $ending', async ({ keys }) => {
