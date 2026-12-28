@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { BAY_KIND_ID, exteriorRegionRef, facetWallId } from '../../../core'
@@ -7,6 +7,7 @@ import { scopeOption } from '../../plan/wall-finish-section-outside-fixtures-tes
 import {
   CLAD_STORY,
   FRONT,
+  GARDEN_WALL_FLOOR,
   LEFT,
   RIGHT,
   SHED,
@@ -45,13 +46,24 @@ describe('the plan highlight while the Finish section of a bay is open', () => {
   })
 
   it('stays on the facet chosen when "This story" is chosen', async () => {
+    const user = userEvent.setup()
     const { highlighted, active } = renderSelected(CLAD_STORY)
-    await press(facetOption('Front'))
+
+    act(() => facetOption('Front').focus())
+    await user.keyboard('{Enter}')
     expect(highlighted()).toEqual(outsideOf(FRONT))
 
     await press(scopeOption('This story'))
 
     expect(active()).toEqual(STORY)
+    expect(highlighted()).toEqual(outsideOf(FRONT))
+  })
+
+  it('is the side that is active, on a facet with both sides outdoors', () => {
+    const { highlighted, clickInThreeD } = renderSelected(CLAD_STORY, GARDEN_WALL_FLOOR)
+
+    clickInThreeD(outsideOf(FRONT))
+
     expect(highlighted()).toEqual(outsideOf(FRONT))
   })
 

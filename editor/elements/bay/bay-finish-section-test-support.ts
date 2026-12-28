@@ -8,10 +8,17 @@ import {
   storyExteriorRef,
   surfaceKey,
   type Bay,
+  type Floor,
   type Project,
   type SurfaceRef,
 } from '../../../core'
-import { HOUSE_FLOOR_ID, houseWall, southBay } from '../../../core/bay/bay-house-test-support'
+import {
+  HOUSE_FLOOR_ID,
+  houseFloor,
+  houseWall,
+  houseWalls,
+  southBay,
+} from '../../../core/bay/bay-house-test-support'
 import type { EditorSession } from '../../../session'
 import { claddingOf, paintOf } from '../../paint/cladding-values-fixtures-test-support'
 import { renderBayInspector, selectBay } from './bay-inspector-test-support'
@@ -29,6 +36,9 @@ export const wholeOutsideOf = (index: number): SurfaceRef => ({
 })
 export const STORY = storyExteriorRef(HOUSE_FLOOR_ID)
 export const CLAD_STORY = paintOf([STORY, claddingOf('clapboard')])
+
+/** The sample bay on a wall that stands alone, so both sides of each facet are outdoors. */
+export const GARDEN_WALL_FLOOR = houseFloor([southBay()], { walls: houseWalls().slice(0, 1) })
 
 /** A room built against the south wall, round the left side of the sample bay alone. */
 export const NEIGHBOR_ROOM = [
@@ -88,8 +98,8 @@ export const patterns = (...entries: [SurfaceRef, string][]) =>
   Object.fromEntries(entries.map(([ref, pattern]) => [surfaceKey(ref), pattern]))
 
 /** The inspector of the bay with what a test reads from its session and its active surface. */
-export function renderSection(bay: Bay = southBay(), paint?: Project['paint']) {
-  const scene = renderBayInspector(bay, paint)
+export function renderSection(bay: Bay = southBay(), paint?: Project['paint'], floor?: Floor) {
+  const scene = renderBayInspector(bay, paint, floor)
   const { session, surfaceSelection } = scene
   return {
     ...scene,
@@ -102,8 +112,8 @@ export function renderSection(bay: Bay = southBay(), paint?: Project['paint']) {
 }
 
 /** The section of a bay that was selected in the app, on a bare story or a clad one. */
-export function renderSelected(paint?: Project['paint']) {
-  const section = renderSection(southBay(), paint)
+export function renderSelected(paint?: Project['paint'], floor?: Floor) {
+  const section = renderSection(southBay(), paint, floor)
   selectBay(section)
   return section
 }
