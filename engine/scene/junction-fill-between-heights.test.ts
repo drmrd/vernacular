@@ -38,6 +38,28 @@ describe.each([160, 240])(
   },
 )
 
+const LOW_WINDOW: Cut = { ...DOOR, type: 'casement-window', sill: 300, height: 500 }
+
+describe.each([160, 240])(
+  'the 3D walls of a junction beside a door and a window in a low wall that both start %s mm along',
+  (from) => {
+    const openings = [
+      openingOn(SHARP[0]!, { ...LOW_WINDOW, from }),
+      openingOn(SHARP[1]!, { ...DOOR, from }),
+    ]
+
+    it('are open in the window, stand up to the top of its wall, and are open above it', () => {
+      const meshes = meshesFor(SHARP, openings, [LOW_WALL_MM, WALL_MM, WALL_MM])
+
+      const solid = [280, 320, 780, 820, 980, 1020, 2000, 2060].map((height) =>
+        isSolidAt(meshes, UNDER_BOTH, height),
+      )
+
+      expect(solid).toEqual([true, false, false, true, true, false, false, true])
+    })
+  },
+)
+
 const PARTITIONS = armWalls([
   [PARTITION, 0],
   [PARTITION, 30],
