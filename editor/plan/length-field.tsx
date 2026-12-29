@@ -128,7 +128,11 @@ export type LiveLengthFieldProps = Omit<
 > & {
   /** Sends the command for a value through `apply`, as the content of this field's own edit. */
   onApplyMm: (mm: number, apply: ApplyCommand) => CommitOutcome
-  /** Runs after the field ended its edit. A refused Enter leaves the edit open and does not run it. */
+  /**
+   * Runs after Enter, a blur, a press on the unit picker, or Escape ended the edit. It does not run
+   * for a refused Enter, which leaves the edit open, nor when an unmount or another write ends the
+   * edit.
+   */
   onEditEnd?: ((end: EditEnd) => void) | undefined
 }
 
