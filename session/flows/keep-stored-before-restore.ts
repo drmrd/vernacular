@@ -16,9 +16,10 @@ const NOT_KEPT: ReadFailed = {
  * Hands the open project over, and as its last step copies the stored project to the backups. For
  * a project that the store holds, the step first writes the restored project as the session-start
  * snapshot. That file holds the room of the save after the hand-over, which releases it when it
- * lacks room. When the hand-over fails, a file that this call wrote is removed. A copy or a file
- * that cannot be written gives the fixed failure; a write of the open project that failed gives the
- * hand-over as it is.
+ * lacks room. A save of the open project can remove the file while the copy is written, so the step
+ * makes sure of it again after the copy. When the hand-over fails, a file that this call wrote is
+ * removed. A copy or a file that cannot be written gives the fixed failure; a write of the open
+ * project that failed gives the hand-over as it is.
  */
 export async function handOverWithStoredKept(
   current: DocumentHandle,
@@ -29,13 +30,18 @@ export async function handOverWithStoredKept(
   let wroteReserve = false
   let notKept = false
 
+  const holdRoomOfNextSave = async (): Promise<void> => {
+    // The write before the last step can be the first save of the project, so the answer is read here.
+    if (stored() && (await snapshots.reserveSessionStart(restored))) {
+      wroteReserve = true
+    }
+  }
+
   const keepStored = async (): Promise<void> => {
     try {
-      // The write before this step can be the first save of the project, so the answer is read here.
-      if (stored() && (await snapshots.reserveSessionStart(restored))) {
-        wroteReserve = true
-      }
+      await holdRoomOfNextSave()
       await store.keepBeforeRestore(request.id)
+      await holdRoomOfNextSave()
     } catch (error) {
       console.error(error)
       notKept = true
