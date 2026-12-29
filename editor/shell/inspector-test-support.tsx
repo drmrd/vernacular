@@ -23,6 +23,7 @@ import { ElementEditorsProvider } from '../elements/element-editors-context'
 import type { ElementEditorRegistry } from '../elements/element-editor'
 import { Inspector } from './inspector'
 import { PaintTarget } from './paint-target-test-support'
+import { PlanLiveRegion } from './plan-live-region-test-support'
 
 /** The single-floor plan an inspector test renders against. Every part is optional. */
 export interface InspectorFixture {
@@ -67,43 +68,56 @@ function buildFixtureProject({
   return project
 }
 
+interface InspectorOptions {
+  editors?: ElementEditorRegistry
+  followsPaintTarget?: boolean
+  planLiveRegion?: boolean
+}
+
+/** The inspector with the providers and doubles that the options ask for. */
+function inspectorWith(options: InspectorOptions) {
+  const inspector = (
+    <>
+      {options.followsPaintTarget === true && <PaintTarget />}
+      <Inspector />
+    </>
+  )
+  const edited =
+    options.editors === undefined ? (
+      inspector
+    ) : (
+      <ElementEditorsProvider value={options.editors}>{inspector}</ElementEditorsProvider>
+    )
+  return options.planLiveRegion === true ? <PlanLiveRegion>{edited}</PlanLiveRegion> : edited
+}
+
 /**
  * Render the Inspector over a ready project, wired through the real session, selection,
  * active-floor, and surface-selection stores, so tests drive it the way the editor does.
  * The first floor of the project starts active. With `editors`, the inspector looks the
  * selected kind up in that registry; without it, the inspector uses the built-in one. With
- * `followsPaintTarget`, the active surface moves with the selection as it does in the shell.
+ * `followsPaintTarget`, the active surface moves with the selection as it does in the shell. With
+ * `planLiveRegion`, a status named "Plan live region" shows what the plan would speak.
  * Returns the stores to drive it with and the editor session, so a test can undo or redo
  * the way the editor does.
  */
-export function renderInspectorOn(
-  project: Project,
-  options: { editors?: ElementEditorRegistry; followsPaintTarget?: boolean } = {},
-) {
+export function renderInspectorOn(project: Project, options: InspectorOptions = {}) {
   const session = createEditorSession(project)
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(project.floors[0]?.id ?? null)
   const surfaceSelection = createSurfaceSelectionStore()
-  const inspector = (
-    <SurfaceSelectionProvider store={surfaceSelection}>
-      {options.followsPaintTarget === true && <PaintTarget />}
-      <Inspector />
-    </SurfaceSelectionProvider>
-  )
   render(
     <EditorSessionProvider session={session}>
       <SelectionProvider store={selection}>
         <ActiveFloorProvider store={activeFloor}>
-          {options.editors === undefined ? (
-            inspector
-          ) : (
-            <ElementEditorsProvider value={options.editors}>{inspector}</ElementEditorsProvider>
-          )}
+          <SurfaceSelectionProvider store={surfaceSelection}>
+            {inspectorWith(options)}
+          </SurfaceSelectionProvider>
         </ActiveFloorProvider>
       </SelectionProvider>
     </EditorSessionProvider>,
   )
-  return { selection, session, activeFloor }
+  return { selection, session, activeFloor, surfaceSelection }
 }
 
 /**
