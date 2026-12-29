@@ -19,6 +19,7 @@ import { timestampedNameParser } from './timestamped-name'
 export const AUTOSAVE_DIRECTORY = '.house-autosave'
 /** The session-start snapshot's file name, which a listing of the directory also needs. */
 export const SESSION_START_FILE = 'session-start.json'
+const SESSION_START_PATH = `${AUTOSAVE_DIRECTORY}/${SESSION_START_FILE}`
 const SNAPSHOT_PREFIX = 'snapshot-'
 const SNAPSHOT_SUFFIX = '.json'
 const DEFAULT_MAX_SNAPSHOTS = 5
@@ -72,25 +73,16 @@ export class SnapshotStore {
   }
 
   /**
-   * Writes the session-start snapshot when there is none, then a rolling snapshot. A rolling write
-   * that fails takes the session-start snapshot of this call back, so that it does not hold the
-   * room the save needs. One from an earlier write is an older copy and stays.
+   * A session-start snapshot made by a call that then fails would hold the room the save needs.
+   * One from an earlier write is an older copy and stays.
    */
   async writeSnapshot(project: Project): Promise<void> {
     const bytes = encodeForWrite(project, undefined, this.codec)
     const wroteSessionStart = await this.ensureSessionStart(bytes)
     try {
-      await this.directory.writeFile(
-        `${AUTOSAVE_DIRECTORY}/${SNAPSHOT_PREFIX}${this.now()}${SNAPSHOT_SUFFIX}`,
-        bytes,
-      )
+      await this.writeRollingSnapshot(bytes)
     } catch (error) {
-      if (wroteSessionStart) {
-        // The caller needs the write error, so a removal that also fails is dropped.
-        await this.directory
-          .removeFile(`${AUTOSAVE_DIRECTORY}/${SESSION_START_FILE}`)
-          .catch(() => undefined)
-      }
+      if (wroteSessionStart) await this.takeBackSessionStart()
       throw error
     }
     await this.pruneOldestRollingSnapshots()
@@ -100,8 +92,18 @@ export class SnapshotStore {
   private async ensureSessionStart(bytes: Uint8Array): Promise<boolean> {
     const names = await this.directory.list(AUTOSAVE_DIRECTORY)
     if (names.includes(SESSION_START_FILE)) return false
-    await this.directory.writeFile(`${AUTOSAVE_DIRECTORY}/${SESSION_START_FILE}`, bytes)
+    await this.directory.writeFile(SESSION_START_PATH, bytes)
     return true
+  }
+
+  private async writeRollingSnapshot(bytes: Uint8Array): Promise<void> {
+    const name = `${SNAPSHOT_PREFIX}${this.now()}${SNAPSHOT_SUFFIX}`
+    await this.directory.writeFile(`${AUTOSAVE_DIRECTORY}/${name}`, bytes)
+  }
+
+  private async takeBackSessionStart(): Promise<void> {
+    // The caller needs the write error, so a removal that also fails is dropped.
+    await this.directory.removeFile(SESSION_START_PATH).catch(() => undefined)
   }
 
   /**
