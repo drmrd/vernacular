@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { houseFloor, houseProject, southBay } from '../bay/bay-house-test-support'
 import { scopeFaces } from '../index'
-import type { FinishRegionInput, ScopeFace } from '../index'
-import type { FinishRegionScope, WallFaceId } from '../model/finish-regions'
 import type { Wall } from '../model/types'
 import {
   LEFT,
@@ -14,37 +12,11 @@ import {
   partitioned,
 } from './finish-region-covers-test-support'
 import { ringWalls, roomRecord, wall } from './outdoor-faces-test-support'
-
-const nameOf = ({ wallId, side }: WallFaceId): string => `${wallId} ${side}`
-
-function neighborText(neighbor: ScopeFace['atStart']): string {
-  return neighbor === undefined ? 'none' : `${nameOf(neighbor.face)} ${neighbor.end}`
-}
-
-/** The faces in the order they come in: each side, then its neighbor at its start and at its end. */
-function faceLines(input: FinishRegionInput, scope: FinishRegionScope): string[] {
-  return scopeFaces(input, scope).map(
-    ({ face, atStart, atEnd }) =>
-      `${nameOf(face)}: ${neighborText(atStart)} | ${neighborText(atEnd)}`,
-  )
-}
-
-/** A neighbor that meets a face between its own two ends, so either end may be named. */
-const midway = (face: string): string => `${face} (start|end)`
-
-const lineOf = (pattern: string): unknown =>
-  expect.stringMatching(new RegExp(`^${pattern.replace(' | ', ' \\| ')}$`))
+import { AROUND_LEFT_ROOM, faceLines, lineOf, midway } from './scope-faces-test-support'
 
 function turned(walls: readonly Wall[], turnedId: string): Wall[] {
   return walls.map((each) => (each.id === turnedId ? wall(each.id, each.end, each.start) : each))
 }
-
-const AROUND_LEFT_ROOM = [
-  'south left: west left end | partition left start',
-  'partition left: south left end | north left start',
-  'north left: partition left end | west left start',
-  'west left: north left end | south left start',
-]
 
 describe('scopeFaces of a room', () => {
   it('lists the sides around the room from the first wall of the file, with their neighbors', () => {
@@ -136,6 +108,25 @@ describe('scopeFaces of a room with walls that stand inside it', () => {
       'ring-east right: ring-south right end | ring-north right start',
     ])
   })
+
+  it('goes around a ring that a wall joins to the room, and lists the joining wall last', () => {
+    const ring = ringWalls('ring', { x: 500, y: 500 }, { x: 1200, y: 1200 })
+    const link = wall('link', { x: 500, y: 0 }, { x: 500, y: 500 })
+
+    const lines = faceLines(houseInput({ walls: [...ring, link, ...partitioned()] }), LEFT)
+
+    expect(lines.slice(0, 8)).toEqual([
+      ...AROUND_LEFT_ROOM,
+      'ring-south right: link right end | ring-east right start',
+      'ring-west right: ring-north right end | link left end',
+      'ring-north right: ring-east right end | ring-west right start',
+      'ring-east right: ring-south right end | ring-north right start',
+    ])
+    expect(lines.slice(8).sort()).toEqual([
+      lineOf(`link left: ${midway('south left')} | ring-west right end`),
+      lineOf(`link right: ${midway('south left')} | ring-south right start`),
+    ])
+  })
 })
 
 describe('scopeFaces of a room with a bay', () => {
@@ -172,20 +163,33 @@ describe('scopeFaces of the outside of a story', () => {
     expect(faceLines(houseInput(), OUTSIDE)).toEqual(AROUND_THE_HOUSE)
   })
 
-  it('lists each side once where a garden wall joins the house', () => {
+  it('lists both sides of a garden wall after the walls around the house', () => {
     const input = houseInput({ walls: [...houseWallsBetween(), GARDEN], records: [leftRecord()] })
 
-    const faces = scopeFaces(input, OUTSIDE)
+    const lines = faceLines(input, OUTSIDE)
 
-    expect(faces.map(({ face }) => nameOf(face)).sort()).toEqual([
-      'east right',
-      'garden left',
-      'garden right',
-      'north right',
-      'south right',
-      'west right',
+    expect(lines.slice(0, AROUND_THE_HOUSE.length)).toEqual(AROUND_THE_HOUSE)
+    expect(lines.slice(AROUND_THE_HOUSE.length).sort()).toEqual([
+      lineOf(`garden left: ${midway('south right')} | none`),
+      lineOf(`garden right: ${midway('south right')} | none`),
     ])
-    expect(faceLines(input, OUTSIDE)).toContain(AROUND_THE_HOUSE[0])
+  })
+
+  it('lists the walls of a courtyard after the outside of the house, though they come first', () => {
+    const court = ringWalls('court', { x: 2000, y: 1000 }, { x: 4000, y: 3000 })
+    const courtyard = roomRecord(
+      court.map(({ id }) => id),
+      { id: 'court', anchor: { x: 3000, y: 2000 }, purpose: 'courtyard' },
+    )
+    const input = houseInput({ walls: [...court, ...houseWallsBetween()], records: [courtyard] })
+
+    expect(faceLines(input, OUTSIDE)).toEqual([
+      ...AROUND_THE_HOUSE,
+      'court-south left: court-west left end | court-east left start',
+      'court-east left: court-south left end | court-north left start',
+      'court-north left: court-east left end | court-west left start',
+      'court-west left: court-north left end | court-south left start',
+    ])
   })
 
   it('lists no face for the outside of another story', () => {
