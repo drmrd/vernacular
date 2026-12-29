@@ -14,7 +14,7 @@ import type { recordingContext } from './draw-plan-test-fixtures'
 import { strokesOf } from './face-strip-test-support'
 import { canvasOfPlan } from './plan-pointer-test-support'
 import { recordThePaint } from './record-the-paint-test-support'
-import type { Viewport } from './viewport'
+import { screenToWorld, type Viewport } from './viewport'
 
 type Recorder = ReturnType<typeof recordingContext>
 
@@ -34,6 +34,17 @@ export function lastDrawingOf(recorder: Recorder): Pick<Recorder, 'paintedPaths'
   const earlier = recorder.ops.slice(0, recorder.ops.lastIndexOf('clearRect'))
   const painted = earlier.filter((op) => op === 'fill' || op === 'stroke').length
   return { paintedPaths: recorder.paintedPaths.slice(painted) }
+}
+
+/** The dashed strokes of the last drawing, in plan millimeters. */
+function dashedOfLastDrawing(recorder: Recorder, viewport: Viewport): Point[][] {
+  const earlier = recorder.ops.slice(0, recorder.ops.lastIndexOf('clearRect'))
+  const before = earlier.filter((op) => op === 'stroke').length
+  return recorder.paintedPaths
+    .filter((path) => path.paint === 'stroke')
+    .filter((_, stroke) => stroke >= before && (recorder.strokeDashes[stroke]?.length ?? 0) > 0)
+    .flatMap((path) => path.rings)
+    .map((ring) => ring.map(([x, y]) => screenToWorld({ x, y }, viewport)))
 }
 
 /** The viewport of a mounted plan, read back from where it puts two plan points. */
@@ -75,6 +86,8 @@ export function mountCladPlan(
       markedAt(lastDrawingOf(recorder), places, viewport()),
     /** The pointer leaves the plan. */
     leave: () => fireEvent.pointerLeave(canvasOfPlan()),
+    /** The dashed lines of the last drawing, as the outline of an area on a ceiling is. */
+    dashedLines: (): Point[][] => dashedOfLastDrawing(recorder, viewport()),
     /** The brass lines of the last drawing, as the line along an active wall is. */
     accentLines: (): Point[][] => strokesOf(lastDrawingOf(recorder), ACCENT_HEX, viewport()),
     /** Every strip of any finish of `FINISHES` in the last drawing. */
