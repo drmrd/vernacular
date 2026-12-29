@@ -23,11 +23,14 @@ import {
 } from './flight-beside-house-test-support'
 import { houseSolidNewlyMetBySteps } from './house-newly-met-by-steps'
 import type { HouseSolid } from './house-solids'
+import { clockwiseForm } from './porch-samples-test-support'
 
 const PORCH = porchOf(BESIDE, [SIDE_STEPS])
 const TWO_FLIGHTS = porchOf(BESIDE, [SIDE_STEPS, flight('west', 600, { id: 'west-steps' })])
 const FRONT_STEPS = flight('south', 1000, { id: 'front-steps' })
 const SECOND_PORCH: Porch = { ...porchOf(BESIDE, [flight('west', 600)]), id: 'second-porch' }
+/** Its flight at 600 from the north end stands where `SIDE_STEPS` stand. */
+const CLOCKWISE_PORCH = clockwiseForm(porchOf(BESIDE, [flight('east', 600)]))
 
 interface Parts {
   bays?: Bay[]
@@ -110,6 +113,28 @@ const NEW_MEETINGS: Meeting[] = [
     before: houseWith(),
     after: houseWith({ walls: [FENCE_IN_THE_WAY], chimneys: [EAST_STACK] }),
     met: THE_EAST_STACK,
+  },
+  {
+    label: 'a bay window is added beside a porch that is stored clockwise',
+    before: houseWith({ porches: [CLOCKWISE_PORCH] }),
+    after: houseWith({ bays: [BAY], porches: [CLOCKWISE_PORCH] }),
+    met: THE_BAY,
+  },
+  {
+    label: 'one edit adds a wall in the first flight and a chimney in the second',
+    before: houseWith({ porches: [TWO_FLIGHTS] }),
+    after: houseWith({
+      walls: [FENCE_IN_THE_WAY],
+      chimneys: [WEST_STACK],
+      porches: [TWO_FLIGHTS],
+    }),
+    met: { kind: 'chimney', id: WEST_STACK.id },
+  },
+  {
+    label: 'the grade goes down, so the steps reach out to a bay window',
+    before: onGrade(BAYED, -200),
+    after: BAYED,
+    met: THE_BAY,
   },
 ]
 
