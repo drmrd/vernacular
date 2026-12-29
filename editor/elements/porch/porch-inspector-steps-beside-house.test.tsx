@@ -4,6 +4,7 @@ import {
   BAY_KIND_ID,
   removeElements,
   setPorchSteps,
+  settledFlight,
   stepsInTheWaySentence,
   type Bay,
   type PorchSteps,
@@ -12,9 +13,12 @@ import { houseWalls, southBay } from '../../../core/bay/bay-house-test-support'
 import {
   BESIDE,
   cheekWalls,
+  contextOf,
   flight,
   GRADE_MM,
+  house,
   porchOf,
+  SIDE_STEPS,
 } from '../../../core/porch/flight-beside-house-test-support'
 import { installFakeClock, typingUser } from '../../plan/live-field-test-support'
 import { pause, press, textField, typeAndPause } from '../live-inspector-test-support'
@@ -63,11 +67,20 @@ const UNDER_A_HANGING_BAY: Setup = {
 }
 
 const TYPED_FIELDS = [
-  { label: 'Width', setup: NARROW, first: '1.6', moved: 849.93, second: '1.2', back: 900 },
+  {
+    label: 'Width',
+    setup: NARROW,
+    first: '1.6',
+    atFirst: { width: 1600 },
+    moved: 849.93,
+    second: '1.2',
+    back: 900,
+  },
   {
     label: 'Tread depth',
     setup: { steps: flight('east', 1400, { treadDepth: 180 }) },
     first: '0.3',
+    atFirst: { treadDepth: 300 },
     moved: 969.93,
     second: '0.19',
     back: 1400,
@@ -76,6 +89,7 @@ const TYPED_FIELDS = [
     label: 'Cheek wall height',
     setup: UNDER_A_HANGING_BAY,
     first: '0.3',
+    atFirst: { cheekWalls: { height: 300 } },
     moved: 800,
     second: '0.02',
     back: 1400,
@@ -188,6 +202,52 @@ describe('a typed value of the porch inspector that brings steps into a bay wind
 
     expect(stored()).toStrictEqual(NARROW.steps)
     expect(session.canUndo()).toBe(false)
+  })
+})
+
+describe('a typed edit of a porch flight that Enter or Escape ends', () => {
+  it.each(TYPED_FIELDS)(
+    'starts the next value of $label from the moved place after Enter',
+    async ({ label, setup, first, atFirst, moved, second }) => {
+      const { session, stored } = renderBesideTheBay(setup)
+      await typeAndPause(field(label), first)
+      await press('{Enter}')
+
+      await typeAndPause(field(label), second)
+      await press('{Enter}')
+      expect(stored().position).toBeCloseTo(moved, 1)
+      act(() => void session.undo())
+
+      expect(stored()).toMatchObject(atFirst)
+      expect(stored().position).toBeCloseTo(moved, 1)
+    },
+  )
+
+  it('leaves no sentence after Escape on an edit that changed nothing', async () => {
+    const context = contextOf(house([southBay()]))
+    const settled = settledFlight(porchOf(BESIDE), SIDE_STEPS, context).flight as PorchSteps
+    const { session, stored } = renderBesideTheBay({ steps: settled })
+    await typeAndPause(field('Position'), '1.4')
+    expect(eastSteps().getByRole('status')).toHaveTextContent(MOVED)
+
+    await press('{Escape}')
+
+    expect(eastSteps().queryByRole('status')).not.toBeInTheDocument()
+    expect(stored()).toStrictEqual(settled)
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('gives back the sentence of the earlier move when Escape cancels the next edit', async () => {
+    const { stored } = renderBesideTheBay({ steps: flight('east', 700) })
+    await typeAndPause(field('Position'), '1.4')
+    await typingUser().tab()
+    await typeAndPause(field('Position'), '0.7')
+    expect(eastSteps().queryByRole('status')).not.toBeInTheDocument()
+
+    await press('{Escape}')
+
+    expect(stored().position).toBeCloseTo(1049.93, 1)
+    expect(eastSteps().getByRole('status')).toHaveTextContent(MOVED)
   })
 })
 
