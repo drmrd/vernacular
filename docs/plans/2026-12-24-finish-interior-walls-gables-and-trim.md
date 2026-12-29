@@ -373,14 +373,10 @@ Order: 1, then 2 with 3b. After that 3 and 4 can run side by side, and 12 can ru
   resetWallFaces: (faces: readonly SurfaceRef[]) => void
 
   // editor/paint/without-own-finish.ts (new)
-  export interface StoryWallPaint {
+  export interface StoryWallPaint extends StoryExterior {
     readonly paint: Project['paint']
-    readonly floorId: string
-    readonly outdoorFaces: readonly OutdoorFace[]
-    /** A gable can show a whole side outdoors where the wall under it has no outdoor face. */
-    readonly gableWalls: readonly GableWallNode[]
   }
-  /** The changes that remove the entries of these whole sides and leave the look of their outdoor faces. */
+  /** The changes that remove the entries of these whole sides and leave the look of the outdoor faces and gables that draw them. */
   export function withoutOwnFinish(
     sides: readonly { wallId: string; side: 'left' | 'right' }[],
     story: StoryWallPaint,
