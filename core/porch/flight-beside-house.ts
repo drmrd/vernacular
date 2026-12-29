@@ -1,5 +1,5 @@
 import { JOIN_DISTANCE_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
+import type { Porch, PorchSteps } from '../model/porch'
 import { intervalsOfSolids, type SolidInterval } from './flight-strips'
 import type { HouseSolid, HouseSolidKind } from './house-solids'
 import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-span'
@@ -56,8 +56,8 @@ export function settledFlight(
   context: PorchContext,
 ): SettledFlight {
   const wound = woundStoredPorch(porch)
-  // checkedPorch refuses a flight on an unknown edge.
-  const edge = wound.outline.find(({ id }) => id === flight.edgeId) as PorchEdge
+  const edge = wound.outline.find(({ id }) => id === flight.edgeId)
+  if (edge === undefined) return { flight: undefined }
   const length = edgeLength(wound.outline, edge)
   const intervals = intervalsOfSolids(wound, flight, context)
   const others = wound.steps.filter(({ id, edgeId }) => id !== flight.id && edgeId === edge.id)
