@@ -7,6 +7,7 @@ import {
   bandOf,
   DADO_HEIGHT,
   EAST,
+  LOST,
   NORTH,
   SOUTH,
   WEST,
@@ -156,6 +157,23 @@ describe('the walls of a band', () => {
     await typingUser().click(button('All walls'))
 
     expect(sentRun(onUpdate.mock.calls)).toEqual({ kind: 'all', except: [SOUTH, WEST] })
+  })
+
+  it('checks every wall on a switch to "Chosen walls" from a run on none of them', async () => {
+    const { onUpdate } = renderRun({ kind: 'all', except: [SOUTH, EAST, NORTH, WEST] })
+
+    await typingUser().click(button('Chosen walls'))
+
+    const spans = [whole(EAST), whole(NORTH), whole(SOUTH), whole(WEST)]
+    expect(sentRun(onUpdate.mock.calls)).toStrictEqual({ kind: 'faces', spans })
+  })
+
+  it('leaves no wall out on a switch to "All walls" from a run on none of them', async () => {
+    const { onUpdate } = renderRun(onWalls(LOST))
+
+    await typingUser().click(button('All walls'))
+
+    expect(sentRun(onUpdate.mock.calls)).toEqual({ kind: 'all', except: [] })
   })
 
   it.each<[string, FaceRun]>([
