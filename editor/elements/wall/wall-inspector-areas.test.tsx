@@ -46,7 +46,15 @@ installFakeClock()
 const INTO_THE_RIGHT_ROOM: WallFaceId = { wallId: PARTITION_WALL_ID, side: 'right' }
 const CLICKED = { kind: 'wall-face' as const, ...INTO_THE_RIGHT_ROOM }
 const SOUTH_OUTDOORS = `${GROUND_FLOOR_ID}-south`
-const ROOM_SHAPES = ['Wainscot', 'Frieze', 'Stripe', 'Accent panel', 'Wrap around the corners']
+const ROOM_SHAPES = [
+  'Wainscot',
+  'Frieze',
+  'Stripe',
+  'Accent panel',
+  'Diagonal',
+  'Wrap around the corners',
+  'Custom shape',
+]
 
 /** The partition clicked on its face toward the right room, in a house with an area in each room. */
 function clickedOnTheRightRoom() {

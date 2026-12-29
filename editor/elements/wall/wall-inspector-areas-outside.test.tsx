@@ -29,7 +29,14 @@ installFakeClock()
 const SOUTH_WALL = `${GROUND_FLOOR_ID}-south`
 const OUTDOORS: WallFaceId = { wallId: SOUTH_WALL, side: 'right' }
 const CLICKED = { kind: 'wall-face' as const, ...OUTDOORS }
-const OUTSIDE_SHAPES = ['Base', 'Upper band', 'Band below the top', 'Turn the corner']
+const OUTSIDE_SHAPES = [
+  'Base',
+  'Upper band',
+  'Band below the top',
+  'Turn the corner',
+  'Diagonal',
+  'Custom shape',
+]
 const BRICK = getEntry(builtinCladdingPatterns, 'brick-flemish-bond')!.name
 
 function clickedOutdoors() {
