@@ -3,6 +3,7 @@ import {
   HOUSE_CEILING_HEIGHT_MM,
   houseFloor,
   houseProject,
+  houseWall,
   houseWalls,
   SAMPLE_BAY_OUTER_CORNERS,
   southBay,
@@ -105,6 +106,15 @@ describe('the walls among the solids of a house', () => {
 
     expect(houseSolids(pierced)).toEqual(houseSolids(house()))
   })
+
+  it('give nothing for a wall of no length', () => {
+    const point = { x: 500, y: 500 }
+    const walls = [...houseWalls(), houseWall('point', point, point)]
+
+    const solids = houseSolids(onGrade(houseProject(houseFloor([], { walls }))))
+
+    expect(idsOf(solids)).toEqual(['east', 'north', 'south', 'west'])
+  })
 })
 
 describe('a bay among the solids of a house', () => {
@@ -144,6 +154,20 @@ describe('a bay among the solids of a house', () => {
     const solids = houseSolids(house([tooDeep, sound]))
 
     expect(idsOf(ofKind(solids, 'bay'))).toEqual(['sound'])
+  })
+
+  it('holds only its own facets where the wall has another bay', () => {
+    const west = southBay({ id: 'west-bay', position: 2000 })
+    const east = southBay({ id: 'east-bay', position: 6000 })
+
+    const both = house([west, east])
+
+    expect(solidOf(both, 'west-bay').footprint).toEqual(
+      solidOf(house([west]), 'west-bay').footprint,
+    )
+    expect(solidOf(both, 'east-bay').footprint).toEqual(
+      solidOf(house([east]), 'east-bay').footprint,
+    )
   })
 })
 
