@@ -40,6 +40,18 @@ interface EndSteps {
   readonly markClosed: () => void
 }
 
+/** Flushes, and flushes again while work is left; resolves with the outcome of the last flush. */
+async function flushUntilNoWorkIsLeft(
+  parts: SavePathParts,
+  flush: EndSteps['flush'],
+): Promise<SaveOutcome> {
+  let outcome = await flush()
+  while (outcome.ok && hasWorkLeftOnceCommitted(parts)) {
+    outcome = await flush()
+  }
+  return outcome
+}
+
 /**
  * Flushes while work is left, runs the last step, and marks the handle closed. It starts over when
  * work is left after the step or when a committed change arrived during it, also one that is stored
@@ -56,10 +68,7 @@ async function writeThenRunLastStep(parts: SavePathParts, steps: EndSteps): Prom
     let changesBeforeStep: number
     parts.session.commitChangeInProgress()
     do {
-      let outcome = await flush()
-      while (outcome.ok && hasWorkLeftOnceCommitted(parts)) {
-        outcome = await flush()
-      }
+      const outcome = await flushUntilNoWorkIsLeft(parts, flush)
       if (!outcome.ok) {
         return outcome
       }

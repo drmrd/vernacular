@@ -293,8 +293,8 @@ export class SnapshotStore {
    * whether this call wrote it. Touches no other file.
    */
   async reserveSessionStart(project: Project): Promise<boolean> {
-    const bytes = encodeForWrite(project, undefined, this.codec)
     if (await this.directory.byteLengthOf(SESSION_START_PATH)) return false
+    const bytes = encodeForWrite(project, undefined, this.codec)
     await this.directory.writeFile(SESSION_START_PATH, bytes)
     return true
   }
