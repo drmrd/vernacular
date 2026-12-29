@@ -51,7 +51,7 @@ code follows in the cycles of that plan. This record explains the changes to sec
 This record does not say what happens when a recovery snapshot cannot be written.
 [[ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save]] does: the save runs without
 it. A first save can therefore run with no snapshot behind it. If the tab ends during that save, it
-leaves the empty plan file with no readable snapshot of decision 10, and the project did not open.
+leaves the empty plan file with no readable snapshot of decision 10, and the project does not open.
 
 ## Context
 
