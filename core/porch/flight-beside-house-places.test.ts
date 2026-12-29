@@ -3,17 +3,21 @@ import { southBay } from '../bay/bay-house-test-support'
 import { sampleBay, sampleBowBay, sampleBoxBay } from '../bay/bay-test-support'
 import type { Bay } from '../model/bay'
 import type { Porch, PorchSteps } from '../model/porch'
+import type { Point } from '../model/types'
 import { settledFlight, solidMetByFlight } from './flight-beside-house'
 import {
   BESIDE,
+  block,
   boxBay,
   cheekWalls,
   contextOf,
+  contextWith,
   flight,
   house,
   IN_FRONT,
   porchOf,
   SIDE_STEPS,
+  type PorchSides,
 } from './flight-beside-house-test-support'
 import { flightLiesWithin, flightsOverlap } from './porch-flight-span'
 import type { PorchContext } from './porch-levels'
@@ -49,12 +53,79 @@ describe('a flight that moves along an edge with other flights', () => {
     expect(settled.flight?.position).toBeCloseTo(1050, 2)
   })
 
-  it('finds the same place beside a bay on a porch stored clockwise', () => {
+  it('finds the same bay and place on a porch stored clockwise', () => {
     const stored = clockwiseForm(porchOf(BESIDE))
+    const context = contextOf(house([southBay()]))
 
-    const settled = settledFlight(stored, SIDE_STEPS, contextOf(house([southBay()])))
+    const settled = settledFlight(stored, SIDE_STEPS, context)
 
+    expect(solidMetByFlight(stored, SIDE_STEPS, context)?.id).toBe('bay-1')
     expect(settled.flight?.position).toBeCloseTo(1049.93, 2)
+    expect(solidMetByFlight(stored, settled.flight as PorchSteps, context)).toBeUndefined()
+  })
+
+  it('is not held back by a flight on another edge', () => {
+    const other = flight('south', 1400, { id: 'other' })
+    const porch = porchOf(BESIDE, [other, SIDE_STEPS])
+
+    const settled = settledFlight(porch, SIDE_STEPS, contextWith())
+
+    expect(settled.flight).toBe(SIDE_STEPS)
+  })
+})
+
+describe('the places beside which a flight settles', () => {
+  it.each([
+    { end: 'start', asked: 100, place: 600 },
+    { end: 'far end', asked: 1900, place: 1400 },
+  ])('include the $end of the edge', ({ asked, place }) => {
+    const steps = flight('east', asked)
+
+    const settled = settledFlight(porchOf(BESIDE), steps, contextWith())
+
+    expect(settled).toStrictEqual({ flight: { ...steps, position: place } })
+  })
+
+  // Each solid ends 0.5 mm past the flight that is flush with that end of the edge.
+  it.each<{ end: string; sides: PorchSides; asked: number; place: number }>([
+    { end: 'start', sides: [2100, 3000, -875.5, -75], asked: 1400, place: 600 },
+    { end: 'far end', sides: [2100, 3000, -2075, -1274.5], asked: 700, place: 1400 },
+  ])('include the $end of the edge beside a solid', ({ sides, asked, place }) => {
+    const settled = settledFlight(porchOf(BESIDE), flight('east', asked), contextWith(block(sides)))
+
+    expect(settled.flight?.position).toBe(place)
+  })
+
+  it('go to the edge start on a tie, in whatever order the solids are listed', () => {
+    const steps = flight('east', 1000, { width: 400 })
+    // Alone, the first blocks 800 to 1300 and the second 700 to 1200.
+    const farther = block([2100, 2300, -1075, -975], { id: 'farther' })
+    const nearer = block([2100, 2300, -1175, -1075], { id: 'nearer' })
+
+    const settled = settledFlight(porchOf(BESIDE), steps, contextWith(farther, nearer))
+
+    expect(settled.flight?.position).toBeCloseTo(700, 2)
+  })
+
+  it.each([
+    { label: 'square to the axes', turn: 0, shift: { x: 0, y: 0 } },
+    { label: 'turned and shifted', turn: 0.5, shift: { x: 4300, y: -2100 } },
+  ])('are the same on a porch and a solid $label', ({ turn, shift }) => {
+    const moved = ({ x, y }: Point): Point => ({
+      x: x * Math.cos(turn) - y * Math.sin(turn) + shift.x,
+      y: x * Math.sin(turn) + y * Math.cos(turn) + shift.y,
+    })
+    const square = porchOf(BESIDE)
+    const porch = {
+      ...square,
+      outline: square.outline.map((edge) => ({ ...edge, start: moved(edge.start) })),
+    }
+    const solid = block([2500, 3000, -700, -75])
+    const context = contextWith({ ...solid, footprint: solid.footprint.map(moved) })
+
+    const settled = settledFlight(porch, SIDE_STEPS, context)
+
+    expect(settled.flight?.position).toBeCloseTo(775, 2)
   })
 })
 
