@@ -16,6 +16,7 @@ import {
   house,
   IN_FRONT,
   porchOf,
+  seededNumbers,
   SIDE_STEPS,
   type PorchSides,
 } from './flight-beside-house-test-support'
@@ -128,17 +129,6 @@ describe('the places beside which a flight settles', () => {
     expect(settled.flight?.position).toBeCloseTo(775, 2)
   })
 })
-
-/** Numbers from 0 to 1 that are the same on each run for one seed (mulberry32). */
-function seededNumbers(seed: number): () => number {
-  let state = seed
-  return () => {
-    state = (state + 0x6d2b79f5) | 0
-    let mixed = Math.imul(state ^ (state >>> 15), state | 1)
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61)
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
-  }
-}
 
 interface Scene {
   porch: Porch
