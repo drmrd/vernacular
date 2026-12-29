@@ -16,15 +16,19 @@ sourceFiles:
   [
     docs/plans/2026-12-24-keep-porch-steps-out-of-a-bay.md,
     docs/plans/2026-12-24-show-unknown-choices-alike-and-name-steps-under-a-bay.md,
+    docs/plans/2026-12-24-say-a-second-meeting-with-porch-steps-again.md,
     docs/specs/2026-12-11-porch-views.md,
     docs/specs/2026-12-18-command-layer.md,
     core/porch/porch-rules.ts,
     core/porch/new-porch-steps.ts,
     core/porch/open-edge-at.ts,
     core/porch/flight-candidate.ts,
+    core/porch/house-newly-met-by-steps.ts,
     core/commands/handlers/porch-command-handlers.ts,
     editor/elements/porch/porch-steps-list.tsx,
     editor/elements/porch/use-place-porch-steps.ts,
+    editor/elements/porch/follow-steps-in-the-way.ts,
+    editor/elements/porch/use-steps-in-the-way-toast.ts,
     editor/shell/shell-providers.tsx,
     session/editor-session/session-change.ts,
   ]
@@ -129,6 +133,10 @@ raised ground floor (ADR-0323), so the bay floats and the steps pass below it.
    a bay, then a chimney, then a wall. Opening a project, an undo, and a redo say nothing. A drag
    says it at the release, and a field that applies its value while a person types says it when the
    edit of that field ends.
+
+   Only the newest message shows. A new meeting takes the message before it away and shows its own,
+   also when the two read the same, because a screen reader says nothing for a message that stays as
+   it is. The message goes when its project is closed.
 
    A run of arrow keys on a handle, or of R on a chimney, is one undo step. Each press takes the step
    back and records it again. The listener therefore compares after all changes of one turn of the
