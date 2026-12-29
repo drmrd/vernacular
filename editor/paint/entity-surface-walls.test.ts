@@ -180,7 +180,20 @@ describe('a newly selected wall with a finish of its own, while the walls of a r
     expect(target).toEqual(select(WHOLE_LEFT))
   })
 
-  it('starts on its left side when both of its sides have an entry', () => {
+  it.each([
+    { wall: 'partition', side: 'right' as const },
+    { wall: 'east', side: 'left' as const },
+  ])(
+    'starts on the finished $side side of $wall toward that room after another wall',
+    ({ wall, side }) => {
+      const finished = sideOf(wall, side)
+      const choice = { active: EAST_WALLS, paint: paintOn(finished), selectedBefore: 'wall:north' }
+
+      expect(targetOf(`wall:${wall}`, choice)).toEqual(select(finished))
+    },
+  )
+
+  it('starts on its side toward that room when both of its sides have an entry', () => {
     const graph = storyGraph([PARTITION, CROSS])
     const paint = { ...paintOn(sideOf('cross', 'left')), ...paintOn(sideOf('cross', 'right')) }
     const active = wallsOfRoomAt(graph, { x: 3000, y: 1000 })
@@ -192,7 +205,7 @@ describe('a newly selected wall with a finish of its own, while the walls of a r
       selectedBefore: 'wall:partition',
     })
 
-    expect(target).toEqual(select(sideOf('cross', 'left')))
+    expect(target).toEqual(select(sideOf('cross', 'right')))
   })
 })
 
