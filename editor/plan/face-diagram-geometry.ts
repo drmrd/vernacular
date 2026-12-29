@@ -7,8 +7,8 @@ import {
   type Point,
 } from '../../core'
 
-/** The extent of a wall face in millimeters, from its left end on the floor. */
-export interface FaceExtent {
+/** The size of a wall face in millimeters, from its left end on the floor. */
+export interface FaceSize {
   widthMm: number
   heightMm: number
 }
@@ -30,7 +30,7 @@ export type FaceShape = BandShape | { kind: 'outline'; corners: readonly Point[]
 
 /** What a dragged handle can snap to. */
 export interface SnapTargets {
-  face: FaceExtent
+  face: FaceSize
   openings: readonly FaceRectangle[]
   others: readonly FacePolygon[]
 }
@@ -77,7 +77,7 @@ export function cornersOfRectangle({ fromMm, toMm, bottomMm, topMm }: FaceRectan
   ]
 }
 
-function cornersOfFace({ widthMm, heightMm }: FaceExtent): Point[] {
+function cornersOfFace({ widthMm, heightMm }: FaceSize): Point[] {
   return cornersOfRectangle({ fromMm: 0, toMm: widthMm, bottomMm: 0, topMm: heightMm })
 }
 
@@ -92,17 +92,29 @@ function nearestOnEdges(point: Point, polygon: FacePolygon): Point[] {
   )
 }
 
+/** The openings and the other areas, each as the corners around it. */
+function outlinesOf({ openings, others }: SnapTargets): FacePolygon[] {
+  return [...openings.map(cornersOfRectangle), ...others]
+}
+
+/** The place nearest to the point, when that is within the reach, and else the point itself. */
+function nearestWithin(point: Point, places: readonly Point[], reachMm: number): Point {
+  const nearest = places.reduce((best, place) =>
+    distance(place, point) < distance(best, point) ? place : best,
+  )
+  return distance(nearest, point) <= reachMm ? nearest : point
+}
+
 /**
  * The point moved to the nearest place on the outline of an opening or of another area, or to the
  * nearest corner of the face, when that is within the reach.
  */
 export function snappedPoint(point: Point, targets: SnapTargets, reachMm: number): Point {
-  const outlines = [...targets.openings.map(cornersOfRectangle), ...targets.others]
-  const nearest = [
+  const places = [
     ...cornersOfFace(targets.face),
-    ...outlines.flatMap((outline) => nearestOnEdges(point, outline)),
-  ].reduce((best, place) => (distance(place, point) < distance(best, point) ? place : best))
-  return distance(nearest, point) <= reachMm ? nearest : point
+    ...outlinesOf(targets).flatMap((outline) => nearestOnEdges(point, outline)),
+  ]
+  return nearestWithin(point, places, reachMm)
 }
 
 /**
@@ -114,17 +126,10 @@ function snappedAlong(
   { axis, targets }: { axis: Axis; targets: SnapTargets },
   reachMm: number,
 ): Point {
-  const level = [
-    cornersOfFace(targets.face),
-    ...targets.openings.map(cornersOfRectangle),
-    ...targets.others,
-  ]
+  const level = [cornersOfFace(targets.face), ...outlinesOf(targets)]
     .flat()
     .map((corner) => ({ ...point, [axis]: corner[axis] }))
-  const nearest = level.reduce((best, place) =>
-    distance(place, point) < distance(best, point) ? place : best,
-  )
-  return distance(nearest, point) <= reachMm ? nearest : point
+  return nearestWithin(point, level, reachMm)
 }
 
 /** The place where a handle that is dragged to the point goes. */
@@ -140,7 +145,7 @@ export function snappedPlace(
   )
 }
 
-function bandHandles(band: BandShape, face: FaceExtent): FaceHandle[] {
+function bandHandles(band: BandShape, face: FaceSize): FaceHandle[] {
   const { fromMm, toMm, bottomMm, topMm } = band
   const middle = midpoint({ x: fromMm, y: bottomMm }, { x: toMm, y: topMm })
   const edges = [
@@ -163,7 +168,7 @@ function bandHandles(band: BandShape, face: FaceExtent): FaceHandle[] {
 function cornerMoves(
   corners: readonly Point[],
   { indices, at }: { indices: readonly number[]; at: Point },
-  face: FaceExtent,
+  face: FaceSize,
 ): Pick<FaceHandle, 'at' | 'reach' | 'shapeAt'> {
   const moved = corners.filter((_, index) => indices.includes(index))
   const along = (axis: Axis, value: number, extentMm: number): number => {
@@ -212,7 +217,7 @@ function withoutCorner(corners: readonly Point[], index: number): CornerEdit {
 
 function outlineHandles(
   corners: readonly Point[],
-  face: FaceExtent,
+  face: FaceSize,
   read: (mm: number) => string,
 ): FaceHandle[] {
   const count = corners.length
@@ -239,7 +244,7 @@ function outlineHandles(
 /** The handles of a shape in the order in which they take focus. `read` words a length. */
 export function handlesOf(
   shape: FaceShape,
-  face: FaceExtent,
+  face: FaceSize,
   read: (mm: number) => string,
 ): FaceHandle[] {
   return shape.kind === 'band'

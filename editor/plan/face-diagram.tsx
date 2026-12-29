@@ -26,7 +26,7 @@ import {
   handlesOf,
   snappedPlace,
   type CornerEdit,
-  type FaceExtent,
+  type FaceSize,
   type FaceHandle,
   type FaceRectangle,
   type FaceShape,
@@ -38,7 +38,7 @@ import type { ScreenPoint } from './viewport'
 
 export interface FaceDiagramProps {
   /** The extent of the face, in millimeters. */
-  face: FaceExtent
+  face: FaceSize
   /** Doors and windows, as rectangles in face millimeters. */
   openings: readonly FaceRectangle[]
   /** The other areas on the face, drawn faintly. */
@@ -197,7 +197,7 @@ function FaceDrawing({ face, openings, others, shape, ref }: FaceDrawingProps): 
 
 interface HandleButtonProps {
   handle: FaceHandle
-  face: FaceExtent
+  face: FaceSize
   read: (mm: number) => string
   descriptionId: string
   drag: HandleDrag
