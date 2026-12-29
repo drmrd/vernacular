@@ -6,6 +6,7 @@ import {
   type FinishRegion,
   type SurfaceRef,
 } from '../../core'
+import { isAreaOn } from '../paint/area-surface'
 import type { WallFaceOptions } from './wall-face-options'
 
 export interface AreaOnWall {
@@ -14,7 +15,8 @@ export interface AreaOnWall {
   /** The active surface, or for an area the walls of the room or the story that it lies on. An area
    *  that is no longer on the wall has those that it was last on. */
   whole: SurfaceRef | null
-  /** Whether the active surface is an area that is no longer in the project. */
+  /** Whether the active surface is an area that is no longer in the project, or that has no part on
+   *  the walls. */
   hasLostArea: boolean
 }
 
@@ -34,8 +36,9 @@ function keyOf(surface: SurfaceRef | null): string | undefined {
   return surface ? surfaceKey(surface) : undefined
 }
 
-/** What an active area says about the wall. An area that is lost, or that is no longer on the
- *  wall, leaves the whole that it was last on. */
+/** What an active area says about the wall. An area that is no longer in the project, or whose room
+ *  or story the wall no longer faces, leaves the whole that it was last on. One that is only on the
+ *  ceiling leaves the walls of its room. */
 export function useAreaOnWall(
   active: SurfaceRef | null,
   options: WallFaceOptions,
@@ -50,5 +53,6 @@ export function useAreaOnWall(
   const whole = wholeUnder(area, options)
   if (whole === null) return { area: undefined, whole: lastWhole, hasLostArea: false }
   if (keyOf(whole) !== keyOf(lastWhole)) setLastWhole(whole)
+  if (!isAreaOn(area, 'walls')) return { area: undefined, whole, hasLostArea: true }
   return { area, whole, hasLostArea: false }
 }
