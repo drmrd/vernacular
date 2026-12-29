@@ -23,6 +23,7 @@ import { renderWithRoomSelected } from '../elements/room/room-inspector-walls-te
 import { LEFT_SIDE, inspectPartition } from '../elements/wall/wall-inspector-coverings-test-support'
 import { inspect, storyProject, whole } from '../elements/wall/wall-inspector-live-test-support'
 import { claddingOf, paintOf } from '../paint/cladding-values-fixtures-test-support'
+import { expectInOrder } from './document-order-test-support'
 import {
   ALL_WALLS,
   FOLLOWS_ITS_ROOM,
@@ -75,8 +76,7 @@ function finishStatus() {
 function expectBetweenSwitchAndPickers(line: HTMLElement): void {
   const appliesTo = screen.getByRole('group', { name: 'Applies to' })
   const picker = screen.getByRole('radio', { name: 'Clapboard siding' })
-  expect(appliesTo.compareDocumentPosition(line)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-  expect(line.compareDocumentPosition(picker)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  expectInOrder([appliesTo, line, picker])
 }
 
 /** The south wall of the sample house, with it, the north wall, and their story clad. */
@@ -114,6 +114,19 @@ describe('the status line of the Finish section of a wall, outside', () => {
     status.expectText('')
 
     await user.click(option('Outside'))
+    status.expectText('')
+
+    await user.click(scopeOption('This story'))
+    status.expectText(TWO_OWN_CLADDINGS)
+    status.expectAlone()
+  })
+
+  it('is empty while the areas of the outside face are shown', async () => {
+    const { user, status } = inspectCladSouth()
+    await user.click(scopeOption('This story'))
+    status.expectText(TWO_OWN_CLADDINGS)
+
+    await user.click(scopeOption('An area'))
     status.expectText('')
 
     await user.click(scopeOption('This story'))
@@ -225,6 +238,11 @@ describe('the status line of the Finish section of a room', () => {
 
     await user.click(button('Walls'))
     status.expectText(ONE_KEEPS)
+    expectInOrder([
+      screen.getByText('For one wall, select the wall and choose This wall.'),
+      status.line,
+      button('Reset them'),
+    ])
 
     await user.click(button('Reset them'))
     status.expectText('')
