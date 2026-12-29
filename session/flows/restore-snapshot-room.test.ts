@@ -1,46 +1,37 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { encodeDocument } from '../../core'
-import {
-  currentBytes,
-  renamed,
-  soundProject,
-} from '../../tests/storage/conformance/conformance-documents'
+import { renamed, soundProject } from '../../tests/storage/conformance/conformance-documents'
 import {
   AUTOSAVE_PATH,
   PROJECT_ID,
   READABLE_NAME,
-  RECOVERED_PREFIX,
-  autosaveNames,
   namesIn,
   openLeavingSnapshots,
-  openProject,
   portsAfterACrash,
-  writeReadableCopy,
 } from '../handle/handle-refused-snapshots-test-kit'
 import {
   createTestPorts,
   failSaves,
   handleOf,
   openOrThrow,
-  placeDocument,
   rename,
   storedName,
   workspaceRequest,
 } from '../handle/handle-test-kit'
-import type { TestPorts } from '../handle/handle-test-kit'
 import { limitRoom } from '../handle/limited-room-test-kit'
 import { renameAndSave } from '../handle/recovery-copy-test-kit'
 import {
   REFUSED_RESTORE,
+  STORED_NAME,
   copyOf,
   keptCopies,
   onEachCopyWrite,
-  planBytes,
+  openWithRoomFor,
+  recoveredCopies,
 } from './keep-stored-test-kit'
 import { restoreSnapshot } from './restore-snapshot'
 import { RECOVERED_NAME } from './restore-snapshot-test-kit'
 
-const STORED_NAME = 'State at ten'
 const LATER_NAME = 'Edited after the restore'
 const SESSION_START_FILE = 'session-start.json'
 
@@ -58,33 +49,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
-
-/** The names and the bytes of the recovered copies of the project `a`. */
-async function recoveredCopies(ports: TestPorts) {
-  const names = await autosaveNames(ports, RECOVERED_PREFIX)
-  return Promise.all(
-    names.map(async (name) => ({
-      name,
-      bytes: await ports.root.readFile(`${AUTOSAVE_PATH}/${name}`),
-    })),
-  )
-}
-
-/**
- * Durable ports after a crash, and a handle that saved one edit, so that the plan file and the
- * recovered copy are left. The free room is then limited to this many plan files.
- */
-async function openWithRoomFor(planFiles: number) {
-  const ports = createTestPorts({ durable: true })
-  await placeDocument(ports, PROJECT_ID, currentBytes())
-  await writeReadableCopy(ports)
-  const handle = await openProject(ports)
-  await renameAndSave(handle, STORED_NAME)
-  const recovered = await recoveredCopies(ports)
-  const stored = await planBytes(ports)
-  limitRoom(ports, Math.floor(stored.byteLength * planFiles))
-  return { ports, handle, recovered, stored }
-}
 
 /** A handle that leaves its snapshots, after a crash that left no session-start copy. */
 async function openLeavingWithoutSessionStart() {
@@ -157,7 +121,7 @@ describe('a restore with room for the copy and for the save after it', () => {
 })
 
 describe('a restore whose second copy fails', () => {
-  it('removes the session-start copy that its first run wrote', async () => {
+  it('removes the session-start copy and the copy that its first run wrote', async () => {
     const { ports, handle, before } = await openLeavingWithoutSessionStart()
     const writes = onEachCopyWrite(ports, (write) => {
       if (write === 1) rename(handle, LATER_NAME)
@@ -170,11 +134,12 @@ describe('a restore whose second copy fails', () => {
     expect(writes).toHaveLength(2)
     expect(before).not.toContain(SESSION_START_FILE)
     expect(await namesIn(ports.root, AUTOSAVE_PATH)).toEqual(before)
+    expect(await keptCopies(ports)).toEqual([])
   })
 })
 
 describe('a restore whose write after the first copy fails', () => {
-  it('gives flush-failed and removes the session-start copy that it wrote', async () => {
+  it('gives flush-failed and removes the session-start copy and the copy that it wrote', async () => {
     const { ports, handle, before } = await openLeavingWithoutSessionStart()
     onEachCopyWrite(ports, () => {
       rename(handle, LATER_NAME)
@@ -186,6 +151,7 @@ describe('a restore whose write after the first copy fails', () => {
     expect(result).toEqual({ ok: false, failure: { kind: 'flush-failed' } })
     expect(before).not.toContain(SESSION_START_FILE)
     expect(await namesIn(ports.root, AUTOSAVE_PATH)).toEqual(before)
+    expect(await keptCopies(ports)).toEqual([])
   })
 })
 
