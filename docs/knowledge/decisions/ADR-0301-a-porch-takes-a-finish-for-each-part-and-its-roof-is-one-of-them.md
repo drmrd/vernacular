@@ -27,7 +27,7 @@ sourceFiles:
     engine/scene/porch-deck-builder.ts,
   ]
 status: current
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # ADR-0301: A porch takes a finish for each part, and its roof is one of them
@@ -128,6 +128,12 @@ the part back also brings back the choice. Before this change the section moved 
 a plane to the whole roof, and the next color went there. With no target, or with a target outside
 the porch, the section still starts at the deck. A porch that breaks a rule draws nothing and has no
 Finish section, even while one of its surfaces is the target.
+
+A "Same as ..." button leaves the section with the finish it takes off. The keyboard focus then moves
+to the pressed button of the list that names the surface: "Flight" for a flight, "Roof plane" for a
+plane or the roof deck, and "Applies to" for the base and the gutter lining. The next Tab goes on
+from there and does not start at the top of the page. The Finish sections of a room and a roof move
+the focus to "Applies to" in the same way.
 
 ## Alternatives considered
 
