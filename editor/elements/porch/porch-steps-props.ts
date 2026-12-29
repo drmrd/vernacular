@@ -2,7 +2,6 @@ import {
   porchFlights,
   porchLevels,
   removePorchSteps,
-  resolveGradeElevation,
   setPorchSteps,
   type ProjectCommand,
   type Floor,
@@ -39,8 +38,8 @@ export interface PorchStepsWiring {
   placement?: StepsPlacement
 }
 
-function riserHeightOf(porch: Porch, floor: Floor, site: Project['site']): number | undefined {
-  const levels = porchLevels(porch, { floor, gradeElevation: resolveGradeElevation(site) })
+function riserHeightOf(porch: Porch, context: PorchContext): number | undefined {
+  const levels = porchLevels(porch, context)
   return porchFlights(porch, levels).find((flight) => flight.treads.length > 0)?.riserHeight
 }
 
@@ -60,7 +59,7 @@ export function porchStepsListProps({
     porch,
     units,
     northBearing: site?.northBearing,
-    riserHeight: riserHeightOf(porch, floor, site),
+    riserHeight: riserHeightOf(porch, context),
     canAdd: startingFlightPlace(porch, context) !== undefined,
     noRoomReason: blocking && noRoomBesideHouseSentence(blocking.kind),
     onCommitSteps: (steps, apply) => commit(setPorchSteps(floor.id, porch.id, steps), apply),
