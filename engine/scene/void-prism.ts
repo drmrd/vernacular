@@ -4,7 +4,8 @@ import { LENGTH_TOLERANCE_MM, planToWorld } from '../../core'
 
 import { COMPONENTS_PER_VERTEX, type FaceCorner } from './geometry-utils'
 
-const FEWEST_FACE_CORNERS = 3
+export const CORNERS_PER_TRIANGLE = 3
+const FEWEST_FACE_CORNERS = CORNERS_PER_TRIANGLE
 const UP = new THREE.Vector3(0, 1, 0)
 
 /** A flat convex face, or one that a cut left empty. */
@@ -99,12 +100,25 @@ export function verticesOf(positions: number[]): THREE.Vector3[] {
   )
 }
 
+/** The corners of the triangles, grouped by triangle. */
+export function cornerTriplesOf(
+  positions: number[],
+): [THREE.Vector3, THREE.Vector3, THREE.Vector3][] {
+  const vertices = verticesOf(positions)
+  return Array.from(
+    { length: vertices.length / CORNERS_PER_TRIANGLE },
+    (_, index) =>
+      vertices.slice(index * CORNERS_PER_TRIANGLE, (index + 1) * CORNERS_PER_TRIANGLE) as [
+        THREE.Vector3,
+        THREE.Vector3,
+        THREE.Vector3,
+      ],
+  )
+}
+
 /** What is left of the triangles outside all of the prisms. */
 export function trianglesOutside(positions: number[], prisms: readonly Prism[]): number[] {
-  const vertices = verticesOf(positions)
-  const triangles: Face[] = vertices.flatMap((_, index) =>
-    index % FEWEST_FACE_CORNERS === 0 ? [vertices.slice(index, index + FEWEST_FACE_CORNERS)] : [],
-  )
+  const triangles: Face[] = cornerTriplesOf(positions)
   return prisms
     .reduce((faces, prism) => faces.flatMap((face) => partsOutside(face, prism)), triangles)
     .flatMap(positionsOf)

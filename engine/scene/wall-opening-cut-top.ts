@@ -23,6 +23,8 @@ import {
   type QuadCorners,
 } from './geometry-utils'
 import {
+  CORNERS_PER_TRIANGLE,
+  cornerTriplesOf,
   partInside,
   positionsOf,
   prismAlong,
@@ -36,8 +38,6 @@ import { cutSolidOver, distinct, type CutSolidSide } from './wall-cut-top'
 import { matchedHoleLoops } from './wall-opening-outline'
 import type { EdgeOpening } from './wall-opening-runs'
 import { standsOn, wallFaceSection } from './wall-prism'
-
-const CORNERS_PER_TRIANGLE = 3
 
 /** Half the centerline thickness lands the face on either wall surface. */
 export const SIDE_INTERIOR = 1
@@ -265,13 +265,10 @@ function withSharedCorners(sections: GeometrySection[]): GeometrySection[] {
     coincide,
   )
   return sections.map((section) => {
-    const vertices = verticesOf(section.positions).map(
-      (vertex) => corners.find((corner) => coincide(corner, vertex))!,
-    )
-    const split = vertices.flatMap((_, index) =>
-      index % CORNERS_PER_TRIANGLE === 0
-        ? splitAtCorners(vertices.slice(index, index + CORNERS_PER_TRIANGLE), corners)
-        : [],
+    const shared = (vertex: THREE.Vector3): THREE.Vector3 =>
+      corners.find((corner) => coincide(corner, vertex))!
+    const split = cornerTriplesOf(section.positions).flatMap((triangle) =>
+      splitAtCorners(triangle.map(shared), corners),
     )
     return { ...section, positions: split.flatMap((vertex) => vertex.toArray()) }
   })

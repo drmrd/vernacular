@@ -4,9 +4,7 @@ import { LENGTH_TOLERANCE_MM } from '../../core'
 
 import { omitFromEdgeOverlay } from './edge-overlay'
 import { SLAB_SIDE_FACE_INSET_MM, type GeometrySection } from './geometry-utils'
-import { verticesOf } from './void-prism'
-
-const CORNERS_PER_TRIANGLE = 3
+import { CORNERS_PER_TRIANGLE, verticesOf } from './void-prism'
 
 /** As far as a flat part of a top is above the cut part beside it where the roof meets them. */
 const ACROSS_THE_GAP_MM = SLAB_SIDE_FACE_INSET_MM + LENGTH_TOLERANCE_MM

@@ -1,3 +1,5 @@
+import type { Vector3 } from 'three'
+
 import {
   cutTrianglesByCovers,
   distanceAlongWall,
@@ -17,21 +19,15 @@ import {
 
 import { COMPONENTS_PER_VERTEX, type GeometrySection } from './geometry-utils'
 import type { WallPiece } from './outdoor-wall-sections'
-import { verticesOf } from './void-prism'
-
-const CORNERS_PER_TRIANGLE = 3
+import { cornerTriplesOf, verticesOf } from './void-prism'
 
 /** Face millimeters are x along the wall from its start and y above the floor of the story. */
 function trianglesOnFace(positions: number[], wall: WallSceneNode): Triangle[] {
-  const corners = verticesOf(positions).map((world) => ({
+  const onFace = (world: Vector3): Point => ({
     x: distanceAlongWall(wall, worldToPlan(world)),
     y: world.y,
-  }))
-  return corners.flatMap((corner, index) =>
-    index % CORNERS_PER_TRIANGLE === 0
-      ? [[corner, corners[index + 1]!, corners[index + 2]!] as const]
-      : [],
-  )
+  })
+  return cornerTriplesOf(positions).map(([a, b, c]) => [onFace(a), onFace(b), onFace(c)] as const)
 }
 
 /** Puts face millimeters back in the plane of a long face of the wall that holds `positions`. */
