@@ -47,14 +47,22 @@ type Placed = { part?: 'wall' | 'facet' }
 const FACET: Placed = { part: 'facet' }
 const CLAD: Story = { hasCladding: true }
 
-type HeldControlsProps = Omit<OutsideFinishControlsProps, 'surface' | 'onSelectSurface'> & {
-  initial: SurfaceRef
-}
+type HeldControlsProps = Omit<
+  OutsideFinishControlsProps,
+  'surface' | 'onSelectSurface' | 'takeOff'
+> & { initial: SurfaceRef }
 
 /** The controls with the surface they finish held as the section around them holds it. */
 function HeldControls({ initial, ...props }: HeldControlsProps) {
   const [surface, setSurface] = useState(initial)
-  return <OutsideFinishControls {...props} surface={surface} onSelectSurface={setSurface} />
+  return (
+    <OutsideFinishControls
+      {...props}
+      surface={surface}
+      onSelectSurface={setSurface}
+      takeOff={(clearFinish) => clearFinish()}
+    />
+  )
 }
 
 interface Setup {

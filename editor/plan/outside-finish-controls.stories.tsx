@@ -65,6 +65,7 @@ export const FacetThatShowsItsStory: Story = {
     treatmentFor: storyInClapboard,
     recent: [],
     dispatch: fn(),
+    takeOff: fn(),
   },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
