@@ -10,6 +10,7 @@ related:
     decisions/ADR-0179-domain-rules-in-command-handlers,
     decisions/ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings,
     decisions/ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing,
+    decisions/ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story,
   ]
 sourceFiles:
   [
@@ -21,7 +22,7 @@ sourceFiles:
     editor/elements/bay/bay-inspector.tsx,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # ADR-0306: Paint keeps its place on a bay when the bay type changes
@@ -123,6 +124,14 @@ Paint keys keep their form. There is no new field and no schema revision.
   serve it.
 - When the front of a bay may stand out of parallel (#1725), it is still one facet between two ends, so
   this rule holds unchanged.
+- A finish region can list single wall faces, and a facet of a bay among them
+  ([[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]]).
+  Such a region keeps the facet number through a change of type, so it can end on another part of
+  the bay than the paint does. A region on every face of a room or a story covers the new facets at
+  once. "An area" lists the facets among the walls of a room or a story, so a user can choose one.
+  After a type change that alters the facet count, the user chooses the walls of such an area again.
+  To move them with the paint, the command needs a rule for one listed facet that becomes several,
+  and one for the outlines and the ceiling points, which each name one facet.
 
 ## References
 
