@@ -14,11 +14,29 @@ export function solidToName(solids: readonly HouseSolid[]): HouseSolid | undefin
   return [...solids].sort((first, second) => NAMING_RANK[first.kind] - NAMING_RANK[second.kind])[0]
 }
 
+function solidsMetAt(position: number, intervals: readonly SolidInterval[]): HouseSolid[] {
+  return intervals
+    .filter(
+      ({ start, end }) => position > start + JOIN_DISTANCE_MM && position < end - JOIN_DISTANCE_MM,
+    )
+    .map(({ solid }) => solid)
+}
+
 function solidMetAt(position: number, intervals: readonly SolidInterval[]): HouseSolid | undefined {
-  const met = intervals.filter(
-    ({ start, end }) => position > start + JOIN_DISTANCE_MM && position < end - JOIN_DISTANCE_MM,
-  )
-  return solidToName(met.map(({ solid }) => solid))
+  return solidToName(solidsMetAt(position, intervals))
+}
+
+/**
+ * Every solid of the context that the flight meets. A solid that meets the treads and a cheek wall
+ * is in the list twice. `flight.position` is in the frame of the wound outline. The flight need not
+ * be in the porch.
+ */
+export function solidsMetByFlight(
+  porch: Porch,
+  flight: PorchSteps,
+  context: PorchContext,
+): HouseSolid[] {
+  return solidsMetAt(flight.position, intervalsOfSolids(woundStoredPorch(porch), flight, context))
 }
 
 /**
@@ -30,7 +48,7 @@ export function solidMetByFlight(
   flight: PorchSteps,
   context: PorchContext,
 ): HouseSolid | undefined {
-  return solidMetAt(flight.position, intervalsOfSolids(woundStoredPorch(porch), flight, context))
+  return solidToName(solidsMetByFlight(porch, flight, context))
 }
 
 export interface SettledFlight {
