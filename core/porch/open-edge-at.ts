@@ -13,14 +13,13 @@ interface EdgeUnderPoint {
   readonly edge: PorchEdge
   readonly position: number
   readonly gap: number
-  readonly hasRoom: boolean
 }
 
 function edgeUnderPoint(
   outline: readonly PorchEdge[],
   edge: PorchEdge,
   point: Point,
-): Omit<EdgeUnderPoint, 'hasRoom'> {
+): EdgeUnderPoint {
   const end = edgeEnd(outline, edge)
   const nearest = nearestPointOnSegment(point, edge.start, end)
   return {
@@ -63,8 +62,9 @@ function preferring(
 function winnerOfTie(
   outline: readonly PorchEdge[],
   tied: readonly EdgeUnderPoint[],
+  hasRoom: (edge: PorchEdge) => boolean,
 ): EdgeUnderPoint | undefined {
-  const usable = preferring(tied, ({ hasRoom }) => hasRoom)
+  const usable = preferring(tied, ({ edge }) => hasRoom(edge))
   const usableEdges = usable.map(({ edge }) => edge)
   const runStarts = preferring(
     usable,
@@ -93,12 +93,11 @@ export function openEdgeAt(
   const { outline } = wound
   const withinReach = outline
     .filter((edge) => edge.kind === 'open')
-    .map((edge) => ({
-      ...edgeUnderPoint(outline, edge, point),
-      hasRoom: hasRoomForNewFlight(wound, edge, context),
-    }))
+    .map((edge) => edgeUnderPoint(outline, edge, point))
     .filter(({ gap }) => gap <= toleranceMm)
-  const found = winnerOfTie(outline, nearestEdges(withinReach))
+  const found = winnerOfTie(outline, nearestEdges(withinReach), (edge) =>
+    hasRoomForNewFlight(wound, edge, context),
+  )
   if (found === undefined) return undefined
   return attachedEdgeIsStrictlyNearer(wound, point, found.gap)
     ? undefined

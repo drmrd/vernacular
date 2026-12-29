@@ -3,7 +3,7 @@ import { shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
 import { DEFAULT_PORCH_MATERIAL_ID } from '../registries/porch-materials'
-import { solidToName } from './flight-beside-house'
+import { nearestTo, solidToName } from './flight-beside-house'
 import { intervalsOfSolids, type SolidInterval } from './flight-strips'
 import type { HouseSolid } from './house-solids'
 import { edgeEnd, edgeLength, endOf, startOf } from './porch-flight-span'
@@ -72,14 +72,10 @@ function gapHolds(gap: Gap, width: number): boolean {
   return gap.end - gap.start >= width - LENGTH_TOLERANCE_MM
 }
 
-/** The placement moved the least distance into the gap that holds it. */
-function placementWithinGap(placement: Placement, gap: Gap): Placement {
+/** The position of the placement, moved the least distance into the gap that holds it. */
+function positionWithinGap(placement: Placement, gap: Gap): number {
   const halfWidth = placement.width / 2
-  const position = Math.min(
-    Math.max(placement.position, gap.start + halfWidth),
-    gap.end - halfWidth,
-  )
-  return { width: placement.width, position }
+  return Math.min(Math.max(placement.position, gap.start + halfWidth), gap.end - halfWidth)
 }
 
 /** The default width, or the whole length of an edge that is shorter. */
@@ -205,18 +201,11 @@ function withNewPorchStepsAt(
   const edge = wound.outline.find((candidate) => candidate.id === place.edgeId)
   if (edge === undefined || edge.kind !== 'open') return undefined
   const { width, gaps } = roomOn(wound, edge, context)
-  const placements = gaps.map((gap) => placementWithinGap({ width, position: place.position }, gap))
-  const nearest = placements.reduce<Placement | undefined>(
-    (best, candidate) =>
-      best === undefined ||
-      Math.abs(candidate.position - place.position) < Math.abs(best.position - place.position)
-        ? candidate
-        : best,
-    undefined,
-  )
-  if (nearest === undefined) return undefined
+  const positions = gaps.map((gap) => positionWithinGap({ width, position: place.position }, gap))
+  const position = nearestTo(place.position, positions)
+  if (position === undefined) return undefined
   const id = globalThis.crypto.randomUUID()
-  return [...wound.steps, { id, ...newFlightOn(wound, edge, nearest) }]
+  return [...wound.steps, { id, ...newFlightOn(wound, edge, { width, position }) }]
 }
 
 /**
