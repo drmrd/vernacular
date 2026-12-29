@@ -66,7 +66,8 @@ updated: 2026-12-29
 > not it wrote one of its own. A save that fails for lack of room removes `session-start.json` and
 > the rolling snapshots that are neither the newest by name nor the last one the open project
 > wrote, and runs once more. A handle that leaves its snapshots removes only `session-start.json`
-> then. The newest snapshot is never removed before a save has worked.
+> then. Before a save has worked, the newest snapshot is removed only when a recovered copy with the
+> same time holds the same bytes.
 
 Accepted, landed. Autosave now writes a recovery snapshot, saves the canonical project, then prunes the
 snapshot, in that order. A plain reload restores the latest edit silently from the canonical store. A
