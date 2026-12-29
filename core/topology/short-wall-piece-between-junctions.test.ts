@@ -172,13 +172,15 @@ describe.each([
     plan: 'a stub at a right angle to the end of a wall of its thickness',
     walls: [wallOf('long', [ORIGIN, at(3000, 0)]), wallOf('stub', [ORIGIN, at(0, 30)])],
     pointer: at(32, 45),
+    stands: { position: at(57, 362), rotation: 0 },
   },
   {
     plan: 'a short piece between two junctions',
     walls: betweenTwoJunctions(),
     pointer: at(-5, 152),
+    stands: { position: at(-362, 455), rotation: Math.PI / 2 },
   },
-])('the chimney snap beside $plan', ({ walls, pointer }) => {
+])('the chimney snap beside $plan', ({ walls, pointer, stands }) => {
   const faces = wallFaceLines(floorOf(walls))
 
   it('is offered no wall face line whose ends coincide', () => {
@@ -187,12 +189,12 @@ describe.each([
     expect(tooShort).toEqual([])
   })
 
-  it('gives a finite pose', () => {
+  it('stands the stack flush on the face that is left', () => {
     const pose = chimneyPoseAgainstWall(pointer, { faces, toleranceMm: SNAP_RADIUS_MM })!
 
-    expect([pose.position.x, pose.position.y, pose.rotation].filter(Number.isFinite)).toHaveLength(
-      3,
-    )
+    expect(pose.position.x).toBeCloseTo(stands.position.x)
+    expect(pose.position.y).toBeCloseTo(stands.position.y)
+    expect(pose.rotation).toBeCloseTo(stands.rotation)
   })
 })
 
