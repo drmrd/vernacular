@@ -108,13 +108,16 @@ describe('a region whose scope is not on this story', () => {
   })
 })
 
-describe('a region of the outside of this story that names a wall which is not there', () => {
-  it('is a problem of its part', () => {
-    const run = alongSpans(OUTDOORS, GONE)
-    const region: FinishRegion = { id: 'belt', scope: OUTSIDE, parts: [bandPart({ run })] }
+describe('a region of this story whose only listed wall is not there', () => {
+  it.each([
+    ['of a room', LEFT],
+    ['of the outside', OUTSIDE],
+  ])('is a problem of its part for a region %s', (_, scope) => {
+    const run = alongSpans(GONE)
+    const region: FinishRegion = { id: 'panel', scope, parts: [bandPart({ run })] }
 
     const problems = finishRegionProblems(houseInput({ regions: [region] }))
 
-    expect(problems).toEqual([{ regionId: 'belt', partIndex: 0, problem: 'wall-not-in-scope' }])
+    expect(problems).toEqual([{ regionId: 'panel', partIndex: 0, problem: 'wall-not-in-scope' }])
   })
 })
