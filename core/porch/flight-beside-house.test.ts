@@ -218,8 +218,11 @@ describe('a flight on an edge that the porch no longer has', () => {
   it('gets no place, with nothing named as being in the way', () => {
     const context = contextWith(block([2500, 3000, -700, -500]))
 
-    const settled = settledFlight(porchOf(BESIDE), flight('gone', 400), context)
+    const gone = flight('gone', 400)
+
+    const settled = settledFlight(porchOf(BESIDE), gone, context)
 
     expect(settled).toStrictEqual({ flight: undefined })
+    expect(solidMetByFlight(porchOf(BESIDE), gone, context)).toBeUndefined()
   })
 })
