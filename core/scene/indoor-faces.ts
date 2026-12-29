@@ -4,6 +4,8 @@ import { ownPaintKey, type PaintMap } from '../paint/room-finish'
 import { surfaceDrawnAs, type SurfaceDrawList } from '../paint/surface-drawn-as'
 import type { FloorPlanGeometry, NetworkWall, PlanRoom } from '../topology/floor-plan-geometry'
 import { edgesByWallId } from '../topology/wall-face-records'
+import { wallFaceAt } from './outdoor-faces'
+import type { SceneGraph } from './scene-graph'
 import {
   joinedPieces,
   roofedRoomBeside,
@@ -98,6 +100,25 @@ export function indoorFaces(geometry: FloorPlanGeometry): IndoorFace[] {
     const spans = { wallId: wall.id, floorId, pieces, overBays: spansOverBays(wall) }
     return (['left', 'right'] as const).flatMap((side) => facesOfSide(spans, side, roofedRoomAt))
   })
+}
+
+/** The indoor faces of one story; none when the graph has no plan geometry for it. */
+export function indoorFacesOfStory(
+  graph: Pick<SceneGraph, 'planGeometry'>,
+  floorId: string,
+): readonly IndoorFace[] {
+  const geometry = graph.planGeometry?.find((candidate) => candidate.floorId === floorId)
+  return geometry === undefined ? [] : indoorFaces(geometry)
+}
+
+/** The stretch toward a room that holds a place along a wall side, or the first stretch of the side with no place. */
+export function indoorFaceAt(
+  faces: readonly IndoorFace[],
+  { wallId, side, alongMm }: { wallId: string; side: 'left' | 'right'; alongMm?: number },
+): IndoorFace | undefined {
+  return alongMm === undefined
+    ? faces.find((face) => face.wallId === wallId && face.side === side)
+    : wallFaceAt(faces, { wallId, side, alongMm })
 }
 
 export interface DrawnIndoorFace extends IndoorFace {

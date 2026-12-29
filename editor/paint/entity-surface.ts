@@ -15,6 +15,7 @@ import {
   type SurfaceRef,
   type WallSceneNode,
 } from '../../core'
+import { indoorPaintTarget, isRoomWallsOfWalls } from './indoor-paint-target'
 import {
   isStoryExteriorOfWalls,
   outdoorPaintTarget,
@@ -34,8 +35,9 @@ export type PaintTargetChange =
 
 /**
  * The paint target a selection implies. One selected wall that stands outdoors targets the outside of
- * its story while that story has no cladding, or else an outdoor face of its own, and any other wall
- * targets its left face. One selected bay follows the same rule with the faces of its facets. One
+ * its story while that story has no cladding, or else an outdoor face of its own. Any other wall
+ * targets the walls of the room on its left, or its left face when that has a finish of its own or
+ * faces no room. One selected bay follows the same rule with the faces of its facets. One
  * selected room targets its own floor, or its own ceiling or walls when a ceiling or the room walls
  * of its story are already the target, one selected roof targets the whole roof unless a plane, the
  * deck, or the gutter lining of it is already the target, one selected chimney stack targets its one
@@ -130,8 +132,8 @@ export function isFacetFaceOfBay(surface: SurfaceRef, bayId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId.startsWith(facetWallIdPrefix(bayId))
 }
 
-/** A selected wall keeps either of its faces, or else has its target outdoors, or its left face when
- *  it has none outdoors. */
+/** A selected wall keeps either of its faces and the walls of a room that it faces, or else has its
+ *  target outdoors, or indoors when it has none outdoors, or its left face when it has neither. */
 function wallPaintTarget(
   wallId: string,
   active: SurfaceRef | null,
@@ -139,9 +141,16 @@ function wallPaintTarget(
 ): PaintTargetChange {
   const wallNodeId = `${WALL_NODE_PREFIX}${wallId}`
   const walls = scene.graph.walls.filter((wall) => wall.id === wallNodeId)
-  const target = outdoorPaintTarget(walls, scene) ?? leftFaceOf(wallId)
+  const [firstWall] = walls
+  const target =
+    outdoorPaintTarget(walls, scene) ??
+    (firstWall && indoorPaintTarget(firstWall, scene)) ??
+    leftFaceOf(wallId)
   return keepOwnOrSelect(
-    active !== null && (isSurfaceOfEntity(active, wallNodeId) || isSameSurface(active, target)),
+    active !== null &&
+      (isSurfaceOfEntity(active, wallNodeId) ||
+        isRoomWallsOfWalls(active, walls, scene.graph) ||
+        isSameSurface(active, target)),
     target,
   )
 }
@@ -216,10 +225,10 @@ function isSurfaceOfRoomOrItsStory(surface: SurfaceRef, room: RoomSceneNode): bo
 /**
  * Whether a surface belongs to the one selected wall, room, or bay (a room also has the floor and
  * the ceiling of its story, and the room walls of its story unless it is open to the sky, a bay owns
- * both faces of each of its facets, and a wall or bay that stands outdoors also has the outside of its
- * story). An empty or multiple selection, any other entity, a wall or room that the scene graph no
- * longer holds, and a facet that the scene graph does not hold (as for a bay that does not fit) own no
- * surface.
+ * both faces of each of its facets, a wall also has the walls of each room that it faces, and a wall or
+ * bay that stands outdoors also has the outside of its story). An empty or multiple selection, any
+ * other entity, a wall or room that the scene graph no longer holds, and a facet that the scene graph
+ * does not hold (as for a bay that does not fit) own no surface.
  */
 export function isSurfaceOfSelection(
   surface: SurfaceRef,
@@ -240,6 +249,7 @@ export function isSurfaceOfSelection(
   const walls = graph.walls.filter((wall) => wall.id === entityId)
   return (
     (walls.length > 0 && isSurfaceOfEntity(surface, entityId)) ||
+    isRoomWallsOfWalls(surface, walls, graph) ||
     isStoryExteriorOfWalls(surface, walls, graph)
   )
 }
@@ -271,8 +281,8 @@ function wallIdOf(entityId: string): string | null {
 /**
  * Whether a paint surface is one of the surfaces of an entity, so a surface that a
  * 3D click already picked on the entity survives the selection change that follows
- * it. This check covers walls only, which own both of their faces; a room's surfaces are
- * matched in `isSurfaceOfRoomOrItsStory`.
+ * it. This check covers walls only, which own both of their faces; the walls of the rooms along
+ * a wall are matched in `isRoomWallsOfWalls`, and a room's surfaces in `isSurfaceOfRoomOrItsStory`.
  */
 export function isSurfaceOfEntity(surface: SurfaceRef, entityId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId === wallIdOf(entityId)

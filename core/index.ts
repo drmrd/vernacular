@@ -687,7 +687,12 @@ export { exteriorWalls } from './scene/exterior-walls'
 export type { OutdoorFace } from './scene/outdoor-faces'
 export { outdoorFaceAt, outdoorFaces, wallFaceAt } from './scene/outdoor-faces'
 export type { DrawnIndoorFace, IndoorFace } from './scene/indoor-faces'
-export { drawnIndoorFaces, indoorFaces } from './scene/indoor-faces'
+export {
+  drawnIndoorFaces,
+  indoorFaceAt,
+  indoorFaces,
+  indoorFacesOfStory,
+} from './scene/indoor-faces'
 export type {
   FaceCover,
   FacePolygon,
@@ -1239,6 +1244,7 @@ export {
   outdoorFaceDrawList,
   storyExteriorRef,
 } from './paint/outdoor-face-surfaces'
+export { indoorFaceStartSurface } from './paint/indoor-face-surfaces'
 export { ownCladdingCount, ownCladdingsOnStory, storyHasCladding } from './paint/story-cladding'
 export { wholeSurfaceOf } from './paint/whole-surface'
 export type { PatternFinish } from './paint/pattern-colors'

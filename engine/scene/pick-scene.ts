@@ -1,6 +1,12 @@
 import * as THREE from 'three'
 
-import { GROUND_PICK_TIE_MM, type ElementRef, type SurfaceRef } from '../../core'
+import {
+  GROUND_PICK_TIE_MM,
+  worldToPlan,
+  type ElementRef,
+  type Point,
+  type SurfaceRef,
+} from '../../core'
 
 import { isFadedForPicking } from './faded-for-picking'
 import { isGroundPlane } from './ground-plane'
@@ -10,6 +16,8 @@ import { surfaceTableOf } from './wall-surface-table'
 export interface ScenePick {
   element: ElementRef | null
   surface: SurfaceRef | null
+  /** Where the hit lies, in plan millimeters, or null when nothing was hit. */
+  point: Point | null
 }
 
 export interface ScenePickAt {
@@ -20,7 +28,7 @@ export interface ScenePickAt {
   ndc: { x: number; y: number }
 }
 
-const NOTHING_PICKED: ScenePick = { element: null, surface: null }
+const NOTHING_PICKED: ScenePick = { element: null, surface: null, point: null }
 
 /**
  * The hit that decides the pick among the hits that are not faded, nearest first. The
@@ -101,7 +109,7 @@ export function decidingSceneHit(
 }
 
 /**
- * The nearest hit on an object that is not faded decides both fields. The user sees
+ * The nearest hit on an object that is not faded decides every field. The user sees
  * through a faded wall (and what fades with it), so the click is for what is behind it.
  * An edge-overlay or selection-outline line is a drawing aid, not a surface, so a click
  * passes through it.
@@ -111,7 +119,11 @@ export function pickScene(raycaster: THREE.Raycaster, root: THREE.Object3D): Sce
   if (hit === undefined) {
     return NOTHING_PICKED
   }
-  return { element: elementOfHit(hit), surface: surfaceOfHit(hit) }
+  return {
+    element: elementOfHit(hit),
+    surface: surfaceOfHit(hit),
+    point: worldToPlan(hit.point),
+  }
 }
 
 /** Sets the raycaster from a camera and a normalized-device-coordinate point, then picks. */
