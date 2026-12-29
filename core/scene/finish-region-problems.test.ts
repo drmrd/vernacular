@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { finishRegionProblems } from '../index'
-import type { FaceSpan, FinishRegion } from '../model/finish-regions'
+import type {
+  FaceSpan,
+  FinishRegion,
+  FinishRegionPart,
+  OutlineCorner,
+} from '../model/finish-regions'
 import {
   LEFT,
   OUTSIDE,
   alongSpans,
+  atCenter,
   bandPart,
   coverLines,
   fromBottom,
+  fromMiddle,
   fromTop,
   houseInput,
   leftRecord,
@@ -119,5 +126,87 @@ describe('a region of this story whose only listed wall is not there', () => {
     const problems = finishRegionProblems(houseInput({ regions: [region] }))
 
     expect(problems).toEqual([{ regionId: 'panel', partIndex: 0, problem: 'wall-not-in-scope' }])
+  })
+})
+
+const floorCorner = (from: 'start' | 'center' | 'end', up = 0): OutlineCorner => ({
+  along: { from, mm: 0 },
+  up: fromBottom(up),
+})
+const topCorner = (from: 'start' | 'center' | 'end'): OutlineCorner => ({
+  along: { from, mm: 0 },
+  up: fromTop(0),
+})
+const MIDDLE: OutlineCorner = { along: atCenter(0), up: fromMiddle(0) }
+const TRIANGLE = [floorCorner('start'), floorCorner('end'), topCorner('start')]
+const BOW_TIE = [floorCorner('start'), topCorner('end'), floorCorner('end'), topCorner('start')]
+
+/** A region with a sound wainscot on the west wall and then an outline on one wall side. */
+function shaped(corners: readonly OutlineCorner[], face = SOUND): FinishRegion {
+  const wainscot = bandPart({ run: alongSpans(side('west', 'left')) })
+  const shape: FinishRegionPart = { kind: 'outline', ...face, corners }
+  return { id: 'panels', scope: LEFT, parts: [wainscot, shape] }
+}
+
+const WAINSCOT_ONLY = ['west left panels: 50 to 3950 at 0 to 900']
+
+describe('an outline that draws nothing', () => {
+  it.each([
+    ['crosses itself', BOW_TIE],
+    [
+      'touches itself in a corner',
+      [
+        floorCorner('start'),
+        MIDDLE,
+        floorCorner('end'),
+        topCorner('end'),
+        MIDDLE,
+        topCorner('start'),
+      ],
+    ],
+    [
+      'has a corner on another edge',
+      [
+        floorCorner('start'),
+        floorCorner('end'),
+        topCorner('end'),
+        floorCorner('center'),
+        topCorner('start'),
+      ],
+    ],
+    ['has its corners on one line', [floorCorner('start'), MIDDLE, topCorner('end')]],
+  ])('is a problem of its part when it %s', (_, corners) => {
+    const input = houseInput({ regions: [shaped(corners)] })
+
+    expect(coverLines(input)).toEqual(WAINSCOT_ONLY)
+    expect(finishRegionProblems(input)).toEqual([
+      { regionId: 'panels', partIndex: 1, problem: 'outline-crosses-itself' },
+    ])
+  })
+
+  it('is a problem of its part when it has two corners', () => {
+    const input = houseInput({ regions: [shaped([floorCorner('start'), topCorner('end')])] })
+
+    expect(coverLines(input)).toEqual(WAINSCOT_ONLY)
+    expect(finishRegionProblems(input)).toEqual([
+      { regionId: 'panels', partIndex: 1, problem: 'too-few-corners' },
+    ])
+  })
+
+  it.each([
+    ['a wall that is not there', GONE],
+    ['a side that faces outdoors', OUTDOORS],
+    ['a side that faces the next room', NEXT_ROOM],
+  ])('is a problem of its part when it lies on %s', (_, face) => {
+    const input = houseInput({ regions: [shaped(TRIANGLE, face)] })
+
+    expect(coverLines(input)).toEqual(WAINSCOT_ONLY)
+    expect(finishRegionProblems(input)).toEqual([NOT_IN_SCOPE])
+  })
+
+  it('is no problem of this story when its region is outside another one', () => {
+    const region = { ...shaped(BOW_TIE, side('upper-south', 'right')), scope: UPSTAIRS }
+
+    expect(finishRegionProblems(houseInput({ regions: [region] }))).toEqual([])
   })
 })
