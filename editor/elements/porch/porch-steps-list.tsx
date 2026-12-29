@@ -8,7 +8,7 @@ import {
   type UnitSystem,
 } from '../../../core'
 import { Button, Stack } from '../../design-system'
-import { LiveLengthField } from '../../plan/length-field'
+import { LiveLengthField, type EditEnd } from '../../plan/length-field'
 import { AddPorchPartButton } from './add-porch-part-button'
 import { PorchCheekWallFields } from './porch-cheek-wall-fields'
 import { porchFlightNames } from './porch-flight-names'
@@ -60,13 +60,16 @@ type FlightGroupProps = Pick<PorchStepsListProps, 'porch' | 'units' | 'riserHeig
   onRemove: () => void
 }
 
+type FlightFieldsProps = FlightGroupProps & { onEditEnd: (end: EditEnd) => void }
+
 const FLIGHT_FIELDS = [
   { key: 'position', label: 'Position' },
   { key: 'width', label: 'Width' },
   { key: 'treadDepth', label: 'Tread depth' },
 ] as const
 
-function FlightLengthFields({ porch, units, flight, onCommitFlight }: FlightGroupProps) {
+function FlightLengthFields(props: FlightFieldsProps) {
+  const { porch, units, flight, onCommitFlight, onEditEnd } = props
   return (
     <>
       {FLIGHT_FIELDS.map(({ key, label }) => (
@@ -77,41 +80,59 @@ function FlightLengthFields({ porch, units, flight, onCommitFlight }: FlightGrou
           valueMm={flight[key]}
           preferences={preferencesForUnits(units)}
           onApplyMm={(value, apply) => onCommitFlight({ ...flight, [key]: value }, apply)}
+          onEditEnd={onEditEnd}
         />
       ))}
     </>
   )
 }
 
+interface FlightMemory {
+  /** The flight that a field asked for last. */
+  asked?: PorchSteps | undefined
+  /** `asked` from before the open edit, for Escape. */
+  askedBefore?: PorchSteps | undefined
+  /** The open edit that `asked` came from. Absent once it has ended. */
+  apply?: ApplyCommand
+}
+
 /**
  * The commit of a field of the flight, and the flight that a field asked for last. While one field
  * sends value after value, each starts from the place asked for before the house moved the flight,
- * so a value on the way to another leaves nothing behind. A blur ends that for the next value.
+ * so a value on the way to another leaves nothing behind. That stops when the edit ends.
  */
 function useAskedFlight({ porch, flight, context, onCommitFlight }: FlightGroupProps) {
-  const [last, setLast] = useState<{ asked: PorchSteps; apply?: ApplyCommand | undefined }>()
+  const [memory, setMemory] = useState<FlightMemory>({})
   const commit = (sent: PorchSteps, apply: ApplyCommand): CommitOutcome => {
+    const { asked: last, apply: openEdit } = memory
+    const sameEdit = openEdit === apply
     const continues =
-      last?.apply === apply &&
+      sameEdit &&
+      last !== undefined &&
       // The Position field sends a position of its own.
       sent.position === flight.position &&
-      standsWhereSettled(flight, settledFlight(porch, last.asked, context).flight)
-    const asked = continues ? { ...sent, position: last.asked.position } : sent
+      standsWhereSettled(flight, settledFlight(porch, last, context).flight)
+    const asked = continues ? { ...sent, position: last.position } : sent
     const outcome = onCommitFlight(asked, apply)
-    if (rejectionMessage(outcome) === null) setLast({ asked, apply })
+    const askedBefore = sameEdit ? memory.askedBefore : last
+    if (rejectionMessage(outcome) === null) setMemory({ asked, askedBefore, apply })
     return outcome
   }
-  const endEdit = () => setLast((before) => before && { asked: before.asked })
-  return { asked: last?.asked, commit, endEdit }
+  const endEdit = (end: EditEnd) =>
+    setMemory(({ asked, askedBefore }) => {
+      const kept = end === 'committed' ? asked : askedBefore
+      return { asked: kept, askedBefore: kept }
+    })
+  return { asked: memory.asked, commit, endEdit }
 }
 
 function PorchFlightGroup(props: FlightGroupProps): ReactElement {
   const { porch, context, flight, name, onPressFlight, onRemove } = props
   const { asked, commit, endEdit } = useAskedFlight(props)
-  const fieldProps = { ...props, onCommitFlight: commit }
+  const fieldProps = { ...props, onCommitFlight: commit, onEditEnd: endEdit }
   const notice = porchFlightNotice({ stored: flight, asked }, porch, context)
   return (
-    <div role="group" aria-label={name} onBlur={endEdit}>
+    <div role="group" aria-label={name}>
       <Stack gap="space-2">
         {/* Hidden from assistive tech: the flight group already has the same name. */}
         <span aria-hidden="true">{name}</span>
