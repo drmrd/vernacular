@@ -45,6 +45,16 @@ async function renameAfterTurns(handle: DocumentHandle, turns: number): Promise<
   return handle.session.dispatch(renameProject(LATE_EDIT))
 }
 
+/** Hands a stored project over while a rename arrives this many turns into the last step. */
+async function handOverWithLateRename(turns: number) {
+  const { ports, handle } = await openStored()
+  let lateEdit: Promise<DispatchOutcome> | undefined
+  await internalsOf(handle).handOver(async () => {
+    lateEdit ??= renameAfterTurns(handle, turns)
+  })
+  return { ports, status: (await lateEdit)?.status }
+}
+
 describe('the last step of a hand-over', () => {
   it('runs once, after the unsaved edit is stored, and then the handle ends', async () => {
     const { ports, handle } = await openStored()
@@ -96,20 +106,22 @@ describe('the last step of a hand-over', () => {
   it.each(TURN_COUNTS)(
     'loses no edit that it accepts %i microtask turns after it starts',
     async (turns) => {
-      const { ports, handle } = await openStored()
-      let lateEdit: Promise<DispatchOutcome> | undefined
+      const { ports, status } = await handOverWithLateRename(turns)
 
-      await internalsOf(handle).handOver(async () => {
-        lateEdit ??= renameAfterTurns(handle, turns)
-      })
-
-      const status = (await lateEdit)?.status
       expect(status).toMatch(/^(applied|rejected)$/)
       expect(await storedName(ports.workspace, PROJECT_ID)).toBe(
         status === 'applied' ? LATE_EDIT : soundProject().meta.name,
       )
     },
   )
+
+  it('ends between the first and the last of those turn counts', async () => {
+    const statuses: (string | undefined)[] = []
+
+    for (const turns of TURN_COUNTS) statuses.push((await handOverWithLateRename(turns)).status)
+
+    expect([statuses[0], statuses.at(-1)]).toEqual(['applied', 'rejected'])
+  })
 
   it('is not needed: a hand-over without one writes the edit, ends, and keeps the lock', async () => {
     const { ports, handle } = await openStored()
