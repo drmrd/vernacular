@@ -299,13 +299,15 @@ function useHarnessReadiness(
   }
 }
 
+type FramedSceneProps = Pick<SceneHarnessViewProps, 'paint' | 'finishRegions' | 'environment'>
+
 // Updates the scene view with the selected fixture, memoized on the scene key, paint, finish
 // regions, edge overlay, surface images, and ground grass, and frames it from the view's extent. It
 // also loads the ground grass and the textures of the paint's tiled-image finishes, and returns the
 // ground status applied to the drawn root and the surface texture status as textures.
 function useFramedHarnessScene(
   scene: HarnessScene,
-  { paint = NO_PAINT, finishRegions, environment }: SceneHarnessViewProps,
+  { paint = NO_PAINT, finishRegions, environment }: FramedSceneProps,
 ) {
   const edgeOverlay = edgeOverlayDrawn(viewStyleFor(environment?.realistic), false)
   const { images, status: surfaceTextures } = useSurfaceTextures(

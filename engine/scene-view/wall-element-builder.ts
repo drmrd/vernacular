@@ -98,14 +98,14 @@ export const wallBuilder: ElementBuilder<WallSceneNode> = {
     const { materials, paint, planGeometry } = context
     const outdoor = planGeometry ? outdoorFaces(planGeometry) : []
     const indoor = planGeometry ? drawnIndoorFaces(planGeometry, paint) : []
-    const regions = finishRegionCovers(nodes, context)
+    const covers = finishRegionCovers(nodes, context)
     const inputs = {
       materials,
       drawnWalls: drawnWallsOf(nodes),
       openings,
       outdoor,
       indoor,
-      covers: JSON.stringify(regions),
+      covers: JSON.stringify(covers),
     }
     if (previous && isReusable(records.get(previous), inputs)) return previous
     const walls = [...nodes]
@@ -115,7 +115,7 @@ export const wallBuilder: ElementBuilder<WallSceneNode> = {
       materials,
       outdoor: { faces: outdoor, paint },
       indoor,
-      regions,
+      regions: covers,
     })
     tagElements(group, walls)
     const result: KindBuild = { group, retired: previous ? [previous.group] : [], top: 0 }
