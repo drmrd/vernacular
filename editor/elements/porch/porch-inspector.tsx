@@ -3,10 +3,12 @@ import {
   formatArea,
   isPorchSceneNode,
   porchArea,
+  porchContextOf,
   porchPlateHeight,
   type Floor,
   type PeriodId,
   type Porch,
+  type PorchContext,
   type PorchEdge,
   type PorchParameters,
   type Project,
@@ -77,6 +79,7 @@ interface PorchInspectorBodyProps {
   period: PeriodId
   units: UnitSystem
   site: Project['site']
+  context: PorchContext
   dispatch: ElementInspectorProps['dispatch']
   children: ReactNode
 }
@@ -94,9 +97,9 @@ function gutterChange(
 
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
 function PorchInspectorBody(props: PorchInspectorBodyProps) {
-  const { floor, porch, period, units, site, dispatch, children } = props
+  const { floor, porch, period, units, site, context, dispatch, children } = props
   const { refusal, commit, press } = usePressRefusal(dispatch, [floor, porch])
-  const placement = useStepsPlacement(porch)
+  const placement = useStepsPlacement(porch, context)
   const parametersCommand = (parameters: PorchParameters) =>
     setPorchParameters(floor.id, porch.id, parameters)
   const partProps: PorchPartProps = {
@@ -124,7 +127,7 @@ function PorchInspectorBody(props: PorchInspectorBodyProps) {
         onChangeGutters={gutterChange(props, { commit, press })}
       />
       <PorchStepsList
-        {...porchStepsListProps({ floor, porch, units, site, commit, press, placement })}
+        {...porchStepsListProps({ floor, porch, units, site, context, commit, press, placement })}
       />
       <AddArmButton />
       {refusal === null ? null : <PorchRefusalNotice message={refusal} />}
@@ -146,6 +149,7 @@ export function PorchInspector(props: ElementInspectorProps): ReactElement | nul
       period={resolvePeriod(props.project, floor.id)}
       units={props.project.meta.units}
       site={props.project.site}
+      context={porchContextOf(props.project, floor)}
       dispatch={props.dispatch}
     >
       <PorchFinishSection
