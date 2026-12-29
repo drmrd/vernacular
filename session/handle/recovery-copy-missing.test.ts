@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { currentBytes } from '../../tests/storage/conformance/conformance-documents'
 import { DEFAULT_AUTOSAVE_DELAY_MS } from '../autosave/create-autosave'
 import { gateSaves, settle } from '../autosave/save-gate-test-kit'
 import { restoreSnapshot } from '../flows/restore-snapshot'
 import { failSnapshotWrites } from './failed-snapshot-test-kit'
 import {
+  AUTOSAVE_PATH,
   openLeavingSnapshots,
   openProject,
   writeReadableCopy,
@@ -11,6 +13,8 @@ import {
 import { failSaves, handleOf, rename } from './handle-test-kit'
 import { heardFrom, openStored, renameAndSave, storedPorts } from './recovery-copy-test-kit'
 import type { Heard } from './recovery-copy-test-kit'
+
+const SESSION_START_FILE = 'session-start.json'
 
 let consoleError: ReturnType<typeof vi.spyOn>
 
@@ -200,7 +204,11 @@ async function openAfterACrashWithoutRecoveryCopy() {
 
 describe('the recovery copy of the handle of a restore', () => {
   it('is not missing before a save of its own worked, whatever the old handle had', async () => {
-    const { ports, handle } = await openAfterACrashWithoutRecoveryCopy()
+    const { ports, handle, failing } = await openAfterACrashWithoutRecoveryCopy()
+    // A restore stops when it cannot hold the room of its save in this file, so the file is there.
+    failing.stop()
+    await ports.root.writeFile(`${AUTOSAVE_PATH}/${SESSION_START_FILE}`, currentBytes())
+    failSnapshotWrites(ports)
     failSaves(ports.workspace)
 
     const restored = handleOf(await restoreSnapshot(handle))
