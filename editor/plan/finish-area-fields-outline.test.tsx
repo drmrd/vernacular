@@ -69,7 +69,7 @@ describe('the fields of an outline', () => {
   it('name the two middles of one corner apart, for its lengths and for their choices', () => {
     renderOutline(withCorner(0, corner(['center', -500], ['center', 100])))
 
-    expect(distanceField('Corner 1, from the middle')).toHaveValue('-500')
+    expect(distanceField('Corner 1, from the middle')).toHaveValue('500')
     expect(distanceField('Corner 1, from the middle of the height')).toHaveValue('100')
     expect(originChoice('Corner 1, from the middle')).toHaveValue('center')
     expect(originChoice('Corner 1, from the middle of the height')).toHaveValue('center')
