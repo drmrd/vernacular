@@ -36,6 +36,18 @@ describe('a press where the hit boxes of two handles cover each other', () => {
     expect(onlyChange(diagram)).toEqual(bandShape({ ...frieze, bottomMm: 1800 }))
   })
 
+  it('drops the drag when the nearest handle, which has the capture, loses it', () => {
+    const diagram = mountDiagram(bandShape({ bottomMm: 2000, topMm: 2200 }))
+    const bottom = bandEdge('bottom')
+
+    pointer.down(bandEdge('top'), { x: 1700, y: 2000 })
+    pointer.move(bottom, { x: 1700, y: 1800 })
+    pointer.loseCapture(bottom)
+    pointer.up(bottom, { x: 1700, y: 1800 })
+
+    expect(diagram.onChange).not.toHaveBeenCalled()
+  })
+
   it('takes the corner whose center is nearest, not the handle of the short edge', async () => {
     const [left, right, top] = [
       { x: 1000, y: 1000 },
