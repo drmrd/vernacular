@@ -56,8 +56,8 @@ function onWall({ corners, ...outline }: Outline, { face }: NamedWall): Outline 
 
 const ADD_CORNER_CONTROL = 'add corner'
 
-/** The remove button of a corner. A text field would keep the undo keys from the plan. */
-const cornerControl = (index: number): string => `corner ${index}`
+/** A button, because a text field would keep the undo keys from the plan. */
+const removeCornerControl = (index: number): string => `remove corner ${index}`
 
 interface CornerRowProps extends Pick<
   FinishAreaOutlineProps,
@@ -102,7 +102,7 @@ function CornerRow({ index, corner, wall, onType, onChange, onRemove, ...props }
         {onRemove && (
           <Button
             aria-label={`Remove corner ${index + 1}`}
-            data-area-control={cornerControl(index)}
+            data-area-control={removeCornerControl(index)}
             onClick={onRemove}
           >
             Remove
@@ -147,12 +147,12 @@ function Corners({ outline, wall, onType, onChange, focusAfterChange, ...fields 
     onChange({ ...outline, corners: next })
   function add(): void {
     const size = { widthMm: wall.lengthMm, heightMm: fields.scopeHeightMm ?? 0 }
-    focusAfterChange([cornerControl(corners.length)])
+    focusAfterChange([removeCornerControl(corners.length)])
     changeCorners(withCornerAtEnd(corners, { face: wall.face, size }))
   }
   function remove(index: number): void {
     // An outline with the fewest corners has no remove button, so the focus goes to the add button.
-    focusAfterChange([cornerControl(Math.max(index - 1, 0)), ADD_CORNER_CONTROL])
+    focusAfterChange([removeCornerControl(Math.max(index - 1, 0)), ADD_CORNER_CONTROL])
     changeCorners(corners.filter((_, other) => other !== index))
   }
   return (
