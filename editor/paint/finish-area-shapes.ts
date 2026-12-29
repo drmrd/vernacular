@@ -31,7 +31,7 @@ const FRIEZE_DEPTH_MM = 450
 const STRIPE_BOTTOM_MM = 900
 const STRIPE_TOP_MM = 1050
 
-type Band = Extract<FinishRegionPart, { kind: 'band' }>
+export type Band = Extract<FinishRegionPart, { kind: 'band' }>
 
 function bandAround(bottom: Band['bottom'], top: Band['top']): FinishRegionPart[] {
   return [{ kind: 'band', run: { kind: 'all' }, bottom, top }]

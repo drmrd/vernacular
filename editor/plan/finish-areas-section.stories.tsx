@@ -1,55 +1,38 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
 import { EditorSessionProvider } from '../../bridge'
-import {
-  DEFAULT_METRIC_PREFERENCES,
-  createEmptyProject,
-  type FinishRegion,
-  type FinishRegionPart,
-  type WallFaceId,
-} from '../../core'
+import { DEFAULT_METRIC_PREFERENCES, createEmptyProject } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import { atInspectorContentWidth } from '../elements/inspector-panel-width-story-support'
 import { startingShapes } from '../paint/finish-area-shapes'
 import { FinishAreasSection } from './finish-areas-section'
+import {
+  DADO_HEIGHT,
+  EAST,
+  NORTH,
+  WALLS,
+  areaOf,
+  bandOf,
+} from './finish-areas-section-fixtures-test-support'
 
-// The walls and the areas of an invented parlor.
-const faceOf = (wallId: string): WallFaceId => ({ wallId, side: 'left' })
-const WALLS = ['South', 'East', 'North', 'West'].map((side) => ({
-  face: faceOf(side.toLowerCase()),
-  name: `${side} wall`,
-}))
+// The areas of an invented parlor.
 const SHAPES = startingShapes('room-walls')
 
-function areaOf(id: string, name: string, part: FinishRegionPart) {
-  const region: FinishRegion = {
-    id,
-    name,
-    scope: { kind: 'room', roomRecordId: 'parlor' },
-    parts: [part],
-  }
-  return { region, problems: [] }
-}
-
-const EVERY_WALL = { kind: 'all' } as const
-const WAINSCOT = areaOf('wainscot', 'Wainscot', {
-  kind: 'band',
-  run: EVERY_WALL,
-  bottom: { from: 'bottom', mm: 0 },
-  top: { from: 'bottom', mm: 900 },
-})
-const FRIEZE = areaOf('frieze', 'Frieze', {
-  kind: 'band',
-  run: EVERY_WALL,
-  bottom: { from: 'top', mm: 450 },
-  top: { from: 'top', mm: 0 },
-})
-const ACCENT = areaOf('accent', 'Stripe', {
-  kind: 'band',
-  run: { kind: 'faces', spans: [faceOf('north'), faceOf('east')] },
-  bottom: { from: 'bottom', mm: 900 },
-  top: { from: 'bottom', mm: 1050 },
-})
+const WAINSCOT = areaOf('wainscot', 'Wainscot')
+const FRIEZE = areaOf(
+  'frieze',
+  'Frieze',
+  bandOf({ bottom: { from: 'top', mm: 450 }, top: { from: 'top', mm: 0 } }),
+)
+const ACCENT = areaOf(
+  'accent',
+  'Stripe',
+  bandOf({
+    run: { kind: 'faces', spans: [NORTH, EAST] },
+    bottom: DADO_HEIGHT,
+    top: { from: 'bottom', mm: 1050 },
+  }),
+)
 
 /** Mounts the story in a session, which the height fields need. */
 function inSession(): Decorator {

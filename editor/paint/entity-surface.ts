@@ -44,15 +44,14 @@ export type PaintTargetChange =
  * its story while that story has no cladding, or else an outdoor face of its own. Any other wall
  * targets the walls of the room on its left, or its left face when that has a finish of its own or
  * faces no room. One selected bay follows the same rule with the faces of its facets. One
- * selected room targets its own floor, or its own ceiling or walls when a ceiling or the room walls
- * of its story are already the target, or its own walls when an area of another room is, one
- * selected roof targets the whole roof unless a surface of it is already the target, one selected chimney stack targets its one surface, and any other single
- * entity has no paintable face, so the target is cleared. An empty or multiple selection clears the
- * target too, because no inspector then shows it. A room that the scene graph does not hold leaves
- * the active surface as it is. A surface that already belongs to the selected entity is kept, but a
- * wall that is newly selected keeps the walls of a room that it faces only when a side of it toward
- * that room has no finish of its own. When each such side has one, the wall targets the first of
- * them. While a wall, a bay, or a room stays selected, a surface of its whole story is kept too.
+ * selected room targets as `roomPaintTarget` says, one selected roof targets the whole roof unless a
+ * surface of it is already the target, one selected chimney stack targets its one surface, and any
+ * other single entity has no paintable face, so the target is cleared. An empty or multiple selection
+ * clears the target too, because no inspector then shows it. A surface that already belongs to the
+ * selected entity is kept, but a wall that is newly selected keeps the walls of a room that it faces
+ * only when a side of it toward that room has no finish of its own. When each such side has one, the
+ * wall targets the first of them. While a wall, a bay, or a room stays selected, a surface of its
+ * whole story is kept too.
  */
 export function paintTargetForSelection(
   selectedIds: ReadonlySet<string>,
@@ -163,6 +162,9 @@ function leftFaceOf(wallId: string): SurfaceRef {
   return { kind: 'wall-face', wallId, side: 'left' }
 }
 
+/** A selected room keeps a surface or an area of its own, and else targets the surface of its own
+ *  that `targetKindForRoom` names. A room that the scene graph does not hold leaves the active
+ *  surface as it is. */
 function roomPaintTarget(
   roomId: string,
   active: SurfaceRef | null,
@@ -249,14 +251,12 @@ type SurfaceOwnerGraph = Pick<SceneGraph, 'walls' | 'rooms' | 'planGeometry'> &
   Pick<PaintTargetScene, 'finishRegions'>
 
 /**
- * Whether a surface belongs to the one selected wall, room, bay, or roof (a room also has its areas,
- * the floor and the ceiling of its story, and the room walls of its story unless it is open to the
- * sky, a bay owns
- * both faces of each of its facets, a wall also has the walls of each room that it faces, and a wall or
- * bay that stands outdoors also has the outside of its story, and a roof owns the sides of the gable
- * walls that it draws, but not its planes or its trim). An empty or multiple selection, any
- * other entity, a wall or room that the scene graph no longer holds, and a facet that the scene graph
- * does not hold (as for a bay that does not fit) own no surface.
+ * Whether a surface belongs to the one selected wall, room, bay, or roof. A room has the surfaces
+ * that `isSurfaceOfRoom` says. A bay owns both faces of each of its facets. A wall also has the walls
+ * of each room that it faces, and a wall or bay that stands outdoors also has the outside of its
+ * story. A roof owns the sides of the gable walls that it draws, but not its planes or its trim. An
+ * empty or multiple selection, any other entity, a wall or room that the scene graph no longer holds,
+ * and a facet that the scene graph does not hold (as for a bay that does not fit) own no surface.
  */
 export function isSurfaceOfSelection(
   surface: SurfaceRef,
@@ -284,6 +284,8 @@ export function isSurfaceOfSelection(
   )
 }
 
+/** A room has its own surfaces and areas, and the floor, the ceiling, and the room walls of its
+ *  story. A room that is open to the sky has no room walls. */
 function isSurfaceOfRoom(surface: SurfaceRef, roomId: string, graph: SurfaceOwnerGraph): boolean {
   const room = graph.rooms.find((candidate) => candidate.id === roomId)
   if (room === undefined) return false
