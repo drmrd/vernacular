@@ -249,6 +249,11 @@
       "id": "keep-porch-steps-clear-of-a-bay",
       "title": "moves porch steps clear of a bay window, says so, and refuses an edge with no free place",
       "status": "required"
+    },
+    {
+      "id": "finish-a-porch",
+      "title": "gives the columns and the roof of a porch their own finishes and keeps them after a reload",
+      "status": "required"
     }
   ]
 }
