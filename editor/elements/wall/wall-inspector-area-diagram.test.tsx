@@ -8,15 +8,16 @@ import {
   solidTreatment,
 } from '../../../core'
 import { roomNodeAt } from '../../../core/commands/testing/room-finish-fixtures'
+import type { EditorSession } from '../../../session'
 import {
   bandEdge,
+  cornerHandle,
   drag,
   restoreDrawingBox,
   stubDrawingBox,
 } from '../../plan/face-diagram-test-support'
 import { installFakeClock } from '../../plan/live-field-test-support'
 import { press, typeAndPause } from '../live-inspector-test-support'
-import { click } from '../room/room-inspector-areas-test-support'
 import {
   cornerAt,
   diagram,
@@ -214,59 +215,40 @@ describe('an edge of a band moved in the diagram', () => {
   })
 })
 
-/** A window on each wall of the room, each of its own width. */
-const WINDOWS = [
-  windowOn('south', 2057, 500),
-  windowOn('east', 1500, 600),
-  windowOn('north', 2057, 700),
-  windowOn('west', 1500, 800),
-]
-const WIDTHS = new Map([
-  ['South wall', 500],
-  ['East wall', 600],
-  ['North wall', 700],
-  ['West wall', 800],
-])
-
-const shownWidth = (): number => drawnBox('openings').right - drawnBox('openings').left
-
-/** The widths of the windows in the order of the checklist, from the south wall on. */
-function widthsFromTheSouth(): number[] {
-  const names = screen
-    .getAllByRole<HTMLInputElement>('checkbox')
-    .map((box) => box.labels?.[0]?.textContent ?? '')
-  const south = names.indexOf('South wall')
-  return names.map((_, index) => WIDTHS.get(names[(south + index) % names.length]!)!)
+const cornersOf = (session: EditorSession) => {
+  const part = onlyPart(session)
+  if (part.kind !== 'outline') throw new Error('expected an outline')
+  return part.corners
 }
 
-const wallStep = (name: 'Next wall' | 'Previous wall') =>
-  click(screen.getByRole('button', { name }))
+/** Halfway between corners 1 and 2 of the custom shape, measured as corner 1 is. */
+const BETWEEN_1_AND_2 = {
+  along: { from: 'start', mm: 2000 },
+  up: { from: 'bottom', mm: 600 },
+}
 
-describe('a band on all walls', () => {
-  it('steps through the faces of the room, with working heights on each', async () => {
-    const { session } = await withShape('Wainscot', 'left', WINDOWS)
-    const walls = widthsFromTheSouth()
-    const shown = [shownWidth()]
+describe('a corner added or removed in the diagram', () => {
+  it.each<Side>(['left', 'right'])(
+    'joins after corner 1 and leaves the anchors of the others, on the %s side of a wall',
+    async (side) => {
+      const { session } = await withShape('Custom shape', side)
+      const [first, ...others] = cornersOf(session)
 
-    for (let step = 1; step <= walls.length; step += 1) {
-      await wallStep('Next wall')
-      shown.push(shownWidth())
-      await keyOn(bandEdge('top'), '{ArrowUp}')
-    }
+      await keyOn(cornerHandle(1), '{Tab}{Enter}')
 
-    expect(shown).toEqual([...walls, walls[0]])
-    expect(onlyPart(session)).toMatchObject({
-      run: { kind: 'all' },
-      top: { from: 'bottom', mm: 940 },
-    })
-  })
+      expect(cornersOf(session)).toEqual([first, BETWEEN_1_AND_2, ...others])
+    },
+  )
 
-  it('steps back with "Previous wall"', async () => {
-    await withShape('Wainscot', 'left', WINDOWS)
-    const walls = widthsFromTheSouth()
+  it.each<Side>(['left', 'right'])(
+    'goes and leaves the anchors of the others, on the %s side of a wall',
+    async (side) => {
+      const { session } = await withShape('Custom shape', side)
+      const [first, , ...others] = cornersOf(session)
 
-    await wallStep('Previous wall')
+      await keyOn(cornerHandle(2), '{Delete}')
 
-    expect(shownWidth()).toBe(walls.at(-1))
-  })
+      expect(cornersOf(session)).toEqual([first, ...others])
+    },
+  )
 })

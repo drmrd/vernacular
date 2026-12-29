@@ -100,18 +100,13 @@ describe('the fields of an outline', () => {
 })
 
 describe('the corners of an outline in its table', () => {
-  it('gain one with "Add a corner", and keep the others in their order', async () => {
+  it('gain one with "Add a corner", between the last and the first, measured as the last', async () => {
     const { sentParts } = renderOutline(CORNERS)
 
     await typingUser().click(button('Add a corner'))
 
-    const [part] = sentParts()
-    const corners = part?.kind === 'outline' ? part.corners : []
-    expect(corners).toHaveLength(CORNERS.length + 1)
-    const kept = corners.filter((one) =>
-      CORNERS.some((old) => JSON.stringify(old) === JSON.stringify(one)),
-    )
-    expect(kept).toEqual(CORNERS)
+    const added = corner(['start', 350], ['center', -550])
+    expect(sentParts()).toEqual([outlineOn(SOUTH, [...CORNERS, added])])
   })
 
   it('lose the one that "Remove corner 2" names', async () => {
