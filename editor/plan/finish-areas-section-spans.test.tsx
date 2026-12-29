@@ -70,41 +70,48 @@ describe('the stretch of a chosen wall', () => {
   ])('reads the ends of a %s side as a person who faces it sees them', (side, first, second) => {
     renderStretch(side, { from: along('start', 300), to: along('end', 450) })
 
-    expect(shownEnds().sort()).toEqual([first, second].sort())
+    expect(shownEnds()).toEqual([first, second])
   })
 
-  it.each<[Side, string, Anchor]>([
-    ['left', 'from the left', 'end'],
-    ['right', 'from the left', 'start'],
-    ['left', 'from the right', 'start'],
-    ['right', 'from the right', 'end'],
-  ])('on a %s side stores a distance %s from the %s of the wall', async (side, choice, end) => {
-    const { onUpdate } = renderStretch(side)
+  it.each<{ side: Side; choice: string; changed: 'from' | 'to'; stored: Anchor[] }>([
+    { side: 'left', choice: 'from the left', changed: 'to', stored: ['center', 'end'] },
+    { side: 'right', choice: 'from the left', changed: 'from', stored: ['start', 'center'] },
+    { side: 'left', choice: 'from the right', changed: 'to', stored: ['center', 'start'] },
+    { side: 'right', choice: 'from the right', changed: 'from', stored: ['end', 'center'] },
+  ])(
+    'on a $side side stores "From" taken $choice as the stored "$changed" end',
+    async ({ side, choice, stored }) => {
+      const { onUpdate } = renderStretch(side)
 
-    await typingUser().selectOptions(reference('from'), choice)
+      await typingUser().selectOptions(reference('from'), choice)
 
-    const anchors = sentEnds(onUpdate.mock.calls).map((ref) => ref?.from)
-    expect(anchors.sort()).toEqual(['center', end].sort())
-  })
+      expect(sentEnds(onUpdate.mock.calls).map((ref) => ref?.from)).toEqual(stored)
+    },
+  )
 
-  it.each<[Side, number, number]>([
-    ['left', 600, -200],
-    ['right', -600, 200],
+  it.each<[Side, string, string]>([
+    ['left', '-200 from the middle', '600 from the middle'],
+    ['right', '-600 from the middle', '200 from the middle'],
   ])('shows the places from the middle of a %s side', (side, first, second) => {
     renderStretch(side, { from: along('center', -600), to: along('center', 200) })
 
-    const shown = [first, second].map((mm) => `${String(mm)} from the middle`)
-    expect(shownEnds().sort()).toEqual(shown.sort())
+    expect(shownEnds()).toEqual([first, second])
   })
 
-  it.each<[Side, number]>([
-    ['left', 200],
-    ['right', -200],
-  ])('stores a place to the left of the middle of a %s side as %d', async (side, stored) => {
-    const { onUpdate } = renderStretch(side)
+  it.each<[Side, number, number]>([
+    ['left', -600, 200],
+    ['right', -200, 600],
+  ])(
+    'stores "From" typed to the left of the middle of a %s side as %d to %d',
+    async (side, fromMm, toMm) => {
+      const { onUpdate } = renderStretch(side)
 
-    await typeAndPause(distance('from'), '-200')
+      await typeAndPause(distance('from'), '-200')
 
-    expect(sentEnds(onUpdate.mock.calls)).toContainEqual(along('center', stored))
-  })
+      expect(sentEnds(onUpdate.mock.calls)).toEqual([
+        along('center', fromMm),
+        along('center', toMm),
+      ])
+    },
+  )
 })

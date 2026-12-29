@@ -1,20 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
-import { createWall, finishRegionRef, type Project, type WallFaceId } from '../../../core'
+import { act, screen } from '@testing-library/react'
+import {
+  createWall,
+  finishRegionRef,
+  roomSurfaceRef,
+  storyExteriorRef,
+  type Project,
+  type WallFaceId,
+} from '../../../core'
 import {
   LEFT_POINT,
   PARTITION_WALL_ID,
   RIGHT_POINT,
+  roomNodeAt,
   twoRoomProject,
 } from '../../../core/commands/testing/room-finish-fixtures'
 import { GROUND_FLOOR_ID } from '../../../core/commands/testing/room-record-fixtures'
 import { ALL_WALLS, THIS_WALL } from '../../plan/indoor-wall-test-support'
 import { installFakeClock } from '../../plan/live-field-test-support'
 import {
+  pressedNames,
   pressedScope,
   scopeNames,
+  scopeOption,
 } from '../../plan/wall-finish-section-outside-fixtures-test-support'
-import { areaRow, areaRowIfAny } from '../room/room-inspector-areas-test-support'
+import { areaRow, areaRowIfAny, click } from '../room/room-inspector-areas-test-support'
 import {
   AN_AREA,
   addShape,
@@ -31,6 +41,7 @@ installFakeClock()
 
 const INTO_THE_RIGHT_ROOM: WallFaceId = { wallId: PARTITION_WALL_ID, side: 'right' }
 const CLICKED = { kind: 'wall-face' as const, ...INTO_THE_RIGHT_ROOM }
+const SOUTH_OUTDOORS = `${GROUND_FLOOR_ID}-south`
 const ROOM_SHAPES = ['Wainscot', 'Frieze', 'Stripe', 'Accent panel', 'Wrap around the corners']
 
 /** The partition clicked on its face toward the right room, in a house with an area in each room. */
@@ -111,5 +122,106 @@ describe('a wall clicked on the piece that an area draws', () => {
     expect(areaRow('Left dado')).toHaveAttribute('aria-pressed', 'true')
     expect(areaRow('Left stripe')).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Left dado')
+  })
+})
+
+/** The partition opened on the area of the right room, by a click on the piece that it draws. */
+function openedOnTheRightArea() {
+  const rendered = renderWalls(twoRoomProject())
+  seedArea(rendered.session, 'Right dado', RIGHT_POINT)
+  const region = seededRegion(rendered.session, 'Right dado')
+  rendered.selectWall(PARTITION_WALL_ID, finishRegionRef(region))
+  const room = roomNodeAt(rendered.session.getProject(), RIGHT_POINT)
+  return { ...rendered, roomWalls: roomSurfaceRef('room-walls', room) }
+}
+
+describe('a click on an area of a wall with an outdoor face', () => {
+  it.each<[string, Parameters<typeof seedArea>[2], string]>([
+    ['a room', LEFT_POINT, 'A'],
+    ['the outside', 'outside', 'Outside'],
+  ])('shows the face of an area of %s, with its row chosen', (_, at, face) => {
+    const { session, selectWall } = renderWalls(twoRoomProject())
+    seedArea(session, 'Dado', at)
+
+    selectWall(`${GROUND_FLOOR_ID}-south`, finishRegionRef(seededRegion(session, 'Dado')))
+
+    expect(pressedNames()).toEqual([face])
+    expect(pressedScope()).toEqual([AN_AREA])
+    expect(areaRow('Dado')).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('leaving a chosen area of a wall', () => {
+  it('closes the list on "All walls of the room" and works on those walls', async () => {
+    const { surfaceSelection, roomWalls } = openedOnTheRightArea()
+
+    await click(scopeOption(ALL_WALLS))
+
+    expect(pressedScope()).toEqual([ALL_WALLS])
+    expect(areaRowIfAny('Right dado')).not.toBeInTheDocument()
+    expect(surfaceSelection.getActiveSurface()).toEqual(roomWalls)
+  })
+
+  it('closes the list on "This wall" and works on that side of the wall', async () => {
+    const { surfaceSelection } = openedOnTheRightArea()
+
+    await click(scopeOption(THIS_WALL))
+
+    expect(pressedScope()).toEqual([THIS_WALL])
+    expect(areaRowIfAny('Right dado')).not.toBeInTheDocument()
+    expect(surfaceSelection.getActiveSurface()).toEqual(CLICKED)
+  })
+
+  it('closes the list on a click beside the area that makes the walls of the room active', () => {
+    const { surfaceSelection, roomWalls } = openedOnTheRightArea()
+
+    act(() => surfaceSelection.select(roomWalls))
+
+    expect(pressedScope()).toEqual([ALL_WALLS])
+    expect(areaRowIfAny('Right dado')).not.toBeInTheDocument()
+  })
+})
+
+/** Adds an area from the clicked face, beside one that stays, and takes the adding back. */
+async function addedAndUndone(
+  { session, selectWall }: ReturnType<typeof renderWalls>,
+  { wallId, at, shape }: { wallId: string; at: Parameters<typeof seedArea>[2]; shape: string },
+) {
+  seedArea(session, 'Kept band', at)
+  selectWall(wallId, { kind: 'wall-face', wallId, side: 'right' })
+  await chooseAnArea()
+  await addShape(shape)
+  act(() => {
+    session.undo()
+  })
+}
+
+function expectListWithNoneChosen(): void {
+  expect(pressedScope()).toEqual([AN_AREA])
+  expect(areaRow('Kept band')).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('group', { name: /^(Wall covering|Cladding)$/ }),
+  ).not.toBeInTheDocument()
+}
+
+describe('the undo of the adding of the chosen area of a wall', () => {
+  it('keeps the list of the room, and works on the walls of the room', async () => {
+    const rendered = renderWalls(twoRoomProject())
+
+    await addedAndUndone(rendered, { wallId: PARTITION_WALL_ID, at: RIGHT_POINT, shape: 'Stripe' })
+
+    const room = roomNodeAt(rendered.session.getProject(), RIGHT_POINT)
+    expectListWithNoneChosen()
+    expect(rendered.surfaceSelection.getActiveSurface()).toEqual(roomSurfaceRef('room-walls', room))
+  })
+
+  it('keeps the list of the outside, and works on the story', async () => {
+    const rendered = renderWalls(twoRoomProject())
+
+    await addedAndUndone(rendered, { wallId: SOUTH_OUTDOORS, at: 'outside', shape: 'Base' })
+
+    expectListWithNoneChosen()
+    expect(rendered.surfaceSelection.getActiveSurface()).toEqual(storyExteriorRef(GROUND_FLOOR_ID))
   })
 })
