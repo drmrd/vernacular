@@ -15,6 +15,8 @@ import type { FinishRegionPart } from '../../core/model/finish-regions'
 import {
   alongSpans,
   atCenter,
+  atEnd,
+  atStart,
   bandPart,
   fromBottom,
   fromTop,
@@ -65,8 +67,52 @@ function besidePanelEnds(off: number) {
 // An active mark lies from 4.25 to 6.25 px off its face.
 const MARK_MIDDLE_PX = 5.25
 
+const MARK_OFF_MM = HALF_WALL_MM + MARK_MIDDLE_PX / DEFAULT_PLAN_SCALE
+
 export const STRIPS_BY_PANEL = besidePanelEnds(MID)
-export const MARKS_BY_PANEL = besidePanelEnds(HALF_WALL_MM + MARK_MIDDLE_PX / DEFAULT_PLAN_SCALE)
+export const MARKS_BY_PANEL = besidePanelEnds(MARK_OFF_MM)
+
+const NORTH_PANEL_MM = 1000
+
+/** A panel on the first 1000 mm of the north wall in the west room, floor to top. */
+export const NORTH_PANEL = bandPart({
+  run: alongSpans({ wallId: 'north', side: 'left', from: atStart(0), to: atStart(NORTH_PANEL_MM) }),
+  bottom: fromBottom(0),
+  top: fromTop(0),
+})
+
+// The north wall is drawn from east to west, so its face in the west room is seen from x = 3925,
+// where the edge starts 4000 mm along the wall, and the panel runs to x = 2925.
+const NORTH_MM = 6000
+const besideNorthPanelEnd = (off: number) => ({
+  onPanel: { x: 2945, y: NORTH_MM - off },
+  offPanel: { x: 2905, y: NORTH_MM - off },
+})
+
+export const STRIPS_BY_NORTH_PANEL = besideNorthPanelEnd(MID)
+export const MARKS_BY_NORTH_PANEL = besideNorthPanelEnd(MARK_OFF_MM)
+
+/** The triangle under the diagonal of the south wall of the west room, from its start to its end. */
+export const TRIANGLE: FinishRegionPart = {
+  kind: 'outline',
+  wallId: 'south',
+  side: 'left',
+  corners: [
+    { along: atStart(0), up: fromBottom(0) },
+    { along: atEnd(0), up: fromBottom(0) },
+    { along: atEnd(0), up: fromTop(0) },
+  ],
+}
+
+// The face runs from 75 to 3925 mm under a ceiling of 2700 mm, so the diagonal passes 1200 mm
+// above the floor at x = 1786.
+const besideDiagonal = (off: number) => ({
+  aboveDiagonal: { x: 1766, y: off },
+  underDiagonal: { x: 1806, y: off },
+})
+
+export const STRIPS_BY_DIAGONAL = besideDiagonal(MID)
+export const MARKS_BY_DIAGONAL = besideDiagonal(MARK_OFF_MM)
 
 export interface AreaChoice {
   readonly part: FinishRegionPart

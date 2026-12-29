@@ -4,7 +4,11 @@ import { FINISHES } from './cladding-on-the-plan-test-support'
 import {
   ACCENT_PANEL,
   FRIEZE,
+  STRIPS_BY_DIAGONAL,
+  STRIPS_BY_NORTH_PANEL,
   STRIPS_BY_PANEL,
+  NORTH_PANEL,
+  TRIANGLE,
   WAINSCOT,
   addOutsideArea,
   addRoomArea,
@@ -52,6 +56,30 @@ describe('the strip on the plan of a wall with an accent panel', () => {
     expect(plan.finishesAt(STRIPS)).toEqual(
       onStretches({ ...onWestRoom('paint'), westSouth: 'stone' }),
     )
+  })
+})
+
+describe('the strip on the plan of an area on part of an edge', () => {
+  it('is cut at its end on an edge that starts partway along its wall', () => {
+    const plan = mountWithWestRoomFinished()
+
+    addRoomArea(plan, { part: NORTH_PANEL, treatment: FINISHES.stone })
+
+    expect(plan.finishesAt(STRIPS_BY_NORTH_PANEL)).toEqual({
+      onPanel: ['stone'],
+      offPanel: ['paint'],
+    })
+  })
+
+  it('is cut where the slanted edge of an outline passes 1200 mm above the floor', () => {
+    const plan = mountWithWestRoomFinished()
+
+    addRoomArea(plan, { part: TRIANGLE, treatment: FINISHES.stone })
+
+    expect(plan.finishesAt(STRIPS_BY_DIAGONAL)).toEqual({
+      aboveDiagonal: ['paint'],
+      underDiagonal: ['stone'],
+    })
   })
 })
 

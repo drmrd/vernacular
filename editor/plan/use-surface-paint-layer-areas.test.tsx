@@ -5,7 +5,11 @@ import { FINISHES } from './cladding-on-the-plan-test-support'
 import {
   ACCENT_PANEL,
   FRIEZE,
+  MARKS_BY_DIAGONAL,
+  MARKS_BY_NORTH_PANEL,
   MARKS_BY_PANEL,
+  NORTH_PANEL,
+  TRIANGLE,
   WAINSCOT,
   addOutsideArea,
   addRoomArea,
@@ -57,6 +61,26 @@ describe('the mark of an active area of a room on the plan', () => {
       'panelWestEnd',
       'panelEastEnd',
     ])
+  })
+})
+
+describe('the mark of an active area on part of an edge', () => {
+  it('ends with the area on an edge that starts partway along its wall', () => {
+    const plan = mountPartitionedPlan()
+    const area = addRoomArea(plan, { part: NORTH_PANEL, treatment: FINISHES.stone })
+
+    plan.activateSurface(area.ref)
+
+    expect(plan.markedAt(MARKS_BY_NORTH_PANEL)).toEqual(['onPanel'])
+  })
+
+  it('runs under a whole outline, also where it stays below 1200 mm', () => {
+    const plan = mountPartitionedPlan()
+    const area = addRoomArea(plan, { part: TRIANGLE, treatment: FINISHES.stone })
+
+    plan.activateSurface(area.ref)
+
+    expect(plan.markedAt(MARKS_BY_DIAGONAL)).toEqual(['aboveDiagonal', 'underDiagonal'])
   })
 })
 
