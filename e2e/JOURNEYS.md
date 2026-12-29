@@ -42,3 +42,4 @@ adds the journey test.
 | choose-the-period-of-a-building       | picks the period of a project, draws a porch in it, and keeps a floor period after a reload           | required |
 | clad-a-story-and-a-wall               | clads a story, gives one wall its own cladding, and keeps both after a reload                         | required |
 | paper-a-room                          | papers the walls of one room, gives one wall another finish, and takes it back                        | required |
+| finish-a-gable                        | gives a gable its own finish and the trim a color, and keeps both                                     | required |
