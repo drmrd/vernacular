@@ -5,11 +5,10 @@ import {
   addFinishRegion,
   colorFromHex,
   createFurnitureInstance,
-  finishRegionRef,
   solidTreatment,
   type FinishRegion,
   type Project,
-  type SurfaceRef,
+  type SurfaceTreatment,
 } from '../../core'
 import {
   STOREY_MM,
@@ -19,7 +18,6 @@ import {
 } from '../../core/bay/bay-house-test-support'
 import { roomNodeAt } from '../../core/commands/testing/room-finish-fixtures'
 import { dispatcherFor } from '../../core/commands/testing/room-record-fixtures'
-import type { FinishRegionPart } from '../../core/model/finish-regions'
 import { bandPart } from '../../core/scene/finish-region-covers-test-support'
 import { PARTITION, WEST_POINT, finishRoomWalls } from '../scene/indoor-wall-faces-test-support'
 import { dividedFloor } from '../scene/region-wall-sections-test-support'
@@ -51,7 +49,7 @@ export function twoStoryPartitionedHouse(): Project {
 
 export interface RoomRegionChoice {
   floorId?: string
-  part?: FinishRegionPart
+  treatment?: SurfaceTreatment
 }
 
 /** Adds a region to the left room of a story, by default a wainscot of 900 mm on the ground. */
@@ -60,10 +58,10 @@ export function addRoomRegion(
   id: string,
   choice: RoomRegionChoice = {},
 ): FinishRegion {
-  const { floorId = 'ground', part = bandPart() } = choice
+  const { floorId = 'ground', treatment = BAND_PAINT } = choice
   const room = roomNodeAt(project, WEST_POINT, floorId)
-  const region = { id, parts: [part], target: { kind: 'room' as const, room } }
-  dispatcherFor(project).dispatch(addFinishRegion(region, BAND_PAINT))
+  const region = { id, parts: [bandPart()], target: { kind: 'room' as const, room } }
+  dispatcherFor(project).dispatch(addFinishRegion(region, treatment))
   return project.finishRegions!.at(-1)!
 }
 
@@ -72,5 +70,3 @@ export function addExteriorRegion(project: Project, id: string): FinishRegion {
   dispatcherFor(project).dispatch(addFinishRegion({ id, parts: [bandPart()], target }, BAND_PAINT))
   return project.finishRegions!.at(-1)!
 }
-
-export const refOf = (region: FinishRegion): SurfaceRef => finishRegionRef(region)

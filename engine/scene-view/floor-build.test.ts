@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { FLOOR_NODE_PREFIX, deriveSceneGraph, surfaceKey } from '../../core'
+import { FLOOR_NODE_PREFIX, deriveSceneGraph, finishRegionRef, surfaceKey } from '../../core'
 import type { SurfaceImages } from '../materials/surface-image'
 import { BUILTIN_ELEMENT_BUILDERS } from './builtin-builders'
 import {
   addExteriorRegion,
   addRoomRegion,
-  refOf,
   twoStoryPartitionedHouse,
 } from './finish-regions-test-support'
 import { floorRequestOf } from './floor-build'
@@ -20,9 +19,9 @@ function imagedRegions() {
     upperRoom: addRoomRegion(project, 'upper-wainscot', { floorId: 'upper' }),
   }
   const keys = {
-    groundRoom: surfaceKey(refOf(regions.groundRoom)),
-    groundOutside: surfaceKey(refOf(regions.groundOutside)),
-    upperRoom: surfaceKey(refOf(regions.upperRoom)),
+    groundRoom: surfaceKey(finishRegionRef(regions.groundRoom)),
+    groundOutside: surfaceKey(finishRegionRef(regions.groundOutside)),
+    upperRoom: surfaceKey(finishRegionRef(regions.upperRoom)),
   }
   const images: SurfaceImages = Object.fromEntries(
     Object.values(keys).map((key) => [key, { appearance: undefined as never, rotationDeg: 0 }]),

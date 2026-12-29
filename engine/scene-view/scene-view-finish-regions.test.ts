@@ -1,7 +1,14 @@
 import type * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { createSceneGraphDeriver, type FinishRegion, type Project } from '../../core'
+import {
+  colorFromHex,
+  createSceneGraphDeriver,
+  finishRegionRef,
+  solidTreatment,
+  type FinishRegion,
+  type Project,
+} from '../../core'
 import { fromBottom, fromTop, bandPart } from '../../core/scene/finish-region-covers-test-support'
 import { pickScene } from '../scene/pick-scene'
 import {
@@ -19,7 +26,6 @@ import {
   BAND_HEX,
   WALL_HEX,
   addRoomRegion,
-  refOf,
   twoStoryPartitionedHouse,
 } from './finish-regions-test-support'
 import { createSceneView, type SceneView } from './scene-view'
@@ -29,6 +35,7 @@ import { builtObjects, floorGroupOf, inputOf } from './scene-view-test-support'
 const WEST_SOUTH: Sight = { from: { x: 1000, y: 2000 }, to: { x: 1000, y: 0 } }
 const EAST_SOUTH: Sight = { from: { x: 6000, y: 2000 }, to: { x: 6000, y: 0 } }
 const HEIGHTS_MM = [450, 950, 1050]
+const OVER_HEX = '#338844'
 
 const EAST_ROOM_FACES: FaceWindow[] = [
   SOUTH_OF_RIGHT_ROOM,
@@ -102,6 +109,20 @@ describe('a finish region that changes in the 3D view', () => {
     show(raisedTo(region, 1000))
 
     expect(colorsAt(HEIGHTS_MM)).toEqual([BAND_HEX, BAND_HEX, WALL_HEX])
+  })
+
+  it('draws the later of two overlapping regions when only their order changes', () => {
+    const project = twoStoryPartitionedHouse()
+    const under = addRoomRegion(project, 'under')
+    const treatment = solidTreatment(colorFromHex(OVER_HEX), 'matte')
+    const over = addRoomRegion(project, 'over', { treatment })
+    const { show, colorsAt } = onScreen(project)
+    show([under, over])
+    expect(colorsAt([450])).toEqual([OVER_HEX])
+
+    show([over, under])
+
+    expect(colorsAt([450])).toEqual([BAND_HEX])
   })
 
   it('measures a band from the top of the walls of its story', () => {
@@ -195,7 +216,7 @@ describe('the first finish region of a room in the 3D view', () => {
 
     expect(project.roomRecords).toHaveLength(1)
     expect(colorsAt(HEIGHTS_MM)).toEqual([BAND_HEX, bare, bare])
-    expect(pickScene(level(WEST_SOUTH, 450), view.root).surface).toEqual(refOf(region))
+    expect(pickScene(level(WEST_SOUTH, 450), view.root).surface).toEqual(finishRegionRef(region))
     expect(eastRoomOf(view)).toEqual(east)
   })
 })
