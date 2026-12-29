@@ -1,4 +1,5 @@
 import type { BayFloor } from '../bay/bay-placement'
+import { pointsCoincide } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import {
   bodiesMeeting,
@@ -41,7 +42,8 @@ function longFacesOf({ aPlus, aMinus, bPlus, bMinus }: WallFootprint): readonly 
  * Both long faces of every wall piece as drawn, with the facets of the bays in place of the open
  * stretches of their walls. The faces are mitered at corners, each running with the wall body on its
  * right, and a face stops where the end of another wall stands on it or hides its end. A piece with
- * a footprint of one point has no face.
+ * a footprint of one point has no face, and a face of which only one point is left has no line,
+ * because it has no direction to stand a chimney against.
  */
 export function wallFaceLines(floor: BayFloor): readonly WallFaceLine[] {
   const footprints = floorNetworkFor(floor).footprints.filter(
@@ -52,6 +54,7 @@ export function wallFaceLines(floor: BayFloor): readonly WallFaceLine[] {
   return footprints.flatMap(longFacesOf).flatMap(({ start, end, positiveSide }) =>
     withoutHiddenEnds([start, end], bodiesAt([start, end]))
       .flatMap((shown) => withoutMouths(shown, wallEnds))
+      .filter(([from, to]) => !pointsCoincide(from, to))
       .map(([from, to]) => ({ start: from, end: to, positiveSide })),
   )
 }
