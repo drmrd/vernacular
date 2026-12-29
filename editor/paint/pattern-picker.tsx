@@ -3,7 +3,7 @@ import {
   assignSurfacePaint,
   assignSurfaceTreatment,
   patternFamilyFor,
-  surfaceTint,
+  storedTint,
   takesCladding,
   treatmentInPattern,
   type Color,
@@ -71,7 +71,7 @@ export function PatternPicker({
       <legend>{legend}</legend>
       <div className="pattern-picker__choices">
         <PlainColorChoice
-          color={surfaceTint(treatment)}
+          color={storedTint(treatment)}
           group={group}
           checked={!showsSeveral && (treatment === undefined || treatment.kind === 'solid')}
           onChoose={(color) => dispatch(assignSurfacePaint(surface, color))}

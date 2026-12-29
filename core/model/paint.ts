@@ -111,9 +111,10 @@ export function tiledImageTreatment(
 
 /**
  * The color that stands for a surface as it is stored: solid color, first pattern color, tint, or
- * neutral.
+ * neutral. A change that does not choose a color stores this one again, so a color that cannot be
+ * read keeps its text (ADR-0330).
  */
-function storedTint(treatment: SurfaceTreatment | undefined): Color {
+export function storedTint(treatment: SurfaceTreatment | undefined): Color {
   if (treatment === undefined) {
     return NEUTRAL_COLOR
   }
