@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { failTheNextSave } from '../flows/card-flows-test-kit'
 import { failSnapshotWrites } from './failed-snapshot-test-kit'
 import {
   AUTOSAVE_PATH,
@@ -6,10 +7,10 @@ import {
   namesIn,
   openProject,
 } from './handle-refused-snapshots-test-kit'
-import { createTestPorts, failSaves, rename, storedName } from './handle-test-kit'
+import { createTestPorts, storedName } from './handle-test-kit'
 import type { TestPorts } from './handle-test-kit'
 import type { DocumentHandle } from './handle-types'
-import { openStored } from './recovery-copy-test-kit'
+import { openStored, renameAndSave } from './recovery-copy-test-kit'
 
 const OLDER_NAME = 'State at five'
 const NEWER_NAME = 'State at ten'
@@ -21,18 +22,10 @@ const CLOCKS: [string, Date][] = [
   ['was set back', new Date('2026-03-02T01:00:00Z')],
 ]
 
-/** Renames the project and saves it; gives the outcome of the save. */
-function renameAndSave(handle: DocumentHandle, name: string) {
-  rename(handle, name)
-  return handle.save()
-}
-
 /** A save that fails after its snapshot was written; the store works again afterwards. */
 async function failOneSave(ports: TestPorts, handle: DocumentHandle) {
-  const realSave = ports.workspace.save.bind(ports.workspace)
-  failSaves(ports.workspace)
+  failTheNextSave(ports.workspace)
   const outcome = await renameAndSave(handle, OLDER_NAME)
-  ports.workspace.save = realSave
   return { saved: outcome.ok, files: (await namesIn(ports.root, AUTOSAVE_PATH)).length }
 }
 

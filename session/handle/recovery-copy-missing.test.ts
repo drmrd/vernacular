@@ -9,8 +9,7 @@ import {
   writeReadableCopy,
 } from './handle-refused-snapshots-test-kit'
 import { failSaves, handleOf, rename } from './handle-test-kit'
-import type { DocumentHandle } from './handle-types'
-import { heardFrom, openStored, storedPorts } from './recovery-copy-test-kit'
+import { heardFrom, openStored, renameAndSave, storedPorts } from './recovery-copy-test-kit'
 import type { Heard } from './recovery-copy-test-kit'
 
 let consoleError: ReturnType<typeof vi.spyOn>
@@ -24,12 +23,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
-
-/** Renames the project and saves it; gives the outcome of the save. */
-function renameAndSave(handle: DocumentHandle, name: string) {
-  rename(handle, name)
-  return handle.save()
-}
 
 /** The values that `recoveryCopyMissing()` changed to, as a listener heard them, from false. */
 function changesOfTheAnswer(heard: Heard[]): boolean[] {

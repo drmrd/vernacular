@@ -15,18 +15,12 @@ import {
 } from './handle-test-kit'
 import type { TestPorts } from './handle-test-kit'
 import type { DocumentHandle } from './handle-types'
-import { openStored } from './recovery-copy-test-kit'
+import { openStored, renameAndSave } from './recovery-copy-test-kit'
 
 const OTHER_ID = 'b'
 const NEW_NAME = 'Edited while no recovery copy can be written'
 
 let consoleError: ReturnType<typeof vi.spyOn>
-
-/** Renames the project and saves it; gives the outcome of the save. */
-function renameAndSave(handle: DocumentHandle, name: string) {
-  rename(handle, name)
-  return handle.save()
-}
 
 /** Every file of the recovery copies of the project `a`, by name and text. */
 async function autosaveFiles(ports: TestPorts) {
