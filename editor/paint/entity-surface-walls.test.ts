@@ -34,6 +34,8 @@ const PARTITION = houseWall('partition', { x: 6000, y: 0 }, { x: 6000, y: 6000 }
 const REVERSED = houseWall('partition', { x: 6000, y: 6000 }, { x: 6000, y: 0 })
 // This wall divides the west room, so the left side of the partition faces two rooms.
 const CROSS = houseWall('cross', { x: 0, y: 2000 }, { x: 6000, y: 2000 })
+// This wall stands free in the west room, so both of its sides face that room.
+const STUB = houseWall('stub', { x: 2000, y: 2000 }, { x: 2000, y: 4000 })
 
 function storyGraph(walls: readonly Wall[] = [PARTITION]): SceneGraph {
   return deriveSceneGraph(houseProject(houseFloor([], { walls: [...houseWalls(), ...walls] })))
@@ -207,10 +209,22 @@ describe('a newly selected wall with a finish of its own, while the walls of a r
 
     expect(target).toEqual(select(sideOf('cross', 'right')))
   })
-})
 
-// This wall stands free in the west room, so both of its sides face that room.
-const STUB = houseWall('stub', { x: 2000, y: 2000 }, { x: 2000, y: 4000 })
+  it('starts on its left side when both sides face that room and have an entry', () => {
+    const graph = storyGraph([PARTITION, STUB])
+    const paint = { ...paintOn(sideOf('stub', 'left')), ...paintOn(sideOf('stub', 'right')) }
+    const active = wallsOfRoomAt(graph, { x: 3000, y: 3000 })
+
+    const target = targetOf('wall:stub', {
+      active,
+      graph,
+      paint,
+      selectedBefore: 'wall:partition',
+    })
+
+    expect(target).toEqual(select(sideOf('stub', 'left')))
+  })
+})
 
 describe('the walls of a room that a wall with a finish of its own still keeps', () => {
   it('stay while the wall stays selected', () => {
