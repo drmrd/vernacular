@@ -11,6 +11,8 @@ import {
 import {
   colorFromHex,
   createFloor,
+  createWall,
+  exteriorRegionRef,
   solidTreatment,
   storyExteriorRef,
   surfaceKey,
@@ -18,6 +20,7 @@ import {
   tiledImageTreatment,
   type SurfaceRef,
   type SurfaceTreatment,
+  type Wall,
 } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { GABLE_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
@@ -40,11 +43,20 @@ const gableSide = (side: 'outside' | 'inside'): SurfaceRef => ({
 const OUTSIDE = gableSide('outside')
 const INSIDE = gableSide('inside')
 
+interface Choice {
+  readonly walls?: Wall[]
+  readonly paint: [SurfaceRef, SurfaceTreatment][]
+}
+
 /** A selected gable roof over a live session, with `surface` as the active surface. */
 function mountRoof(surface: SurfaceRef, ...paint: [SurfaceRef, SurfaceTreatment][]) {
+  return mountRoofOver(surface, { paint })
+}
+
+function mountRoofOver(surface: SurfaceRef, { walls = [], paint }: Choice) {
   const project = newHouseProject()
   const floor = createFloor('Ground', { id: 'f1', elevation: 0 })
-  project.floors = [{ ...floor, roofs: [sampleRoof(GABLE_KINDS)] }]
+  project.floors = [{ ...floor, walls, roofs: [sampleRoof(GABLE_KINDS)] }]
   project.paint = paintOf(...paint)
   const session = createEditorSession(project)
   const entities = createSelectionStore()
@@ -69,6 +81,26 @@ describe('useTextureApply with a side of a gable wall active', () => {
 
     expect(hook.result.current.canApply).toBe(true)
     expect(hook.result.current.activeTexture).toEqual(GRASS.reference)
+  })
+
+  it('marks the image of the wall under it over the finish of the story', () => {
+    const under = createWall(
+      { x: 10000, y: 0 },
+      { x: 10000, y: 6000 },
+      { id: 'wall-east', thickness: 150 },
+    )
+    const { hook } = mountRoofOver(OUTSIDE, {
+      walls: [under],
+      paint: [
+        [STORY, STORY_GRASS],
+        [
+          exteriorRegionRef('wall-east', 'right'),
+          tiledImageTreatment(BRICK.reference, { tint: UMBER }),
+        ],
+      ],
+    })
+
+    expect(hook.result.current.activeTexture).toEqual(BRICK.reference)
   })
 
   it('tints an image with the color that the outside shows, and stores it on the gable', () => {
