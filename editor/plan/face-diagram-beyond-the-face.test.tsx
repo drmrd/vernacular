@@ -116,6 +116,63 @@ describe('an edge of a band past the face', () => {
   })
 })
 
+const OPPOSITE_PAST = [
+  {
+    name: 'bottom',
+    part: { bottomMm: 2350, topMm: 2700 },
+    key: 'ArrowUp',
+    stopped: { bottomMm: 2400 },
+    bound: 'aria-valuemax',
+    limit: '2400',
+  },
+  {
+    name: 'top',
+    part: { bottomMm: -100, topMm: 50 },
+    key: 'ArrowDown',
+    stopped: { topMm: 0 },
+    bound: 'aria-valuemin',
+    limit: '0',
+  },
+  {
+    name: 'left',
+    part: { fromMm: 3950, toMm: 4300 },
+    key: 'ArrowRight',
+    stopped: { fromMm: 4000 },
+    bound: 'aria-valuemax',
+    limit: '4000',
+  },
+  {
+    name: 'right',
+    part: { fromMm: -100, toMm: 50 },
+    key: 'ArrowLeft',
+    stopped: { toMm: 0 },
+    bound: 'aria-valuemin',
+    limit: '0',
+  },
+] as const
+
+describe('an edge of a band whose opposite edge is past the face', () => {
+  it.each(OPPOSITE_PAST)(
+    'stops the $name edge at the face on its way to the other edge',
+    async ({ name, part, key, stopped }) => {
+      const diagram = mountDiagram(bandShape(part))
+
+      await pressOnHandle(diagram, bandEdge(name), `{Shift>}{${key}}{/Shift}`)
+
+      expect(onlyChange(diagram)).toEqual(bandShape({ ...part, ...stopped }))
+    },
+  )
+
+  it.each(OPPOSITE_PAST)(
+    'gives the $name edge the end of the face as $bound',
+    ({ name, part, bound, limit }) => {
+      mountDiagram(bandShape(part))
+
+      expect(bandEdge(name)).toHaveAttribute(bound, limit)
+    },
+  )
+})
+
 describe('a drag of a part past the face', () => {
   it('moves a corner up without a shift along the wall', () => {
     const diagram = mountDiagram(outlineShape(PAST_THE_END, SECOND, THIRD))
