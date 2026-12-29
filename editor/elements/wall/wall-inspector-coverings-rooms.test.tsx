@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, screen, within } from '@testing-library/react'
 import {
+  createWall,
   removeElements,
   roomSurfaceKey,
   surfaceKey,
@@ -17,7 +18,6 @@ import {
 } from '../../../core/bay/bay-house-test-support'
 import {
   LEFT_POINT,
-  PARTITION_WALL_ID,
   RIGHT_POINT,
   roomNodeAt,
   roomSurfaceAt,
@@ -116,15 +116,28 @@ describe('a room that gets its first record while its walls are active', () => {
   })
 })
 
+const SECOND_PARTITION_ID = 'second-partition'
+const THIRD_POINT = { x: 3500, y: 1500 }
+
+/** The two room house with its right room divided, so the south wall runs along three rooms. */
+function threeRoomProject(): Project {
+  const project = twoRoomProject()
+  const second = createWall({ x: 3000, y: 0 }, { x: 3000, y: 3000 }, { id: SECOND_PARTITION_ID })
+  const floors = project.floors.map((floor) =>
+    floor.id === GROUND_FLOOR_ID ? { ...floor, walls: [...floor.walls, second] } : floor,
+  )
+  return { ...project, floors }
+}
+
 describe('a room that is gone while its walls are active', () => {
   it('gives way to the walls of the room that is now along the same stretch', () => {
-    const { session, surfaces } = inspect('g-south', twoRoomProject(), GROUND_FLOOR_ID)
-    const walls = () => roomSurfaceAt(session.getProject(), RIGHT_POINT, 'room-walls')
+    const { session, surfaces } = inspect('g-south', threeRoomProject(), GROUND_FLOOR_ID)
+    const walls = () => roomSurfaceAt(session.getProject(), THIRD_POINT, 'room-walls')
     const before = walls()
     act(() => surfaces.select(before))
 
     act(() => {
-      session.dispatch(removeElements([{ kind: 'wall', id: PARTITION_WALL_ID }]))
+      session.dispatch(removeElements([{ kind: 'wall', id: SECOND_PARTITION_ID }]))
     })
 
     expect(walls()).not.toEqual(before)

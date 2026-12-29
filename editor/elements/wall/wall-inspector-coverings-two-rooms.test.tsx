@@ -15,6 +15,7 @@ import {
   FOLLOWS_ITS_ROOMS,
   ROOMS_DIFFER,
   THIS_WALL,
+  chosenCoverings,
   coveringOf,
   coveringOption,
   painted,
@@ -104,19 +105,28 @@ describe('the room that is kept across "This wall"', () => {
   })
 })
 
-/** The south wall under "This wall", with one finish on the walls of each of its rooms. */
-async function renderThisWall(left: Finish[1], right: Finish[1]) {
-  const project = painted(
-    twoRoomProject(),
-    [wallsOfRoomAt(LEFT_POINT), left],
-    [wallsOfRoomAt(RIGHT_POINT), right],
-  )
+/** The south wall under "This wall", with a finish on the walls of its left room and its right. */
+async function renderThisWall(left: Finish[1], right?: Finish[1]) {
+  const finishes: Finish[] = [[wallsOfRoomAt(LEFT_POINT), left]]
+  if (right !== undefined) finishes.push([wallsOfRoomAt(RIGHT_POINT), right])
+  const project = painted(twoRoomProject(), ...finishes)
   const user = userEvent.setup()
   const rendered = inspectSouth(project)
   await user.click(option('A'))
   await user.click(scopeOption(THIS_WALL))
   return { ...rendered, user, project }
 }
+
+describe('"This wall" along one papered room and one bare one', () => {
+  it('shows nothing as chosen, and says that the rooms differ', async () => {
+    await renderThisWall(coveringOf('striped-wallpaper'))
+
+    expect(chosenCoverings()).toEqual([])
+    expect(screen.getByRole('radio', { name: 'No image' })).not.toBeChecked()
+    expect(statusLine(ROOMS_DIFFER)).not.toBeNull()
+    expect(screen.queryByText(FOLLOWS_ITS_ROOMS)).not.toBeInTheDocument()
+  })
+})
 
 describe.each([
   { name: 'color', finish: MAROON, covering: 'Plain color' },
