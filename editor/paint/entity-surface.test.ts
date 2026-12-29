@@ -3,13 +3,16 @@ import {
   CHIMNEY_NODE_PREFIX,
   ROOF_NODE_PREFIX,
   WALL_NODE_PREFIX,
+  createFloor,
+  roofSceneNode,
   roomSurfaceRef,
   type RoomSceneNode,
   type SurfaceRef,
 } from '../../core'
-import { isSurfaceOfEntity, paintTargetForSelection } from './entity-surface'
+import { isSurfaceOfEntity, isSurfaceOfSelection, paintTargetForSelection } from './entity-surface'
 import { sceneOfRooms } from './entity-surface-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { GABLE_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const wallNodeId = (id: string): string => `${WALL_NODE_PREFIX}${id}`
 
@@ -180,6 +183,58 @@ describe('paintTargetForSelection with a selected roof', () => {
       kind: 'select',
       surface: wholeRoofR1,
     })
+  })
+})
+
+function gableSideOf(roofId: string, edgeId = 'east', side: 'outside' | 'inside' = 'inside') {
+  return { kind: 'gable-wall', roofId, edgeId, side } satisfies SurfaceRef
+}
+
+const trimOf = (roofId: string): SurfaceRef => ({ kind: 'roof-trim', roofId })
+
+describe('the gable walls and the trim of a selected roof', () => {
+  const selected = new Set([`${ROOF_NODE_PREFIX}roof-sample`])
+  const node = roofSceneNode(sampleRoof(GABLE_KINDS), createFloor('G', { id: 'g' }))
+  const graph = sceneGraph({ elements: { roof: [node] } })
+  const target = (active: SurfaceRef) => paintTargetForSelection(selected, active, sceneOfRooms())
+
+  it.each([
+    ['a gable side', gableSideOf('roof-sample')],
+    ['the trim', trimOf('roof-sample')],
+  ])('keeps %s of its own as the target', (_, active) => {
+    expect(target(active)).toEqual({ kind: 'keep' })
+  })
+
+  it.each([
+    ['a gable side of another roof', gableSideOf('r2')],
+    ['the trim of another roof', trimOf('r2')],
+    ['a gable side of a roof whose id starts with its id', gableSideOf('roof-sample0')],
+    ['the trim of a roof whose id starts with its id', trimOf('roof-sample0')],
+  ])('replaces %s with the whole roof', (_, active) => {
+    const wholeRoof = { kind: 'roof-plane', roofId: 'roof-sample' }
+    expect(target(active)).toEqual({ kind: 'select', surface: wholeRoof })
+  })
+
+  it.each(['outside', 'inside'] as const)('owns the %s of a gable wall that it draws', (side) => {
+    const surface = gableSideOf('roof-sample', 'west', side)
+
+    expect(isSurfaceOfSelection(surface, selected, graph)).toBe(true)
+  })
+
+  it.each([
+    ['a gable side that it does not draw', gableSideOf('roof-sample', 'south')],
+    ['a gable side of another roof', gableSideOf('r2')],
+    ['its trim', trimOf('roof-sample')],
+    ['the whole roof', { kind: 'roof-plane', roofId: 'roof-sample' } satisfies SurfaceRef],
+    ['its deck', { kind: 'roof-deck', roofId: 'roof-sample' } satisfies SurfaceRef],
+  ])('does not own %s as a surface to take a texture', (_, surface) => {
+    expect(isSurfaceOfSelection(surface, selected, graph)).toBe(false)
+  })
+
+  it('owns no surface of a roof on a graph with no elements', () => {
+    const bare = { walls: [], rooms: [] }
+
+    expect(isSurfaceOfSelection(gableSideOf('roof-sample'), selected, bare)).toBe(false)
   })
 })
 

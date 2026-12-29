@@ -1,16 +1,30 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
 import {
+  EditorSessionProvider,
+  SurfaceSelectionProvider,
+  createSurfaceSelectionStore,
+} from '../../../bridge'
+import {
+  DEFAULT_METRIC_PREFERENCES,
+  builtinCladdingPatterns,
+  builtinInteriorWallCoverings,
   builtinRoofingPatterns,
   colorFromHex,
+  createEmptyProject,
+  createFloor,
   getEntry,
   motifUnitSize,
   patternTreatment,
+  roofSceneNode,
   solidTreatment,
+  treatmentForPattern,
+  type SurfaceRef,
+  type SurfaceTreatment,
 } from '../../../core'
 import { gutteredHipRoof } from '../../../core/roof/roof-gutter-samples-test-support'
 import { GABLE_KINDS, sampleRoof } from '../../../core/roof/roof-samples-test-support'
+import { createEditorSession } from '../../../session/testing'
 import { RoofFinishSection } from './roof-finish-section'
 
 const SLATE = getEntry(builtinRoofingPatterns, 'slate')
@@ -127,3 +141,70 @@ export const GutterLiningWithItsOwnFinish: Story = {
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
   },
 }
+
+const GABLE_ROOF = sampleRoof(GABLE_KINDS)
+const GABLE_PARTS = {
+  gableWalls: roofSceneNode(GABLE_ROOF, createFloor('Ground', { id: 'ground' })).gableWalls,
+  hasTrim: true,
+  northBearing: undefined,
+  preferences: DEFAULT_METRIC_PREFERENCES,
+}
+const SIDING = treatmentForPattern(getEntry(builtinCladdingPatterns, 'coursed-stone')!)
+const PAPER = treatmentForPattern(getEntry(builtinInteriorWallCoverings, 'striped-wallpaper')!)
+const TRIM_PAINT = solidTreatment(colorFromHex('#e8e2d0'), 'satin')
+
+/** Mounts the story with `surface` active, in a session, which the size fields need. */
+function choosing(surface: SurfaceRef): Decorator {
+  const store = createSurfaceSelectionStore()
+  store.select(surface)
+  const session = createEditorSession(
+    createEmptyProject({
+      name: 'Sample plan',
+      units: 'metric',
+      period: 'victorian',
+      appVersion: '0.0.0',
+    }),
+  )
+  return (story) => (
+    <EditorSessionProvider session={session}>
+      <SurfaceSelectionProvider store={store}>{story()}</SurfaceSelectionProvider>
+    </EditorSessionProvider>
+  )
+}
+
+function gableStory(surface: SurfaceRef, finish: SurfaceTreatment, pressed: string): Story {
+  return {
+    args: {
+      roof: GABLE_ROOF,
+      parts: GABLE_PARTS,
+      treatmentFor: (ref) => (ref.kind === surface.kind ? finish : undefined),
+      recent: [],
+      dispatch: fn(),
+    },
+    decorators: [choosing(surface)],
+    play: async ({ canvasElement }) => {
+      const group = within(canvasElement).getByRole('group', { name: 'Applies to' })
+      await expect(within(group).getByRole('button', { name: pressed })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+    },
+  }
+}
+
+const eastGable = (side: 'outside' | 'inside'): SurfaceRef => ({
+  kind: 'gable-wall',
+  roofId: GABLE_ROOF.id,
+  edgeId: 'east',
+  side,
+})
+
+export const GableOutside: Story = gableStory(eastGable('outside'), SIDING, 'East gable')
+
+export const GableInside: Story = gableStory(eastGable('inside'), PAPER, 'East gable')
+
+export const Trim: Story = gableStory(
+  { kind: 'roof-trim', roofId: GABLE_ROOF.id },
+  TRIM_PAINT,
+  'Trim',
+)
