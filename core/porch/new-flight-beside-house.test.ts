@@ -17,11 +17,13 @@ import {
   IN_FRONT,
   NARROW_BESIDE,
   porchOf,
+  type PorchSides,
 } from './flight-beside-house-test-support'
 import type { HouseSolidKind } from './house-solids'
 import {
   hasRoomForNewFlight,
   startingFlightPlace,
+  solidInTheWayOnEdge,
   startingFlightPoint,
   withNewPorchSteps,
   type NewFlightPlace,
@@ -76,6 +78,20 @@ describe('adding a new flight of porch steps beside the house', () => {
 
     expect(withNewPorchSteps(porch, { edgeId: 'east', position: 750 }, DEEP_BAY)).toBeUndefined()
     expect(hasRoomForNewFlight(porch, east, DEEP_BAY)).toBe(false)
+  })
+})
+
+describe('the last millimeter before an end of an edge, beside the house', () => {
+  // Each solid comes 0.5 mm into the flight flush with that end; the second of a pair, 1.1 mm.
+  it.each<{ label: string; sides: PorchSides; asked: number; place: number | undefined }>([
+    { label: 'keeps the start', sides: [2100, 3000, -875.5, -75], asked: 1400, place: 600 },
+    { label: 'loses the start', sides: [2100, 3000, -876.1, -75], asked: 1400, place: undefined },
+    { label: 'keeps the far end', sides: [2100, 3000, -2075, -1274.5], asked: 700, place: 1400 },
+    { label: 'loses it', sides: [2100, 3000, -2075, -1273.9], asked: 700, place: undefined },
+  ])('$label', ({ sides, asked, place }) => {
+    const at = { edgeId: 'east', position: asked }
+
+    expect(addedPosition(porchOf(BESIDE), at, contextWith(block(sides)))).toBe(place)
   })
 })
 
@@ -186,6 +202,38 @@ describe('when the house takes the last room for a new flight', () => {
     expect(startingFlightPlace(porch, context)).toBeUndefined()
     expect(startingFlightPoint(porch, context)).toBeUndefined()
     expect(solidInTheWayOfNewSteps(porch, context)?.kind).toBe(kind)
+  })
+
+  it('names only the solid that takes the free gap, not one beside a flight', () => {
+    const steps = [flight('east', 350, { width: 700 })]
+    const porch = attachedAlong(porchOf(BESIDE, steps), 'south', 'west')
+    const context = contextWith(
+      block([2100, 3000, -2075, -2000], { id: 'beside-the-flight' }),
+      block([2100, 3000, -500, -75], { kind: 'chimney', id: 'in-the-gap' }),
+    )
+
+    expect(solidInTheWayOfNewSteps(porch, context)?.id).toBe('in-the-gap')
+  })
+
+  it('names a bay before a chimney listed first', () => {
+    const porch = attachedAlong(porchOf(BESIDE), 'south', 'west')
+    const context = contextWith(
+      block([2100, 3000, -2075, -1100], { kind: 'chimney', id: 'first' }),
+      block([2100, 3000, -1100, -75], { id: 'second' }),
+    )
+
+    expect(solidInTheWayOfNewSteps(porch, context)?.kind).toBe('bay')
+  })
+
+  it.each([
+    { label: 'has room', edgeId: 'south' },
+    { label: 'flights fill', edgeId: 'west' },
+  ])('names nothing for an edge that $label while the house fills another', ({ edgeId }) => {
+    const porch = porchOf(BESIDE, [flight('west', 1000, { width: 2000 })])
+    const context = contextWith(block([2100, 3000, -2075, -75]))
+
+    expect(solidInTheWayOnEdge(porch, 'east', context)?.id).toBe('block')
+    expect(solidInTheWayOnEdge(porch, edgeId, context)).toBeUndefined()
   })
 
   it('names nothing while another edge has room', () => {

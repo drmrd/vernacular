@@ -34,6 +34,7 @@ const PORCH_SOUTH_MM = -2075
 const FRONT_PORCH_WEST_MM = 1000
 const FRONT_PORCH_EAST_MM = 7000
 const FRONT_PORCH_SOUTH_MM = -1275
+const NARROW_PORCH_WEST_MM = 800
 
 /** The west, east, south, and north sides of a porch in plan millimeters. */
 export type PorchSides = readonly [number, number, number, number]
@@ -167,10 +168,9 @@ export function contextWith(...solids: HouseSolid[]): PorchContext {
   }
 }
 
-const DEEP_PORCH_WEST_MM = 800
 /** Beside the bays, with a front edge 1200 long and side edges 2000 long. */
 export const NARROW_BESIDE: PorchSides = [
-  DEEP_PORCH_WEST_MM,
+  NARROW_PORCH_WEST_MM,
   PORCH_EAST_MM,
   PORCH_SOUTH_MM,
   SOUTH_FACE_MM,
@@ -183,3 +183,16 @@ export function attachedAlong(porch: Porch, ...edgeIds: string[]): Porch {
   )
   return { ...porch, outline }
 }
+
+/* eslint-disable no-magic-numbers -- the constants of the generator */
+/** Numbers from 0 to 1 that are the same on each run for one seed (mulberry32). */
+export function seededNumbers(seed: number): () => number {
+  let state = seed
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let mixed = Math.imul(state ^ (state >>> 15), state | 1)
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61)
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
+  }
+}
+/* eslint-enable no-magic-numbers */
