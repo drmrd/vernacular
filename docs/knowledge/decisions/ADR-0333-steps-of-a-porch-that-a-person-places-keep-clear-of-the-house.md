@@ -24,14 +24,14 @@ sourceFiles:
     editor/elements/porch/use-place-porch-steps.ts,
   ]
 status: current
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # ADR-0333: Steps of a porch that a person places keep clear of the house
 
 ## Status
 
-Current. To be built with the plan `docs/plans/2026-12-24-keep-porch-steps-out-of-a-bay.md`. It adds
+Current. Built with the plan `docs/plans/2026-12-24-keep-porch-steps-out-of-a-bay.md`. It adds
 to the rules for steps in ADR-0259, which compare a flight only with its own porch, and to the
 placement of ADR-0293. It changes the outcome of the two commands of ADR-0276 that add and set
 steps. No stored field changes.
