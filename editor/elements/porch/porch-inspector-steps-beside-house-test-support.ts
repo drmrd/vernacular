@@ -18,7 +18,12 @@ export const IN_THE_WAY = 'These steps run into a bay window. Move or remove the
 const BESIDE_THE_BAY_MM = 900
 /** Toward the house, where a side flight stands behind a hanging bay. */
 const BEHIND_THE_BAY_MM = 1400
+/** Near the front of the side edge, where 1500 of width is clear of a hanging bay. */
+const CLEAR_OF_THE_BAY_MM = 800
 const LOW_WALL_MM = 10
+const SLOPED_WALL_MM = 300
+/** Tall enough for sloped walls to reach a hanging bay near the house, but not at the front. */
+const TALL_SLOPED_WALL_MM = 500
 
 export interface Setup {
   steps: PorchSteps
@@ -84,6 +89,22 @@ export const UNDER_A_HANGING_BAY: Setup = {
   bay: southBay({ support: 'bracket' }),
   gradeElevation: -1500,
   deckDrop: 100,
+}
+
+/** Sloped cheek walls, which pass under the bay where level ones of the same height would not. */
+export const SLOPED_UNDER_A_HANGING_BAY: Setup = {
+  ...UNDER_A_HANGING_BAY,
+  steps: { ...UNDER_A_HANGING_BAY.steps, cheekWalls: cheekWalls('sloped', SLOPED_WALL_MM) },
+}
+
+/** So wide that the edge has room for it beside a hanging bay with sloped cheek walls only. */
+export const WIDE_BESIDE_A_HANGING_BAY: Setup = {
+  ...UNDER_A_HANGING_BAY,
+  steps: flight('east', CLEAR_OF_THE_BAY_MM, {
+    width: 1500,
+    material: 'stone',
+    cheekWalls: cheekWalls('sloped', TALL_SLOPED_WALL_MM),
+  }),
 }
 
 export const TYPED_FIELDS = [
