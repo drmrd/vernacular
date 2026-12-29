@@ -22,9 +22,9 @@ const THE_REGISTRY = [
   ['masonry', 'Masonry'],
   ['stone', 'Stone'],
 ]
-const UNKNOWN_OPTION = 'Unknown material (invented-material)'
+const UNKNOWN_OPTION = 'Unknown (invented-material)'
 const UNKNOWN_DESCRIPTION = 'Drawn as wood'
-const UNKNOWN_AND_THE_REGISTRY = [['invented-material', UNKNOWN_OPTION], ...THE_REGISTRY]
+const THE_REGISTRY_AND_UNKNOWN = [...THE_REGISTRY, ['invented-material', UNKNOWN_OPTION]]
 const NEW_DECK_DROP_MM = 600
 const NEW_FLIGHT_WIDTH_MM = 1500
 
@@ -115,7 +115,7 @@ describe('Porch inspector "Deck material"', () => {
   it('names an unknown stored material, describes it as drawn as wood, and writes nothing', () => {
     const dispatch = renderWithDispatchSpy(samplePorch({ deckMaterial: 'invented-material' }))
 
-    expect(optionsOf(deckSelect())).toStrictEqual(UNKNOWN_AND_THE_REGISTRY)
+    expect(optionsOf(deckSelect())).toStrictEqual(THE_REGISTRY_AND_UNKNOWN)
     expect(deckSelect()).toHaveDisplayValue(UNKNOWN_OPTION)
     expect(deckSelect()).toHaveAccessibleDescription(UNKNOWN_DESCRIPTION)
     expect(dispatch).not.toHaveBeenCalled()
@@ -244,7 +244,7 @@ describe('Porch inspector flight "Material"', () => {
   it('names the unknown material of one flight in that flight only and writes nothing', () => {
     const dispatch = renderWithDispatchSpy(porchWithAnUnknownEastFlight())
 
-    expect(optionsOf(flightSelect('East steps'))).toStrictEqual(UNKNOWN_AND_THE_REGISTRY)
+    expect(optionsOf(flightSelect('East steps'))).toStrictEqual(THE_REGISTRY_AND_UNKNOWN)
     expect(flightSelect('East steps')).toHaveDisplayValue(UNKNOWN_OPTION)
     expect(flightSelect('East steps')).toHaveAccessibleDescription(UNKNOWN_DESCRIPTION)
     expect(optionsOf(flightSelect('South steps'))).toStrictEqual(THE_REGISTRY)

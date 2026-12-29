@@ -18,6 +18,12 @@ function underRoof(project: Project): Project {
   return { ...project, floors: [{ ...ground!, roofs: [sampleRoof()] }, ...others] }
 }
 
+function optionTexts(select: HTMLElement): (string | null)[] {
+  return within(select)
+    .getAllByRole('option')
+    .map((option) => option.textContent)
+}
+
 describe('Chimney editor inspector section', () => {
   it('shows "Width", "Depth", "Angle (deg)", and "Height above roof" with the values of the stack', () => {
     renderStack()
@@ -113,11 +119,7 @@ describe('Chimney editor inspector section', () => {
     renderStack()
 
     const select = screen.getByRole('combobox', { name: 'Base floor' })
-    expect(
-      within(select)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Ground', 'Upper'])
+    expect(optionTexts(select)).toEqual(['Ground', 'Upper'])
     expect(select).toHaveValue('ground')
   })
 
@@ -143,7 +145,7 @@ describe('Chimney editor inspector section', () => {
     expect(session.getProject().chimneys).toEqual([stack()])
   })
 
-  it('shows a base floor that names no floor as "Floor not found" until a real floor is chosen', async () => {
+  it('shows a base floor that names no floor as "Unknown (<id>)", last, until a real floor is chosen', async () => {
     const user = userEvent.setup()
     const dangling = { ...stack(), baseFloorId: 'gone' }
     const { session } = renderElementInspector(chimneyEditor, {
@@ -152,17 +154,19 @@ describe('Chimney editor inspector section', () => {
     })
 
     const select = screen.getByRole('combobox', { name: 'Base floor' })
-    const notFound = within(select).getByRole('option', { name: 'Floor not found' })
-    expect(notFound).toBeDisabled()
-    expect(notFound).toHaveProperty('value', 'gone')
+    expect(optionTexts(select)).toEqual(['Ground', 'Upper', 'Unknown (gone)'])
+    expect(within(select).getByRole('option', { name: 'Unknown (gone)' })).toBeEnabled()
     expect(select).toHaveValue('gone')
+    expect(session.canUndo()).toBe(false)
 
     await user.selectOptions(select, 'Ground')
 
     expect(session.getProject().chimneys).toEqual([{ ...dangling, baseFloorId: 'ground' }])
+    expect(optionTexts(select)).toEqual(['Ground', 'Upper'])
     act(() => session.undo())
     expect(session.getProject().chimneys).toEqual([dangling])
     expect(session.canUndo()).toBe(false)
+    expect(select).toHaveDisplayValue('Unknown (gone)')
   })
 })
 

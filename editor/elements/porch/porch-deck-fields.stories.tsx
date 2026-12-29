@@ -65,7 +65,7 @@ export const UnknownDeckMaterial: Story = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
     const select = screen.getByRole('combobox', { name: 'Deck material' })
-    await expect(select).toHaveDisplayValue('Unknown material (made-up)')
+    await expect(select).toHaveDisplayValue('Unknown (made-up)')
     await document.fonts.ready
     await expectPanelNotToScrollSideways(canvasElement)
     await expectSelectTextNotCutOff(select)

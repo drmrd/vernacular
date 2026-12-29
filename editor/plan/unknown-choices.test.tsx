@@ -31,8 +31,7 @@ type Dispatch = (command: ProjectCommand) => void
 const optionsOf = (list: HTMLElement) => within(list).getAllByRole<HTMLOptionElement>('option')
 
 // A registry may hold a choice named "Unknown", so the added option is told by its parenthesis.
-const unknownOptions = () =>
-  screen.queryAllByRole('option', { name: /^Unknown \(| \(not listed\)$/ })
+const unknownOptions = () => screen.queryAllByRole('option', { name: /^Unknown \(/ })
 
 /** An invented plan of one long wall with one door of the type on it. */
 function projectWithDoor(type: string): Project {
@@ -139,7 +138,7 @@ const ROOM_LISTS: readonly RoomList[] = [
     label: 'Period',
     cleared: 'Inherit (Victorian)',
     stored: 'period-from-a-plugin',
-    shown: 'period-from-a-plugin (not listed)',
+    shown: 'Unknown (period-from-a-plugin)',
     known: 'victorian',
     clearing: setRoomPeriod(TARGET, undefined),
     editor: (value, dispatch) => (
