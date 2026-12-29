@@ -129,9 +129,9 @@ describe('a region of this story whose only listed wall is not there', () => {
   })
 })
 
-const floorCorner = (from: 'start' | 'center' | 'end', up = 0): OutlineCorner => ({
+const floorCorner = (from: 'start' | 'center' | 'end'): OutlineCorner => ({
   along: { from, mm: 0 },
-  up: fromBottom(up),
+  up: fromBottom(0),
 })
 const topCorner = (from: 'start' | 'center' | 'end'): OutlineCorner => ({
   along: { from, mm: 0 },
@@ -175,6 +175,10 @@ describe('an outline that draws nothing', () => {
       ],
     ],
     ['has its corners on one line', [floorCorner('start'), MIDDLE, topCorner('end')]],
+    [
+      'runs back along its own edge',
+      [floorCorner('start'), floorCorner('end'), floorCorner('center'), topCorner('center')],
+    ],
   ])('is a problem of its part when it %s', (_, corners) => {
     const input = houseInput({ regions: [shaped(corners)] })
 

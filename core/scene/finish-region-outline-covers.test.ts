@@ -145,6 +145,13 @@ const low = (from: AlongRef, to: AlongRef) => [
   corner(from, fromBottom(900)),
 ]
 
+/** Walls against the south wall that leave two visible stretches of its face in the left room. */
+const CLOSET = [
+  wall('closet-west', { x: 1000, y: 0 }, { x: 1000, y: 800 }),
+  wall('closet-north', { x: 1000, y: 800 }, { x: 2000, y: 800 }),
+  wall('closet-east', { x: 2000, y: 800 }, { x: 2000, y: 0 }),
+]
+
 describe('wallFaceCovers of an outline with corners beyond the face', () => {
   it('cuts a slanted edge where it leaves the face', () => {
     const corners = [
@@ -180,6 +187,17 @@ describe('wallFaceCovers of an outline with corners beyond the face', () => {
 
     expect(cornersOf(pieces)).toEqual(['1050,0', '1050,900', '2950,0', '2950,900'])
     expect(areaOf(pieces)).toBe(1900 * 900)
+  })
+
+  it('gives no piece for a visible stretch of its face that it does not reach', () => {
+    const walls = [...partitioned(), ...CLOSET]
+    const piecesTo = (to: AlongRef) => {
+      const input = houseInput({ walls, regions: [outline(low(atStart(0), to))] })
+      return piecesOn(input, SOUTH_LEFT).map((piece) => cornersOf([piece]))
+    }
+
+    expect(piecesTo(atEnd(0))).toHaveLength(2)
+    expect(piecesTo(atStart(600))).toEqual([['50,0', '50,900', '650,0', '650,900']])
   })
 
   it('leaves bare the place where a garden wall splits an outdoor face', () => {
