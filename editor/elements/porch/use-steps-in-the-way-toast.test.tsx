@@ -10,10 +10,10 @@ import {
 } from '../../../core'
 import { southBay } from '../../../core/bay/bay-house-test-support'
 import { EAST_STACK } from '../../../core/commands/handlers/porch-steps-beside-house-test-support'
+import { fence, houseWith } from '../../../core/porch/flight-beside-house-test-support'
 import { createEditorSession } from '../../../session/testing'
 import { ToastRegion } from '../../design-system'
 import { NotificationProvider } from '../../design-system/notifications/use-notifications'
-import { fence, steppedHouse } from './steps-in-the-way-test-support'
 import { useStepsInTheWayToast } from './use-steps-in-the-way-toast'
 
 function Listener() {
@@ -42,13 +42,13 @@ function renderTheToasts(project: Project) {
 const sentence = (part: string) => `The porch steps now run into ${part}.`
 
 const MEETINGS: [string, Project, ProjectCommand][] = [
-  ['a bay window', steppedHouse(), addBay('ground', southBay())],
+  ['a bay window', houseWith(), addBay('ground', southBay())],
   [
     'a wall of the house',
-    steppedHouse({ walls: [fence(-2500)] }),
+    houseWith({ walls: [fence(-2500)] }),
     moveWallEndpoint('ground', 'fence', 'end', { x: 2600, y: -500 }),
   ],
-  ['a chimney', steppedHouse(), addChimney(EAST_STACK)],
+  ['a chimney', houseWith(), addChimney(EAST_STACK)],
 ]
 
 describe('the message that porch steps now run into the house', () => {
@@ -60,10 +60,11 @@ describe('the message that porch steps now run into the house', () => {
     await edit(command)
 
     expect(screen.getByRole('status')).toHaveTextContent(sentence(part))
+    expect(screen.getByRole('status')).toHaveAttribute('data-severity', 'warning')
   })
 
   it('gives way to the message of a later meeting', async () => {
-    const edit = renderTheToasts(steppedHouse())
+    const edit = renderTheToasts(houseWith())
 
     await edit(addBay('ground', southBay()))
     await edit(addChimney(EAST_STACK))
