@@ -1,0 +1,175 @@
+import { describe, expect, it } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import type { FinishRegionPart, FinishRegionProblem, FinishRegionScope } from '../../core'
+import { startingShapes, type StartingShapeId } from '../paint/finish-area-shapes'
+import { typeAndPause } from '../elements/live-inspector-test-support'
+import { areaOf, bandOf, EAST, NORTH, WALLS } from './finish-areas-section-fixtures-test-support'
+import { areaRow, renderAreas } from './finish-areas-section-test-support'
+import { installFakeClock, typingUser } from './live-field-test-support'
+import { button } from './room-finish-section-test-support'
+
+installFakeClock()
+
+const LOWER = bandOf()
+const UPPER = bandOf({ bottom: { from: 'bottom', mm: 1500 }, top: { from: 'bottom', mm: 1800 } })
+const MIDDLE_PANEL = {
+  from: { from: 'center', mm: -600 },
+  to: { from: 'center', mm: 600 },
+} as const
+
+const panelOn = (wall: typeof NORTH) =>
+  bandOf({ run: { kind: 'faces', spans: [{ ...wall, ...MIDDLE_PANEL }] } })
+
+/** An area with these parts, and a wall that is not in the scope for each part that is named. */
+function areaWith(
+  parts: readonly FinishRegionPart[],
+  { id = 'dado', name = 'Dado', notDrawn = [] as readonly number[] } = {},
+) {
+  const { region } = areaOf(id, name)
+  const problems: FinishRegionProblem[] = notDrawn.map((partIndex) => ({
+    regionId: id,
+    partIndex,
+    problem: 'wall-not-in-scope',
+  }))
+  return { region: { ...region, parts }, problems }
+}
+
+function partsShown() {
+  return within(screen.getByRole('group', { name: 'Part' }))
+}
+
+const partButton = (number: number) =>
+  partsShown().getByRole('button', { name: `Part ${String(number)}, band` })
+
+const heightField = (label: 'From' | 'To') =>
+  screen.getByRole<HTMLInputElement>('textbox', { name: label })
+
+async function addPart(label: string): Promise<void> {
+  const user = typingUser()
+  await user.click(button('Add a part'))
+  await user.click(screen.getByRole('menuitem', { name: new RegExp(`^${label}`) }))
+}
+
+function shapeParts(id: StartingShapeId, face?: typeof NORTH): FinishRegionPart[] {
+  const shape = startingShapes('room-walls').find((one) => one.id === id)
+  return shape?.parts({ faces: WALLS, ...(face && { face }) }) ?? []
+}
+
+describe('an area with one part', () => {
+  it('shows its fields and "Add a part", with no choice of a part and none to remove', () => {
+    renderAreas()
+
+    expect(heightField('From')).toHaveValue('0')
+    expect(button('Add a part')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove this part' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Part' })).not.toBeInTheDocument()
+  })
+})
+
+describe('an area with two parts', () => {
+  it('numbers them in a group "Part", named by their kind, with the first one chosen', () => {
+    renderAreas({ areas: [areaWith([LOWER, UPPER])] })
+
+    expect(partsShown().getAllByRole('button')).toEqual([partButton(1), partButton(2)])
+    expect(partButton(1)).toHaveTextContent('1')
+    expect(partButton(2)).toHaveTextContent('2')
+    expect(partButton(1)).toHaveAttribute('aria-pressed', 'true')
+    expect(partButton(2)).toHaveAttribute('aria-pressed', 'false')
+    expect(button('Remove this part')).toBeInTheDocument()
+  })
+
+  it('shows the fields of the chosen part and changes that part alone', async () => {
+    const { onUpdate } = renderAreas({ areas: [areaWith([LOWER, UPPER])] })
+
+    await typingUser().click(partButton(2))
+
+    expect(partButton(2)).toHaveAttribute('aria-pressed', 'true')
+    expect(heightField('From')).toHaveValue('1500')
+    expect(heightField('To')).toHaveValue('1800')
+
+    await typeAndPause(heightField('To'), '2000')
+
+    const changed = { ...UPPER, top: { from: 'bottom', mm: 2000 } }
+    expect(onUpdate).toHaveBeenLastCalledWith('dado', { parts: [LOWER, changed] })
+  })
+})
+
+describe('"Add a part"', () => {
+  it('offers the shapes of the list that the area stands in', async () => {
+    const shapes = startingShapes('story-exterior')
+    renderAreas({ shapes })
+
+    await typingUser().click(button('Add a part'))
+
+    const items = screen.getAllByRole('menuitem')
+    expect(items).toHaveLength(shapes.length)
+    shapes.forEach((shape, index) => {
+      expect(items[index]).toHaveTextContent(shape.label)
+    })
+  })
+
+  it('adds the chosen shape after the parts of the area', async () => {
+    const { onUpdate } = renderAreas({ areas: [areaWith([LOWER, UPPER])] })
+
+    await addPart('Stripe')
+
+    const parts = [LOWER, UPPER, ...shapeParts('stripe')]
+    expect(onUpdate).toHaveBeenLastCalledWith('dado', { parts })
+  })
+
+  it('starts a shape of one wall on the wall of the first part', async () => {
+    const parts = [panelOn(NORTH), panelOn(EAST)]
+    const { onUpdate } = renderAreas({ areas: [areaWith(parts)] })
+
+    await addPart('Accent panel')
+
+    const added = shapeParts('accent-panel', NORTH)
+    expect(onUpdate).toHaveBeenLastCalledWith('dado', { parts: [...parts, ...added] })
+  })
+})
+
+const IN_A_ROOM: FinishRegionScope = { kind: 'room', roomRecordId: 'parlor' }
+const OUTSIDE: FinishRegionScope = { kind: 'story-exterior', floorId: 'ground' }
+
+describe('a part that names a wall which its scope does not have', () => {
+  it.each<[string, FinishRegionScope, RegExp]>([
+    [
+      'a room',
+      IN_A_ROOM,
+      /^This part names a wall that is not in this room, so it is not drawn there\.$/,
+    ],
+    ['the outside', OUTSIDE, /a wall that has no outside face on this story/],
+  ])('says why it is not drawn in %s, and keeps its fields', (_, scope, line) => {
+    const { region, problems } = areaWith([LOWER], { notDrawn: [0] })
+
+    renderAreas({ areas: [{ region: { ...region, scope }, problems }] })
+
+    expect(screen.getByText(line)).toBeVisible()
+    expect(heightField('From')).toHaveValue('0')
+    expect(heightField('To')).toHaveValue('900')
+  })
+
+  it('says so only while that part is chosen', async () => {
+    renderAreas({ areas: [areaWith([LOWER, UPPER], { notDrawn: [1] })] })
+    const line = () => screen.queryByText(/so it is not drawn there/)
+
+    expect(partButton(1)).toHaveAttribute('aria-pressed', 'true')
+    expect(line()).not.toBeInTheDocument()
+
+    await typingUser().click(partButton(2))
+
+    expect(line()).toBeVisible()
+  })
+})
+
+describe('the row of an area', () => {
+  it('reads "not drawn" beside the name when no part of the area is drawn', () => {
+    const lost = areaWith([LOWER, UPPER], { notDrawn: [0, 1] })
+    const partly = areaWith([LOWER, UPPER], { id: 'rail', name: 'Rail', notDrawn: [1] })
+
+    renderAreas({ areas: [lost, partly] })
+
+    expect(areaRow('Dado')).toHaveTextContent(/Dado.*not drawn/)
+    expect(areaRow('Rail')).not.toHaveTextContent('not drawn')
+  })
+})
