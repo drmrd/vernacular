@@ -9,14 +9,14 @@ import { spansOnWalls } from './one-wall-spans'
 import './finish-section.css'
 import './finish-areas-section.css'
 
-interface ListedArea {
+interface ListedArea extends Pick<FinishAreaFieldsProps, 'backdropOf'> {
   region: FinishRegion
   problems: readonly FinishRegionProblem[]
 }
 
 export interface FinishAreasSectionProps extends Omit<
   FinishAreaFieldsProps,
-  'region' | 'problems' | 'focusAfterChange'
+  'region' | 'problems' | 'backdropOf' | 'focusAfterChange'
 > {
   /** The areas with a part on the chosen surface, topmost first, each with its problems. */
   areas: readonly ListedArea[]

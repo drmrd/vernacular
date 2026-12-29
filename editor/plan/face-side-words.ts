@@ -16,7 +16,7 @@ export interface SeenEnds {
 type Side = WallFaceId['side']
 
 /** A person who faces the `left` side of a wall has its end on the left. */
-function runsLeftToRight(side: Side): boolean {
+export function runsLeftToRight(side: Side): boolean {
   return side === 'right'
 }
 
@@ -24,12 +24,13 @@ function middleMm(side: Side, mm: number): number {
   return runsLeftToRight(side) ? mm : 0 - mm
 }
 
-function seenAlong(side: Side, { from, mm }: AlongRef): SeenAlong {
+export function seenAlong(side: Side, { from, mm }: AlongRef): SeenAlong {
   if (from === 'center') return { from, mm: middleMm(side, mm) }
   return { from: (from === 'start') === runsLeftToRight(side) ? 'left' : 'right', mm }
 }
 
-function storedAlong(side: Side, { from, mm }: SeenAlong): AlongRef {
+/** The place along the wall of a side, as it is stored. */
+export function storedAlong(side: Side, { from, mm }: SeenAlong): AlongRef {
   if (from === 'center') return { from, mm: middleMm(side, mm) }
   return { from: (from === 'left') === runsLeftToRight(side) ? 'start' : 'end', mm }
 }

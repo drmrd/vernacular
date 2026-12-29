@@ -9,8 +9,10 @@ export interface Measure<From extends string> {
   mm: number
 }
 
-interface MeasureFieldProps<From extends string> {
+export interface MeasureFieldProps<From extends string> {
   label: string
+  /** Adds the place that the length is measured from to the label. */
+  namesOrigin?: boolean
   measure: Measure<From>
   /** The places that the length can be measured from. */
   origins: readonly { value: From; label: string }[]
@@ -26,6 +28,7 @@ interface MeasureFieldProps<From extends string> {
 /** A length and the place that it is measured from. */
 export function MeasureField<From extends string>({
   label,
+  namesOrigin = false,
   measure,
   origins,
   preferences,
@@ -35,11 +38,13 @@ export function MeasureField<From extends string>({
   onChange,
 }: MeasureFieldProps<From>) {
   const inputId = useId()
+  const origin = origins.find(({ value }) => value === measure.from)
+  const name = namesOrigin ? `${label}, ${origin?.label}` : label
   return (
     <div className="finish-areas__measure">
       <LengthField
         inputId={inputId}
-        label={label}
+        label={name}
         valueMm={measure.mm}
         preferences={preferences}
         startUnits={CLADDING_FIELD_UNITS}
@@ -48,13 +53,13 @@ export function MeasureField<From extends string>({
       />
       <select
         className="ds-field__control"
-        aria-label={label}
+        aria-label={name}
         value={measure.from}
         onChange={({ target }) => onChange(remeasured(target.value as From, measure))}
       >
-        {origins.map(({ value, label: origin }) => (
+        {origins.map(({ value, label: words }) => (
           <option key={value} value={value}>
-            {origin}
+            {words}
           </option>
         ))}
       </select>

@@ -1,17 +1,19 @@
 import { useState } from 'react'
-import type { FinishRegion, HeightRef, UnitPreferences, WallFaceId } from '../../core'
-import type { Band } from '../paint/finish-area-shapes'
+import type { FinishRegion, UnitPreferences, WallFaceId } from '../../core'
+import type { Band, Outline } from '../paint/finish-area-shapes'
+import { faceKey } from './face-runs'
+import { FinishAreaDiagram, type FinishAreaDiagramProps } from './finish-area-diagram'
+import { FinishAreaOutline } from './finish-area-outline'
 import { FinishAreaParts, type FinishAreaPartsProps } from './finish-area-parts'
 import { FinishAreaWalls, type NamedWall } from './finish-area-walls'
-import { MeasureField } from './measure-field'
-import { measuredFrom } from './measured-from'
 import { NameField } from './name-field'
+import { HeightField } from './place-fields'
 import type { LiveEntryEdit } from './use-live-entry'
 
-export interface FinishAreaFieldsProps extends Pick<
-  FinishAreaPartsProps,
-  'problems' | 'shapes' | 'startFace' | 'focusAfterChange'
-> {
+export interface FinishAreaFieldsProps
+  extends
+    Pick<FinishAreaPartsProps, 'problems' | 'shapes' | 'startFace' | 'focusAfterChange'>,
+    Pick<FinishAreaDiagramProps, 'backdropOf'> {
   region: FinishRegion
   /** The walls of the scope in order. */
   walls: readonly NamedWall[]
@@ -27,37 +29,6 @@ export interface FinishAreaFieldsProps extends Pick<
   onUpdate: (id: string, changes: Partial<Pick<FinishRegion, 'name' | 'parts'>>) => void
   /** The pointer or the focus is on a wall of the list, or has left it. */
   onPointAtWall: (face: WallFaceId | null) => void
-}
-
-interface HeightFieldProps extends Pick<
-  FinishAreaFieldsProps,
-  'preferences' | 'words' | 'scopeHeightMm'
-> {
-  label: string
-  height: HeightRef
-  edit: LiveEntryEdit
-  /** Takes a value while it is typed. */
-  onType: (height: HeightRef) => void
-  onChange: (height: HeightRef) => void
-}
-
-function HeightField({ height, words, scopeHeightMm, ...field }: HeightFieldProps) {
-  return (
-    <MeasureField
-      {...field}
-      measure={height}
-      origins={[
-        { value: 'bottom', label: words.bottom },
-        { value: 'top', label: words.top },
-        { value: 'center', label: 'from the middle' },
-      ]}
-      remeasured={(from, measure) =>
-        scopeHeightMm === undefined
-          ? { from, mm: measure.mm }
-          : measuredFrom(from, measure, { nearEnd: 'bottom', lengthMm: scopeHeightMm })
-      }
-    />
-  )
 }
 
 const ENDS_NOTHING: LiveEntryEdit = {
@@ -76,11 +47,15 @@ interface BandFieldsProps extends Pick<
 > {
   band: Band
   edit: LiveEntryEdit
-  onType: (changes: Partial<Band>) => void
-  onChange: (changes: Partial<Band>) => void
+  /** Takes the band while a length of it is typed. */
+  onType: (band: Band) => void
+  onChange: (band: Band) => void
 }
 
-function BandFields({ band, walls, onType, onChange, onPointAtWall, ...heights }: BandFieldsProps) {
+function BandFields({ band, walls, onPointAtWall, ...props }: BandFieldsProps) {
+  const { onType: typeBand, onChange: changeBand, ...heights } = props
+  const onType = (changes: Partial<Band>): void => typeBand({ ...band, ...changes })
+  const onChange = (changes: Partial<Band>): void => changeBand({ ...band, ...changes })
   return (
     <>
       {BAND_EDGES.map(({ edge, label }) => (
@@ -88,7 +63,7 @@ function BandFields({ band, walls, onType, onChange, onPointAtWall, ...heights }
           {...heights}
           key={edge}
           label={label}
-          height={band[edge]}
+          measure={band[edge]}
           onType={(height) => onType({ [edge]: height })}
           onChange={(height) => onChange({ [edge]: height })}
         />
@@ -106,6 +81,42 @@ function BandFields({ band, walls, onType, onChange, onPointAtWall, ...heights }
   )
 }
 
+interface WallPartFieldsProps extends Omit<
+  FinishAreaFieldsProps,
+  'region' | 'problems' | 'shapes' | 'onUpdate'
+> {
+  part: Band | Outline
+  edit: LiveEntryEdit
+  /** Takes the part while a length of it is typed. */
+  onType: (part: Band | Outline) => void
+  onChange: (part: Band | Outline) => void
+}
+
+/** The fields of a part on the walls, and its diagram. */
+function WallPartFields({
+  part,
+  startFace,
+  focusAfterChange,
+  backdropOf,
+  onPointAtWall,
+  ...fields
+}: WallPartFieldsProps) {
+  return (
+    <>
+      {part.kind === 'band' ? (
+        <BandFields {...{ ...fields, onPointAtWall }} band={part} />
+      ) : (
+        <FinishAreaOutline {...{ ...fields, focusAfterChange }} outline={part} />
+      )}
+      {/* A click on another wall opens the diagram on that wall. */}
+      <FinishAreaDiagram
+        {...{ ...fields, part, startFace, backdropOf }}
+        key={startFace && faceKey(startFace)}
+      />
+    </>
+  )
+}
+
 interface PartFieldsProps extends Omit<FinishAreaFieldsProps, 'edit' | 'onUpdate'> {
   edit: LiveEntryEdit
   /** Takes the parts while a length of one is typed. */
@@ -113,38 +124,28 @@ interface PartFieldsProps extends Omit<FinishAreaFieldsProps, 'edit' | 'onUpdate
   onChange: (parts: FinishRegion['parts']) => void
 }
 
-/** The parts of an area, and the heights and the walls of the chosen one. */
-function PartFields({
-  region,
-  problems,
-  shapes,
-  startFace,
-  focusAfterChange,
-  onType,
-  onChange,
-  ...fields
-}: PartFieldsProps) {
+/** The parts of an area, and the fields of the chosen one. */
+function PartFields({ region, problems, shapes, onType, onChange, ...fields }: PartFieldsProps) {
   const { parts } = region
+  const { walls, startFace, focusAfterChange } = fields
   const [lastChosen, setLastChosen] = useState(0)
   // An undo can take the chosen part away.
   const chosen = Math.min(lastChosen, parts.length - 1)
   const part = parts[chosen]
-  const withBand = (band: Band): FinishRegion['parts'] =>
-    parts.map((other) => (other === part ? band : other))
+  const withPart = (next: Band | Outline): FinishRegion['parts'] =>
+    parts.map((other) => (other === part ? next : other))
   return (
     <>
       <FinishAreaParts
-        {...{ region, chosen, problems, shapes, startFace, focusAfterChange, onChange }}
-        walls={fields.walls}
+        {...{ region, chosen, problems, shapes, walls, startFace, focusAfterChange, onChange }}
         onChoose={setLastChosen}
       />
-      {part?.kind === 'band' && (
-        <BandFields
-          {...fields}
+      {(part?.kind === 'band' || part?.kind === 'outline') && (
+        <WallPartFields
+          {...{ ...fields, part }}
           key={chosen}
-          band={part}
-          onType={(changes) => onType(withBand({ ...part, ...changes }))}
-          onChange={(changes) => onChange(withBand({ ...part, ...changes }))}
+          onType={(next) => onType(withPart(next))}
+          onChange={(next) => onChange(withPart(next))}
         />
       )}
     </>

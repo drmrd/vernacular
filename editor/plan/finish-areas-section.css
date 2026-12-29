@@ -37,6 +37,19 @@
   gap: var(--space-1);
 }
 
+/* The number of a corner keeps its width, and the fields beside it take the rest of the panel. */
+.finish-areas__corners {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0 var(--space-2);
+}
+
+.finish-areas__corners th {
+  width: 2ch;
+  padding-inline-end: var(--space-2);
+  vertical-align: top;
+}
+
 .finish-areas__wall {
   display: block;
 }

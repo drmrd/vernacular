@@ -30,6 +30,7 @@ import {
 } from '../../core'
 import { useSurfaceSelection } from '../../bridge'
 import { areaNameOf, startingShapes } from '../paint/finish-area-shapes'
+import { faceBackdrops } from '../plan/face-backdrops'
 import type { NamedWall } from '../plan/finish-area-walls'
 import { FinishAreasSection, type FinishAreasSectionProps } from '../plan/finish-areas-section'
 import { useLiveEdit } from '../plan/use-live-edit'
@@ -127,6 +128,7 @@ function useAreasOnPlan({ target, project, graph, geometry }: ScopeAreasProps) {
   const room = target.kind === 'room' ? target.room : undefined
   const wallTopMm = storyWallTopMm(graph.walls.filter((wall) => wall.floorId === floorId))
   const northBearing = site?.northBearing
+  const { openings } = graph
   return useMemo(() => {
     const scope = scopeOf(room, floorId)
     const input = { geometry: planWithScope(geometry, room), wallTopMm, regions, paint }
@@ -138,8 +140,9 @@ function useAreasOnPlan({ target, project, graph, geometry }: ScopeAreasProps) {
       walls: namedWalls(faces, geometry, { kind: scope.kind, northBearing, extentOf }),
       scopeHeightMm: faces[0] && extentOf(faces[0].face)?.topMm,
       problemsOf: ({ id }: FinishRegion) => problems.filter(({ regionId }) => regionId === id),
+      backdropsOf: faceBackdrops(input, { extentOf, openings }),
     }
-  }, [geometry, floorId, room, wallTopMm, regions, paint, northBearing])
+  }, [geometry, floorId, room, wallTopMm, regions, paint, northBearing, openings])
 }
 
 type AreaActions = Pick<
@@ -216,13 +219,17 @@ const SHAPES = {
 export function ScopeAreas(props: ScopeAreasProps) {
   const { target, startFace, project, chosen } = props
   const regions = regionsOf(project, target)
-  const { faces, walls, scopeHeightMm, problemsOf } = useAreasOnPlan(props)
+  const { faces, walls, scopeHeightMm, problemsOf, backdropsOf } = useAreasOnPlan(props)
   const actions = useAreaActions(props, regions, faces)
   const surfaceSelection = useSurfaceSelection()
   const part = partInScope(target)
   return (
     <FinishAreasSection
-      areas={[...regions].reverse().map((region) => ({ region, problems: problemsOf(region) }))}
+      areas={[...regions].reverse().map((region) => ({
+        region,
+        problems: problemsOf(region),
+        backdropOf: backdropsOf(region),
+      }))}
       activeAreaId={chosen?.id}
       isFinished={(region) => ownSurfacePaint(project, finishRegionRef(region)) !== undefined}
       preferences={preferencesForUnits(project.meta.units)}
