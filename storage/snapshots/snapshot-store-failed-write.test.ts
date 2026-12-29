@@ -51,6 +51,16 @@ describe('a snapshot write that fails', () => {
     expect(await directory.list(AUTOSAVE_DIRECTORY)).toEqual([])
   })
 
+  it('keeps an older rolling snapshot that has no session-start snapshot beside it', async () => {
+    const directory = await holding({ [OLDER_ROLLING_PATH]: OLDER_ROLLING_BYTES })
+    const { error } = refuseWritesTo(directory, ROLLING_PATH)
+
+    await expect(writeSnapshotTo(directory)).rejects.toBe(error)
+
+    expect(await directory.list(AUTOSAVE_DIRECTORY)).toEqual(['snapshot-100.json'])
+    expect(await directory.readFile(OLDER_ROLLING_PATH)).toEqual(OLDER_ROLLING_BYTES)
+  })
+
   it('keeps the session-start snapshot and the rolling snapshot of earlier writes', async () => {
     const directory = await holding({
       [SESSION_START_PATH]: SESSION_START_BYTES,
