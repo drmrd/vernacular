@@ -99,7 +99,7 @@ function stretchesOfScope(
   return scope.floorId === geometry.floorId ? outdoor : []
 }
 
-function isSameFace(one: WallFaceId, other: WallFaceId): boolean {
+export function isSameFace(one: WallFaceId, other: WallFaceId): boolean {
   return one.wallId === other.wallId && one.side === other.side
 }
 
@@ -110,7 +110,7 @@ function topOfScope({ geometry, wallTopMm }: FinishRegionInput, scope: FinishReg
 }
 
 /** One wall side of a scope, with the stretches of it that a person sees. */
-interface ScopeSide extends WallFaceId {
+export interface ScopeSide extends WallFaceId {
   stretches: readonly AlongRange[]
   extent: FaceExtent
 }
@@ -139,7 +139,7 @@ export function faceExtent(
 }
 
 /** The spans of the run on one wall side. The run `all` spans the whole side. */
-function spansOnFace(run: FaceRun, face: WallFaceId): Pick<FaceSpan, 'from' | 'to'>[] {
+export function spansOnFace(run: FaceRun, face: WallFaceId): Pick<FaceSpan, 'from' | 'to'>[] {
   if (run.kind === 'faces') return run.spans.filter((span) => isSameFace(span, face))
   const isLeftOut = (run.except ?? []).some((except) => isSameFace(except, face))
   return isLeftOut ? [] : [{}]
@@ -171,31 +171,32 @@ function bandPieces(
 
 const MINIMUM_CORNERS = 3
 
-/** The corners of an outline on a face of that extent, less those in the middle of a straight side. */
-function outlineRing(extent: FaceExtent, corners: readonly OutlineCorner[]): Point[] {
-  const points = corners.map(({ along, up }) => ({
-    x: alongAt(extent, along),
-    y: heightAt(extent, up),
-  }))
-  return withoutCornersOnSides(points, LENGTH_TOLERANCE_MM)
-}
-
-/** Why an outline on a face of that extent covers nothing, or undefined when it covers a polygon. */
+/** Why the corners of an outline bound no polygon, or undefined when they bound one. */
 export function outlineProblem(
-  extent: FaceExtent,
-  corners: readonly OutlineCorner[],
+  corners: readonly Point[],
 ): 'too-few-corners' | 'outline-crosses-itself' | undefined {
   if (corners.length < MINIMUM_CORNERS) return 'too-few-corners'
-  const ring = outlineRing(extent, corners)
+  const ring = withoutCornersOnSides(corners, LENGTH_TOLERANCE_MM)
   return ring.length < MINIMUM_CORNERS || crossesItself(ring) ? 'outline-crosses-itself' : undefined
+}
+
+/** Convex parts of the polygon that the corners of an outline bound. None when they bound none. */
+export function outlineParts(corners: readonly Point[]): Point[][] {
+  return outlineProblem(corners) === undefined
+    ? convexParts(withoutCornersOnSides(corners, LENGTH_TOLERANCE_MM))
+    : []
+}
+
+/** The corners of an outline on a face of that extent. */
+export function cornersOnFace(extent: FaceExtent, corners: readonly OutlineCorner[]): Point[] {
+  return corners.map(({ along, up }) => ({ x: alongAt(extent, along), y: heightAt(extent, up) }))
 }
 
 function outlinePieces(
   { corners }: Extract<FinishRegionPart, { kind: 'outline' }>,
   { extent, stretches }: ScopeSide,
 ): FacePolygon[] {
-  if (outlineProblem(extent, corners) !== undefined) return []
-  const parts = convexParts(outlineRing(extent, corners))
+  const parts = outlineParts(cornersOnFace(extent, corners))
   return stretches
     .flatMap(({ fromMm, toMm }) =>
       rectangle({ x: fromMm, y: extent.bottomMm }, { x: toMm, y: extent.topMm }),
@@ -226,16 +227,19 @@ export function finishRegionFaces(input: FinishRegionInput, regionId: string): F
     .flatMap((region) => facesOfRegion(input, region))
 }
 
-export function wallFaceCovers(input: FinishRegionInput): WallFaceCovers[] {
-  const { geometry, regions = [], paint = {} } = input
-  const topmostFirst = regions
+/** The regions that have a paint entry, topmost first. */
+export function paintedRegions({ regions = [], paint = {} }: FinishRegionInput): FinishRegion[] {
+  return regions
     .filter((region) => Object.hasOwn(paint, surfaceKey(finishRegionRef(region))))
     .reverse()
-    .map((region) => ({
-      surface: finishRegionRef(region),
-      faces: facesOfRegion(input, region),
-    }))
-  return geometry.network.walls
+}
+
+export function wallFaceCovers(input: FinishRegionInput): WallFaceCovers[] {
+  const topmostFirst = paintedRegions(input).map((region) => ({
+    surface: finishRegionRef(region),
+    faces: facesOfRegion(input, region),
+  }))
+  return input.geometry.network.walls
     .flatMap(({ id }) => [
       { wallId: id, side: 'left' as const },
       { wallId: id, side: 'right' as const },

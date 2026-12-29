@@ -15,7 +15,7 @@ import {
   sidesOfScope,
   type FinishRegionInput,
 } from './finish-region-covers'
-import { visibleStretches } from './visible-wall-stretches'
+import { visibleStretches, type WallSideStretch } from './visible-wall-stretches'
 import { roofedRoomBeside, roofedRoomFinder, wallPieces } from './wall-pieces'
 
 /** The wall side that a person comes to next. */
@@ -43,6 +43,17 @@ interface Passage {
   side: WallFaceId['side']
 }
 
+/** A passage that a person sees, with its ends along the wall. */
+interface VisiblePassage extends Passage, WallSideStretch {}
+
+/** A visible stretch of a wall side, with those that a person passes before and after it. */
+export interface StretchInWalk {
+  stretch: WallSideStretch
+  /** Undefined at a free end of the wall. */
+  before: WallSideStretch | undefined
+  after: WallSideStretch | undefined
+}
+
 /** The passages of one way around, the last one followed by the first. */
 type Contour = readonly Passage[]
 
@@ -67,7 +78,7 @@ function isOnFace({ edge, side }: Passage, face: WallFaceId): boolean {
 }
 
 /** The visible passages of the scope in wall order, those of one face in the order of the walk. */
-function passagesOfScope(geometry: FloorPlanGeometry, scope: FinishRegionScope): Passage[] {
+function passagesOfScope(geometry: FloorPlanGeometry, scope: FinishRegionScope): VisiblePassage[] {
   // Absent outdoors, as the roofed room beside an outdoor face is.
   const room = roomOfScope(geometry, scope)
   const edgesOfWall = edgesByWallId(geometry.network.edges)
@@ -187,6 +198,43 @@ function loopsOfScope(
   return [...loops.filter(isOutline), ...loops.filter((loop) => !isOutline(loop))]
 }
 
+/** The ways around, less the passages that are not among the visible ones. */
+function visibleContours<Visible extends Passage>(
+  contours: readonly Contour[],
+  passages: readonly Visible[],
+): Visible[][] {
+  const visible = new Map(passages.map((passage) => [passageKey(passage), passage]))
+  return contours.map((contour) =>
+    contour.flatMap((passage) => visible.get(passageKey(passage)) ?? []),
+  )
+}
+
+/** The passage one step along the contour. None at a free end, where the same edge follows. */
+function passageBeside<Walked extends Passage>(
+  contour: readonly Walked[],
+  index: number,
+  step: 1 | -1,
+): Walked | undefined {
+  const next = contour.at((index + step) % contour.length) as Walked
+  return next.edge === contour[index]?.edge ? undefined : next
+}
+
+/** The visible stretches of the scope, less those over the mouth of a bay, which have no wall. */
+export function stretchesInWalk(
+  geometry: FloorPlanGeometry,
+  scope: FinishRegionScope,
+): StretchInWalk[] {
+  const passages = passagesOfScope(geometry, scope)
+  const contours = contoursThrough(geometry.network, passages, () => true)
+  return visibleContours(contours, passages).flatMap((contour) =>
+    contour.map((stretch, index) => ({
+      stretch,
+      before: passageBeside(contour, index, -1),
+      after: passageBeside(contour, index, 1),
+    })),
+  )
+}
+
 /** The face one step along the contour. None at a free end, where the same edge follows. */
 function neighborOf(
   { contours, passagesAlong }: ScopeWalk,
@@ -227,11 +275,8 @@ export function scopeFaces(input: FinishRegionInput, scope: FinishRegionScope): 
     ...new Set(sides.flatMap((side) => passagesAlongFace(network, inWallOrder, side))),
   ]
   const contours = contoursThrough(network, passages, () => true)
-  const visible = new Set(passages.map(passageKey))
   const walk: ScopeWalk = {
-    contours: contours.map((contour) =>
-      contour.filter((passage) => visible.has(passageKey(passage))),
-    ),
+    contours: visibleContours(contours, passages),
     passagesAlong: (face) => passagesAlongFace(network, passages, face),
   }
   const faces = sides.map(({ wallId, side }) => withNeighbors(walk, { wallId, side }))

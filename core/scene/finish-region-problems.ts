@@ -1,5 +1,7 @@
-import type { FinishRegion, FinishRegionPart } from '../model/finish-regions'
+import type { FinishRegion, FinishRegionPart, WallFaceId } from '../model/finish-regions'
+import { cornersOnCeiling } from './finish-region-ceiling-covers'
 import {
+  cornersOnFace,
   faceExtent,
   isScopeOnStory,
   outlineProblem,
@@ -9,7 +11,18 @@ import {
 export interface FinishRegionProblem {
   regionId: string
   partIndex: number
-  problem: 'wall-not-in-scope' | 'outline-crosses-itself' | 'too-few-corners'
+  problem: 'wall-not-in-scope' | 'outline-crosses-itself' | 'too-few-corners' | 'no-ceiling-outside'
+}
+
+function isOnCeiling({ kind }: FinishRegionPart): boolean {
+  return kind === 'ceiling-band' || kind === 'ceiling-side' || kind === 'ceiling-outline'
+}
+
+/** The wall sides that a part is measured from. The run `all` names none. */
+function facesNamedBy(part: Exclude<FinishRegionPart, { kind: 'outline' }>): readonly WallFaceId[] {
+  if (part.kind === 'ceiling-side') return part.lines.flatMap(({ from, to }) => [from, to])
+  if (part.kind === 'ceiling-outline') return part.corners
+  return part.run.kind === 'faces' ? part.run.spans : []
 }
 
 function problemOfPart(
@@ -19,17 +32,24 @@ function problemOfPart(
 ): FinishRegionProblem['problem'] | undefined {
   if (part.kind === 'outline') {
     const extent = faceExtent(input, scope, part)
-    return extent === undefined ? 'wall-not-in-scope' : outlineProblem(extent, part.corners)
+    return extent === undefined
+      ? 'wall-not-in-scope'
+      : outlineProblem(cornersOnFace(extent, part.corners))
   }
-  if (part.kind !== 'band' || part.run.kind !== 'faces') return undefined
-  const isOutOfScope = part.run.spans.some((span) => faceExtent(input, scope, span) === undefined)
-  return isOutOfScope ? 'wall-not-in-scope' : undefined
+  if (scope.kind === 'story-exterior' && isOnCeiling(part)) return 'no-ceiling-outside'
+  const isOutOfScope = facesNamedBy(part).some(
+    (face) => faceExtent(input, scope, face) === undefined,
+  )
+  if (isOutOfScope) return 'wall-not-in-scope'
+  return part.kind === 'ceiling-outline'
+    ? outlineProblem(cornersOnCeiling(input, scope, part.corners))
+    : undefined
 }
 
 /**
- * The parts that name a wall side which does not face the scope of their region now, and the
- * outlines that bound no polygon. A region of another story, or of a room record that binds to no
- * room of this one, has no problem here.
+ * The parts that name a wall side which does not face the scope of their region now, the outlines
+ * that bound no polygon, and the ceiling parts of a region outdoors. A region of another story, or
+ * of a room record that binds to no room of this one, has no problem here.
  */
 export function finishRegionProblems(input: FinishRegionInput): FinishRegionProblem[] {
   return (input.regions ?? [])
