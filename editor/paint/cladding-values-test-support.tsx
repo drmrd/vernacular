@@ -75,10 +75,7 @@ export function renderCladdingValues({
  * that the room has now, as an inspector of the room gives it. The first write on a room names it,
  * which changes the ids in that surface.
  */
-export function renderRoomWallValues(
-  paint: Record<string, SurfaceTreatment>,
-  point: Point = LEFT_POINT,
-) {
+export function renderRoomWallValues(paint: Record<string, SurfaceTreatment>) {
   const project = twoRoomProject()
   project.paint = structuredClone(paint)
   const session: EditorSession = createEditorSession(project)
@@ -107,7 +104,7 @@ export function renderRoomWallValues(
       <button type="button">Elsewhere</button>
     </EditorSessionProvider>
   )
-  const view = render(values(point))
+  const view = render(values(LEFT_POINT))
   const show = (at: Point) => view.rerender(values(at))
   return { session, show }
 }

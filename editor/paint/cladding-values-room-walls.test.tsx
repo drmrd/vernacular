@@ -3,6 +3,7 @@ import { act } from '@testing-library/react'
 import type { EditorSession } from '../../bridge'
 import {
   patternTreatment,
+  renameFloor,
   roomSurfaceKey,
   type SurfaceRef,
   type SurfaceTreatment,
@@ -19,6 +20,7 @@ installFakeClock()
 const STORY: SurfaceRef = { kind: 'story-walls', floorId: GROUND_FLOOR_ID }
 const COLORS = [DISTINCT_COLORS[0]!.color, DISTINCT_COLORS[1]!.color]
 const STORY_SCALE = 300
+const NEW_FLOOR_NAME = 'Main floor'
 const PAPER = patternTreatment('striped-wallpaper', STORY_SCALE, COLORS)
 const STORY_PAINT = paintOf([STORY, PAPER])
 
@@ -42,14 +44,19 @@ const repeatField = () => textField('Repeat')
  * Types each key into whatever holds the focus, as a user does, and rests after each, which is long
  * enough for the value so far to be stored.
  */
-async function typeWithPauses(keys: string[]): Promise<void> {
+async function pressWithPauses(keys: string[]): Promise<void> {
   const input = repeatField()
-  await typingUser().clear(input)
   for (const key of keys) {
     await typingUser().keyboard(key)
     pause()
     expect(input).toHaveFocus()
   }
+}
+
+/** Types the keys as `pressWithPauses` does, in place of the value that the field shows. */
+async function typeWithPauses(keys: string[]): Promise<void> {
+  await typingUser().clear(repeatField())
+  await pressWithPauses(keys)
 }
 
 describe('a size typed for the walls of a room that shows the paper of its story', () => {
@@ -61,6 +68,23 @@ describe('a size typed for the walls of a room that shows the paper of its story
     expect(repeatField()).toHaveValue('120')
     expect(recordIds(session)).toHaveLength(1)
     expect(paintNow(session)).toStrictEqual(withRoomWalls(session, 120))
+  })
+
+  it('takes the next digit in the same field after another write has ended the edit', async () => {
+    const { session } = renderRoomWallValues(STORY_PAINT)
+    await typeWithPauses(['1'])
+    const input = repeatField()
+
+    act(() => {
+      session.dispatch(renameFloor(GROUND_FLOOR_ID, NEW_FLOOR_NAME))
+    })
+    await pressWithPauses(['2'])
+
+    expect(session.getProject().floors[0]!.name).toBe(NEW_FLOOR_NAME)
+    expect(repeatField()).toBe(input)
+    expect(input).toHaveFocus()
+    expect(recordIds(session)).toHaveLength(1)
+    expect(paintNow(session)).toStrictEqual(withRoomWalls(session, 12))
   })
 
   it('is one undo step, which takes back the entry and the record of the room', async () => {
