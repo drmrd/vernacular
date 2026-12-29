@@ -80,6 +80,7 @@ describe('a save with little free room', () => {
     const second = await saveAndLook(ports, handle, SECOND_EDIT)
 
     expect([first, second]).toEqual([savedAs(FIRST_EDIT), savedAs(SECOND_EDIT)])
+    expect(console.error).toHaveBeenCalledTimes(2)
   })
 
   it('gives the failure of the store and keeps the old project when the plan file does not fit', async () => {
@@ -102,5 +103,6 @@ describe('a save with little free room', () => {
 
     expect(left).toEqual(savedAs(FIRST_EDIT))
     expect(await ports.workspace.snapshots(PROJECT_ID).isRecoverable()).toBe(false)
+    expect(console.error).not.toHaveBeenCalled()
   })
 })
