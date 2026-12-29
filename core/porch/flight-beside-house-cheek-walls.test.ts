@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { southBay } from '../bay/bay-house-test-support'
-import type { PorchSteps } from '../model/porch'
+import type { PorchCheekWalls, PorchSteps } from '../model/porch'
 import { settledFlight, solidMetByFlight } from './flight-beside-house'
 import {
   BESIDE,
@@ -12,15 +12,19 @@ import {
   house,
   porchOf,
   SIDE_STEPS,
+  type PorchSides,
 } from './flight-beside-house-test-support'
+import type { HouseSolid } from './house-solids'
 import { DEFAULT_PORCH_CHEEK_WALLS } from './porch-cheek-walls'
 
 const LEVEL = cheekWalls('level', 300)
 
+const LOW_DECK_DROP_MM = 100
+
 /** The treads pass under the bay on brackets: the highest one ends below its bottom at -250. */
 function underAHangingBay(changes: Partial<PorchSteps>) {
   const asked = flight('east', 1400, changes)
-  const porch = porchOf(BESIDE, [asked], 100)
+  const porch = porchOf(BESIDE, [asked], LOW_DECK_DROP_MM)
   const context = contextOf(house([southBay({ support: 'bracket' })], -1500))
   return { porch, asked, context }
 }
@@ -51,6 +55,36 @@ describe('the cheek walls of a flight beside a bay on brackets', () => {
   })
 })
 
+describe('the cheek walls of a flight under a solid that hangs', () => {
+  /** A stone flight whose treads all end below the bottom of the solid at -250. */
+  function under(walls: PorchCheekWalls, solid: HouseSolid) {
+    const asked = flight('east', 1400, { material: 'stone', cheekWalls: walls })
+    const porch = porchOf(BESIDE, [], LOW_DECK_DROP_MM)
+    const context = { ...contextWith(solid), gradeElevation: -1500 }
+    return solidMetByFlight(porch, asked, context)
+  }
+
+  // The sloped top falls below -249 at x 2558.4, and the strip is drawn in by 1 mm from there.
+  it.each([
+    { west: 2557, met: true },
+    { west: 2558, met: false },
+  ])('counts a solid from x $west under sloped walls as met: $met', ({ west, met }) => {
+    const solid = block([west, 3500, -1500, -300], { bottom: -250 })
+
+    expect(under(DEFAULT_PORCH_CHEEK_WALLS, solid)).toBe(met ? solid : undefined)
+  })
+
+  it.each<{ place: string; sides: PorchSides; met: boolean }>([
+    { place: 'the wall on the start side', sides: [2100, 2300, -1800, -1200], met: true },
+    { place: 'the wall on the end side', sides: [2100, 2300, -200, 500], met: true },
+    { place: 'only the treads between them', sides: [2100, 2300, -1000, -400], met: false },
+  ])('counts a solid over $place as met: $met', ({ sides, met }) => {
+    const solid = block(sides, { bottom: -250 })
+
+    expect(under(LEVEL, solid)).toBe(met ? solid : undefined)
+  })
+})
+
 describe('how much of a solid a flight may share', () => {
   // The flight of `SIDE_STEPS` covers x 2000 to 3120 and y -1275 to -75. Its highest tread is -220.
   it.each([
@@ -58,6 +92,8 @@ describe('how much of a solid a flight may share', () => {
     { label: 'the width', reach: 1.1, solid: block([2500, 3000, -1800, -1273.9]), met: true },
     { label: 'the run', reach: 1, solid: block([3119, 3600, -700, -500]), met: false },
     { label: 'the run', reach: 1.1, solid: block([3118.9, 3600, -700, -500]), met: true },
+    { label: 'the deck end', reach: 1, solid: block([1500, 2001, -700, -500]), met: false },
+    { label: 'the deck end', reach: 1.1, solid: block([1500, 2001.1, -700, -500]), met: true },
     {
       label: 'the height',
       reach: 1,
