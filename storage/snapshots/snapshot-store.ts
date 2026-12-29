@@ -71,21 +71,37 @@ export class SnapshotStore {
     this.codec = options?.codec ?? {}
   }
 
+  /**
+   * Writes the session-start snapshot when there is none, then a rolling snapshot. A rolling write
+   * that fails takes the session-start snapshot of this call back, so that it does not hold the
+   * room the save needs. One from an earlier write is an older copy and stays.
+   */
   async writeSnapshot(project: Project): Promise<void> {
     const bytes = encodeForWrite(project, undefined, this.codec)
-    await this.ensureSessionStart(bytes)
-    await this.directory.writeFile(
-      `${AUTOSAVE_DIRECTORY}/${SNAPSHOT_PREFIX}${this.now()}${SNAPSHOT_SUFFIX}`,
-      bytes,
-    )
+    const wroteSessionStart = await this.ensureSessionStart(bytes)
+    try {
+      await this.directory.writeFile(
+        `${AUTOSAVE_DIRECTORY}/${SNAPSHOT_PREFIX}${this.now()}${SNAPSHOT_SUFFIX}`,
+        bytes,
+      )
+    } catch (error) {
+      if (wroteSessionStart) {
+        // The caller needs the write error, so a removal that also fails is dropped.
+        await this.directory
+          .removeFile(`${AUTOSAVE_DIRECTORY}/${SESSION_START_FILE}`)
+          .catch(() => undefined)
+      }
+      throw error
+    }
     await this.pruneOldestRollingSnapshots()
   }
 
-  private async ensureSessionStart(bytes: Uint8Array): Promise<void> {
+  /** Resolves with whether this call wrote the session-start snapshot. */
+  private async ensureSessionStart(bytes: Uint8Array): Promise<boolean> {
     const names = await this.directory.list(AUTOSAVE_DIRECTORY)
-    if (!names.includes(SESSION_START_FILE)) {
-      await this.directory.writeFile(`${AUTOSAVE_DIRECTORY}/${SESSION_START_FILE}`, bytes)
-    }
+    if (names.includes(SESSION_START_FILE)) return false
+    await this.directory.writeFile(`${AUTOSAVE_DIRECTORY}/${SESSION_START_FILE}`, bytes)
+    return true
   }
 
   /**
