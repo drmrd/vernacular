@@ -4,6 +4,7 @@ import type { PorchSteps } from '../../model/porch'
 import type { Project } from '../../model/types'
 import { settledFlight, solidMetByFlight } from '../../porch/flight-beside-house'
 import {
+  BESIDE,
   boxBay,
   cheekWalls,
   contextOf,
@@ -13,6 +14,7 @@ import {
   porchOf,
   SIDE_STEPS,
 } from '../../porch/flight-beside-house-test-support'
+import { clockwiseForm } from '../../porch/porch-samples-test-support'
 import { porchDispatcher, refusalOf } from './porch-commands-test-support'
 import {
   besideADeepBay,
@@ -119,6 +121,23 @@ describe('setting porch steps that are stored in the way of the house', () => {
     expect(stepsAfterSetting(project, SIDE_STEPS, ...others)).toEqual([SIDE_STEPS, ...others])
   })
 
+  it('leaves the second flight where it is with a new material, after a clear first one', () => {
+    const project = besideTheBay(FRONT, SIDE_STEPS)
+    expectInTheWay(project, SIDE_STEPS)
+    const sent: PorchSteps = { ...SIDE_STEPS, material: 'stone' }
+
+    expect(stepsAfterSetting(project, FRONT, sent)).toEqual([FRONT, sent])
+  })
+
+  it('leaves the flight of a porch stored clockwise where it is with a new material', () => {
+    // Stored clockwise, the east edge runs from the house, so 600 is 1400 along the wound edge.
+    const porch = clockwiseForm(porchOf(BESIDE, [flight('east', 600)]))
+    const project = withPorch(house([southBay()]), porch)
+    const sent: PorchSteps = { ...SIDE_STEPS, material: 'stone' }
+
+    expect(stepsAfterSetting(project, sent)).toEqual([sent])
+  })
+
   it('moves a narrower flight to the nearest free place', () => {
     const project = besideTheBay(SIDE_STEPS)
     const sent = { ...SIDE_STEPS, width: 1000 }
@@ -145,9 +164,12 @@ describe('setting porch steps stored in the way with no free place on their edge
     expect(settled.flight).toBeUndefined()
   }
 
-  it('stores a narrower, moved flight as it was sent', () => {
+  it.each<{ label: string; change: Partial<PorchSteps> }>([
+    { label: 'a narrower, moved flight', change: { width: 1000, position: 800 } },
+    { label: 'a moved flight of the same size', change: { position: 800 } },
+  ])('stores $label as it was sent', ({ change }) => {
     const project = besideADeepBay(stored)
-    const sent = { ...stored, width: 1000, position: 800 }
+    const sent = { ...stored, ...change }
     expectNoFreePlace(project, sent)
 
     expect(stepsAfterSetting(project, sent)).toEqual([sent])
@@ -156,7 +178,7 @@ describe('setting porch steps stored in the way with no free place on their edge
   it.each<{ label: string; change: Partial<PorchSteps>; name: string }>([
     { label: 'a wider flight', change: { width: 1300, position: 800 }, name: 'a bay window' },
     { label: 'a deeper tread', change: { treadDepth: 300 }, name: 'a bay window' },
-    { label: 'another edge', change: { edgeId: 'west', position: 750 }, name: 'a chimney' },
+    { label: 'another edge', change: { edgeId: 'west' }, name: 'a chimney' },
   ])('refuses $label', ({ change, name }) => {
     const project = besideADeepBay(stored)
     const before = structuredClone(project)
