@@ -184,7 +184,7 @@ describe('Inspector floor period', () => {
 })
 
 describe('Inspector periods that are stored but not offered', () => {
-  it('shows unlisted periods as they are stored, without writing the project', () => {
+  it('shows unlisted periods as unknown with their stored id, without writing the project', () => {
     const { session, before } = renderHouse({ period: 'modern', groundPeriod: 'stone-age' })
 
     expect(selectedText(projectSelect())).toBe('Unknown (modern)')
