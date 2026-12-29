@@ -12,6 +12,7 @@ import {
 } from './buried-wall-ends'
 import { type FanOptions, isSelfLoop, junctionFans, type JunctionFans } from './junction-fans'
 import type { Spoke } from './junction-wedges'
+import { withoutBackwardFaces } from './short-wall-pieces'
 import {
   cornerEnds,
   type JunctionEnds,
@@ -86,7 +87,8 @@ export function wallFootprints(
   thicknessByEdge: number[],
   options?: FanOptions,
 ): WallFootprint[] {
-  return resolveWallEnds(graph, thicknessByEdge, options?.fans ?? junctionFans(graph)).footprints
+  const fans = options?.fans ?? junctionFans(graph)
+  return withoutBackwardFaces(graph, resolveWallEnds(graph, thicknessByEdge, fans).footprints)
 }
 
 /** The footprint of every edge, with how the walls end at each junction where two or more stand. */
