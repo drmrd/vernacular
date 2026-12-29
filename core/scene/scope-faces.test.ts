@@ -130,7 +130,7 @@ describe('scopeFaces of a room with walls that stand inside it', () => {
 
     const lines = faceLines(houseInput({ walls: [...partitioned(), ...closet] }), LEFT)
 
-    expect(lines.slice(0, 7)).toEqual([
+    expect(lines).toEqual([
       'south left: west left end | partition left start',
       `cw left: south left ${BETWEEN_ITS_ENDS} | cn left start`,
       'cn left: cw left end | ce left start',
