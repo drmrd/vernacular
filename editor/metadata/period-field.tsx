@@ -13,7 +13,7 @@ import { Field, UnknownOption } from '../design-system'
 export interface PeriodFieldProps {
   inputId: string
   label: string
-  /** The stored period. A period that the registry does not list shows as it is stored. */
+  /** The stored period, which the registry may not list. */
   period: PeriodId
   hint?: string
   onPick: (period: PeriodId) => void
