@@ -110,21 +110,26 @@ export function tiledImageTreatment(
 }
 
 /**
- * The color a surface shows without an image: solid color, first pattern color, tint, or neutral.
- * A color that cannot be read shows as `shownColor` says.
+ * The color that stands for a surface as it is stored: solid color, first pattern color, tint, or
+ * neutral.
  */
-export function surfaceTint(treatment: SurfaceTreatment | undefined): Color {
+function storedTint(treatment: SurfaceTreatment | undefined): Color {
   if (treatment === undefined) {
     return NEUTRAL_COLOR
   }
   switch (treatment.kind) {
     case 'solid':
-      return shownColor(treatment.color)
+      return treatment.color
     case 'tiled-image':
-      return shownColor(treatment.tint)
+      return treatment.tint
     case 'pattern':
-      return shownColor(treatment.colors[0] ?? NEUTRAL_COLOR)
+      return treatment.colors[0] ?? NEUTRAL_COLOR
   }
+}
+
+/** The color a surface shows without an image: its stored tint, drawn as `shownColor` says. */
+export function surfaceTint(treatment: SurfaceTreatment | undefined): Color {
+  return shownColor(storedTint(treatment))
 }
 
 /** The sRGB hex a 2D plan tints a surface with: the solid color, a pattern's base color, or a tint. */
