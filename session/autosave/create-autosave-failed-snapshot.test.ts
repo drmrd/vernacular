@@ -59,6 +59,12 @@ function setUp(
     prune: async () => {
       order.push('prune')
     },
+    releaseSpareCopies: async () => {
+      order.push('releaseSpareCopies')
+    },
+    releaseSessionStart: async () => {
+      order.push('releaseSessionStart')
+    },
   }
   const autosave = createAutosave({
     session,
