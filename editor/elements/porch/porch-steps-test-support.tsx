@@ -21,6 +21,7 @@ import {
   PORCH_KIND_ID,
   porchPlacement,
   withNewPorchSteps,
+  type Bay,
   type Point,
   type Porch,
   type PorchSteps,
@@ -117,9 +118,16 @@ export function frontPorchWithItsWestSideFull(): Porch {
   return { ...porch, steps: [...porch.steps, ...westSideFlights(porch)] }
 }
 
+interface ProjectHeld {
+  readonly upperFloor: boolean
+  readonly walls: Wall[]
+  readonly bays: Bay[]
+  readonly units: UnitSystem
+}
+
 function projectHolding(
   porch: Porch | undefined,
-  { upperFloor, walls, units }: { upperFloor: boolean; walls: Wall[]; units: UnitSystem },
+  { upperFloor, walls, bays, units }: ProjectHeld,
 ): Project {
   const project = createEmptyProject({
     name: 'House',
@@ -127,7 +135,10 @@ function projectHolding(
     units,
     appVersion: '0.0.0',
   })
-  const ground = createFloor('Ground', { id: GROUND_FLOOR_ID, walls })
+  const ground = {
+    ...createFloor('Ground', { id: GROUND_FLOOR_ID, walls }),
+    ...(bays.length === 0 ? {} : { bays }),
+  }
   project.floors = [porch === undefined ? ground : { ...ground, porches: [porch] }]
   if (upperFloor) {
     const elevation = ground.defaultCeilingHeight
@@ -248,6 +259,8 @@ export interface MountSelectedPorchOptions {
   readonly scenePane?: boolean
   /** The walls of the ground floor, by default those of the invented rectangular story. */
   readonly walls?: Wall[]
+  /** The bay windows of the ground floor, by default none. */
+  readonly bays?: Bay[]
   /** The units of the project, by default metric. */
   readonly units?: UnitSystem
 }
@@ -262,12 +275,13 @@ export function mountSelectedPorch(
     upperFloor = false,
     addedByCommand = false,
     walls = rectangleWalls(),
+    bays = [],
     units = 'metric',
     ...inShell
   }: MountSelectedPorchOptions = {},
 ) {
   const session = createEditorSession(
-    projectHolding(addedByCommand ? undefined : porch, { upperFloor, walls, units }),
+    projectHolding(addedByCommand ? undefined : porch, { upperFloor, walls, bays, units }),
   )
   if (addedByCommand) session.dispatch(addPorch(GROUND_FLOOR_ID, porch))
   const sent = recordSentCommands(session)

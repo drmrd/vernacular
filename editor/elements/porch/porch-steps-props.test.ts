@@ -1,5 +1,11 @@
 import { describe, it, expect, vi } from 'vitest'
-import { setPorchSteps, startingFlightPlace, type Porch } from '../../../core'
+import {
+  porchContextOf,
+  setPorchSteps,
+  startingFlightPlace,
+  type Chimney,
+  type Porch,
+} from '../../../core'
 import {
   porchWithNoRoomForAFlight,
   porchWithFlightsOnTwoSides,
@@ -13,8 +19,28 @@ import {
 } from './porch-inspector-test-support'
 import { porchStepsListProps } from './porch-steps-props'
 
-function propsFor(porch: Porch, options: PorchProjectOptions = {}) {
-  const project = projectWithPorches([porch], options)
+/** Stands along the whole east side of the sample porch, where its flights would run. */
+const CHIMNEY_EAST_OF_THE_PORCH: Chimney = {
+  id: 'chimney',
+  position: { x: 6305, y: 1200 },
+  width: 610,
+  depth: 2600,
+  rotation: 0,
+  baseFloorId: PORCH_FLOOR_ID,
+  heightAboveRoof: 900,
+}
+
+/** The sample porch whose only open side is the east one. */
+function porchOpenToTheEast(): Porch {
+  const porch = samplePorch({ steps: [] })
+  const outline = porch.outline.map((edge) =>
+    edge.id === 'east' ? edge : { ...edge, kind: 'attached' as const },
+  )
+  return { ...porch, outline }
+}
+
+function propsFor(porch: Porch, options: PorchProjectOptions = {}, chimneys: Chimney[] = []) {
+  const project = { ...projectWithPorches([porch], options), chimneys }
   const floor = project.floors[0]
   if (floor === undefined) throw new Error('The project has no floor')
   const press = vi.fn()
@@ -23,6 +49,7 @@ function propsFor(porch: Porch, options: PorchProjectOptions = {}) {
     porch,
     units: 'metric',
     site: project.site,
+    context: porchContextOf(project, floor),
     commit: vi.fn(),
     press,
   })
@@ -49,6 +76,26 @@ describe('porchStepsListProps with no placement to place steps on', () => {
     expect(props.onArmPlacement).toBeUndefined()
     expect(props.onArmFromKeyboard).toBeUndefined()
     expect(press).not.toHaveBeenCalled()
+  })
+})
+
+describe('porchStepsListProps when the house takes the last room', () => {
+  const WITH_RISERS = { gradeElevation: GRADE_WITH_RISERS_MM }
+
+  it('makes no flight available and says what the house puts beside the steps', () => {
+    const { props } = propsFor(porchOpenToTheEast(), WITH_RISERS, [CHIMNEY_EAST_OF_THE_PORCH])
+
+    expect(props.canAdd).toBe(false)
+    expect(props.noRoomReason).toBe('No open edge has room for steps beside a chimney')
+  })
+
+  it('gives no reason of the house when flights fill every open side', () => {
+    const { props } = propsFor(porchWithNoRoomForAFlight(), WITH_RISERS, [
+      CHIMNEY_EAST_OF_THE_PORCH,
+    ])
+
+    expect(props.canAdd).toBe(false)
+    expect(props.noRoomReason).toBeUndefined()
   })
 })
 

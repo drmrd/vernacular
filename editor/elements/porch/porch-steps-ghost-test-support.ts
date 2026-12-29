@@ -4,7 +4,7 @@ import {
   candidateFlight,
   flightCandidate,
   newFlightRun,
-  resolveGradeElevation,
+  porchContextOf,
   setSiteGradeElevation,
   type DrawnFlight,
   type FlightCandidate,
@@ -108,7 +108,7 @@ export function ghostReaders(mounted: MountedPorch) {
   const context = (): PorchContext => {
     const project = mounted.session.getProject()
     const floor = project.floors.find(({ id }) => id === GROUND_FLOOR_ID)!
-    return { floor, gradeElevation: resolveGradeElevation(project.site) }
+    return porchContextOf(project, floor)
   }
   const current = (): Porch => mounted.storedPorch() ?? mounted.porch
   const candidateAt = (point: Point, onPorch: Porch = current()): FlightCandidate | undefined =>
@@ -126,7 +126,7 @@ export function ghostReaders(mounted: MountedPorch) {
     ...mounted,
     /** The porch as the session stores it now. */
     current,
-    /** The levels the core measures a flight against, as the session has them now. */
+    /** The levels and the house the core measures a flight against, as the session has them now. */
     context,
     candidateAt,
     drawnAt,
