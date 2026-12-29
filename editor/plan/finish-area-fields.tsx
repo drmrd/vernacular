@@ -3,18 +3,16 @@ import {
   isSameFace,
   type FaceRun,
   type FinishRegion,
-  type FinishRegionPart,
   type HeightRef,
   type UnitPreferences,
   type WallFaceId,
 } from '../../core'
 import { Segmented } from '../design-system'
 import { CLADDING_FIELD_UNITS } from '../paint/cladding-field-units'
+import type { Band } from '../paint/finish-area-shapes'
 import { LengthField } from './length-field'
 import { NameField } from './name-field'
 import type { LiveEntryEdit } from './use-live-entry'
-
-type Band = Extract<FinishRegionPart, { kind: 'band' }>
 
 /** A wall side of the scope, with the name it has on screen. */
 export interface NamedWall {
