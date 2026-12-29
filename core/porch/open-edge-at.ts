@@ -6,6 +6,7 @@ import type { PorchEdge, Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { hasRoomForNewFlight, type NewFlightPlace } from './new-porch-steps'
 import { edgeEnd } from './porch-flight-span'
+import type { PorchContext } from './porch-levels'
 import { woundStoredPorch } from './porch-winding'
 
 interface EdgeUnderPoint {
@@ -15,14 +16,17 @@ interface EdgeUnderPoint {
   readonly hasRoom: boolean
 }
 
-function edgeUnderPoint(wound: Porch, edge: PorchEdge, point: Point): EdgeUnderPoint {
-  const end = edgeEnd(wound.outline, edge)
+function edgeUnderPoint(
+  outline: readonly PorchEdge[],
+  edge: PorchEdge,
+  point: Point,
+): Omit<EdgeUnderPoint, 'hasRoom'> {
+  const end = edgeEnd(outline, edge)
   const nearest = nearestPointOnSegment(point, edge.start, end)
   return {
     edge,
     position: distance(edge.start, nearest),
     gap: distance(point, nearest),
-    hasRoom: hasRoomForNewFlight(wound, edge),
   }
 }
 
@@ -76,18 +80,23 @@ function winnerOfTie(
  * nearer the point. The nearest open edge wins. Edges as near as the nearest one tie: those with
  * room for one more flight go first, then those whose previous edge in the outline is not in the
  * tie, then the id that sorts first. At a corner of two open edges with room, the edge that ends
- * there wins.
+ * there wins. With a context, an edge has room only where a flight stands clear of its solids.
  */
+// eslint-disable-next-line max-params -- a porch, a point, its reach, and the optional house around
 export function openEdgeAt(
   porch: Porch,
   point: Point,
   toleranceMm: number,
+  context?: PorchContext,
 ): NewFlightPlace | undefined {
   const wound = woundStoredPorch(porch)
   const { outline } = wound
   const withinReach = outline
     .filter((edge) => edge.kind === 'open')
-    .map((edge) => edgeUnderPoint(wound, edge, point))
+    .map((edge) => ({
+      ...edgeUnderPoint(outline, edge, point),
+      hasRoom: hasRoomForNewFlight(wound, edge, context),
+    }))
     .filter(({ gap }) => gap <= toleranceMm)
   const found = winnerOfTie(outline, nearestEdges(withinReach))
   if (found === undefined) return undefined
@@ -101,10 +110,10 @@ export function openEdgeAt(
  * the end of each edge along the counterclockwise outline, in outline order. Room is whatever
  * `hasRoomForNewFlight` finds.
  */
-export function freeOpenEdgeSegments(porch: Porch): [Point, Point][] {
+export function freeOpenEdgeSegments(porch: Porch, context?: PorchContext): [Point, Point][] {
   const wound = woundStoredPorch(porch)
   return wound.outline
     .filter((edge) => edge.kind === 'open')
-    .filter((edge) => hasRoomForNewFlight(wound, edge))
+    .filter((edge) => hasRoomForNewFlight(wound, edge, context))
     .map((edge): [Point, Point] => [edge.start, edgeEnd(wound.outline, edge)])
 }

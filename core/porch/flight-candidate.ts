@@ -4,8 +4,9 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { subtract } from '../geometry/vector'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
+import type { HouseSolid } from './house-solids'
 import { newFlightPreview, newFlightRun, type NewFlightPreview } from './new-flight-preview'
-import type { NewFlightPlace } from './new-porch-steps'
+import { solidInTheWayOnEdge, type NewFlightPlace } from './new-porch-steps'
 import { freeOpenEdgeSegments, openEdgeAt } from './open-edge-at'
 import type { PorchContext } from './porch-levels'
 import { flightFoot, type PorchFlight, type PorchTread } from './porch-steps'
@@ -30,22 +31,19 @@ export interface DrawnFlight {
 /** A flight snapped to a place on an open edge, or one floating at the aim. */
 export type FlightCandidate =
   | { readonly kind: 'snapped'; readonly place: NewFlightPlace; readonly preview: NewFlightPreview }
-  | ({ readonly kind: 'floating' } & DrawnFlight)
-
-function snappedCandidate(
-  porch: Porch,
-  aim: FlightAim,
-  context: PorchContext,
-): FlightCandidate | undefined {
-  const reach = aim.snapRadiusMm + newFlightRun(porch, context)
-  const place = openEdgeAt(porch, aim.point, reach)
-  const preview = place && newFlightPreview(porch, place, context)
-  return place && preview && { kind: 'snapped', place, preview }
-}
+  | ({
+      readonly kind: 'floating'
+      /** What of the house keeps a flight off the edge within reach, which has room otherwise. */
+      readonly blockedBy?: HouseSolid
+    } & DrawnFlight)
 
 /** The nearest point to `point` of the open edges with room for a flight. */
-function nearestFreeEdgePoint(porch: Porch, point: Point): Point | undefined {
-  return freeOpenEdgeSegments(porch)
+function nearestFreeEdgePoint(
+  porch: Porch,
+  point: Point,
+  context: PorchContext,
+): Point | undefined {
+  return freeOpenEdgeSegments(porch, context)
     .map(([start, end]) => nearestPointOnSegment(point, start, end))
     .reduce<Point | undefined>(
       (best, candidate) =>
@@ -77,30 +75,37 @@ function movedBy(preview: NewFlightPreview, offset: Point): Omit<DrawnFlight, 'l
 }
 
 /** The preview at the nearest open edge with room, moved so its foot is at the aim point. */
-function floatingCandidate(
+function floatingFlight(
   porch: Porch,
   aim: FlightAim,
   context: PorchContext,
-): FlightCandidate | undefined {
-  const nearest = nearestFreeEdgePoint(porch, aim.point)
-  const place = nearest && openEdgeAt(porch, nearest, LENGTH_TOLERANCE_MM)
+): DrawnFlight | undefined {
+  const nearest = nearestFreeEdgePoint(porch, aim.point, context)
+  const place = nearest && openEdgeAt(porch, nearest, LENGTH_TOLERANCE_MM, context)
   const preview = place && newFlightPreview(porch, place, context)
   if (preview === undefined) return undefined
   const offset = subtract(aim.point, footOf(preview))
-  return { kind: 'floating', ...movedBy(preview, offset), lift: aim.lift }
+  return { ...movedBy(preview, offset), lift: aim.lift }
 }
 
 /**
  * The flight snapped to the open edge within the aim's snap radius plus the run of a new flight,
  * when that edge has room; otherwise the flight of the nearest open edge with room, floating with
- * its foot at the aim. Undefined when no open edge of the porch has room for a flight.
+ * its foot at the aim. Room is what the solids of the context leave. Undefined when no open edge of
+ * the porch has room for a flight.
  */
 export function flightCandidate(
   porch: Porch,
   aim: FlightAim,
   context: PorchContext,
 ): FlightCandidate | undefined {
-  return snappedCandidate(porch, aim, context) ?? floatingCandidate(porch, aim, context)
+  const reach = aim.snapRadiusMm + newFlightRun(porch, context)
+  const place = openEdgeAt(porch, aim.point, reach, context)
+  const preview = place && newFlightPreview(porch, place, context)
+  if (place && preview) return { kind: 'snapped', place, preview }
+  const floating = floatingFlight(porch, aim, context)
+  const blockedBy = place && solidInTheWayOnEdge(porch, place.edgeId, context)
+  return floating && { kind: 'floating', ...floating, ...(blockedBy && { blockedBy }) }
 }
 
 /** The flight a view draws for a candidate of either kind. The lift of a snapped one is 0. */

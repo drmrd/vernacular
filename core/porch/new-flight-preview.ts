@@ -31,7 +31,7 @@ function spanOnEdge(
   return [shift(edge.start, along, startOf(flight)), shift(edge.start, along, endOf(flight))]
 }
 
-/** Undefined where `withNewPorchSteps(porch, place)` is undefined. */
+/** Undefined where `withNewPorchSteps(porch, place, context)` is undefined. */
 export function newFlightPreview(
   porch: Porch,
   place: NewFlightPlace,
@@ -39,7 +39,7 @@ export function newFlightPreview(
 ): NewFlightPreview | undefined {
   const wound = woundStoredPorch(porch)
   const edge = wound.outline.find((candidate) => candidate.id === place.edgeId)
-  const flight = withNewPorchSteps(wound, place)?.at(-1)
+  const flight = withNewPorchSteps(wound, place, context)?.at(-1)
   if (edge === undefined || flight === undefined) return undefined
   const [derived] = porchFlights({ ...wound, steps: [flight] }, porchLevels(wound, context))
   return derived && { flight, derived, span: spanOnEdge(wound.outline, edge, flight) }

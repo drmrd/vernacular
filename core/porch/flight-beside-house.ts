@@ -9,13 +9,16 @@ import { woundStoredPorch } from './porch-winding'
 /** Which solid is named when a flight meets more than one: the one with the lowest rank. */
 const NAMING_RANK: Readonly<Record<HouseSolidKind, number>> = { bay: 0, chimney: 1, wall: 2 }
 
+/** The solid that a sentence names when all of these are in the way. */
+export function solidToName(solids: readonly HouseSolid[]): HouseSolid | undefined {
+  return [...solids].sort((first, second) => NAMING_RANK[first.kind] - NAMING_RANK[second.kind])[0]
+}
+
 function solidMetAt(position: number, intervals: readonly SolidInterval[]): HouseSolid | undefined {
   const met = intervals.filter(
     ({ start, end }) => position > start + JOIN_DISTANCE_MM && position < end - JOIN_DISTANCE_MM,
   )
-  return met.sort(
-    (first, second) => NAMING_RANK[first.solid.kind] - NAMING_RANK[second.solid.kind],
-  )[0]?.solid
+  return solidToName(met.map(({ solid }) => solid))
 }
 
 /**
