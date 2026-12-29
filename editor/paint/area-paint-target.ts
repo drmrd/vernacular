@@ -9,6 +9,7 @@ import {
   type SurfaceRef,
   type WallSceneNode,
 } from '../../core'
+import { isAreaOn } from './area-surface'
 import { isStoryExteriorOfWalls, type PaintTargetScene } from './outdoor-paint-target'
 
 type AreasOfProject = Pick<PaintTargetScene, 'finishRegions'>
@@ -39,8 +40,8 @@ function isScopeOfWalls(
   )
 }
 
-/** Whether a surface is an area of a room that one of these walls faces, or of the outside of the
- *  story on which one of them stands outdoors. */
+/** Whether a surface is an area with a part on the walls of a room that one of these walls faces, or
+ *  on the outside of the story on which one of them stands outdoors. */
 export function isAreaOfWalls(
   surface: SurfaceRef,
   walls: readonly WallSceneNode[],
@@ -48,5 +49,5 @@ export function isAreaOfWalls(
 ): boolean {
   if (surface.kind !== 'finish-region') return false
   const area = finishRegions.find(({ id }) => id === surface.regionId)
-  return area !== undefined && isScopeOfWalls(area.scope, walls, graph)
+  return area !== undefined && isAreaOn(area, 'walls') && isScopeOfWalls(area.scope, walls, graph)
 }

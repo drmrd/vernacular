@@ -244,7 +244,7 @@ export function FinishAreasSection({
           key={`${fields.on} ${chosen.region.id}`}
           shapes={shapes}
           isUnfinished={isUnfinished(chosen.region)}
-          focusAfterChange={(controls) => focusAfterChange(() => controls)}
+          focusAfterChange={(controls) => focusAfterChange(() => [...controls, ADD_CONTROL])}
         />
       )}
     </div>
