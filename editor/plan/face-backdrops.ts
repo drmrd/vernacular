@@ -8,10 +8,11 @@ import {
   type FinishRegion,
   type FinishRegionInput,
   type OpeningSceneNode,
+  type Point,
   type WallFaceId,
 } from '../../core'
 import type { FaceRectangle } from './face-diagram-geometry'
-import { runsLeftToRight } from './face-side-words'
+import { seenFromLeftMm } from './face-side-words'
 
 /** What the diagram of a face shows behind the edited part, as a person who faces the wall sees it. */
 export interface FaceBackdrop {
@@ -26,6 +27,37 @@ interface FacesOfScope {
   openings: readonly OpeningSceneNode[]
 }
 
+/** A distance along the wall of a face as a distance from the left edge of its drawing. */
+type PlaceOnFace = (alongMm: number) => number
+
+/** An opening as a rectangle on the drawing of its wall face. */
+function openingOnFace(
+  { center, width, height, sillHeight }: OpeningSceneNode,
+  wallStart: Point,
+  placeMm: PlaceOnFace,
+): FaceRectangle {
+  const middleMm = placeMm(distance(wallStart, center))
+  return {
+    fromMm: middleMm - width / 2,
+    toMm: middleMm + width / 2,
+    bottomMm: sillHeight,
+    topMm: sillHeight + height,
+  }
+}
+
+/** The pieces of a face that other areas cover, as distances along its wall. */
+function piecesOfOthers(
+  covers: ReturnType<typeof wallFaceCovers>,
+  face: WallFaceId,
+  ownKey: string,
+): FacePolygon[] {
+  return covers
+    .filter((covered) => isSameFace(covered, face))
+    .flatMap((covered) => covered.covers)
+    .filter(({ surface }) => surfaceKey(surface) !== ownKey)
+    .flatMap(({ pieces }) => pieces)
+}
+
 /** The backdrop of each face for the diagram of an area, or none for a face outside the scope. */
 export function faceBackdrops(input: FinishRegionInput, { extentOf, openings }: FacesOfScope) {
   const covers = wallFaceCovers(input)
@@ -36,26 +68,14 @@ export function faceBackdrops(input: FinishRegionInput, { extentOf, openings }: 
       const extent = extentOf(face)
       const path = pathOf.get(face.wallId)
       if (extent === undefined || path === undefined) return undefined
-      const seenMm = (alongMm: number): number =>
-        runsLeftToRight(face.side) ? alongMm - extent.fromMm : extent.toMm - alongMm
+      const placeMm: PlaceOnFace = (alongMm) => seenFromLeftMm(face.side, extent, alongMm)
       return {
         openings: openings
           .filter(({ hostWallId }) => hostWallId === face.wallId)
-          .map(({ center, width, height, sillHeight }) => {
-            const middleMm = seenMm(distance(path.start, center))
-            return {
-              fromMm: middleMm - width / 2,
-              toMm: middleMm + width / 2,
-              bottomMm: sillHeight,
-              topMm: sillHeight + height,
-            }
-          }),
-        others: covers
-          .filter((covered) => isSameFace(covered, face))
-          .flatMap((covered) => covered.covers)
-          .filter(({ surface }) => surfaceKey(surface) !== ownKey)
-          .flatMap(({ pieces }) => pieces)
-          .map((piece) => piece.map(({ x, y }) => ({ x: seenMm(x), y }))),
+          .map((opening) => openingOnFace(opening, path.start, placeMm)),
+        others: piecesOfOthers(covers, face, ownKey).map((piece) =>
+          piece.map(({ x, y }) => ({ x: placeMm(x), y })),
+        ),
       }
     }
   }

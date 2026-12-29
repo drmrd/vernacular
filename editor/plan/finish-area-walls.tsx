@@ -9,7 +9,7 @@ import {
 } from '../../core'
 import { Segmented } from '../design-system'
 import { coversWall, faceKey } from './face-runs'
-import { seenEnds, spanWithSeenEnds, type SeenAlong } from './face-side-words'
+import { seenEnds, spanWithSeenEnds, WALL_ENDS, type SeenAlong } from './face-side-words'
 import { oneWallSpans, spansOnWalls, type OneWallSpans } from './one-wall-spans'
 import { OneWallField } from './one-wall-field'
 import { AlongField } from './place-fields'
@@ -105,10 +105,9 @@ function SpansWallField({ spans: { wall, movedTo }, walls, onChange }: SpansWall
   return <OneWallField {...{ wall, walls }} onChoose={moveTo} />
 }
 
-/** The ends of a span, each with the end of the wall that an absent one stands for. */
 const SPAN_ENDS = [
-  { end: 'left', word: 'from', wallEnd: { from: 'left', mm: 0 } },
-  { end: 'right', word: 'to', wallEnd: { from: 'right', mm: 0 } },
+  { end: 'left', word: 'from' },
+  { end: 'right', word: 'to' },
 ] as const
 
 interface SpanFieldsProps {
@@ -130,8 +129,8 @@ function SpanFields({
   ...field
 }: SpanFieldsProps) {
   const ends = seenEnds(span)
-  return SPAN_ENDS.map(({ end, word, wallEnd }) => {
-    const measure: SeenAlong = ends[end] ?? wallEnd
+  return SPAN_ENDS.map(({ end, word }) => {
+    const measure: SeenAlong = ends[end] ?? WALL_ENDS[end]
     const spanWith = (along: SeenAlong): FaceSpan =>
       spanWithSeenEnds(span, { ...ends, [end]: along })
     return (
