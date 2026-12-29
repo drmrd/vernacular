@@ -35,6 +35,12 @@ function recordingSnapshots(order: string[]) {
     prune: vi.fn().mockImplementation(async () => {
       order.push('prune')
     }),
+    releaseSpareCopies: vi.fn().mockImplementation(async () => {
+      order.push('releaseSpareCopies')
+    }),
+    releaseSessionStart: vi.fn().mockImplementation(async () => {
+      order.push('releaseSessionStart')
+    }),
   }
 }
 
@@ -116,6 +122,8 @@ describe('createAutosave writing a project', () => {
     const snapshots = {
       writeSnapshot: vi.fn().mockResolvedValue(undefined),
       prune: vi.fn().mockResolvedValue(undefined),
+      releaseSpareCopies: vi.fn().mockResolvedValue(undefined),
+      releaseSessionStart: vi.fn().mockResolvedValue(undefined),
     }
     const { session, store, autosave } = setUp({ snapshots })
 
@@ -168,6 +176,8 @@ describe('createAutosave and a prune that rejects', () => {
     const snapshots = {
       writeSnapshot: vi.fn().mockResolvedValue(undefined),
       prune: vi.fn().mockRejectedValue(failure),
+      releaseSpareCopies: vi.fn().mockResolvedValue(undefined),
+      releaseSessionStart: vi.fn().mockResolvedValue(undefined),
     }
     const statuses: string[] = []
     const { session, autosave } = setUp({
