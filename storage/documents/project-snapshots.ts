@@ -8,6 +8,14 @@ export interface ProjectSnapshots {
   writeSnapshot(project: Project): Promise<void>
   /** Removes the snapshot files and nothing else. */
   prune(): Promise<void>
+  /**
+   * Makes room for a save: removes the snapshot files except the newest snapshot and the last one
+   * written here. The newest goes too when a recovered copy repeats it, unless it was written here
+   * last. Rejects with the first error after it tried every removal.
+   */
+  releaseSpareCopies(): Promise<void>
+  /** Removes the session-start snapshot and nothing else. */
+  releaseSessionStart(): Promise<void>
   isRecoverable(): Promise<boolean>
   /** Whether a recovered copy or a rolling snapshot decodes. Rejects when a read rejects. */
   hasRestorableCopy(): Promise<boolean>
@@ -50,6 +58,8 @@ export function createProjectSnapshots(
   return {
     writeSnapshot: (project) => store.writeSnapshot(project),
     prune: () => store.prune(),
+    releaseSpareCopies: () => store.releaseSpareCopies(),
+    releaseSessionStart: () => store.releaseSessionStart(),
     isRecoverable: () => store.isRecoverable(),
     hasRestorableCopy: () => store.hasRestorableCopy(),
     restorableCopyTime: () => store.restorableCopyTime(),
