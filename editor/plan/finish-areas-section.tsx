@@ -19,7 +19,6 @@ export interface FinishAreasSectionProps extends Omit<
   /** The areas with a part on the chosen surface, topmost first, each with its problems. */
   areas: readonly ListedArea[]
   activeAreaId: string | undefined
-  shapes: readonly StartingShape[]
   /** Whether an area has a finish. Without it, no area reads as unfinished. */
   isFinished?: (region: FinishRegion) => boolean
   onChoose: (id: string) => void
