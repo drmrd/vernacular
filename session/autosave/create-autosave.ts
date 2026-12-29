@@ -17,7 +17,10 @@ export const DEFAULT_AUTOSAVE_DELAY_MS = 500
 
 const noop = (): void => {}
 
-/** Writes a rolling autosave snapshot (the SnapshotStore write side). */
+/**
+ * Writes a rolling autosave snapshot (the SnapshotStore write side). An error it throws or a promise
+ * it rejects goes to console.error; the save of the project still runs.
+ */
 export interface SnapshotWriter {
   writeSnapshot(project: Project): Promise<void>
 }
@@ -41,6 +44,7 @@ export interface AutosaveConfig extends AutosaveOptions {
   onReport?: (report: SaveReport) => void
 }
 
+/** A write stores the project also when its recovery snapshot cannot be written. */
 export interface Autosave {
   /** Cancels the wait and asks for a write now, also when nothing changed. Resolves when a write
    *  that started after this call has ended, and rejects with that write's error. */

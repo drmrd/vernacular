@@ -1,7 +1,7 @@
 import type { Project } from '../../core'
 import { committedSnapshot } from '../editor-session/committed-snapshot'
 import { callGuarded, callGuardedAsync } from '../guarded-call'
-import type { AutosaveConfig, AutosaveStatus } from './create-autosave'
+import type { AutosaveConfig, AutosaveStatus, SnapshotWriter } from './create-autosave'
 import type { TrackedWriteQueue } from './tracked-write-queue'
 
 const noop = (): void => {}
@@ -78,11 +78,26 @@ export function flushWrites(queue: TrackedWriteQueue, progress: WriteProgress): 
 }
 
 /**
- * Writes ahead to a snapshot when snapshots are set and not left, saves, then prunes. The prune is
- * skipped when the handle left its snapshots while the write ran, so a write that started before
- * the leave cannot remove a recovery copy that was kept. A prune that rejects goes to
- * console.error and does not fail the write, because the project is stored by then; the next write
- * that succeeds prunes again, unless the handle leaves its snapshots.
+ * Writes the recovery snapshot and says whether it was written. An error goes to console.error, so
+ * that the save still runs.
+ */
+async function writeAhead(snapshots: SnapshotWriter, project: Project): Promise<boolean> {
+  try {
+    await snapshots.writeSnapshot(project)
+    return true
+  } catch (error) {
+    console.error(error)
+    return false
+  }
+}
+
+/**
+ * Writes ahead to a snapshot when snapshots are set and not left, saves, then prunes. The save runs
+ * also when the snapshot cannot be written. The prune is skipped then, so an older snapshot stays
+ * until a write has stored both its own snapshot and the project. It is also skipped when the
+ * handle left its snapshots while the write ran, so a write that started before the leave cannot
+ * remove a recovery copy that was kept. A prune that rejects goes to console.error and does not
+ * fail the write, because the project is stored by then; the next write that prunes tries again.
  */
 async function storeProject(
   config: AutosaveConfig,
@@ -94,11 +109,11 @@ async function storeProject(
     await saveAndReport(config, project)
     return
   }
-  // A crash during the save still finds the edit in the snapshot. The prune runs only after the
-  // save resolved, so a failed save leaves the snapshot.
-  await snapshots.writeSnapshot(project)
+  // A crash during the save still finds the edit in the snapshot that was written. The prune runs
+  // only after the save resolved, so a failed save leaves the snapshot.
+  const written = await writeAhead(snapshots, project)
   await saveAndReport(config, project)
-  if (progress.leavesSnapshots) {
+  if (!written || progress.leavesSnapshots) {
     return
   }
   await callGuardedAsync(() => snapshots.prune())
