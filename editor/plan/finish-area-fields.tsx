@@ -63,8 +63,7 @@ function HeightField({ height, words, scopeHeightMm, ...field }: HeightFieldProp
         { value: 'top', label: words.top },
         { value: 'center', label: 'from the middle' },
       ]}
-      extentMm={scopeHeightMm}
-      remeasured={measuredFrom}
+      remeasured={(from, measure) => measuredFrom(from, measure, scopeHeightMm)}
     />
   )
 }

@@ -1,4 +1,5 @@
 import {
+  finishRegionsOfRoom,
   indoorFacesOfStory,
   rawWallId,
   storyExteriorRef,
@@ -16,13 +17,10 @@ type AreasOfProject = Pick<PaintTargetScene, 'finishRegions'>
 export function isAreaOfRoom(
   surface: SurfaceRef,
   { recordId, openToSky }: RoomSceneNode,
-  { finishRegions = [] }: AreasOfProject,
+  areas: AreasOfProject,
 ): boolean {
   if (surface.kind !== 'finish-region' || recordId === undefined || openToSky === true) return false
-  return finishRegions.some(
-    ({ id, scope }) =>
-      id === surface.regionId && scope.kind === 'room' && scope.roomRecordId === recordId,
-  )
+  return finishRegionsOfRoom(areas, recordId).some(({ id }) => id === surface.regionId)
 }
 
 /** Whether one of the walls faces the room of the scope, or stands outdoors on its story. */

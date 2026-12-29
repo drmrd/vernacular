@@ -16,10 +16,8 @@ interface MeasureFieldProps<From extends string> {
   origins: readonly { value: From; label: string }[]
   preferences: UnitPreferences
   edit: LiveEntryEdit
-  /** The length between the two ends that it can be measured from. */
-  extentMm?: number | undefined
   /** What the measure becomes when it is taken from elsewhere. */
-  remeasured: (from: From, measure: Measure<From>, extentMm: number | undefined) => Measure<From>
+  remeasured: (from: From, measure: Measure<From>) => Measure<From>
   /** Takes a length while it is typed. */
   onType: (measure: Measure<From>) => void
   onChange: (measure: Measure<From>) => void
@@ -32,7 +30,6 @@ export function MeasureField<From extends string>({
   origins,
   preferences,
   edit,
-  extentMm,
   remeasured,
   onType,
   onChange,
@@ -53,7 +50,7 @@ export function MeasureField<From extends string>({
         className="ds-field__control"
         aria-label={label}
         value={measure.from}
-        onChange={({ target }) => onChange(remeasured(target.value as From, measure, extentMm))}
+        onChange={({ target }) => onChange(remeasured(target.value as From, measure))}
       >
         {origins.map(({ value, label: origin }) => (
           <option key={value} value={value}>
