@@ -23,12 +23,13 @@ import { DEFAULT_DRAFTING_BACKDROP } from '../editor/plan/drafting-backdrop'
 import { DEFAULT_GHOST_COLOR } from '../editor/plan/ghost-color'
 import { probeStorageCapabilities, type AssetCache, type StorageCapabilities } from '../storage'
 import type { DocumentHandle, SessionPorts } from '../session'
-import { type SurfaceTreatment } from '../core'
+import { type FinishRegion, type SurfaceTreatment } from '../core'
 import {
   harnessEnvironmentState,
   harnessQualityLevel,
   resolveHarnessScene,
 } from './harness-environment'
+import { resolveHarnessFinishRegions } from './harness-finish-regions'
 import { resolveHarnessPaint } from './harness-paint'
 import type { AddressBar } from './address-bar'
 import { ProjectsScreen, type ProjectsScreenProps } from './projects-screen'
@@ -59,8 +60,16 @@ function requestedFixture(): string | null {
   return searchParam('fixture')
 }
 
-function requestedHarnessPaint(): Record<string, SurfaceTreatment> | undefined {
-  return resolveHarnessPaint(searchParam('paint'))
+interface HarnessFinishes {
+  paint: Record<string, SurfaceTreatment> | undefined
+  finishRegions?: readonly FinishRegion[]
+}
+
+function requestedHarnessFinishes(): HarnessFinishes {
+  const paint = resolveHarnessPaint(searchParam('paint'))
+  const divided = resolveHarnessFinishRegions(searchParam('regions'))
+  if (divided === undefined) return { paint }
+  return { paint: { ...paint, ...divided.paint }, finishRegions: divided.regions }
 }
 
 export interface AppProps {
@@ -104,7 +113,7 @@ function SceneHarnessApp() {
   return (
     <AssetRegistryProvider registry={registry}>
       <SceneHarnessView
-        paint={requestedHarnessPaint()}
+        {...requestedHarnessFinishes()}
         scene={resolveHarnessScene(sceneParam ?? undefined)}
         environment={environment}
         backdrop={DEFAULT_DRAFTING_BACKDROP}

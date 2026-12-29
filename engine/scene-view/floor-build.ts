@@ -5,6 +5,7 @@ import {
   floorIdOf,
   sceneGraphOf,
   type ElementSceneNode,
+  type FinishRegion,
   type FurnitureSceneNode,
   type OpeningSceneNode,
   type Point,
@@ -33,16 +34,18 @@ import { sameRefs } from './same-refs'
 
 /**
  * The identity a cached floor build is keyed on: the active floor node, the paint set, the
- * ready images on the floor's own surfaces (floorImagesOf), the furniture readiness signature,
- * and the floor's element nodes. A later reconcile that matches all five reuses the cached build
- * untouched (isCachedBuildFresh); any difference rebuilds. The site grade is deliberately not
- * part of the key: the ground plane is per-scene, refreshed on the assembled root after the cache
- * lookup, so a grade-only edit stays a cache hit.
+ * ready images on the floor's own surfaces (floorImagesOf), its finish regions, the furniture
+ * readiness signature, and the floor's element nodes. A later reconcile that matches all six reuses
+ * the cached build untouched (isCachedBuildFresh); any difference rebuilds. The site grade is
+ * deliberately not part of the key: the ground plane is per-scene, refreshed on the assembled root
+ * after the cache lookup, so a grade-only edit stays a cache hit.
  */
 export interface FloorRequest {
   floorNode: SceneNode
   paint: Record<string, SurfaceTreatment>
   images: SurfaceImages
+  /** The finish regions of the floor's rooms and of its outside (floorFinishRegionsOf). */
+  finishRegions?: readonly FinishRegion[] | undefined
   readySignature: string
   /**
    * The floor's nodes of every registered kind, in registry order (floorElementsOf). A kind
@@ -145,12 +148,13 @@ interface FloorBuildInput extends Omit<FloorRequest, 'elements'> {
 }
 
 function floorBuildContext(input: FloorBuildInput, materials: PhysicalMaterialProvider) {
-  const { floorNode, graph, paint, images, models, view } = input
+  const { floorNode, graph, paint, images, finishRegions, models, view } = input
   const context: FloorBuildContext = {
     floor: floorNode,
     materials,
     paint,
     images,
+    finishRegions,
     models,
     edgeOverlay: view.edgeOverlay === true,
     planGeometry: graph.planGeometry?.find((plan) => plan.floorId === floorIdOf(floorNode)),
@@ -167,7 +171,7 @@ function floorBuildContext(input: FloorBuildInput, materials: PhysicalMaterialPr
  * groups into the scene root and seats the shared ground plane per scene, after the cache lookup.
  */
 export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
-  const { floorNode, paint, images, prev, readySignature } = input
+  const { floorNode, paint, images, finishRegions, prev, readySignature } = input
   const elements = input.elements ?? floorElementsOf(input.graph, floorNode, input.builders)
   const materials =
     prev?.materials ??
@@ -195,6 +199,7 @@ export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
     floorNode,
     paint,
     images,
+    finishRegions,
     readySignature,
     kinds,
     elements,
@@ -218,20 +223,51 @@ export function sharesMaterialLineage(cached: CachedFloorBuild, request: FloorRe
   )
 }
 
+function roomRecordIdsOf(elements: readonly ElementSceneNode[]) {
+  return elements
+    .filter((node) => node.kind === 'room')
+    .map((node) => (node as RoomSceneNode).recordId)
+}
+
+/**
+ * The finish regions of the floor's rooms and of its outside, kept as the cached build's own list
+ * while they are the same, so a region that changes on another floor leaves this floor's build
+ * fresh.
+ */
+function floorFinishRegionsOf(
+  { finishRegions = [] }: Pick<FloorBuildInput, 'finishRegions'>,
+  { floorNode, elements }: Pick<FloorRequest, 'floorNode' | 'elements'>,
+  cached: CachedFloorBuild | undefined,
+): readonly FinishRegion[] {
+  const recordIds = roomRecordIdsOf(elements)
+  const owned = finishRegions.filter(({ scope }) =>
+    scope.kind === 'room'
+      ? recordIds.includes(scope.roomRecordId)
+      : scope.floorId === floorIdOf(floorNode),
+  )
+  const kept = cached?.finishRegions
+  return kept !== undefined && sameRefs(kept, owned) ? kept : owned
+}
+
+/** What holds the surfaces of a floor: its nodes and its finish regions. */
+interface FloorSurfaces extends Pick<FloorRequest, 'floorNode' | 'elements'> {
+  finishRegions: readonly FinishRegion[]
+}
+
 /**
  * The ids whose surfaces a floor draws: the floor, its elements, its walls (the facet of a bay is
- * a wall whose element is the bay), and the records of its rooms (see `surfaceKeyOwnerId`).
+ * a wall whose element is the bay), the records of its rooms, and the finish regions of those rooms
+ * and of its outside (see `surfaceKeyOwnerId`).
  */
-function imageOwnersOf(floorNode: SceneNode, elements: readonly ElementSceneNode[]) {
+function imageOwnersOf({ floorNode, elements, finishRegions }: FloorSurfaces) {
   return new Set([
     floorIdOf(floorNode),
     ...elements.map((node) => node.element.id),
     ...elements
       .filter((node) => node.kind === 'wall')
       .map((node) => node.id.slice(WALL_NODE_PREFIX.length)),
-    ...elements
-      .filter((node) => node.kind === 'room')
-      .map((node) => (node as RoomSceneNode).recordId),
+    ...roomRecordIdsOf(elements),
+    ...finishRegions.map(({ id }) => id),
   ])
 }
 
@@ -242,10 +278,10 @@ function imageOwnersOf(floorNode: SceneNode, elements: readonly ElementSceneNode
  */
 function floorImagesOf(
   images: SurfaceImages,
-  floor: { floorNode: SceneNode; elements: readonly ElementSceneNode[] },
+  floor: FloorSurfaces,
   cached: CachedFloorBuild | undefined,
 ): SurfaceImages {
-  const owners = imageOwnersOf(floor.floorNode, floor.elements)
+  const owners = imageOwnersOf(floor)
   const owned = Object.fromEntries(
     Object.entries(images).filter(([key]) => owners.has(surfaceKeyOwnerId(key))),
   )
@@ -255,18 +291,23 @@ function floorImagesOf(
   return owned
 }
 
-/** The request a floor's build is keyed on, its images narrowed to the floor's own surfaces. */
+/** The request a floor's build is keyed on, its images and finish regions narrowed to the floor. */
 export function floorRequestOf(
   floorNode: SceneNode,
-  inputs: Pick<FloorBuildInput, 'graph' | 'paint' | 'images' | 'models' | 'builders'>,
+  inputs: Pick<
+    FloorBuildInput,
+    'graph' | 'paint' | 'images' | 'finishRegions' | 'models' | 'builders'
+  >,
   cached: CachedFloorBuild | undefined,
 ): FloorRequest {
   const furniture = floorNodesOf(inputs.graph, floorNode)<FurnitureSceneNode>('furniture')
   const elements = floorElementsOf(inputs.graph, floorNode, inputs.builders)
+  const finishRegions = floorFinishRegionsOf(inputs, { floorNode, elements }, cached)
   return {
     floorNode,
     paint: inputs.paint,
-    images: floorImagesOf(inputs.images, { floorNode, elements }, cached),
+    images: floorImagesOf(inputs.images, { floorNode, elements, finishRegions }, cached),
+    finishRegions,
     readySignature: furnitureReadySignature(furniture, inputs.models),
     elements,
   }
@@ -277,6 +318,7 @@ export function isCachedBuildFresh(cached: CachedFloorBuild, request: FloorReque
   return (
     cached.floorNode === request.floorNode &&
     sharesMaterialLineage(cached, request) &&
+    cached.finishRegions === request.finishRegions &&
     cached.readySignature === request.readySignature &&
     sameRefs(cached.elements, request.elements)
   )

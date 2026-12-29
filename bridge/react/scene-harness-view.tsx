@@ -5,6 +5,7 @@ import {
   qualitySettingsFor,
   type Bounds3,
   type CameraPose,
+  type FinishRegion,
   type ObservationInstant,
   type PlacementGhost,
   type PlanDirection,
@@ -216,6 +217,7 @@ function HarnessLighting({
  */
 interface SceneHarnessViewProps {
   paint?: Record<string, SurfaceTreatment> | undefined
+  finishRegions?: readonly FinishRegion[] | undefined
   scene?: HarnessScene | undefined
   environment?: HarnessEnvironment | undefined
   // The drafting paper color, handed to the lighting as its backdrop. The app supplies it because
@@ -297,14 +299,13 @@ function useHarnessReadiness(
   }
 }
 
-// Updates the scene view with the selected fixture, memoized on the scene key, paint, edge
-// overlay, surface images, and ground grass, and frames it from the view's extent. It also loads
-// the ground grass and the textures of the paint's tiled-image finishes, and returns the ground
-// status applied to the drawn root and the surface texture status as textures.
+// Updates the scene view with the selected fixture, memoized on the scene key, paint, finish
+// regions, edge overlay, surface images, and ground grass, and frames it from the view's extent. It
+// also loads the ground grass and the textures of the paint's tiled-image finishes, and returns the
+// ground status applied to the drawn root and the surface texture status as textures.
 function useFramedHarnessScene(
   scene: HarnessScene,
-  paint: Record<string, SurfaceTreatment>,
-  environment: HarnessEnvironment | undefined,
+  { paint = NO_PAINT, finishRegions, environment }: SceneHarnessViewProps,
 ) {
   const edgeOverlay = edgeOverlayDrawn(viewStyleFor(environment?.realistic), false)
   const { images, status: surfaceTextures } = useSurfaceTextures(
@@ -316,9 +317,17 @@ function useFramedHarnessScene(
   const fixture = HARNESS_FIXTURES[scene]
   const ground = texture.appearance
   const framed = useMemo(() => {
-    view.update({ graph: fixture, paint, images, ground, edgeOverlay, showRoof: true })
+    view.update({
+      graph: fixture,
+      paint,
+      images,
+      finishRegions,
+      ground,
+      edgeOverlay,
+      showRoof: true,
+    })
     return { root: view.root, ...view.extent, front: frontDirection(fixture) }
-  }, [view, fixture, paint, images, ground, edgeOverlay])
+  }, [view, fixture, paint, images, finishRegions, ground, edgeOverlay])
   const groundTexture = useHarnessGround(framed.root, fixture.gradeElevation, texture)
   return { ...framed, view, textures: { ground: groundTexture, surface: surfaceTextures } }
 }
@@ -343,9 +352,9 @@ export function SceneHarnessView(props: SceneHarnessViewProps = {}) {
 // The fixture the stage draws now, framed through the scene view, with the revisit run's memory
 // attributes and the report of a drawn ready frame.
 function useHarnessStageScene(props: SceneHarnessViewProps) {
-  const { paint = NO_PAINT, scene = 'shell', environment, revisit } = props
+  const { scene = 'shell', revisit } = props
   const { shownScene, memoryProps, advance } = useHarnessRevisitRun(scene, revisit)
-  const framed = useFramedHarnessScene(shownScene, paint, environment)
+  const framed = useFramedHarnessScene(shownScene, props)
   const reportReadyFrame = useReadyFrameReport(framed.view, advance)
   const ghost = useHarnessPlacementGhost(shownScene, props.ghostColor)
   return { ...framed, shownScene, memoryProps, reportReadyFrame, ghost }

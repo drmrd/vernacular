@@ -1,6 +1,12 @@
 import type * as THREE from 'three'
 
-import type { ElementSceneNode, FloorPlanGeometry, Project, SceneNode } from '../../core'
+import type {
+  ElementSceneNode,
+  FinishRegion,
+  FloorPlanGeometry,
+  Project,
+  SceneNode,
+} from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 import type { SurfaceImages } from '../materials/surface-image'
 import type { FurnitureModelLookup } from './furniture-element-builder'
@@ -11,6 +17,8 @@ export interface FloorBuildContext {
   readonly materials: MaterialProvider
   readonly paint: Project['paint']
   readonly images: SurfaceImages | undefined
+  /** The finish regions of the floor's rooms and of its outside. */
+  readonly finishRegions?: readonly FinishRegion[] | undefined
   readonly models: FurnitureModelLookup | undefined
   readonly edgeOverlay: boolean
   readonly planGeometry: FloorPlanGeometry | undefined
