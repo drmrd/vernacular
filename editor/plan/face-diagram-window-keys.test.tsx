@@ -8,7 +8,6 @@ import {
   bandShape,
   cornerHandle,
   edgeAfterCorner,
-  focus,
   mountDiagram,
   pointer,
   pressOnHandle,
@@ -100,7 +99,6 @@ describe('the keys that a face diagram answers, with a wall selected', () => {
     const handle = cornerHandle(2)
     pointer.down(handle, SECOND)
     pointer.move(handle, { x: 2000, y: 1500 })
-    focus(handle)
 
     await diagram.user.keyboard('{Escape}')
     pointer.up(handle, { x: 2000, y: 1500 })

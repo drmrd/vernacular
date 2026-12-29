@@ -151,3 +151,32 @@ describe('Delete and Backspace on a corner of an outline', () => {
     expect(cornerHandle(2)).toHaveFocus()
   })
 })
+
+/** The keydown events of `key` that reach the window while `act` types. */
+async function reachingTheWindow(key: string, act: () => Promise<void>) {
+  const reached: KeyboardEvent[] = []
+  const record = (event: KeyboardEvent): void => {
+    if (event.key === key) reached.push(event)
+  }
+  window.addEventListener('keydown', record)
+  await act()
+  window.removeEventListener('keydown', record)
+  return reached
+}
+
+describe('an arrow key or Delete with a modifier of the browser', () => {
+  const PRESSES = ['Control', 'Meta', 'Alt'].flatMap((modifier) =>
+    ['ArrowLeft', 'Delete'].map((key) => ({ modifier, key })),
+  )
+
+  it.each(PRESSES)('is not answered for $modifier and $key', async ({ modifier, key }) => {
+    const diagram = mountDiagram(FOUR_CORNERS)
+
+    const reached = await reachingTheWindow(key, () =>
+      pressOnHandle(diagram, cornerHandle(2), `{${modifier}>}{${key}}{/${modifier}}`),
+    )
+
+    expect(diagram.onChange).not.toHaveBeenCalled()
+    expect(reached.map((event) => event.defaultPrevented)).toEqual([false])
+  })
+})
