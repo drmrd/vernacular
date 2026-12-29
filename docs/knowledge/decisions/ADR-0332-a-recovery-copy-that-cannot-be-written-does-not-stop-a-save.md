@@ -222,24 +222,29 @@ save or the save fails. A blocked save protects that edit even less.
    goes to the console. A project with no plan file, or with an empty one, has nothing to keep, so
    its Restore runs as before.
 
+   When a Restore does not go through, for lack of room or because the last write of the open
+   project failed, the app also removes each copy that this Restore wrote. Nothing was replaced,
+   and those copies can hold the room of the next save. A copy with the same bytes from before
+   stays. A removal that fails is only logged.
+
    The app compares no times and does not ask who wrote the plan file. The copy is made for every
    Restore, so it is also there when the clock was set back, and when another program or a synced
    folder wrote a newer plan file after the snapshot. The list of copies of a project that did not
    open names the copy "The project that a restored copy replaced". Like every backup, it is never
-   removed by the app.
+   removed by the app, except after a Restore that did not go through.
 
    The recovery prompt keeps its text. A copy that the start offers can still be real unsaved work,
    and the app cannot tell the two apart in every case.
 
 Why the order of points 7 and 8 is safe, store by store:
 
-| Store                                         | Removal of spare recovery files, then the second save (point 7)                                                                                                                                                                                             | Copy of the plan file before a Restore (point 8)                                                                                                                                                                                                                                        |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Browser storage, origin private file system   | Each removal takes one whole file under `.house-autosave/` and no other file. The second save replaces the plan file as the first would have: the old file stays whole until `close`.                                                                       | The copy is a new file. A write that stops halfway leaves it empty or gone, and an empty file is no backup. The plan file is only read. The file that holds the room of the save is a new file under `.house-autosave/`, written before the copy and removed whole when the copy fails. |
-| Browser storage, IndexedDB                    | Each removal is one delete in one transaction. The second save is one `put` in one transaction, and the old record stays if it is dropped.                                                                                                                  | One `put` in one transaction for the copy, and one before it for the file that holds the room. Each is whole or absent.                                                                                                                                                                 |
-| A folder on disk                              | The same as for the origin private file system. The app removes only files under `.house-autosave/` that carry the names of its own snapshot store, as a save that worked does. A file with another name stays, and so does every file outside that folder. | The same as for the origin private file system. The copy holds the bytes that are in the plan file at that moment, whoever wrote them.                                                                                                                                                  |
-| A `.building` archive                         | There is no snapshot and no save in place, so nothing is removed and nothing is tried again.                                                                                                                                                                | No recovery copy exists, so no Restore is offered.                                                                                                                                                                                                                                      |
-| In memory, when the browser keeps no projects | The same steps run on bytes that do not outlive the tab.                                                                                                                                                                                                    | The same steps run on bytes that do not outlive the tab.                                                                                                                                                                                                                                |
+| Store                                         | Removal of spare recovery files, then the second save (point 7)                                                                                                                                                                                             | Copy of the plan file before a Restore (point 8)                                                                                                                                                                                                                                                                          |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser storage, origin private file system   | Each removal takes one whole file under `.house-autosave/` and no other file. The second save replaces the plan file as the first would have: the old file stays whole until `close`.                                                                       | The copy is a new file. A write that stops halfway leaves it empty or gone, and an empty file is no backup. The plan file is only read. The file that holds the room of the save is a new file under `.house-autosave/`, written before the copy. It and the copy are removed whole when the Restore does not go through. |
+| Browser storage, IndexedDB                    | Each removal is one delete in one transaction. The second save is one `put` in one transaction, and the old record stays if it is dropped.                                                                                                                  | One `put` in one transaction for the copy, and one before it for the file that holds the room. Each is whole or absent.                                                                                                                                                                                                   |
+| A folder on disk                              | The same as for the origin private file system. The app removes only files under `.house-autosave/` that carry the names of its own snapshot store, as a save that worked does. A file with another name stays, and so does every file outside that folder. | The same as for the origin private file system. The copy holds the bytes that are in the plan file at that moment, whoever wrote them.                                                                                                                                                                                    |
+| A `.building` archive                         | There is no snapshot and no save in place, so nothing is removed and nothing is tried again.                                                                                                                                                                | No recovery copy exists, so no Restore is offered.                                                                                                                                                                                                                                                                        |
+| In memory, when the browser keeps no projects | The same steps run on bytes that do not outlive the tab.                                                                                                                                                                                                    | The same steps run on bytes that do not outlive the tab.                                                                                                                                                                                                                                                                  |
 
 In every store the last good copy of the project is the stored plan file. When there is no plan file
 yet, it is the newest rolling snapshot, or the recovered copy that repeats it. Point 7 never removes
@@ -291,9 +296,8 @@ writes a thumbnail file.
 - After a Restore from a handle that leaves its snapshots, the `session-start.json` that held the
   room can stay when the save did not need it. It goes with the next save that lacks room, or with a
   save of a later session.
-- Each Restore adds one backup, and one more for each edit that arrived while the copy was written.
-  Backups are never removed, so a Restore that is refused after such an edit leaves the earlier copy
-  behind. In a folder on disk the user finds the file under `.house-backups/`. In browser storage the user reaches it only through the dialog
+- Each Restore that goes through adds one backup, and one more for each edit that arrived while the
+  copy was written. Only such a Restore leaves its copies. In a folder on disk the user finds the file under `.house-backups/`. In browser storage the user reaches it only through the dialog
   of a project that did not open, until the app has a control that restores a file from a project's
   backups (#1186).
 - A program that writes the plan file in the moment between the copy and the save of the restored
@@ -337,8 +341,10 @@ writes a thumbnail file.
   With the copy as the last step of the open project, a copy that fails always leaves it open.
 - **Write the copy, and take it back when the save of the restored document lacks room.** By then
   the open project has ended, so the user would be left with a restored project that cannot save and
-  a backup that the app removed against its own rule. With the room held before the copy, a Restore
-  that cannot finish is refused while the open project is still open.
+  a backup that the app removed against its own rule. Point 8 removes the copies of a Restore that
+  did not go through only while the open project is still open. Here it has already ended. With the
+  room held before the copy, a Restore that cannot finish is refused while the open project is still
+  open.
 - **Copy again only when work is left to write.** An edit that the timer or a Save stores while the
   copy is written leaves no work, so the copy would hold the bytes before that edit and the Restore
   would replace the edit without a copy.
