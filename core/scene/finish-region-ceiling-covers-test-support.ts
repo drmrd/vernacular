@@ -28,6 +28,16 @@ export function loopWalls(corners: Readonly<Record<string, Point>>): Wall[] {
   )
 }
 
+/** An L: 6000 wide up to 2000 mm, and 3000 wide from there up to 4000 mm. */
+export const L_WALLS: readonly Wall[] = loopWalls({
+  south: { x: 0, y: 0 },
+  east: { x: 6000, y: 0 },
+  step: { x: 6000, y: 2000 },
+  rise: { x: 3000, y: 2000 },
+  north: { x: 3000, y: 4000 },
+  west: { x: 0, y: 4000 },
+})
+
 /** A record for the room around the walls that holds the point 500 mm east and north of zero. */
 export function recordOf(boundary: readonly Wall[], details: Partial<RoomRecord> = {}): RoomRecord {
   const bound = { id: 'house-room', anchor: { x: 500, y: 500 }, ...details }

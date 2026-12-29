@@ -6,11 +6,11 @@ import { ceilingCovers, finishRegionRef } from '../index'
 import type { FinishRegionPart } from '../model/finish-regions'
 import type { Point } from '../model/types'
 import {
+  L_WALLS,
   border,
   ceiling,
   ceilingPieces,
   expectFilled,
-  loopWalls,
   pointOn,
   rect,
   roomInput,
@@ -37,14 +37,6 @@ const turn = (point: Point) => rotatePoint(point, { x: 0, y: 0 }, HOUSE_ANGLE)
 
 describe('ceilingCovers', () => {
   it('has no empty piece for a part of the room that an outline does not reach', () => {
-    const walls = loopWalls({
-      south: { x: 0, y: 0 },
-      east: { x: 6000, y: 0 },
-      step: { x: 6000, y: 2000 },
-      rise: { x: 3000, y: 2000 },
-      north: { x: 3000, y: 4000 },
-      west: { x: 0, y: 4000 },
-    })
     const corners = [
       pointOn(SOUTH, atEnd(500), 100),
       pointOn(SOUTH, atEnd(100), 100),
@@ -53,7 +45,7 @@ describe('ceilingCovers', () => {
     ]
     const part: FinishRegionPart = { kind: 'ceiling-outline', corners }
 
-    const pieces = ceilingPieces(roomInput([ceiling(part)], walls))
+    const pieces = ceilingPieces(roomInput([ceiling(part)], L_WALLS))
 
     expect(illFormed(pieces)).toEqual([])
     expectFilled(pieces, rect([5450, 5850], [150, 450]))

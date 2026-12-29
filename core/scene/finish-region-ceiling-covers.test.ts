@@ -6,8 +6,8 @@ import type {
   FinishRegionPart,
   WallFaceId,
 } from '../model/finish-regions'
-import type { Wall } from '../model/types'
 import {
+  L_WALLS,
   border,
   ceiling,
   ceilingPieces,
@@ -147,16 +147,6 @@ const WIDER = loopWalls({
   south: { x: 0, y: 0 },
   east: { x: 6500, y: 0 },
   north: { x: 6500, y: 4000 },
-  west: { x: 0, y: 4000 },
-})
-
-/** An L: 6000 wide up to 2000 mm, and 3000 wide from there up to 4000 mm. */
-const L_WALLS: Wall[] = loopWalls({
-  south: { x: 0, y: 0 },
-  east: { x: 6000, y: 0 },
-  step: { x: 6000, y: 2000 },
-  rise: { x: 3000, y: 2000 },
-  north: { x: 3000, y: 4000 },
   west: { x: 0, y: 4000 },
 })
 

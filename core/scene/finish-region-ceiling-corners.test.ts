@@ -8,6 +8,7 @@ import { insetPolygon } from '../geometry/polygon'
 import { solidTreatment } from '../model/paint'
 import type { Point, Wall } from '../model/types'
 import {
+  L_WALLS,
   border,
   ceiling,
   ceilingPieces,
@@ -49,16 +50,7 @@ function expectBorder(
 
 describe('ceilingCovers of a border in a room with other than four right corners', () => {
   it('is 450 deep around both kinds of corner of an L', () => {
-    const walls = loopWalls({
-      south: { x: 0, y: 0 },
-      east: { x: 6000, y: 0 },
-      step: { x: 6000, y: 2000 },
-      rise: { x: 3000, y: 2000 },
-      north: { x: 3000, y: 4000 },
-      west: { x: 0, y: 4000 },
-    })
-
-    const pieces = ceilingPieces(roomInput([ceiling(border())], walls))
+    const pieces = ceilingPieces(roomInput([ceiling(border())], L_WALLS))
 
     expectBorder(
       pieces,
