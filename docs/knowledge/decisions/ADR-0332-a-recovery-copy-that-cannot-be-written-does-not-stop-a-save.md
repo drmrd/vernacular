@@ -15,6 +15,7 @@ sourceFiles:
     docs/plans/2026-12-24-save-without-a-recovery-copy.md,
     docs/specs/2026-11-15-session-layer-and-document-identity.md,
     session/autosave/autosave-write.ts,
+    session/autosave/create-autosave.ts,
     session/flows/restore-snapshot.ts,
     session/handle/document-handle.ts,
     session/handle/handle-types.ts,
@@ -23,6 +24,7 @@ sourceFiles:
     storage/fs/file-system-directory.ts,
     storage/indexeddb/indexeddb-directory.ts,
     app/app.tsx,
+    app/use-recovery-copy-notice.ts,
   ]
 status: current
 updated: 2026-12-28
@@ -32,9 +34,9 @@ updated: 2026-12-28
 
 ## Status
 
-Accepted with the plan `docs/plans/2026-12-24-save-without-a-recovery-copy.md`; the code follows in
-the cycles of that plan. It amends [[ADR-0119-write-ahead-crash-recovery]] in one point: the save no
-longer depends on the snapshot before it. It extends
+Accepted with the plan `docs/plans/2026-12-24-save-without-a-recovery-copy.md`. It amends
+[[ADR-0119-write-ahead-crash-recovery]] in one point: the save no longer depends on the snapshot
+before it. It extends
 [[ADR-0240-the-recovered-copy-is-set-aside-until-the-recovery-prompt-is-answered]] in one point: a
 Restore removes the same files as "Delete recovered copy". It also explains the changes to points 8
 and 10 of section 5.4 in `docs/specs/2026-11-15-session-layer-and-document-identity.md`. The choices
