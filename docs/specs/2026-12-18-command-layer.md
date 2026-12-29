@@ -315,6 +315,8 @@ export interface SessionChange {
   readonly working: ChangeSet
   /** What changed in the document that `getCommittedProject` returns, or null when it did not change. */
   readonly committed: ChangeSet | null
+  /** Present when an undo, a redo, or a revert made the change, and absent otherwise. */
+  readonly fromHistory?: true
 }
 ```
 
@@ -340,14 +342,17 @@ The dispatcher keeps the mechanics, because it owns the history. The session own
 
 What each event tells subscribers:
 
-| Event                                        | `working`                         | `committed`               |
-| -------------------------------------------- | --------------------------------- | ------------------------- |
-| A command outside a transaction, undo, redo  | its change set                    | the same change set       |
-| `transact`                                   | the change set of the whole group | the same change set       |
-| A step or a `replace` in an open transaction | what that call changed            | null                      |
-| Commit                                       | empty                             | the transaction's changes |
-| Discard                                      | the changes back to the committed | null                      |
-| `unchanged` or `rejected`, anywhere          | no notification                   | no notification           |
+| Event                                                  | `working`                         | `committed`               |
+| ------------------------------------------------------ | --------------------------------- | ------------------------- |
+| A command outside a transaction                        | its change set                    | the same change set       |
+| An undo, a redo, or a revert, with `fromHistory: true` | its change set                    | the same change set       |
+| `transact`                                             | the change set of the whole group | the same change set       |
+| A step or a `replace` in an open transaction           | what that call changed            | null                      |
+| Commit                                                 | empty                             | the transaction's changes |
+| Discard                                                | the changes back to the committed | null                      |
+| `unchanged` or `rejected`, anywhere                    | no notification                   | no notification           |
+
+A revert takes the newest step back as a step of its own, which an undo can take back in turn. `fromHistory` lets a subscriber ignore these three. The message that porch steps now run into the house uses it to say nothing on an undo or a redo (ADR-0333, decision 9). An undo that first commits an open transaction sends two notifications, and only the second has the field.
 
 ### 9.3 Which document each reader gets
 

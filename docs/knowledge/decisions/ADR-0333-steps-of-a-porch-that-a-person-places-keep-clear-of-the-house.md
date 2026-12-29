@@ -17,6 +17,7 @@ sourceFiles:
     docs/plans/2026-12-24-keep-porch-steps-out-of-a-bay.md,
     docs/plans/2026-12-24-show-unknown-choices-alike-and-name-steps-under-a-bay.md,
     docs/specs/2026-12-11-porch-views.md,
+    docs/specs/2026-12-18-command-layer.md,
     core/porch/porch-rules.ts,
     core/porch/new-porch-steps.ts,
     core/porch/open-edge-at.ts,
@@ -119,7 +120,7 @@ raised ground floor (ADR-0323), so the bay floats and the steps pass below it.
    One listener on the editor session compares the saved project before and after each edit. No tool
    and no field calls it, so a bay that is placed, typed, given another type, pasted, or carried
    along by its wall gives the same message. The grade and the outline of the porch count too. The
-   steps have to be there before the edit. New steps and a pasted porch give no message, because
+   steps have to be there before the edit. New steps and a new porch give no message, because
    decisions 4 and 7 and the inspector already deal with those.
 
    The message comes when a flight meets a bay, a wall, or a chimney that it did not meet before.
@@ -160,6 +161,7 @@ raised ground floor (ADR-0323), so the bay floats and the steps pass below it.
 - The message of decision 9 goes away after a few seconds. The sentence in the inspector of the porch
   stays as long as the overlap does.
 - Dragging a handle of a porch until its steps meet a bay shows both the message and the sentence.
-- `SessionChange` tells a subscriber when an undo, a redo, or a revert made the change.
+- `SessionChange` tells a subscriber when an undo, a redo, or a revert made the change. Section 9 of
+  `docs/specs/2026-12-18-command-layer.md` describes the field.
 - When the foundation is drawn, decision 2 needs no change.
 - Two flights that meet at an inside corner of a porch are still not compared (#1678).
