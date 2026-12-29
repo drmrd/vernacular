@@ -6,7 +6,7 @@ import { colorFromHex } from '../color/color'
 import { regionKey } from '../commands/testing/finish-region-fixture'
 import { insetPolygon } from '../geometry/polygon'
 import { solidTreatment } from '../model/paint'
-import type { Point } from '../model/types'
+import type { Point, Wall } from '../model/types'
 import {
   border,
   ceiling,
@@ -28,6 +28,9 @@ import { HOUSE_WALLS, ringWalls, wall } from './outdoor-faces-test-support'
 
 const corners = (...places: readonly (readonly [number, number])[]): Point[] =>
   places.map(([x, y]) => ({ x, y }))
+
+const thickened = (walls: readonly Wall[], id: string, thickness: number): Wall[] =>
+  walls.map((each) => (each.id === id ? { ...each, thickness } : each))
 
 /** The corners of a room where the two strips do not meet on the line to the border inside. */
 function unmet(pieces: readonly Piece[], room: readonly Point[], inner: readonly Point[]) {
@@ -64,19 +67,75 @@ describe('ceilingCovers of a border in a room with other than four right corners
     )
   })
 
-  it('halves corners of 60 and 120 degrees', () => {
+  it.each([
+    ['walls of one thickness', 100],
+    ['a thicker south wall', 300],
+  ])('halves corners of 60 and 120 degrees between %s', (_, thickness) => {
     const rise = 2000 * Math.sqrt(3)
     const centers = corners([0, 0], [6000, 0], [8000, rise], [2000, rise])
     const [south, east, north, west] = centers as [Point, Point, Point, Point]
-    const walls = loopWalls({ south, east, north, west })
+    const walls = thickened(loopWalls({ south, east, north, west }), 'south', thickness)
+
+    const pieces = ceilingPieces(roomInput([ceiling(border())], walls))
+
+    const faces = [thickness / 2, 50, 50, 50]
+    expectBorder(
+      pieces,
+      insetPolygon(centers, faces),
+      insetPolygon(
+        centers,
+        faces.map((face) => face + 450),
+      ),
+    )
+  })
+
+  it('halves right corners between walls of two thicknesses', () => {
+    const walls = thickened(HOUSE_WALLS, 'south', 300)
 
     const pieces = ceilingPieces(roomInput([ceiling(border())], walls))
 
     expectBorder(
       pieces,
-      insetPolygon(centers, [50, 50, 50, 50]),
-      insetPolygon(centers, [500, 500, 500, 500]),
+      corners([50, 150], [5950, 150], [5950, 3950], [50, 3950]),
+      corners([500, 600], [5500, 600], [5500, 3500], [500, 3500]),
     )
+  })
+})
+
+describe('ceilingCovers of a border along walls of two thicknesses', () => {
+  it('steps with the faces of two walls that go on in line', () => {
+    const inLine = loopWalls({
+      southWest: { x: 0, y: 0 },
+      southEast: { x: 3000, y: 0 },
+      east: { x: 6000, y: 0 },
+      north: { x: 6000, y: 4000 },
+      west: { x: 0, y: 4000 },
+    })
+    const walls = thickened(inLine, 'southWest', 300)
+
+    const pieces = ceilingPieces(roomInput([ceiling(border())], walls))
+
+    const sides = [rect([50, 500], [150, 3950]), rect([5500, 5950], [50, 3950])]
+    const north = rect([500, 5500], [3500, 3950])
+    const south = [rect([500, 3000], [150, 600]), rect([3000, 5500], [50, 500])]
+    expectFilled(pieces, together(...sides, north, ...south))
+  })
+
+  it('halves a slight bend through the middle of the step between the faces', () => {
+    const bent = loopWalls({
+      southWest: { x: 0, y: 0 },
+      southEast: { x: 3000, y: 0 },
+      east: { x: 6000, y: 300 },
+      north: { x: 6000, y: 4000 },
+      west: { x: 0, y: 4000 },
+    })
+    const walls = thickened(bent, 'southWest', 300)
+
+    const pieces = ceilingPieces(roomInput([ceiling(border())], walls))
+
+    expect(illFormed(pieces)).toEqual([])
+    // The thicker face ends at 3000,150 and the other starts at 2995,49.8.
+    expect(meetOn(pieces, { x: 2997.5, y: 99.9 }, { x: 2972.6, y: 600 })).toBe(true)
   })
 })
 
@@ -218,5 +277,18 @@ describe('ceilingCovers of a border in a room with a closet against a wall', () 
         [500, 3500],
       ),
     )
+  })
+})
+
+describe('ceilingCovers of a border beside a wall with a free end', () => {
+  it('runs along both sides of the wall and ends square where the wall ends', () => {
+    const walls = [...HOUSE_WALLS, wall('stub', { x: 3000, y: 0 }, { x: 3000, y: 2000 })]
+
+    const pieces = ceilingPieces(roomInput([ceiling(border())], walls, HOUSE_WALLS))
+
+    const outer = less(rect([50, 5950], [50, 3950]), rect([500, 5500], [500, 3500]))
+    const beside = rect([2500, 3500], [500, 2000])
+    const footprint = rect([2950, 3050], [50, 2000])
+    expectFilled(pieces, less(together(outer, beside), footprint))
   })
 })
