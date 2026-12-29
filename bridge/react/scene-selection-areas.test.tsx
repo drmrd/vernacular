@@ -54,3 +54,19 @@ describe('a click on the piece that an area draws', () => {
     expect(perceivedColor.getRequest()).toEqual({ surface: area, ndc: { x: 0, y: 0 } })
   })
 })
+
+describe('a click on the piece of a ceiling that an area draws', () => {
+  it('selects the room and targets the area at the first click', () => {
+    const { session, selection, click } = clicksOn()
+    const room = roomNodeAt(session.getProject(), LEFT_POINT)
+    const parts = [{ kind: 'ceiling-band' as const, run: { kind: 'all' as const }, depthMm: 450 }]
+    const target = { kind: 'room' as const, room }
+    session.dispatch(addFinishRegion({ id: 'cornice', parts, target }))
+    const area = finishRegionRef(session.getProject().finishRegions![0]!)
+
+    const clicked = click({ ...hit('', ON_THE_PARTITION, area), element: room.element! })
+
+    expect(clicked).toEqual(area)
+    expect(selection.getSelectedIds()).toEqual(new Set([room.id]))
+  })
+})

@@ -53,6 +53,7 @@ const ROOM_SHAPES = [
   'Accent panel',
   'Diagonal',
   'Wrap around the corners',
+  'Wrap onto the ceiling',
   'Custom shape',
 ]
 

@@ -73,6 +73,7 @@ describe('the order of the shapes that are offered', () => {
         'Accent panel',
         'Diagonal',
         'Wrap around the corners',
+        'Wrap onto the ceiling',
         'Custom shape',
       ],
     ],
