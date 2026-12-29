@@ -7,6 +7,8 @@ export const SOUTH = faceOf('south')
 export const EAST = faceOf('east')
 export const NORTH = faceOf('north')
 export const WEST = faceOf('west')
+/** A wall that is not in the list of walls of the scope. */
+export const LOST = faceOf('gone')
 
 const FACE_LENGTH_MM = 4000
 

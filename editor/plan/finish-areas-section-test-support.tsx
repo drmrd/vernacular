@@ -21,7 +21,7 @@ export function renderAreas(changes: Partial<FinishAreasSectionProps> = {}) {
     onPointAtWall: vi.fn<FinishAreasSectionProps['onPointAtWall']>(),
   }
   const session = createEditorSession(newHouseProject())
-  const { container } = render(
+  const section = (shown: Partial<FinishAreasSectionProps>) => (
     <EditorSessionProvider session={session}>
       <FinishAreasSection
         areas={[DADO]}
@@ -31,11 +31,14 @@ export function renderAreas(changes: Partial<FinishAreasSectionProps> = {}) {
         preferences={DEFAULT_METRIC_PREFERENCES}
         words={{ bottom: 'above the floor', top: 'below the ceiling' }}
         {...calls}
-        {...changes}
+        {...shown}
       />
-    </EditorSessionProvider>,
+    </EditorSessionProvider>
   )
-  return { ...calls, container }
+  const { container, rerender } = render(section(changes))
+  /** Shows the same section with other props, as its owner does after a choice. */
+  const showAgain = (next: Partial<FinishAreasSectionProps>): void => rerender(section(next))
+  return { ...calls, container, showAgain }
 }
 
 export function wallBox(name: string): HTMLElement {

@@ -94,6 +94,22 @@ describe('an area with two parts', () => {
   })
 })
 
+describe('the chosen part', () => {
+  it('is the first one again when another area becomes active', async () => {
+    const dado = areaWith([LOWER, UPPER])
+    const areas = [dado, areaWith([LOWER, UPPER], { id: 'rail', name: 'Rail' })]
+    const { showAgain } = renderAreas({ areas })
+    await typingUser().click(partButton(2))
+    expect(partButton(2)).toHaveAttribute('aria-pressed', 'true')
+
+    showAgain({ areas, activeAreaId: 'rail' })
+
+    expect(areaRow('Rail')).toHaveAttribute('aria-pressed', 'true')
+    expect(partButton(1)).toHaveAttribute('aria-pressed', 'true')
+    expect(partButton(2)).toHaveAttribute('aria-pressed', 'false')
+  })
+})
+
 describe('"Add a part"', () => {
   it('offers the shapes of the list that the area stands in', async () => {
     const shapes = startingShapes('story-exterior')
