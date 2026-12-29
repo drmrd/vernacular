@@ -70,6 +70,22 @@ describe('PorchStepsList add button', () => {
   })
 })
 
+describe('PorchStepsList reason for no room', () => {
+  const BESIDE_A_BAY = 'No open edge has room for steps beside a bay window'
+
+  it('describes the unavailable "Add steps" with the reason it is given', () => {
+    renderList(false, { noRoomReason: BESIDE_A_BAY })
+
+    expect(addSteps()).toHaveAccessibleDescription(BESIDE_A_BAY)
+  })
+
+  it('says nothing of the reason while "Add steps" is available', () => {
+    renderList(true, { noRoomReason: BESIDE_A_BAY })
+
+    expect(screen.queryByText(BESIDE_A_BAY)).toBeNull()
+  })
+})
+
 describe('PorchStepsList flight material', () => {
   it('presses the whole list, with the material chosen on that flight only', async () => {
     const { porch, onPressSteps, onCommitSteps, onRemove } = renderList(true)

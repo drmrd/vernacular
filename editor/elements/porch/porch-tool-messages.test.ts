@@ -1,12 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import type { Porch, UnitSystem } from '../../../core'
+import {
+  flightCandidate,
+  stepsInTheWaySentence,
+  type HouseSolidKind,
+  type Point,
+  type Porch,
+  type PorchContext,
+  type UnitSystem,
+} from '../../../core'
 import { createPorch } from '../../../core/porch/create-porch'
+import {
+  attachedAlong,
+  BESIDE,
+  block,
+  contextWith,
+  flight,
+  porchOf,
+} from '../../../core/porch/flight-beside-house-test-support'
 import {
   threeSidedPorch,
   turnedAboutOrigin,
   wrapAroundPorch,
 } from '../../../core/porch/porch-inside-corner-samples-test-support'
-import { porchSizeSentence, porchStepsReadyInSceneSentence } from './porch-tool-messages'
+import {
+  houseRefusalSentence,
+  noRoomBesideHouseSentence,
+  porchSizeSentence,
+  porchStepsReadyInSceneSentence,
+} from './porch-tool-messages'
 
 const TURN_DEGREES = 30
 const RECTANGLE_WIDTH_MM = 6000
@@ -68,5 +89,56 @@ describe('porchStepsReadyInSceneSentence', () => {
     expect(porchStepsReadyInSceneSentence('South steps 1')).toBe(
       'South steps 1 ready. Arrow keys move them, Enter adds them. In Walk, the center dot aims them and a click adds them',
     )
+  })
+})
+
+describe('noRoomBesideHouseSentence', () => {
+  it.each<[HouseSolidKind, string]>([
+    ['bay', 'No open edge has room for steps beside a bay window'],
+    ['wall', 'No open edge has room for steps beside a wall of the house'],
+    ['chimney', 'No open edge has room for steps beside a chimney'],
+  ])('names the %s', (kind, sentence) => {
+    expect(noRoomBesideHouseSentence(kind)).toBe(sentence)
+  })
+})
+
+describe('houseRefusalSentence', () => {
+  /** Covers every place on the east side of the porch beside the house. */
+  const BESIDE_THE_EAST_SIDE = contextWith(block([2100, 3000, -2075, -75], { kind: 'chimney' }))
+  const EAST_ONLY = attachedAlong(porchOf(BESIDE), 'south', 'west')
+  const OVER_THE_EAST_SIDE: Point = { x: 2020, y: -1075 }
+  const FAR_FROM_THE_PORCH: Point = { x: 1000, y: -9000 }
+
+  function sentenceAt(porch: Porch, point: Point, context: PorchContext): string | undefined {
+    const candidate = flightCandidate(porch, { point, snapRadiusMm: 100, lift: 0 }, context)
+    return houseRefusalSentence(candidate, porch, context)
+  }
+
+  it('is the sentence of the edge in reach that the house blocks', () => {
+    expect(sentenceAt(porchOf(BESIDE), OVER_THE_EAST_SIDE, BESIDE_THE_EAST_SIDE)).toBe(
+      stepsInTheWaySentence('chimney'),
+    )
+  })
+
+  it('names no edge when the house leaves no open edge any room', () => {
+    expect(sentenceAt(EAST_ONLY, OVER_THE_EAST_SIDE, BESIDE_THE_EAST_SIDE)).toBe(
+      noRoomBesideHouseSentence('chimney'),
+    )
+  })
+
+  it.each([
+    {
+      label: 'for a flight that can be placed',
+      porch: porchOf(BESIDE),
+      point: { x: 1000, y: -2100 },
+    },
+    { label: 'far from every edge', porch: porchOf(BESIDE), point: FAR_FROM_THE_PORCH },
+    {
+      label: 'when flights fill every open edge',
+      porch: { ...EAST_ONLY, steps: [flight('east', 1000, { width: 2000 })] },
+      point: OVER_THE_EAST_SIDE,
+    },
+  ])('says nothing of the house $label', ({ porch, point }) => {
+    expect(sentenceAt(porch, point, BESIDE_THE_EAST_SIDE)).toBeUndefined()
   })
 })
