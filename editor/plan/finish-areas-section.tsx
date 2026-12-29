@@ -1,15 +1,11 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
-import {
-  isSameFace,
-  type FinishRegion,
-  type FinishRegionPart,
-  type FinishRegionProblem,
-} from '../../core'
+import { type FinishRegion, type FinishRegionPart, type FinishRegionProblem } from '../../core'
 import { Button } from '../design-system'
 import { areaNameOf, type StartingShape } from '../paint/finish-area-shapes'
 import { AddShapeMenu } from './add-shape-menu'
 import { FinishAreaFields, type FinishAreaFieldsProps } from './finish-area-fields'
 import type { NamedWall } from './finish-area-walls'
+import { spansOnWalls } from './one-wall-spans'
 import './finish-section.css'
 import './finish-areas-section.css'
 
@@ -72,11 +68,7 @@ function useFocusAfterChange(
 
 /** Whether a part names a wall of the list. A band that does is drawn there when another is lost. */
 function isOnNamedWall(part: FinishRegionPart, walls: readonly NamedWall[]): boolean {
-  return (
-    part.kind === 'band' &&
-    part.run.kind === 'faces' &&
-    part.run.spans.some((span) => walls.some(({ face }) => isSameFace(face, span)))
-  )
+  return part.kind === 'band' && spansOnWalls(part.run, walls).length > 0
 }
 
 /** Whether no part of an area is drawn. */
@@ -87,18 +79,17 @@ function isNotDrawn({ region, problems }: ListedArea, walls: readonly NamedWall[
   )
 }
 
-interface AreaRowProps extends Pick<
-  FinishAreasSectionProps,
-  'walls' | 'onChoose' | 'onMove' | 'onRemove'
-> {
+interface AreaRowProps extends Pick<FinishAreasSectionProps, 'onChoose' | 'onMove' | 'onRemove'> {
   area: ListedArea
   isChosen: boolean
+  isNotDrawn: boolean
   isUnfinished: boolean
   isFirst: boolean
   isLast: boolean
 }
 
-function AreaRow({ area, isChosen, isUnfinished, isFirst, isLast, ...list }: AreaRowProps) {
+function AreaRow(props: AreaRowProps) {
+  const { area, isChosen, isNotDrawn, isUnfinished, isFirst, isLast, ...actions } = props
   const { id } = area.region
   const name = areaNameOf(area.region)
   return (
@@ -107,17 +98,17 @@ function AreaRow({ area, isChosen, isUnfinished, isFirst, isLast, ...list }: Are
         className="finish-areas__name"
         aria-pressed={isChosen}
         data-area-control={`choose ${id}`}
-        onClick={() => list.onChoose(id)}
+        onClick={() => actions.onChoose(id)}
       >
         {name}
-        {isNotDrawn(area, list.walls) && <span className="finish-section__hint"> not drawn</span>}
+        {isNotDrawn && <span className="finish-section__hint"> not drawn</span>}
       </Button>
       {isUnfinished && <span className="finish-section__hint">no finish yet</span>}
       {!isFirst && (
         <Button
           aria-label={`Move ${name} up`}
           data-area-control={`up ${id}`}
-          onClick={() => list.onMove(id, 1)}
+          onClick={() => actions.onMove(id, 1)}
         >
           Up
         </Button>
@@ -126,12 +117,12 @@ function AreaRow({ area, isChosen, isUnfinished, isFirst, isLast, ...list }: Are
         <Button
           aria-label={`Move ${name} down`}
           data-area-control={`down ${id}`}
-          onClick={() => list.onMove(id, -1)}
+          onClick={() => actions.onMove(id, -1)}
         >
           Down
         </Button>
       )}
-      <Button aria-label={`Remove ${name}`} onClick={() => list.onRemove(id)}>
+      <Button aria-label={`Remove ${name}`} onClick={() => actions.onRemove(id)}>
         Remove
       </Button>
     </li>
@@ -178,7 +169,7 @@ interface AreaListProps extends Pick<
   isUnfinished: (region: FinishRegion) => boolean
 }
 
-function AreaList({ areas, chosen, isUnfinished, ...list }: AreaListProps) {
+function AreaList({ areas, walls, chosen, isUnfinished, ...actions }: AreaListProps) {
   if (areas.length === 0) {
     return (
       <p className="finish-section__hint">
@@ -194,10 +185,11 @@ function AreaList({ areas, chosen, isUnfinished, ...list }: AreaListProps) {
           key={area.region.id}
           area={area}
           isChosen={area === chosen}
+          isNotDrawn={isNotDrawn(area, walls)}
           isUnfinished={isUnfinished(area.region)}
           isFirst={index === 0}
           isLast={index === areas.length - 1}
-          {...list}
+          {...actions}
         />
       ))}
     </ul>

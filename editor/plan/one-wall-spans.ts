@@ -1,4 +1,4 @@
-import { isSameFace, type AlongRef, type FaceSpan, type ScopeFace } from '../../core'
+import { isSameFace, type AlongRef, type FaceRun, type FaceSpan, type ScopeFace } from '../../core'
 import { neighborsAround, wrapSpans } from '../paint/finish-area-shapes'
 import { seenEnds, spanWithSeenEnds } from './face-side-words'
 
@@ -8,6 +8,12 @@ export interface OneWallSpans<Wall extends ScopeFace> {
   wall: Wall | undefined
   /** The same spans on another wall, as a person who faces it sees them. */
   movedTo: (wall: ScopeFace) => FaceSpan[]
+}
+
+/** The spans of a run that are on a wall of the list. A run on all walls names none. */
+export function spansOnWalls(run: FaceRun, walls: readonly ScopeFace[]): readonly FaceSpan[] {
+  if (run.kind === 'all') return []
+  return run.spans.filter((span) => walls.some(({ face }) => isSameFace(face, span)))
 }
 
 function isSameAlong(one: AlongRef | undefined, other: AlongRef | undefined): boolean {
