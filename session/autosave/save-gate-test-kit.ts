@@ -12,6 +12,12 @@ const MICROTASK_TURNS = 100
 export interface SaveGate {
   /** Lets the oldest held save run against the real store, or makes it reject with `error`. */
   endOldestSave(error?: Error): void
+  /**
+   * Resolves once a save is held: at once when one is, and else when the next one starts. A test
+   * waits with it for a save that starts after work that takes more than turns of the microtask
+   * queue, such as the digest in the name of a backup.
+   */
+  untilSaveHeld(): Promise<void>
   /** How many saves have started. */
   started(): number
   /** The most saves that ran at the same time. */
@@ -50,9 +56,11 @@ export function gateSaves(store: DocumentStore): SaveGate {
   const realSave: RealSave = store.save.bind(store)
   const counts: SaveCounts = { started: 0, running: 0, mostRunningTogether: 0 }
   const held: Array<(error?: Error) => void> = []
+  const waiting: Array<() => void> = []
   store.save = (id, project) => {
     const save = heldSave(counts, () => realSave(id, project))
     held.push(save.end)
+    waiting.splice(0).forEach((resume) => resume())
     return save.promise
   }
   return {
@@ -61,6 +69,8 @@ export function gateSaves(store: DocumentStore): SaveGate {
       if (end === undefined) throw new Error('No save is held')
       end(error)
     },
+    untilSaveHeld: () =>
+      held.length > 0 ? Promise.resolve() : new Promise((resolve) => waiting.push(resolve)),
     started: () => counts.started,
     mostRunningTogether: () => counts.mostRunningTogether,
   }

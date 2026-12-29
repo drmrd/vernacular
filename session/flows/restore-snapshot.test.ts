@@ -154,7 +154,7 @@ describe('a restore and the writes of the current handle', () => {
     const restoring = restoreSnapshot(current)
     await settle()
     gate.endOldestSave()
-    await settle()
+    await gate.untilSaveHeld()
     gate.endOldestSave()
     await settle()
 
@@ -177,7 +177,7 @@ describe('a restore and the writes of the current handle', () => {
     const restoring = restoreSnapshot(current)
     await settle()
     gate.endOldestSave()
-    await settle()
+    await gate.untilSaveHeld()
     gate.endOldestSave()
     await settle()
     await Promise.all([saving, restoring])
