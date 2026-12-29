@@ -79,27 +79,24 @@ function claim(event: KeyboardEvent): void {
 const FALLBACK_HANDLES = '[data-handle]:not([data-handle^="edge"])'
 
 /**
- * Changes the corners of the shape, says so, and then puts the focus on the handle to go on from.
- * When a change from outside, such as an undo, takes away the focused handle, the last corner gets
- * the focus. On the body, the next Delete would remove the selected wall.
+ * Keeps the focus on a handle through a change of the shape. When a change from outside, such as an
+ * undo, takes away the focused handle, the last corner gets the focus. On the body, the next Delete
+ * would remove the selected wall.
  */
-function useCornerEdits(shape: FaceShape, onChange: (shape: FaceShape) => void) {
-  const handlesRef = useRef<HTMLDivElement>(null)
+function useHandleFocus(shape: FaceShape) {
+  const containerRef = useRef<HTMLDivElement>(null)
   const focusedId = useRef<string | undefined>(undefined)
-  const [announcement, setAnnouncement] = useState('')
 
   useEffect(() => {
-    const face = handlesRef.current
-    if (face === null || focusedId.current === undefined) return
-    const focused = face.querySelector<HTMLElement>(`[data-handle="${focusedId.current}"]`)
-    const fallback = [...face.querySelectorAll<HTMLElement>(FALLBACK_HANDLES)].at(-1)
+    const container = containerRef.current
+    if (container === null || focusedId.current === undefined) return
+    const focused = container.querySelector<HTMLElement>(`[data-handle="${focusedId.current}"]`)
+    const fallback = [...container.querySelectorAll<HTMLElement>(FALLBACK_HANDLES)].at(-1)
     ;(focused ?? fallback)?.focus()
   }, [shape])
 
-  const edit = (change: CornerEdit): void => {
-    focusedId.current = change.focusId
-    setAnnouncement(change.announcement)
-    onChange(change.shape)
+  const focusAfterChange = (id: string): void => {
+    focusedId.current = id
   }
 
   const onFocus = (event: FocusEvent<HTMLElement>): void => {
@@ -109,7 +106,23 @@ function useCornerEdits(shape: FaceShape, onChange: (shape: FaceShape) => void) 
     focusedId.current = undefined
   }
 
-  return { faceProps: { ref: handlesRef, onFocus, onBlur }, announcement, edit }
+  return { faceProps: { ref: containerRef, onFocus, onBlur }, focusAfterChange }
+}
+
+/** Changes the corners of the shape, says so, and names the handle to go on from. */
+function useCornerEdits(
+  onChange: (shape: FaceShape) => void,
+  focusAfterChange: (id: string) => void,
+) {
+  const [announcement, setAnnouncement] = useState('')
+
+  const edit = (change: CornerEdit): void => {
+    focusAfterChange(change.focusId)
+    setAnnouncement(change.announcement)
+    onChange(change.shape)
+  }
+
+  return { announcement, edit }
 }
 
 interface FaceDrawingProps extends Pick<FaceDiagramProps, 'face' | 'openings' | 'others'> {
@@ -226,7 +239,8 @@ export function FaceDiagram(props: FaceDiagramProps): ReactElement {
   const read = (mm: number): string => formatLength(mm, lengthFormatOptions(preferences))
   const handles = handlesOf(shape, face, read)
   const drag = useHandleDrag({ drawing, handles, targets: { face, openings, others }, onChange })
-  const { faceProps, announcement, edit } = useCornerEdits(shape, onChange)
+  const { faceProps, focusAfterChange } = useHandleFocus(shape)
+  const { announcement, edit } = useCornerEdits(onChange, focusAfterChange)
   const answerKey = useDiagramKeys({ drag, edit, onChange })
   const shown = drag.draft ?? shape
 
