@@ -48,3 +48,4 @@ adds the journey test.
 | finish-a-gable                        | gives a gable its own finish and the trim a color, and keeps both                                     | required |
 | divide-a-wall                         | adds a wainscot to a room by keyboard, raises it, and keeps it after a reload                         | required |
 | clad-a-base                           | adds a base in brick to the outside of a story, and keeps it after a reload                           | required |
+| keep-porch-steps-clear-of-a-bay       | moves porch steps clear of a bay window, says so, and refuses an edge with no free place              | required |
