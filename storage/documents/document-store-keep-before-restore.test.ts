@@ -5,7 +5,9 @@ import {
   renamed,
   soundProject,
 } from '../../tests/storage/conformance/conformance-documents'
+import { versionFixtureBytes } from '../../tests/fixtures/projects/versions'
 import type { DirectoryPort } from '../fs/directory-port'
+import { secondDocumentFileName } from '../project-files/project-file-name'
 import {
   BACKUP_DIRECTORY,
   BackupRefusingDirectory,
@@ -23,6 +25,7 @@ import {
 } from './document-store-test-kit'
 
 const KIND = 'replaced-by-restore'
+const OLDER_VERSION = 15
 
 /** Bytes that an encode of the same project does not give, so that only a verbatim copy has them. */
 function asAnotherProgramWroteIt(bytes: Uint8Array): Uint8Array {
@@ -106,6 +109,25 @@ describe('the plan file that the store keeps before a restore', () => {
     await expect(storeOver(root).keepBeforeRestore('a')).resolves.toBeUndefined()
 
     expect(await backupsOf(root)).toEqual([])
+  })
+
+  it('is not the second file of an older build beside a newer vernacular.json', async () => {
+    const root = await rootHoldingFiles({ main: newerVersionBytes() })
+    const olderSecond = `a/${secondDocumentFileName(OLDER_VERSION)}`
+    await root.writeFile(olderSecond, versionFixtureBytes(OLDER_VERSION))
+
+    await expect(storeOver(root).keepBeforeRestore('a')).resolves.toBeUndefined()
+
+    expect(await backupsOf(root)).toEqual([])
+  })
+
+  it('is kept under the schema version of its bytes, when that is an older one', async () => {
+    const older = versionFixtureBytes(OLDER_VERSION)
+    const root = await rootHolding(older)
+
+    await storeOver(root).keepBeforeRestore('a')
+
+    expect(await backupsOf(root)).toEqual(await copyOf(older, OLDER_VERSION))
   })
 
   it('is kept under version 0 when its bytes do not decode', async () => {
