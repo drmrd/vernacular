@@ -6,7 +6,14 @@ import {
   formatLength,
   lengthFormatOptions,
 } from '../../core'
-import { FACE, THREE_CORNERS, bandEdge, bandShape, mountDiagram } from './face-diagram-test-support'
+import {
+  FACE,
+  THREE_CORNERS,
+  bandEdge,
+  bandShape,
+  cornerHandle,
+  mountDiagram,
+} from './face-diagram-test-support'
 
 const BOTH_UNITS = [
   ['metric', DEFAULT_METRIC_PREFERENCES],
@@ -84,5 +91,18 @@ describe('what a handle of a face diagram reads', () => {
     const text = bandEdge('bottom').getAttribute('aria-valuetext')
 
     expect(text).toContain(formatLength(900, lengthFormatOptions(preferences)))
+  })
+})
+
+describe('the drawing of a face diagram', () => {
+  it('has the floor at the bottom, under the handles and under the shape', () => {
+    mountDiagram(THREE_CORNERS)
+
+    const handle = cornerHandle(2)
+    const shape = document.querySelector('.face-diagram__shape')
+
+    expect(handle.style.left).toBe('30%')
+    expect(handle.style.bottom).toBe('37.5%')
+    expect(shape?.getAttribute('d')).toContain('1200 1500')
   })
 })

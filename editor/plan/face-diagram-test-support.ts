@@ -98,23 +98,35 @@ export function restoreDrawingBox(): void {
   Object.keys(CAPTURE_METHODS).forEach((name) => Reflect.deleteProperty(Element.prototype, name))
 }
 
+/** The button of an event and, for one that is still held, its bit of `buttons`. */
+interface Press {
+  button: number
+  buttons: number
+}
+
+const PRIMARY: Press = { button: 0, buttons: 1 }
+export const SECONDARY: Press = { button: 2, buttons: 2 }
+
 /** A pointer event at a place on the face, in face millimeters. */
-function send(type: string, handle: HTMLElement, { x, y }: Point): void {
+function send(type: string, handle: HTMLElement, { x, y, ...press }: Point & Press): void {
   const init = {
     bubbles: true,
     cancelable: true,
     clientX: x / MM_PER_PX,
     clientY: (FACE.heightMm - y) / MM_PER_PX,
-    button: 0,
-    buttons: type === 'pointerup' ? 0 : 1,
+    button: press.button,
+    buttons: type === 'pointerup' ? 0 : press.buttons,
   }
   fireEvent(handle, new MouseEvent(type, init))
 }
 
 export const pointer = {
-  down: (handle: HTMLElement, at: Point): void => send('pointerdown', handle, at),
-  move: (handle: HTMLElement, at: Point): void => send('pointermove', handle, at),
-  up: (handle: HTMLElement, at: Point): void => send('pointerup', handle, at),
+  down: (handle: HTMLElement, at: Point, press = PRIMARY): void =>
+    send('pointerdown', handle, { ...at, ...press }),
+  move: (handle: HTMLElement, at: Point, press = PRIMARY): void =>
+    send('pointermove', handle, { ...at, ...press }),
+  up: (handle: HTMLElement, at: Point, press = PRIMARY): void =>
+    send('pointerup', handle, { ...at, ...press }),
 }
 
 /** A press on a handle at its place, a move to each of the places, and the release at the last. */
