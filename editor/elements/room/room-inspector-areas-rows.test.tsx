@@ -3,9 +3,10 @@ import { act, screen } from '@testing-library/react'
 import { removeFinishRegion } from '../../../core'
 import { regionKey } from '../../../core/commands/testing/finish-region-fixture'
 import { twoRoomProject } from '../../../core/commands/testing/room-finish-fixtures'
-import { installFakeClock } from '../../plan/live-field-test-support'
+import { installFakeClock, typingUser } from '../../plan/live-field-test-support'
 import { PALETTE_COLOR } from '../../plan/room-finish-section-fixtures-test-support'
 import { button, chosenIn } from '../../plan/room-finish-section-test-support'
+import { press } from '../live-inspector-test-support'
 import {
   addArea,
   areaRow,
@@ -62,6 +63,19 @@ describe('the order of the areas of a room', () => {
 
     expect(listed()).toEqual(['Wainscot', 'Frieze'])
     expect(button('Move Wainscot down')).toHaveFocus()
+  })
+})
+
+describe('an area with its name cleared', () => {
+  it('reads "Unnamed area" in its row and on its remove button', async () => {
+    const { current } = await renderWithAreas('Wainscot')
+
+    await typingUser().clear(screen.getByDisplayValue('Wainscot'))
+    await press('{Enter}')
+
+    expect(onlyRegion(current()).name).toBeUndefined()
+    expect(areaRow('Unnamed area')).toBeInTheDocument()
+    expect(button('Remove Unnamed area')).toBeInTheDocument()
   })
 })
 
