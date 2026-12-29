@@ -67,6 +67,17 @@ function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), high)
 }
 
+export const isSamePlace = (one: Point, other: Point): boolean =>
+  one.x === other.x && one.y === other.y
+
+/**
+ * The limits widened to a place that already lies past them, as after a wall is shortened. A move
+ * then never goes farther out, and a move along the other axis changes nothing on this one.
+ */
+function limitsAround(place: number, low: number, high: number): [number, number] {
+  return [Math.min(place, low), Math.max(place, high)]
+}
+
 /** The corners of an upright rectangle, around it from its lower left. */
 export function cornersOfRectangle({ fromMm, toMm, bottomMm, topMm }: FaceRectangle): Point[] {
   return [
@@ -154,17 +165,20 @@ function bandHandles(band: BandShape, face: FaceSize): FaceHandle[] {
     { id: 'Left', axis: 'x', field: 'fromMm', minMm: 0, maxMm: toMm },
     { id: 'Right', axis: 'x', field: 'toMm', minMm: fromMm, maxMm: face.widthMm },
   ] as const
-  return edges.map(({ id, axis, field, minMm, maxMm }) => ({
-    id,
-    name: `${id} edge`,
-    at: { ...middle, [axis]: band[field] },
-    slide: { axis, minMm, maxMm },
-    reach: (point) => ({ ...middle, [axis]: clamp(point[axis], minMm, maxMm) }),
-    shapeAt: (place) => ({ ...band, [field]: place[axis] }),
-  }))
+  return edges.map(({ id, axis, field, ...limits }) => {
+    const [minMm, maxMm] = limitsAround(band[field], limits.minMm, limits.maxMm)
+    return {
+      id,
+      name: `${id} edge`,
+      at: { ...middle, [axis]: band[field] },
+      slide: { axis, minMm, maxMm },
+      reach: (point) => ({ ...middle, [axis]: clamp(point[axis], minMm, maxMm) }),
+      shapeAt: (place) => ({ ...band, [field]: place[axis] }),
+    }
+  })
 }
 
-/** How the listed corners of an outline move together, so that none of them leaves the face. */
+/** How the listed corners of an outline move together, so that none of them goes farther out of the face. */
 function cornerMoves(
   corners: readonly Point[],
   { indices, at }: { indices: readonly number[]; at: Point },
@@ -175,7 +189,7 @@ function cornerMoves(
     const values = moved.map((corner) => corner[axis])
     const low = at[axis] - Math.min(...values)
     const high = at[axis] + extentMm - Math.max(...values)
-    return clamp(value, low, high)
+    return clamp(value, ...limitsAround(at[axis], low, high))
   }
   return {
     at,

@@ -5,8 +5,8 @@ import {
   useId,
   useRef,
   useState,
+  type FocusEvent,
   type KeyboardEvent,
-  type PointerEvent,
   type ReactElement,
   type RefObject,
 } from 'react'
@@ -19,22 +19,19 @@ import {
   type Point,
   type UnitPreferences,
 } from '../../core'
-import { pressBecameDrag } from './drag-threshold'
 import {
   cornersOfRectangle,
   cornersOfShape,
   handlesOf,
-  snappedPlace,
+  isSamePlace,
   type CornerEdit,
   type FaceSize,
   type FaceHandle,
   type FaceRectangle,
   type FaceShape,
-  type SnapTargets,
 } from './face-diagram-geometry'
 import { hasForeignModifier } from './keyboard-guard'
-import { isPrimaryPress } from './plan-pointer'
-import type { ScreenPoint } from './viewport'
+import { useHandleDrag, type HandleDrag } from './use-handle-drag'
 
 export interface FaceDiagramProps {
   /** The extent of the face, in millimeters. */
@@ -52,7 +49,6 @@ export interface FaceDiagramProps {
 
 const STEP_MM = 10
 const SHIFT_STEP_MM = 100
-const SNAP_REACH_PX = 6
 /** Keeps the drawing of a tall, narrow face from filling the inspector. */
 const LARGEST_HEIGHT = '16rem'
 
@@ -73,101 +69,47 @@ const KEYS_DESCRIPTION = {
 
 const percentage = (part: number, whole: number): string => `${(part / whole) * 100}%`
 
-const isSamePlace = (one: Point, other: Point): boolean => one.x === other.x && one.y === other.y
-
 /** Keeps the key from scrolling the page and from the shortcuts of the editor. */
 function claim(event: KeyboardEvent): void {
   event.preventDefault()
   event.stopPropagation()
 }
 
-type HandlePointerEvent = PointerEvent<HTMLButtonElement>
-
-interface HeldHandle {
-  readonly handle: FaceHandle
-  readonly pointerId: number
-  readonly press: ScreenPoint
-  /** Where the drag has the handle, or null before the press became a drag. */
-  readonly place: Point | null
-}
-
-interface HandleDragOptions {
-  drawing: RefObject<SVGSVGElement | null>
-  targets: SnapTargets
-  onChange: (shape: FaceShape) => void
-}
+/** Matches the corners of an outline, or the edges of a band. */
+const FALLBACK_HANDLES = '[data-handle]:not([data-handle^="edge"])'
 
 /**
- * The drag of one handle. The drawing follows it through `draft`, and the shape changes once, on
- * release. The ref answers at once, before the next render.
+ * Changes the corners of the shape, says so, and then puts the focus on the handle to go on from.
+ * When a change from outside, such as an undo, takes away the focused handle, the last corner gets
+ * the focus. On the body, the next Delete would remove the selected wall.
  */
-function useHandleDrag({ drawing, targets, onChange }: HandleDragOptions) {
-  const held = useRef<HeldHandle | null>(null)
-  const [draft, setDraft] = useState<FaceShape | null>(null)
-
-  const heldBy = ({ pointerId }: HandlePointerEvent): HeldHandle | null =>
-    held.current?.pointerId === pointerId ? held.current : null
-
-  const cancel = (): void => {
-    held.current = null
-    setDraft(null)
-  }
-
-  const press = (event: HandlePointerEvent, handle: FaceHandle): void => {
-    if (!isPrimaryPress(event)) return
-    const { currentTarget, pointerId, clientX, clientY } = event
-    currentTarget.focus()
-    currentTarget.setPointerCapture(pointerId)
-    held.current = { handle, pointerId, press: { x: clientX, y: clientY }, place: null }
-  }
-
-  const move = (event: HandlePointerEvent): void => {
-    const drag = heldBy(event)
-    if (drag === null || drawing.current === null) return
-    const pointer = { x: event.clientX, y: event.clientY }
-    if (drag.place === null && !pressBecameDrag(drag.press, pointer, event.pointerType)) return
-    const mmPerPixel = targets.face.widthMm / drawing.current.getBoundingClientRect().width
-    const point = translatePoint(drag.handle.at, {
-      x: Math.round((pointer.x - drag.press.x) * mmPerPixel),
-      y: Math.round((drag.press.y - pointer.y) * mmPerPixel),
-    })
-    const place = snappedPlace(drag.handle, { point, targets }, SNAP_REACH_PX * mmPerPixel)
-    held.current = { ...drag, place }
-    setDraft(drag.handle.shapeAt(place))
-  }
-
-  const release = (event: HandlePointerEvent): void => {
-    const drag = heldBy(event)
-    if (drag === null) return
-    cancel()
-    const { handle, place } = drag
-    if (place !== null && !isSamePlace(place, handle.at)) onChange(handle.shapeAt(place))
-  }
-
-  return { draft, isHeld: () => held.current !== null, press, move, release, cancel }
-}
-
-type HandleDrag = ReturnType<typeof useHandleDrag>
-
-/** Changes the corners of the shape, says so, and then puts the focus on the handle to go on from. */
 function useCornerEdits(shape: FaceShape, onChange: (shape: FaceShape) => void) {
   const handlesRef = useRef<HTMLDivElement>(null)
-  const nextFocus = useRef<string | null>(null)
+  const focusedId = useRef<string | undefined>(undefined)
   const [announcement, setAnnouncement] = useState('')
 
   useEffect(() => {
-    if (nextFocus.current === null) return
-    handlesRef.current?.querySelector<HTMLElement>(`[data-handle="${nextFocus.current}"]`)?.focus()
-    nextFocus.current = null
+    const face = handlesRef.current
+    if (face === null || focusedId.current === undefined) return
+    const focused = face.querySelector<HTMLElement>(`[data-handle="${focusedId.current}"]`)
+    const fallback = [...face.querySelectorAll<HTMLElement>(FALLBACK_HANDLES)].at(-1)
+    ;(focused ?? fallback)?.focus()
   }, [shape])
 
   const edit = (change: CornerEdit): void => {
-    nextFocus.current = change.focusId
+    focusedId.current = change.focusId
     setAnnouncement(change.announcement)
     onChange(change.shape)
   }
 
-  return { handlesRef, announcement, edit }
+  const onFocus = (event: FocusEvent<HTMLElement>): void => {
+    focusedId.current = event.target.dataset.handle
+  }
+  const onBlur = (): void => {
+    focusedId.current = undefined
+  }
+
+  return { faceProps: { ref: handlesRef, onFocus, onBlur }, announcement, edit }
 }
 
 interface FaceDrawingProps extends Pick<FaceDiagramProps, 'face' | 'openings' | 'others'> {
@@ -229,10 +171,11 @@ function HandleButton(props: HandleButtonProps): ReactElement {
         bottom: percentage(at.y, face.heightMm),
       }}
       onKeyDown={(event) => onKeyDown(event, handle)}
-      onPointerDown={(event) => drag.press(event, handle)}
+      onPointerDown={drag.press}
       onPointerMove={drag.move}
       onPointerUp={drag.release}
-      onPointerCancel={drag.cancel}
+      onPointerCancel={drag.cancelBy}
+      onLostPointerCapture={drag.cancelBy}
     />
   )
 }
@@ -280,16 +223,17 @@ export function FaceDiagram(props: FaceDiagramProps): ReactElement {
   const { face, openings, others, shape, onChange, preferences } = props
   const drawing = useRef<SVGSVGElement>(null)
   const descriptionId = useId()
-  const drag = useHandleDrag({ drawing, targets: { face, openings, others }, onChange })
-  const { handlesRef, announcement, edit } = useCornerEdits(shape, onChange)
+  const read = (mm: number): string => formatLength(mm, lengthFormatOptions(preferences))
+  const handles = handlesOf(shape, face, read)
+  const drag = useHandleDrag({ drawing, handles, targets: { face, openings, others }, onChange })
+  const { faceProps, announcement, edit } = useCornerEdits(shape, onChange)
   const answerKey = useDiagramKeys({ drag, edit, onChange })
   const shown = drag.draft ?? shape
-  const read = (mm: number): string => formatLength(mm, lengthFormatOptions(preferences))
 
   return (
     <div className="face-diagram">
       <div
-        ref={handlesRef}
+        {...faceProps}
         role="application"
         aria-label="Diagram of the wall face"
         className="face-diagram__face"
