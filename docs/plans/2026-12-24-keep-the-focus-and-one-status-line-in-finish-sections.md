@@ -87,9 +87,11 @@
 - **GREEN approach:**
   1. `takeOff` calls `flushSync(clearFinish)` from `react-dom` and then focuses, so that it finds the pressed option of the changed section. It runs only in a click handler, where `flushSync` is allowed.
   2. Both sections call `useTakeOff()`, put `sectionRef` on their `<section>`, and give `takeOff` to `OutsideFinishControls`. In `BayFinishSection` the hook comes before the early `return null`.
+     - `WallFinishSection` has 40 lines now, which is the limit. Take the props in the body (`function WallFinishSection(props: WallFinishSectionProps) { const { wallId, outdoor, indoor, areas, ...controls } = props`), as `FaceCladding` does, and put `takeOff` into the `target` object that both kinds of controls get by spread. Do not write it as a prop of its own on `<OutsideFinishControls>`.
+     - Extract no component in this commit. The RED tests of this cycle stay on "Outside", so no test of the cycle would run new lines for the inside branch.
   3. `FaceCladding` and `StoryCladdingActions` get `takeOff` and wrap the three handlers: `onClick={() => takeOff(giveUpOwnCladding)}` (which holds the dispatch and `onGiveUp`), `onClick={() => takeOff(() => dispatch(clearSurfacePaint(surface)))}`, and `onClick={() => takeOff(() => dispatch(resetWalls(ownCladdingRefs)))}`.
   4. The "Applies to" switch of the outside controls takes its label from `SCOPE_LABEL`, which the selector of the hook uses.
-- **BLUE, whatever else the review finds:** `SameAsRoomButton` uses the helper. `InsideFinishControlsProps` gets `takeOff: TakeOff`, the wall section passes it, the button calls `takeOff(takeOwnFinishOff)`, and `APPLIES_TO_LABEL`, `FIRST_SCOPE_SELECTOR`, and the `MouseEvent` import go away in favor of `SCOPE_LABEL`. Its behavior stays the same, so it is a refactoring and stays out of the `fix:` commit. Run `wall-inspector-coverings-own`, `wall-inspector-coverings-two-rooms`, and the `wall-finish-section-indoor` tests after it.
+- **BLUE, whatever else the review finds:** `SameAsRoomButton` uses the helper. `InsideFinishControlsProps` gets `takeOff: TakeOff`, the wall section passes it already, through `target`, the button calls `takeOff(takeOwnFinishOff)`, and `APPLIES_TO_LABEL`, `FIRST_SCOPE_SELECTOR`, and the `MouseEvent` import go away in favor of `SCOPE_LABEL`. Its behavior stays the same, so it is a refactoring and stays out of the `fix:` commit. Run `wall-inspector-coverings-own`, `wall-inspector-coverings-two-rooms`, and the `wall-finish-section-indoor` tests after it.
 - **Commits:** `test: expect the focus on the pressed option after a cladding is taken off`, `fix: keep the keyboard focus in the Finish section after a cladding is taken off`, then `refactor: hand on the focus after "Same as the room" with the shared helper`.
 - [ ] RED, GREEN, BLUE
 
@@ -174,9 +176,24 @@
   2. Move the texts, with no change of a word, to `finish-status-lines.ts`: `sideFinishLines` becomes `insideFinishStatus`, which joins two lines with a space, and `ownCladdingsLine` becomes `outsideFinishStatus`, which is empty for any surface but the story and for a count of 0. `SideFinishControls` takes `isWholeSide`, `hasOwnFinish`, `treatment`, and `roomsDiffer` from `sideFinishOf`, so the line and the pickers cannot disagree. `SideFinishLines` goes away.
   3. The two private `AppliesToSwitch` functions stay in their files and become `InsideAppliesTo` and `OutsideAppliesTo`.
   4. In `wall-finish-section.tsx`, one component `ShownFaceControls` draws the switch, `FinishStatus`, and the controls of the shown face. The status element is the second child of its fragment for both kinds of face, so React keeps it. Its text is empty while areas are shown. `WallFinishSection` keeps the label, the hint, and "Wall face", and stays below 40 lines.
-  5. `BayFinishSection` places the same three below "Bay facet". `StoryCladdingActions` keeps its buttons only.
+  5. `BayFinishSection` places the same three below "Bay facet". `StoryCladdingActions` keeps its buttons only. Build the shared props once, so that `BayFinishSection` stays within 40 lines:
+
+     ```tsx
+     const face = { wallId: facet.wallId, side }
+     const target = { part: 'facet' as const, face, outdoor, surface }
+     // ...below "Bay facet":
+     <OutsideAppliesTo {...target} onSelectSurface={selectSurface} />
+     <FinishStatus text={outsideFinishStatus(surface, outdoor.story)} />
+     <OutsideFinishControls
+       {...{ ...target, dispatch, takeOff }}
+       treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
+       recent={[]}
+     />
+     ```
+
   6. `RoomFinishSection` always renders `WholeSurfaceActions`, and that always renders `OwnWallFaces`, with `faces` absent unless the walls are shown and "An area" is not chosen. `OwnWallFaces` always renders `FinishStatus`, and the sentence and the button on their conditions.
   7. `FinishStatus` gets an entry in `uncovered-components.ts` that names the stories `StoryWithWallsOfTheirOwn`, `WallThatFollowsItsRoom`, and `WallsWithFacesOfTheirOwn`.
+
 - **Commits:** `test: expect one status line that stays in the Finish section of a wall, a bay, and a room`, `fix: keep one status line in each Finish section and change only its text`.
 - [ ] RED, GREEN, BLUE
 
@@ -202,7 +219,12 @@
 - With a screen reader, choose "This story" on a house with a wall of its own cladding, and then press "A": each line is read once.
 - Watch the pickers below the line while it goes from empty to a text and back: they move by the height of the text and one gap, and an empty line leaves no double gap.
 
-**Merges.** The branch with the finish areas changes some of the same files. If it adds a line to `sideFinishLines`, the line goes into `insideFinishStatus`. If the hook gets an inner group of options, keep `flushSync` around `clearFinish`.
+**Merges.**
+
+- The branch with the finish areas changes some of the same files. If it adds a line to `sideFinishLines`, the line goes into `insideFinishStatus`.
+- The porches branch (`feat/complete-porches-roofs-and-bays-on-all-finishes`) gives `useTakeOff` a parameter `groupLabel`, so `use-take-off.ts` conflicts. Keep the parameter, and keep `flushSync` around `clearFinish`.
+- The porches branch has `statusText()` in `bay-inspector-test-support.tsx`, which reads the only status element of the bay inspector. After the merge it must read the one of the lock: `return lockStatus().textContent`. Without that, 18 cases fail with "Found multiple elements" in a trial merge, and not only the nine of this branch. They are in the three lock test files and also in `bay-inspector-box-sides.test.tsx` and `bay-inspector-side-depths.test.tsx`.
+- Both branches edit the three lock test files. Keep the shared `statusText` and `pressLock` of the porches branch, and use `lockStatus()` where a test still reads `screen.getByRole('status')` itself. Run all `bay-inspector-*` tests after the merge.
 
 **Checks:** `pnpm typecheck && pnpm lint && pnpm format:check`, the full test run, `pnpm build`, `pnpm rgb:audit`, and `pnpm green:proof` for both `fix:` commits, all by the coordinator.
 
