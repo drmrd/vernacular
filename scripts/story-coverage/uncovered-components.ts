@@ -415,7 +415,7 @@ export const UNCOVERED_COMPONENTS: {
     component: 'FinishAreaFields',
     file: 'editor/plan/finish-area-fields.tsx',
     reason:
-      'the name, the heights, and the walls of the chosen area, drawn only below the list of areas, so the stories of the finish areas section show them (see ADR-0111).',
+      'the name of the chosen area, with the heights and the walls of a band or the corners of an outline, and the diagram of either, drawn only below the list of areas, so the stories of the finish areas section show them (see ADR-0111).',
   },
   {
     component: 'FinishAreaParts',
@@ -434,6 +434,30 @@ export const UNCOVERED_COMPONENTS: {
     file: 'editor/plan/finish-area-walls.tsx',
     reason:
       'the walls of the band of the chosen area, drawn only among the fields of that area, so the stories of the finish areas section show them (see ADR-0111).',
+  },
+  {
+    component: 'OneWallField',
+    file: 'editor/plan/one-wall-field.tsx',
+    reason:
+      'the choice of the one wall of a part, drawn only among the fields of a chosen area, so the CustomShapeWithItsDiagram story of the finish areas section shows it (see ADR-0111).',
+  },
+  {
+    component: 'FinishAreaOutline',
+    file: 'editor/plan/finish-area-outline.tsx',
+    reason:
+      'the wall and the corners of an outline, drawn only among the fields of a chosen area, so the CustomShapeWithItsDiagram story of the finish areas section shows them (see ADR-0111).',
+  },
+  {
+    component: 'FinishAreaDiagram',
+    file: 'editor/plan/finish-area-diagram.tsx',
+    reason:
+      'the diagram of a part on one wall and the buttons to its other walls, drawn only among the fields of a chosen area; the CustomShapeWithItsDiagram story of the finish areas section shows the diagram, and the wall inspector tests exercise the buttons (see ADR-0111).',
+  },
+  {
+    component: 'AlongField / HeightField',
+    file: 'editor/plan/place-fields.tsx',
+    reason:
+      'a place along a wall and a height, each a measure field with its own origins, drawn only among the fields of a chosen area, so the stories of the finish areas section show them (see ADR-0111).',
   },
   {
     component: 'MeasureField',

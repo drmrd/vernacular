@@ -1,4 +1,5 @@
 import {
+  isSameFace,
   type FinishRegion,
   type FinishRegionPart,
   type FinishRegionProblem,
@@ -50,6 +51,7 @@ function firstWallOf(
   [part]: readonly FinishRegionPart[],
   walls: readonly NamedWall[],
 ): WallFaceId | undefined {
+  if (part?.kind === 'outline') return walls.find(({ face }) => isSameFace(face, part))?.face
   return part?.kind === 'band' ? spansOnWalls(part.run, walls)[0] : undefined
 }
 

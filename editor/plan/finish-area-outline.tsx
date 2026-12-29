@@ -76,7 +76,7 @@ function CornerRow({ index, corner, wall, onType, onChange, onRemove, ...props }
   const { side } = wall.face
   const name = `Corner ${index + 1}`
   return (
-    <tr tabIndex={-1} data-area-control={cornerControl(index)}>
+    <tr data-area-control={cornerControl(index)}>
       <th scope="row">{index + 1}</th>
       <td>
         <AlongField
