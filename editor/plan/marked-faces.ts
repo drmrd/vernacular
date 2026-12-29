@@ -71,11 +71,15 @@ function markOfRoomWalls(
   story: StoryWallFaces | null,
 ): FaceMark | null {
   if (story?.floorId !== surface.floorId) return null
-  const indoor = story.indoor ?? []
   return (place) => {
-    const room = wallFaceAt(indoor, place)?.room
+    const room = roomAt(story, place)
     return 'roomId' in surface ? room?.id === surface.roomId : room !== undefined
   }
+}
+
+/** The room that a place on a side of a wall faces. */
+function roomAt(story: StoryWallFaces | null, place: FacePlace) {
+  return wallFaceAt(story?.indoor ?? [], place)?.room
 }
 
 /** The stretches under the pieces of a finish region, at any height and with a finish or without. */
