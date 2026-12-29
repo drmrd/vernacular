@@ -11,6 +11,7 @@ import {
   type Point,
   type Project,
   type RoomSceneNode,
+  type SurfaceRef,
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
@@ -59,22 +60,27 @@ function groupByElement(parts: readonly BandPart[]): BandPart[][] {
   return [...groups.values()]
 }
 
-/** The materials of a story, and the paint that says what its outdoor faces draw. */
+/** What says which finish the outdoor faces of a story draw. */
 export interface StoryFinishes {
-  readonly materials: MaterialProvider
-  readonly paint: Project['paint']
+  /** Without it, every face draws its own surface. */
+  readonly paint?: Project['paint']
+  /** The finish region that a wall face draws at its lowest edge. Without it, no face draws one. */
+  readonly regionAtLowestEdge?: (face: OutlineWallFace) => SurfaceRef | undefined
 }
 
 /**
  * A part as the wall face above it draws and is painted, or in the neutral look under none. No room
- * lies on the other side of the face, so it stands outdoors and draws the cladding.
+ * lies on the other side of the face, so it stands outdoors and draws the cladding, or the finish
+ * region at the lowest edge of the face.
  */
 function bandSection({ face, sides }: BandPart, band: Band): GeometrySection {
-  const { thickness, floorId, materials, paint } = band
+  const { thickness, floorId, materials, paint, regionAtLowestEdge } = band
   const positions = slabSidePositions(sides, thickness)
   if (face === undefined) return { role: 'exteriorFace', positions }
   const plain = wallFaceSection(face.wallId, face.side, positions)
-  const section = outdoorFaceSection(plain, { ...face, floorId }, paint)
+  const clad = outdoorFaceSection(plain, { ...face, floorId }, paint)
+  const region = regionAtLowestEdge?.(face)
+  const section = region === undefined ? clad : { ...clad, ref: region, pickRef: region }
   // The room lies to the left of the stretch, so the way back has the outside on its left.
   return withWallFaceUv(section, leftNormal(face.to, face.from), materials)
 }
@@ -132,8 +138,13 @@ function splitOverCeilings(part: BandPart, ceilingSides: readonly PlanEdge[]): S
   return { ...part, sides: [...along, ...apart], overCeiling: along }
 }
 
+/** The finishes of a story with the materials that draw them. */
+export interface StoryLook extends StoryFinishes {
+  readonly materials: MaterialProvider
+}
+
 /** What the meshes of one band have in common. */
-interface Band extends StoryFinishes {
+interface Band extends StoryLook {
   readonly floorId: string
   readonly thickness: number
   readonly corners: BandCorners
@@ -177,11 +188,11 @@ function buildBandMesh(group: readonly BandPart[], band: Band): THREE.Mesh {
 export function buildBandMeshes(
   sides: readonly PlanEdge[],
   node: RoomSceneNode,
-  finishes: StoryFinishes,
+  look: StoryLook,
 ): THREE.Mesh[] {
   const parts = partsUnderFaces(sides, node.outerWallFaces ?? [])
   const band: Band = {
-    ...finishes,
+    ...look,
     floorId: node.floorId,
     thickness: roomSlabThickness(node),
     corners: bandCorners(parts),

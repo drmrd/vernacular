@@ -2,8 +2,10 @@ import type * as THREE from 'three'
 
 import {
   DEFAULT_JUNCTION_TOLERANCE_MM,
+  LENGTH_TOLERANCE_MM,
   WALL_NODE_PREFIX,
   distance,
+  distanceAlongWall,
   dot,
   effectiveWallThickness,
   leftNormal,
@@ -18,6 +20,7 @@ import {
   type GraphEdge,
   type PlanarGraph,
   type Point,
+  type WallFaceCovers,
   type WallFootprint,
   type WallSceneNode,
 } from '../../core'
@@ -25,6 +28,7 @@ import type { MaterialProvider } from '../materials/material-provider'
 
 import { raiseWithOverlay } from './edge-overlay'
 import { withIndoorFaces } from './indoor-wall-sections'
+import { withFinishRegions } from './region-wall-sections'
 import { markOpenStretchSpan } from './wall-span'
 import { buildWallSectionMesh, wallPrismSections } from './wall-prism'
 
@@ -43,6 +47,8 @@ export interface HeadBandInput {
   materials: MaterialProvider
   /** Without it, no band draws the finish of its room. */
   indoor?: readonly DrawnIndoorFace[]
+  /** Without it, no band draws a finish region. */
+  regions?: readonly WallFaceCovers[]
 }
 
 /** The two footprint corners at one end of a band: on the `+normal` (room) side and the other. */
@@ -75,11 +81,8 @@ function addUnlessCutAway(group: THREE.Group, band: THREE.Mesh): void {
   if (band.geometry.getAttribute('position').count > 0) group.add(band)
 }
 
-function headBand(
-  wall: WallSceneNode,
-  { from, to, headHeight }: HeadedStretch,
-  input: HeadBandInput,
-): THREE.Mesh {
+function headBand(wall: WallSceneNode, stretch: HeadedStretch, input: HeadBandInput): THREE.Mesh {
+  const { from, to, headHeight } = stretch
   const band: WallSceneNode = {
     ...wall,
     path: linePath(pointAlong(wall.path, from), pointAlong(wall.path, to)),
@@ -87,8 +90,12 @@ function headBand(
     // The band stands at the head, so its cut is measured from there, not from the floor.
     topCut: raisedCover(wall.topCut ?? [], -headHeight),
   }
-  const plain = wallPrismSections(band, bandFootprint(wall, band, input))
-  const sections = withIndoorFaces(plain, { host: wall, path: band.path }, input.indoor)
+  const footprint = bandFootprint(wall, band, input)
+  const cornersMm = Object.values(footprint).map((corner) => distanceAlongWall(wall, corner))
+  const piece = { host: wall, path: band.path }
+  const finished = withIndoorFaces(wallPrismSections(band, footprint), piece, input.indoor)
+  const covers = coversOnBand(input.regions ?? [], stretch, cornersMm)
+  const sections = withFinishRegions(finished, piece, covers)
   const mesh = buildWallSectionMesh(band, sections, input.materials)
   raiseWithOverlay(mesh, headHeight)
   markOpenStretchSpan(mesh, pathStart(wall.path), {
@@ -96,6 +103,29 @@ function headBand(
     end: pathEnd(band.path),
   })
   return mesh
+}
+
+/**
+ * The covers as the band meets them, with heights from its head. Toward the bay its face runs past
+ * the ends of its stretch into the facets, so a cover that ends there goes on to its corners.
+ */
+function coversOnBand(
+  regions: readonly WallFaceCovers[],
+  { from, to, headHeight }: HeadedStretch,
+  cornersMm: readonly number[],
+): WallFaceCovers[] {
+  const alongBand = (alongMm: number): number => {
+    if (Math.abs(alongMm - from) <= LENGTH_TOLERANCE_MM) return Math.min(...cornersMm)
+    return Math.abs(alongMm - to) <= LENGTH_TOLERANCE_MM ? Math.max(...cornersMm) : alongMm
+  }
+  const onBand = ({ x, y }: Point): Point => ({ x: alongBand(x), y: y - headHeight })
+  return regions.map((face) => ({
+    ...face,
+    covers: face.covers.map(({ surface, pieces }) => ({
+      surface,
+      pieces: pieces.map((piece) => piece.map(onBand)),
+    })),
+  }))
 }
 
 /** The footprint of `band`: at each end, the corners of the host piece it meets there. */

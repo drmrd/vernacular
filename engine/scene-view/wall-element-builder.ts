@@ -2,17 +2,15 @@ import {
   drawnIndoorFaces,
   outdoorFaces,
   surfaceKey,
-  wallFaceCovers,
-  wallHeight,
   type DrawnIndoorFace,
   type OpeningSceneNode,
   type OutdoorFace,
-  type WallFaceCovers,
   type WallSceneNode,
 } from '../../core'
 import { buildFloorWalls } from '../scene/wall-builder'
 import type { MaterialProvider } from '../materials/material-provider'
-import type { ElementBuilder, FloorBuildContext, KindBuild } from './element-builder'
+import type { ElementBuilder, KindBuild } from './element-builder'
+import { finishRegionCoversOf } from './finish-region-covers'
 import { sameRefs } from './same-refs'
 
 interface WallBuildRecord {
@@ -74,15 +72,6 @@ function isReusable(record: WallBuildRecord | undefined, next: WallBuildRecord):
   )
 }
 
-function finishRegionCovers(
-  walls: readonly WallSceneNode[],
-  { planGeometry, finishRegions, paint }: FloorBuildContext,
-): WallFaceCovers[] {
-  if (planGeometry === undefined) return []
-  const wallTopMm = Math.max(...walls.map(wallHeight))
-  return wallFaceCovers({ geometry: planGeometry, wallTopMm, regions: finishRegions, paint })
-}
-
 function tagElements(group: KindBuild['group'], nodes: readonly WallSceneNode[]): void {
   const elements = new Map(nodes.map((node) => [node.id, node.element]))
   for (const mesh of group.children) {
@@ -98,7 +87,7 @@ export const wallBuilder: ElementBuilder<WallSceneNode> = {
     const { materials, paint, planGeometry } = context
     const outdoor = planGeometry ? outdoorFaces(planGeometry) : []
     const indoor = planGeometry ? drawnIndoorFaces(planGeometry, paint) : []
-    const covers = finishRegionCovers(nodes, context)
+    const covers = finishRegionCoversOf(context)
     const inputs = {
       materials,
       drawnWalls: drawnWallsOf(nodes),

@@ -3,15 +3,20 @@ import type { Vector3 } from 'three'
 import {
   cutTrianglesByCovers,
   distanceAlongWall,
+  midpoint,
   pathEnd,
   pathStart,
   planToWorld,
+  pointInPolygon,
+  rawWallId,
   shift,
   subtract,
   unit,
   worldToPlan,
   type FaceCover,
+  type OutlineWallFace,
   type Point,
+  type SurfaceRef,
   type Triangle,
   type WallFaceCovers,
   type WallSceneNode,
@@ -65,6 +70,27 @@ function cutFaceSection(
   })
 }
 
+/** The covers on one side of a wall, topmost first. */
+function coversOnSide(
+  covers: readonly WallFaceCovers[],
+  { wallId, side }: Pick<WallFaceCovers, 'wallId' | 'side'>,
+): readonly FaceCover[] | undefined {
+  return covers.find((face) => face.wallId === wallId && face.side === side)?.covers
+}
+
+/** The region that the middle of a stretch of a wall face draws at its lowest edge, if any. */
+export function regionAtLowestEdge(
+  face: OutlineWallFace,
+  walls: readonly WallSceneNode[],
+  covers: readonly WallFaceCovers[],
+): SurfaceRef | undefined {
+  const onSide = coversOnSide(covers, face)
+  const host = walls.find((wall) => rawWallId(wall) === face.wallId)
+  if (onSide === undefined || host === undefined) return undefined
+  const middle = { x: distanceAlongWall(host, midpoint(face.from, face.to)), y: 0 }
+  return onSide.find(({ pieces }) => pieces.some((piece) => pointInPolygon(middle, piece)))?.surface
+}
+
 /**
  * The sections of a piece of wall, with each long face cut by the covers on it. A region is part of
  * the face and never a mesh in front of it (ADR-0326).
@@ -79,9 +105,9 @@ export function withFinishRegions(
     const drawnOn = section.pickRef ?? section.ref
     if (drawnOn?.kind !== 'wall-face') return [section]
     const { kind, wallId, side } = drawnOn
-    const onFace = covers.find((face) => face.wallId === wallId && face.side === side)
-    return onFace === undefined
+    const onSide = coversOnSide(covers, { wallId, side })
+    return onSide === undefined
       ? [section]
-      : cutFaceSection(section, { kind, wallId, side }, { host, covers: onFace.covers })
+      : cutFaceSection(section, { kind, wallId, side }, { host, covers: onSide })
   })
 }

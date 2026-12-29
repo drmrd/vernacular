@@ -11,7 +11,6 @@ import {
   splitEdgesAlongRing,
   type PlanRegion,
   type Point,
-  type Project,
   type RoomSceneNode,
   type SurfaceRef,
 } from '../../core'
@@ -198,8 +197,11 @@ function buildBaseMesh(
  * The base cap is a mesh of its own, and the band has meshes of its own, if the slab has one.
  * A room that a stack covers whole has no slab.
  */
-function buildSlabMeshes(node: RoomSceneNode, finishes: StoryFinishes): THREE.Mesh[] {
-  const { materials } = finishes
+function buildSlabMeshes(
+  node: RoomSceneNode,
+  materials: MaterialProvider,
+  finishes: StoryFinishes,
+): THREE.Mesh[] {
   const caps = slabCaps(node)
   if (caps.length === 0) return []
   const thickness = roomSlabThickness(node)
@@ -211,7 +213,7 @@ function buildSlabMeshes(node: RoomSceneNode, finishes: StoryFinishes): THREE.Me
   return [
     buildFloorSurfaceMesh(floorSections, materials, surface),
     base,
-    ...buildBandMeshes(sides.band, node, finishes),
+    ...buildBandMeshes(sides.band, node, { ...finishes, materials }),
   ]
 }
 
@@ -246,17 +248,17 @@ function buildCeilingMesh(
  * room's id and carrying `userData.entityId`, so a raycaster walks up to the
  * room. The group holds the floor slab meshes and the ceiling above them. A
  * mesh of the band that stands under a wall names that wall or bay itself, so
- * a click there stops at the mesh. The `paint` says which cladding the band draws.
+ * a click there stops at the mesh. The `finishes` say what the band draws.
  */
 export function buildRoomShell(
   node: RoomSceneNode,
   materials: MaterialProvider,
-  paint?: Project['paint'],
+  finishes: StoryFinishes = {},
 ): THREE.Group {
   const group = new THREE.Group()
   group.name = node.id
   group.userData.entityId = node.id
-  for (const mesh of buildSlabMeshes(node, { materials, paint })) group.add(mesh)
+  for (const mesh of buildSlabMeshes(node, materials, finishes)) group.add(mesh)
   const ceiling = node.openToSky === true ? undefined : buildCeilingMesh(node, materials)
   if (ceiling !== undefined) group.add(ceiling)
   return group
