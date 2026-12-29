@@ -19,6 +19,7 @@ describe('a change of the corners in their table, with the plan keys mounted', (
   it.each([
     ['Add a corner', 'Corner 5, from the right'],
     ['Remove corner 2', 'Corner 1, from the right'],
+    ['Remove corner 1', 'Corner 1, from the left'],
   ])('leaves an arrow key to a field of the named corner after "%s"', async (name, field) => {
     const { walls } = await customShapeUnderPlanKeys()
     const before = walls()
