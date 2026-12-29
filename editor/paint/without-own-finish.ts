@@ -4,20 +4,15 @@ import {
   outdoorSidesOf,
   surfaceDrawnAs,
   surfaceKey,
-  type GableWallNode,
-  type OutdoorFace,
   type Project,
+  type StoryExterior,
   type SurfaceEntryChange,
   type SurfaceRef,
 } from '../../core'
 
 /** What decides where the paint of a story's walls shows. */
-export interface StoryWallPaint {
+export interface StoryWallPaint extends StoryExterior {
   readonly paint: Project['paint']
-  readonly floorId: string
-  readonly outdoorFaces: readonly OutdoorFace[]
-  /** A gable can show a whole side outdoors where the wall under it has no outdoor face. */
-  readonly gableWalls: readonly GableWallNode[]
 }
 
 interface WallSide {
@@ -25,6 +20,7 @@ interface WallSide {
   side: 'left' | 'right'
 }
 
+/** Every gable is looked at: one can show a whole side where the wall under it has no outdoor face. */
 function drawsWholeSideOutdoors({ wallId, side }: WallSide, story: StoryWallPaint): boolean {
   const wholeSide = surfaceKey({ kind: 'wall-face', wallId, side })
   const isOutdoors = outdoorSidesOf(story.outdoorFaces, wallId).includes(side)
@@ -35,7 +31,10 @@ function drawsWholeSideOutdoors({ wallId, side }: WallSide, story: StoryWallPain
   return drawLists.some((list) => surfaceKey(surfaceDrawnAs(story.paint, list)) === wholeSide)
 }
 
-/** The changes that remove the entries of these whole sides and leave the look of their outdoor faces. */
+/**
+ * The changes that remove the entries of these whole sides and leave the look of the outdoor faces
+ * and gables that draw them.
+ */
 export function withoutOwnFinish(
   sides: readonly WallSide[],
   story: StoryWallPaint,
