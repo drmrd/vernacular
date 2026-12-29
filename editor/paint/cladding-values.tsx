@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react'
+import { useSceneGraph } from '../../bridge'
 import {
   assignSurfaceTreatment,
   laidBrickOf,
-  surfaceKey,
   surfaceTint,
   type Color,
   type PatternFinish,
@@ -12,9 +12,10 @@ import {
   type UnitPreferences,
 } from '../../core'
 import { BrickSizeFields } from './brick-size-fields'
-import { CladdingSizeField } from './cladding-size-field'
+import { CladdingSizeField, type CladdingSizeFieldProps } from './cladding-size-field'
 import { ColorChoices } from './color-choices'
 import { patternValueNames, type PatternColorNames } from './pattern-value-names'
+import { useSurfaceFieldKey } from './use-surface-field-key'
 
 export interface CladdingValuesProps {
   surface: SurfaceRef
@@ -49,6 +50,13 @@ function SecondColor({ names, treatment, recent, onChange }: SecondColorProps) {
   )
 }
 
+/** A live field keeps a refused text until the stored value changes, so each surface and each pattern
+ * gets a field of its own. */
+function SurfaceSizeField(props: CladdingSizeFieldProps) {
+  const fieldKey = useSurfaceFieldKey(props.surface, useSceneGraph())
+  return <CladdingSizeField {...props} key={`${fieldKey} ${props.treatment.patternId}`} />
+}
+
 /** The second color of the cladding or the interior covering that a surface shows, and its unit
  * size or the size of its bricks. */
 export function CladdingValues({
@@ -73,15 +81,7 @@ export function CladdingValues({
         />
       )}
       {laidBrickOf(treatment) !== undefined && <BrickSizeFields {...sizing} dispatch={dispatch} />}
-      {/* A live field keeps a refused text until the stored value changes, so each surface
-          and each pattern gets a field of its own. */}
-      {names.size !== undefined && (
-        <CladdingSizeField
-          {...sizing}
-          key={`${surfaceKey(surface)} ${treatment.patternId}`}
-          label={names.size}
-        />
-      )}
+      {names.size !== undefined && <SurfaceSizeField {...sizing} label={names.size} />}
     </>
   )
 }

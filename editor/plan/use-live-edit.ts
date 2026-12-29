@@ -10,6 +10,8 @@ export type ApplyCommand = (command: ProjectCommand) => DispatchOutcome
 export interface LiveEdit {
   /** Shows what the command does. The first call opens the edit, and each later one replaces it. */
   apply: ApplyCommand
+  /** Whether a value is applied that is not recorded or given back yet. */
+  isOpen(): boolean
   /** Records the edit as one undo step. `unchanged` when no edit is open. */
   commit(): DispatchOutcome
   /** Gives back the project from before the edit. */
@@ -23,6 +25,7 @@ function createLiveEdit(session: EditorSession): LiveEdit {
       if (!edit?.isActive()) edit = createDragTransaction(session, command.description)
       return edit.update([command])
     },
+    isOpen: () => edit?.isActive() ?? false,
     commit: () => edit?.commit() ?? { status: 'unchanged' },
     cancel: () => edit?.cancel(),
   }

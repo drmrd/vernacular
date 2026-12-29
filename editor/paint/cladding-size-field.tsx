@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { useRef, type ReactElement } from 'react'
 import {
   assignSurfaceTreatment,
   surfaceKey,
@@ -6,7 +6,9 @@ import {
   type SurfaceRef,
   type UnitPreferences,
 } from '../../core'
-import { LiveLengthField } from '../plan/length-field'
+import { LengthField } from '../plan/length-field'
+import type { CommitOutcome } from '../plan/rejection-message'
+import { useLiveEdit } from '../plan/use-live-edit'
 import { CLADDING_FIELD_UNITS } from './cladding-field-units'
 
 export interface CladdingSizeFieldProps {
@@ -23,14 +25,25 @@ export function CladdingSizeField({
   label,
   preferences,
 }: CladdingSizeFieldProps): ReactElement {
+  const liveEdit = useLiveEdit()
+  const editedSurface = useRef(surface)
+
+  // Each value of an edit replaces the one before it, and with it the record that the first value
+  // made for a room. So the surface from before the edit stands until the edit ends.
+  function applyScale(scale: number): CommitOutcome {
+    if (!liveEdit.isOpen()) editedSurface.current = surface
+    return liveEdit.apply(assignSurfaceTreatment(editedSurface.current, { ...treatment, scale }))
+  }
+
   return (
-    <LiveLengthField
+    <LengthField
       inputId={`cladding-size-${surfaceKey(surface)}`}
       label={label}
       valueMm={treatment.scale}
       preferences={preferences}
       startUnits={CLADDING_FIELD_UNITS}
-      onApplyMm={(scale, apply) => apply(assignSurfaceTreatment(surface, { ...treatment, scale }))}
+      liveEdit={liveEdit}
+      onCommitMm={applyScale}
     />
   )
 }
