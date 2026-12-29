@@ -95,6 +95,9 @@ describe('a part added to an area of a wall', () => {
     const { session } = openedOnAWainscot()
 
     await addPart('Stripe')
+
+    expect(partButton(2)).toHaveFocus()
+
     await addPart('Frieze')
 
     expect(partsOf(session)).toMatchObject([WAINSCOT, STRIPE, FRIEZE])
@@ -142,6 +145,20 @@ describe('"Remove this part"', () => {
     expect(partsOf(session)).toEqual(before)
   })
 
+  it('goes to the part that is now first when the first one is removed', async () => {
+    const { session } = openedOnAWainscot()
+    await addPart('Stripe')
+    await addPart('Frieze')
+    await click(partButton(1))
+
+    await click(screen.getByRole('button', { name: 'Remove this part' }))
+
+    expect(partsOf(session)).toMatchObject([STRIPE, FRIEZE])
+    expectChosenPart(1, 2)
+    expect(partButton(1)).toHaveFocus()
+    expect(from()).toHaveValue('900')
+  })
+
   it('leaves an area of one part with no choice of a part', async () => {
     const { session } = openedOnAWainscot()
     await addPart('Stripe')
@@ -151,6 +168,7 @@ describe('"Remove this part"', () => {
     expect(partsOf(session)).toEqual(wainscotParts())
     expect(partGroup()).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remove this part' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a part' })).toHaveFocus()
     expect(from()).toHaveValue('0')
   })
 })
