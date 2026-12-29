@@ -24,12 +24,15 @@ export interface ShapeContext {
   faces: readonly ScopeFace[]
 }
 
-/** What a new area starts as. The user can change every part of it afterwards. */
+/**
+ * What a new area or a new part of one starts as. The user can change every part of it
+ * afterwards.
+ */
 export interface StartingShape {
   id: StartingShapeId
   label: string
   description: string
-  /** The parts of a new area. */
+  /** The parts that a new area or a new part of one starts with. */
   parts: (context: ShapeContext) => FinishRegionPart[]
 }
 
@@ -159,7 +162,7 @@ const STORY_EXTERIOR_SHAPES: readonly StartingShape[] = [
   },
 ]
 
-/** The shapes that "Add an area" offers on a surface. */
+/** The shapes that a new area or a new part of one can start as on a surface. */
 export function startingShapes(on: 'room-walls' | 'story-exterior'): StartingShape[] {
   return [...(on === 'room-walls' ? ROOM_WALL_SHAPES : STORY_EXTERIOR_SHAPES)]
 }
