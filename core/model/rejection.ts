@@ -78,6 +78,7 @@ type PorchRuleName =
   | 'porch/steps-within-edge'
   | 'porch/steps-unique-ids'
   | 'porch/steps-overlap'
+  | 'porch/steps-in-the-way'
   | 'porch/steps-id-taken'
   | 'porch/no-such-steps'
   | 'porch/column-line'
