@@ -6,10 +6,8 @@ import { switchProject } from '../flows/switch-project'
 import { failSnapshotWrites } from './failed-snapshot-test-kit'
 import { AUTOSAVE_PATH, PROJECT_ID, namesIn, textOf } from './handle-refused-snapshots-test-kit'
 import {
-  createTestPorts,
   failSaves,
   handleOf,
-  openOrThrow,
   placeDocument,
   rename,
   storedName,
@@ -17,19 +15,12 @@ import {
 } from './handle-test-kit'
 import type { TestPorts } from './handle-test-kit'
 import type { DocumentHandle } from './handle-types'
+import { openStored } from './recovery-copy-test-kit'
 
 const OTHER_ID = 'b'
 const NEW_NAME = 'Edited while no recovery copy can be written'
 
 let consoleError: ReturnType<typeof vi.spyOn>
-
-/** Durable ports with the stored project `a`, and a handle on it. */
-async function openStored() {
-  const ports = createTestPorts({ durable: true })
-  await placeDocument(ports, PROJECT_ID, currentBytes())
-  const handle = await openOrThrow(ports, workspaceRequest(PROJECT_ID))
-  return { ports, handle }
-}
 
 /** Renames the project and saves it; gives the outcome of the save. */
 function renameAndSave(handle: DocumentHandle, name: string) {

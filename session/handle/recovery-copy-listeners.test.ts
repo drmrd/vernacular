@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { currentBytes } from '../../tests/storage/conformance/conformance-documents'
 import { gateSaves, settle } from '../autosave/save-gate-test-kit'
 import { failSnapshotWrites } from './failed-snapshot-test-kit'
 import { internalsOf } from './handle-internals'
-import { PROJECT_ID, openProject } from './handle-refused-snapshots-test-kit'
-import { createTestPorts, placeDocument, rename } from './handle-test-kit'
-import type { DocumentHandle, SaveStatus } from './handle-types'
+import { rename } from './handle-test-kit'
+import { heardFrom, openStored } from './recovery-copy-test-kit'
 
 let consoleError: ReturnType<typeof vi.spyOn>
 
@@ -17,23 +15,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
-
-/** Durable ports with the stored project `a`, and a handle on it. */
-async function openStored() {
-  const ports = createTestPorts({ durable: true })
-  await placeDocument(ports, PROJECT_ID, currentBytes())
-  const handle = await openProject(ports)
-  return { ports, handle }
-}
-
-/** What the handle answered at each call of a listener, from now on. */
-function heardFrom(handle: DocumentHandle) {
-  const heard: { status: SaveStatus; missing: boolean }[] = []
-  handle.subscribe(() =>
-    heard.push({ status: handle.saveStatus(), missing: handle.recoveryCopyMissing() }),
-  )
-  return heard
-}
 
 /** What a listener hears of an edit and its save when the recovery copy is never missing. */
 const PENDING_THEN_SAVED = [
