@@ -84,7 +84,28 @@ describe('the walls of a room as the target while a wall is selected', () => {
   it('gives way when the selected wall faces another room', () => {
     expect(targetOf('wall:east', { active: WEST_WALLS })).toEqual(select(STORY))
   })
+
+  it('stays on a newly selected wall when the record of the room is newer than the surface', () => {
+    const graph = withRecordOfLeftRoom('parlor')
+    const room = graph.rooms.find((node) => node.recordId === PARLOR_RECORD_ID)
+    if (room === undefined) throw new Error('expected a room with a record')
+    const active = roomSurfaceRef('room-walls', { id: room.id, floorId: room.floorId })
+
+    const fallback = targetOf('wall:g-south', { graph })
+    const target = targetOf('wall:g-south', { active, graph })
+
+    const outside = select({ kind: 'story-exterior', floorId: 'g' })
+    expect([fallback, target]).toEqual([outside, { kind: 'keep' }])
+  })
 })
+
+/** The two room project after its left room has taken a record with this purpose. */
+function withRecordOfLeftRoom(purpose: 'courtyard' | 'parlor'): SceneGraph {
+  const session = createEditorSession(twoRoomProject())
+  const roomId = roomNodeAt(twoRoomProject(), LEFT_POINT).id
+  session.dispatch(setRoomPurpose({ roomId, recordId: PARLOR_RECORD_ID }, purpose))
+  return session.getSceneGraph()
+}
 
 const owns = (wallId: string, surface: SurfaceRef, graph: SceneGraph = story) =>
   isSurfaceOfSelection(surface, new Set([`wall:${wallId}`]), graph)
@@ -96,10 +117,7 @@ describe('the surfaces of rooms that a selected wall owns', () => {
   })
 
   it('leave out a room that is open to the sky', () => {
-    const session = createEditorSession(twoRoomProject())
-    const roomId = roomNodeAt(twoRoomProject(), LEFT_POINT).id
-    session.dispatch(setRoomPurpose({ roomId, recordId: PARLOR_RECORD_ID }, 'courtyard'))
-    const graph = session.getSceneGraph()
+    const graph = withRecordOfLeftRoom('courtyard')
 
     const open = owns('g-south', wallsOfRoomAt(graph, LEFT_POINT), graph)
     const roofed = owns('g-south', wallsOfRoomAt(graph, RIGHT_POINT), graph)
