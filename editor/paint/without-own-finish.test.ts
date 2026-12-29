@@ -143,6 +143,29 @@ describe('taking the own finish off a side that a gable draws', () => {
     expect(changesByKey(withoutOwnFinish([SIDE], paint))).toEqual([REMOVAL])
   })
 
+  it('keeps the look of a gable that is not the first one of the story', () => {
+    const gables = [gableOver(OTHER_SIDE), gableOver(SIDE)]
+
+    const changes = withoutOwnFinish([SIDE], story([[WHOLE, OWN]], [], gables))
+
+    expect(changesByKey(changes)).toEqual([REMOVAL, [surfaceKey(EXTERIOR), OWN]])
+  })
+
+  it('keeps the look of an outdoor face under a gable that has its own finish', () => {
+    const paint = story(
+      [
+        [WHOLE, OWN],
+        [GABLE, CLADDING],
+      ],
+      [OUTDOORS],
+      [gableOver(SIDE)],
+    )
+
+    const changes = withoutOwnFinish([SIDE], paint)
+
+    expect(changesByKey(changes)).toEqual([REMOVAL, [surfaceKey(EXTERIOR), OWN]])
+  })
+
   it('only removes where the gable stands over the other side of the wall', () => {
     const behind = gableOver({ ...SIDE, side: 'left' })
 
