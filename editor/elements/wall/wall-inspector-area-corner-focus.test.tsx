@@ -78,4 +78,14 @@ describe('a change of the corners in their table, with the plan keys mounted', (
 
     expect(screen.getByRole('button', { name: focused })).toHaveFocus()
   })
+
+  it('focuses "Add a corner" after a click that does not focus it', async () => {
+    await customShapeUnderPlanKeys()
+    const add = screen.getByRole('button', { name: 'Add a corner' })
+    expect(add).not.toHaveFocus()
+
+    fireEvent.click(add)
+
+    expect(add).toHaveFocus()
+  })
 })
