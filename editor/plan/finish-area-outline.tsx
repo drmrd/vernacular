@@ -54,6 +54,9 @@ function onWall({ corners, ...outline }: Outline, { face }: NamedWall): Outline 
   return { ...outline, ...face, corners: isTurned ? corners.map(mirrored) : corners }
 }
 
+const ADD_CORNER_CONTROL = 'add corner'
+
+/** The remove button of a corner. A text field would keep the undo keys from the plan. */
 const cornerControl = (index: number): string => `corner ${index}`
 
 interface CornerRowProps extends Pick<
@@ -76,7 +79,7 @@ function CornerRow({ index, corner, wall, onType, onChange, onRemove, ...props }
   const { side } = wall.face
   const name = `Corner ${index + 1}`
   return (
-    <tr data-area-control={cornerControl(index)}>
+    <tr>
       <th scope="row">{index + 1}</th>
       <td>
         <AlongField
@@ -97,12 +100,35 @@ function CornerRow({ index, corner, wall, onType, onChange, onRemove, ...props }
           onChange={(up) => onChange({ ...corner, up })}
         />
         {onRemove && (
-          <Button aria-label={`Remove corner ${index + 1}`} onClick={onRemove}>
+          <Button
+            aria-label={`Remove corner ${index + 1}`}
+            data-area-control={cornerControl(index)}
+            onClick={onRemove}
+          >
             Remove
           </Button>
         )}
       </td>
     </tr>
+  )
+}
+
+interface CornersActionsProps {
+  corners: readonly OutlineCorner[]
+  onAdd: () => void
+  onChange: (corners: readonly OutlineCorner[]) => void
+}
+
+/** The control that adds a corner, and the ones that turn the whole outline over. */
+function CornersActions({ corners, onAdd, onChange }: CornersActionsProps) {
+  return (
+    <div className="finish-areas__row">
+      <Button data-area-control={ADD_CORNER_CONTROL} onClick={onAdd}>
+        Add a corner
+      </Button>
+      <Button onClick={() => onChange(corners.map(mirrored))}>Mirror</Button>
+      <Button onClick={() => onChange(corners.map(flipped))}>Flip</Button>
+    </div>
   )
 }
 
@@ -125,7 +151,8 @@ function Corners({ outline, wall, onType, onChange, focusAfterChange, ...fields 
     changeCorners(withCornerAtEnd(corners, { face: wall.face, size }))
   }
   function remove(index: number): void {
-    focusAfterChange([cornerControl(Math.max(index - 1, 0))])
+    // An outline with the fewest corners has no remove button, so the focus goes to the add button.
+    focusAfterChange([cornerControl(Math.max(index - 1, 0)), ADD_CORNER_CONTROL])
     changeCorners(corners.filter((_, other) => other !== index))
   }
   return (
@@ -143,11 +170,7 @@ function Corners({ outline, wall, onType, onChange, focusAfterChange, ...fields 
           ))}
         </tbody>
       </table>
-      <div className="finish-areas__row">
-        <Button onClick={add}>Add a corner</Button>
-        <Button onClick={() => changeCorners(corners.map(mirrored))}>Mirror</Button>
-        <Button onClick={() => changeCorners(corners.map(flipped))}>Flip</Button>
-      </div>
+      <CornersActions corners={corners} onAdd={add} onChange={changeCorners} />
     </>
   )
 }
