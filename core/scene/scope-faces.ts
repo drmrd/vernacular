@@ -3,9 +3,9 @@ import type { FinishRegionScope, WallFaceId } from '../model/finish-regions'
 import type { FloorPlanGeometry, NetworkEdge, WallNetwork } from '../topology/floor-plan-geometry'
 import { edgesByWallId } from '../topology/wall-face-records'
 import {
-  faceExtent,
   isScopeOnStory,
   roomOfScope,
+  sidesOfScope,
   type FinishRegionInput,
 } from './finish-region-covers'
 import { visibleStretches } from './visible-wall-stretches'
@@ -39,6 +39,10 @@ const SIDES = ['left', 'right'] as const
 
 function isSamePassage(one: Passage, other: Passage): boolean {
   return one.edge === other.edge && one.side === other.side
+}
+
+function passageKey({ edge, side }: Passage): string {
+  return `${edge.index} ${side}`
 }
 
 function isOnFace({ edge, side }: Passage, face: WallFaceId): boolean {
@@ -89,14 +93,16 @@ function contoursThrough(
   passages: readonly Passage[],
   isWalked: (edge: NetworkEdge) => boolean,
 ): Contour[] {
+  const walked = new Set<string>()
   return passages.reduce<Contour[]>((contours, start) => {
-    if (contours.flat().some((passage) => isSamePassage(passage, start))) return contours
+    if (walked.has(passageKey(start))) return contours
     const contour = [start]
     let next = passageAfter(network, start, isWalked)
     while (!isSamePassage(next, start)) {
       contour.push(next)
       next = passageAfter(network, next, isWalked)
     }
+    for (const passage of contour) walked.add(passageKey(passage))
     return [...contours, contour]
   }, [])
 }
@@ -169,13 +175,13 @@ export function scopeFaces(input: FinishRegionInput, scope: FinishRegionScope): 
   if (!isScopeOnStory(geometry, scope)) return []
   const passages = passagesOfScope(geometry, scope)
   const contours = contoursThrough(network, passages, () => true)
+  const visible = new Set(passages.map(passageKey))
   const visibleContours = contours.map((contour) =>
-    contour.filter((one) => passages.some((passage) => isSamePassage(passage, one))),
+    contour.filter((passage) => visible.has(passageKey(passage))),
   )
-  const faces = network.walls
-    .flatMap(({ id }) => SIDES.map((side) => ({ wallId: id, side })))
-    .filter((face) => faceExtent(input, scope, face) !== undefined)
-    .map((face) => withNeighbors(face, passages, visibleContours))
+  const faces = sidesOfScope(input, scope).map(({ wallId, side }) =>
+    withNeighbors({ wallId, side }, passages, visibleContours),
+  )
   const facesAlong = (walked: readonly Contour[]): ScopeFace[] =>
     walked.flat().flatMap((passage) => faces.filter(({ face }) => isOnFace(passage, face)))
   const joined = facesAlong(contours).filter(({ atStart, atEnd }) => atStart ?? atEnd)

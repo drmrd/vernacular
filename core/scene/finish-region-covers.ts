@@ -110,8 +110,8 @@ interface ScopeSide extends WallFaceId {
   extent: FaceExtent
 }
 
-/** Each wall side that faces the scope, once. */
-function sidesOfScope(input: FinishRegionInput, scope: FinishRegionScope): ScopeSide[] {
+/** Each wall side that faces the scope, once, in wall order with left before right. */
+export function sidesOfScope(input: FinishRegionInput, scope: FinishRegionScope): ScopeSide[] {
   const inScope = stretchesOfScope(input.geometry, scope)
   const topMm = topOfScope(input, scope)
   return inScope
