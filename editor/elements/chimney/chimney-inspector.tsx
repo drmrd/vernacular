@@ -7,7 +7,7 @@ import {
   type Floor,
   type UnitPreferences,
 } from '../../../core'
-import { Field, Stack } from '../../design-system'
+import { Field, Stack, UnknownOption } from '../../design-system'
 import { LiveAngleField } from '../../plan/angle-field'
 import { LiveLengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
@@ -74,16 +74,15 @@ function BaseFloorField({ chimney, floors, onChange }: BaseFloorFieldProps) {
         value={chimney.baseFloorId}
         onChange={(event) => choose(event.target.value)}
       >
-        {floors.some((floor) => floor.id === chimney.baseFloorId) ? null : (
-          <option value={chimney.baseFloorId} disabled>
-            Floor not found
-          </option>
-        )}
         {floors.map((floor) => (
           <option key={floor.id} value={floor.id}>
             {floor.name}
           </option>
         ))}
+        <UnknownOption
+          value={chimney.baseFloorId}
+          known={floors.some((floor) => floor.id === chimney.baseFloorId)}
+        />
       </select>
     </Field>
   )
