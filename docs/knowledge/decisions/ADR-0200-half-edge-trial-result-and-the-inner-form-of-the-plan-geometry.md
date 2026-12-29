@@ -31,7 +31,7 @@ sourceFiles:
     docs/plans/2026-11-19-geometric-kernel-and-first-arc-wall.md,
   ]
 status: current
-updated: 2026-11-24
+updated: 2026-12-28
 ---
 
 # ADR-0200: The result of the half-edge trial and the inner form of the plan geometry
