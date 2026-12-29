@@ -12,6 +12,7 @@ import {
 import type { FinishRegionPart } from '../../core/model/finish-regions'
 import {
   ONE_ROOM,
+  TWO_ROOMS,
   houseUnder,
   type UpperLine,
 } from '../../core/scene/outer-wall-faces-test-support'
@@ -133,6 +134,18 @@ describe('the edge between stories under a finish region', () => {
       expect(inTheBandAt(root, [1750, 2250, 2750])).toEqual([edge, edge, edge])
     },
   )
+
+  // One wall from x = 6000 to x = 0 is the front of both rooms, and the region lies on its first half.
+  it('looks at the middle of each face of a wall drawn backward past two rooms', () => {
+    const span = { ...side('upper-0', 'left'), from: atStart(0), to: atStart(3000) }
+    const part = bandPart({ run: alongSpans(span) })
+    const lines: UpperLine[] = [[6000, 0, 0, 0], ...TWO_ROOMS.slice(1)]
+    const { project } = storyWithRegion(part, lines)
+
+    const root = sceneWithRegions(project)
+
+    expect(inTheBandAt(root, [1500, 4500])).toEqual([CLADDING_HEX, REGION_HEX])
+  })
 
   it('gives a click on it the region that it draws', () => {
     const { project, region } = storyWithRegion(bandPart())
