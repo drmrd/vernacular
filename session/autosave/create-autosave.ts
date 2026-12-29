@@ -30,6 +30,14 @@ export interface SnapshotPruner {
   prune(): Promise<void>
 }
 
+/** Frees room for a save that lacks it (the SnapshotStore release side). */
+export interface SnapshotRoom {
+  /** Removes the recovery files that protect nothing newer. */
+  releaseSpareCopies(): Promise<void>
+  /** Removes the session-start snapshot only. */
+  releaseSessionStart(): Promise<void>
+}
+
 export interface AutosaveOptions {
   delayMs?: number
   onStatusChange?: (status: AutosaveStatus) => void
@@ -42,7 +50,7 @@ export interface AutosaveConfig extends AutosaveOptions {
   session: EditorSession
   store: ProjectStore
   projectId: string
-  snapshots?: SnapshotWriter & SnapshotPruner
+  snapshots?: SnapshotWriter & SnapshotPruner & SnapshotRoom
   /** Called each time a store save resolves, with what the save found. */
   onReport?: (report: SaveReport) => void
   /**

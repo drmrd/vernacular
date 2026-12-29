@@ -66,6 +66,34 @@ async function saveAndReport(config: AutosaveConfig, project: Project): Promise<
   callGuarded(() => onReport?.(report))
 }
 
+/** Known by its name, because some environments give a DOMException that is not an Error. */
+function isLackOfRoom(error: unknown): boolean {
+  return (error as { name?: unknown } | undefined)?.name === 'QuotaExceededError'
+}
+
+/**
+ * Saves the project. When the save lacks room, it frees the spare recovery files and saves once
+ * more. An autosave that leaves its snapshots frees the session-start snapshot only.
+ */
+async function saveWithinRoom(
+  config: AutosaveConfig,
+  progress: WriteProgress,
+  project: Project,
+): Promise<void> {
+  try {
+    await saveAndReport(config, project)
+  } catch (error) {
+    const { snapshots } = config
+    if (snapshots === undefined || !isLackOfRoom(error)) {
+      throw error
+    }
+    await callGuardedAsync(() =>
+      progress.leavesSnapshots ? snapshots.releaseSessionStart() : snapshots.releaseSpareCopies(),
+    )
+    await saveAndReport(config, project)
+  }
+}
+
 /**
  * Writes an unsaved change now, or waits for the writes that run or wait. It asks for a write only
  * when a change is unsaved or the last write failed, and no running write started after the last
@@ -118,7 +146,7 @@ async function storeProject(
 ): Promise<void> {
   const snapshots = progress.leavesSnapshots ? undefined : config.snapshots
   if (snapshots === undefined) {
-    await saveAndReport(config, project)
+    await saveWithinRoom(config, progress, project)
     return
   }
   // A crash during the save still finds the edit in the snapshot that was written. The prune runs
@@ -127,7 +155,7 @@ async function storeProject(
   if (written) {
     reportRecoveryCopy(config, 'written')
   }
-  await saveAndReport(config, project)
+  await saveWithinRoom(config, progress, project)
   if (progress.leavesSnapshots) {
     return
   }

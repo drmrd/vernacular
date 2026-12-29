@@ -10,6 +10,7 @@ import {
   writeRecoveredCopy,
 } from './recovered-copy'
 import { setAsideRefusedSnapshots } from './set-aside-refused'
+import { removeSpareCopies } from './spare-copies'
 import { timestampedNameParser } from './timestamped-name'
 
 /**
@@ -62,6 +63,7 @@ export class SnapshotStore {
   private readonly maxSnapshots: number
   private readonly now: () => number
   private readonly codec: CodecOptions
+  private lastWrittenSnapshot: string | undefined
 
   constructor(
     private readonly directory: DirectoryPort,
@@ -99,6 +101,7 @@ export class SnapshotStore {
   private async writeRollingSnapshot(bytes: Uint8Array): Promise<void> {
     const name = `${SNAPSHOT_PREFIX}${this.now()}${SNAPSHOT_SUFFIX}`
     await this.directory.writeFile(`${AUTOSAVE_DIRECTORY}/${name}`, bytes)
+    this.lastWrittenSnapshot = name
   }
 
   private async takeBackSessionStart(): Promise<void> {
@@ -266,6 +269,28 @@ export class SnapshotStore {
     for (const name of names.filter((candidate) => this.isSnapshotFile(candidate))) {
       await this.directory.removeFile(`${AUTOSAVE_DIRECTORY}/${name}`)
     }
+  }
+
+  /**
+   * Makes room for a save. Removes what prune removes, except the newest rolling snapshot and the
+   * last one that this store wrote. The newest goes too when a recovered copy of the same time
+   * holds the same bytes, unless this store wrote it last. Tries every removal, then rejects with
+   * the first error.
+   */
+  async releaseSpareCopies(): Promise<void> {
+    const names = await this.directory.list(AUTOSAVE_DIRECTORY)
+    const [newest] = await this.rollingSnapshotsNewestFirst()
+    await removeSpareCopies(this.directory, AUTOSAVE_DIRECTORY, {
+      names,
+      prunable: names.filter((name) => this.isSnapshotFile(name)),
+      newest,
+      lastWritten: this.lastWrittenSnapshot,
+    })
+  }
+
+  /** Removes the session-start snapshot and nothing else. */
+  async releaseSessionStart(): Promise<void> {
+    await this.directory.removeFile(SESSION_START_PATH)
   }
 
   /**
