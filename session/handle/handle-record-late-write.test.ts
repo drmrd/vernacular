@@ -24,6 +24,7 @@ import {
   workspaceRequest,
 } from './handle-test-kit'
 import type { TestPorts } from './handle-test-kit'
+import { untilRecordWaitStarts } from './record-wait-test-kit'
 
 const WAIT_LIMIT_MS = 2_000
 const JUST_BEFORE_THE_LIMIT_MS = WAIT_LIMIT_MS - 1
@@ -83,8 +84,10 @@ describe('a restore and the record writes of the old handle', () => {
     await handle.save()
     await snapshotRecovered(handle)
 
+    const recordWaitStarted = untilRecordWaitStarts(handle)
     const restoring = restoreSnapshot(handle)
     const restoreState = settlementOf(restoring)
+    await recordWaitStarted
     await settle()
     await vi.advanceTimersByTimeAsync(JUST_BEFORE_THE_LIMIT_MS)
     expect(restoreState()).toEqual({ status: 'pending' })
