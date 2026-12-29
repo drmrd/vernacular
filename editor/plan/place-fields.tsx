@@ -46,7 +46,7 @@ export function HeightField({ words, scopeHeightMm, ...field }: HeightFieldProps
       origins={[
         { value: 'bottom', label: words.bottom },
         { value: 'top', label: words.top },
-        { value: 'center', label: 'from the middle' },
+        { value: 'center', label: 'from the middle', nameInLabel: 'from the middle of the height' },
       ]}
       remeasured={(from, measure) =>
         scopeHeightMm === undefined

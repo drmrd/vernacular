@@ -42,12 +42,14 @@ const ADD_CONTROL = 'add'
 /** The controls to give the focus to, in the order to try them, once the list has changed. */
 type NextFocus = (ids: readonly string[]) => readonly string[]
 
+/** Gives the focus to the first control that is there. A row of fields passes it to its first field. */
 function focusFirst(section: HTMLElement | null, controls: readonly string[]): void {
   const elements = [...(section?.querySelectorAll<HTMLElement>('[data-area-control]') ?? [])]
   const found = controls.flatMap((control) =>
     elements.filter(({ dataset }) => dataset.areaControl === control),
   )
-  found[0]?.focus()
+  const field = found[0]?.querySelector('input')
+  ;(field ?? found[0])?.focus()
 }
 
 /** Moves the focus when the list changes, because the control that changed it can be gone. */

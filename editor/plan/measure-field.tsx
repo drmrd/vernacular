@@ -9,13 +9,21 @@ export interface Measure<From extends string> {
   mm: number
 }
 
+interface Origin<From extends string> {
+  value: From
+  /** What the choice of it reads as. */
+  label: string
+  /** What the label of the field calls it. Absent, that is what the choice reads as. */
+  nameInLabel?: string
+}
+
 export interface MeasureFieldProps<From extends string> {
   label: string
   /** Adds the place that the length is measured from to the label. */
   namesOrigin?: boolean
   measure: Measure<From>
   /** The places that the length can be measured from. */
-  origins: readonly { value: From; label: string }[]
+  origins: readonly Origin<From>[]
   preferences: UnitPreferences
   edit: LiveEntryEdit
   /** What the measure becomes when it is taken from elsewhere. */
@@ -39,7 +47,7 @@ export function MeasureField<From extends string>({
 }: MeasureFieldProps<From>) {
   const inputId = useId()
   const origin = origins.find(({ value }) => value === measure.from)
-  const name = namesOrigin ? `${label}, ${origin?.label}` : label
+  const name = namesOrigin ? `${label}, ${origin?.nameInLabel ?? origin?.label}` : label
   return (
     <div className="finish-areas__measure">
       <LengthField
