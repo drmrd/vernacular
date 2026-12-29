@@ -412,6 +412,12 @@ export const UNCOVERED_COMPONENTS: {
       'renders the plan canvas and reads eight editor contexts; it requires the full editor provider tree, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
+    component: 'OwnWallFaces',
+    file: 'editor/plan/own-wall-faces.tsx',
+    reason:
+      'the count of the wall faces with a finish of their own and the button that resets them, drawn only below the wall pickers of the Finish section of a room, so the WallsWithFacesOfTheirOwn story of that section shows them (see ADR-0111).',
+  },
+  {
     component: 'StoryCladdingActions',
     file: 'editor/plan/story-cladding-actions.tsx',
     reason:

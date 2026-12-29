@@ -1,6 +1,8 @@
+import { useMemo } from 'react'
 import {
   builtinStyles,
   ceilingHeight as resolveCeilingHeight,
+  indoorFaces,
   isDatedPeriod,
   ownSurfacePaint,
   periodName,
@@ -8,14 +10,19 @@ import {
   resolvePeriod,
   resolveSurfacePaint,
   roomTarget,
+  setSurfaceEntries,
+  surfaceKey,
   type PeriodId,
   type ProjectCommand,
   type Project,
   type RoomOverride,
   type RoomSceneNode,
   type RoomTarget,
+  type SceneGraph,
+  type SurfaceRef,
 } from '../../../core'
 import { SectionLabel } from '../../design-system'
+import { withoutOwnFinish } from '../../paint/without-own-finish'
 import '../../shell/inspector.css'
 import { RoomCeilingHeightEditor } from '../../plan/room-ceiling-height-editor'
 import { RoomFinishSection } from '../../plan/room-finish-section'
@@ -24,6 +31,8 @@ import { RoomPeriodEditor } from '../../plan/room-period-editor'
 import { RoomPurposeEditor } from '../../plan/room-purpose-editor'
 import { RoomStyleEditor } from '../../plan/room-style-editor'
 import { RoomSubPurposeEditor } from '../../plan/room-sub-purpose-editor'
+import type { RoomFinishScope } from '../../plan/use-room-finish-target'
+import { useOutdoorFaces } from '../../plan/use-story-outdoor-faces'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 
@@ -112,7 +121,59 @@ function roomFieldsOf(
   return project.roomRecords?.find((candidate) => candidate.id === roomNode.recordId)
 }
 
-export function RoomInspector({ nodes, project, activeFloorId, dispatch }: ElementInspectorProps) {
+interface RoomFinishProps {
+  roomNode: RoomSceneNode
+  project: Readonly<Project>
+  graph: SceneGraph
+  dispatch: (command: ProjectCommand) => void
+}
+
+// The wall sides of the story that have a finish of their own, and the command that takes it off.
+function useOwnWallFaces({ roomNode, project, graph, dispatch }: RoomFinishProps) {
+  const { id: roomId, floorId } = roomNode
+  const geometry = graph.planGeometry?.find((candidate) => candidate.floorId === floorId)
+  const stretches = useMemo(() => (geometry ? indoorFaces(geometry) : []), [geometry])
+  const outdoorFaces = useOutdoorFaces(graph, floorId)
+  return {
+    // A side has a stretch for each room along it, and it counts once.
+    ownWallFaces(scope: RoomFinishScope): readonly SurfaceRef[] {
+      const sides = stretches
+        .filter(({ room }) => scope === 'story' || room.id === roomId)
+        .map(({ wallId, side }): SurfaceRef => ({ kind: 'wall-face', wallId, side }))
+        .filter((side) => ownSurfacePaint(project, side) !== undefined)
+      return [...new Map(sides.map((side) => [surfaceKey(side), side])).values()]
+    },
+    resetWallFaces(faces: readonly SurfaceRef[]): void {
+      const sides = faces.filter((face) => face.kind === 'wall-face')
+      const changes = withoutOwnFinish(sides, { paint: project.paint, floorId, outdoorFaces })
+      dispatch(setSurfaceEntries(changes, 'Reset wall faces to the finish of their room'))
+    },
+  }
+}
+
+function RoomFinish(props: RoomFinishProps) {
+  const { roomNode, project, dispatch } = props
+  const wallFaces = useOwnWallFaces(props)
+  return (
+    <RoomFinishSection
+      room={roomNode}
+      treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
+      ownTreatmentFor={(ref) => ownSurfacePaint(project, ref)}
+      {...wallFaces}
+      recent={[]}
+      preferences={preferencesForUnits(project.meta.units)}
+      dispatch={dispatch}
+    />
+  )
+}
+
+export function RoomInspector({
+  nodes,
+  project,
+  graph,
+  activeFloorId,
+  dispatch,
+}: ElementInspectorProps) {
   const roomNode = nodeForFloor(nodes, activeFloorId) as RoomSceneNode | undefined
   if (roomNode === undefined) return null
   const target = roomTarget(roomNode)
@@ -135,13 +196,7 @@ export function RoomInspector({ nodes, project, activeFloorId, dispatch }: Eleme
         inheritedPeriod={resolvePeriod(project, roomNode.floorId)}
         dispatch={dispatch}
       />
-      <RoomFinishSection
-        room={roomNode}
-        treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
-        ownTreatmentFor={(ref) => ownSurfacePaint(project, ref)}
-        recent={[]}
-        dispatch={dispatch}
-      />
+      <RoomFinish roomNode={roomNode} project={project} graph={graph} dispatch={dispatch} />
     </>
   )
 }

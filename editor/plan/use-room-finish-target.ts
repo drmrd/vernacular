@@ -24,7 +24,7 @@ export interface RoomFinishTarget {
  * What the Finish section of a room edits. The scope and the kind are read from the active surface.
  */
 export function useRoomFinishTarget(
-  room: Pick<RoomSceneNode, 'id' | 'floorId' | 'recordId'>,
+  room: Pick<RoomSceneNode, 'id' | 'floorId' | 'recordId' | 'openToSky'>,
 ): RoomFinishTarget {
   const active = useActiveSurface()
   const surfaceSelection = useSurfaceSelection()

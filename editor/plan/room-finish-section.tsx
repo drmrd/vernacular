@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import {
   clearSurfacePaint,
   type Color,
@@ -6,23 +7,31 @@ import {
   type RoomSurfaceKind,
   type SurfaceRef,
   type SurfaceTreatment,
+  type UnitPreferences,
 } from '../../core'
 import { Button, SectionLabel, Segmented } from '../design-system'
+import { CladdingValues } from '../paint/cladding-values'
 import { ColorPicker } from '../paint/color-picker'
 import { finishIdOf } from '../paint/finish-id'
 import { PatternPicker } from '../paint/pattern-picker'
 import { InstalledTexturePicker } from '../paint/texture-picker'
 import { PerceivedColorAndFinish } from '../paint/perceived-color-and-finish'
+import { OwnWallFaces } from './own-wall-faces'
 import { useRoomFinishTarget, type RoomFinishScope } from './use-room-finish-target'
 import './finish-section.css'
 
 interface RoomFinishSectionProps {
-  room: Pick<RoomSceneNode, 'id' | 'floorId' | 'recordId'>
+  room: Pick<RoomSceneNode, 'id' | 'floorId' | 'recordId' | 'openToSky'>
   /** The finish a surface shows, which for a room can be the one of its story. */
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
   /** The finish stored for the surface itself. */
   ownTreatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
+  /** The whole sides toward this room, or toward any room of the story, that have a finish of their own. */
+  ownWallFaces: (scope: RoomFinishScope) => readonly SurfaceRef[]
+  /** Takes the own finish off these sides. */
+  resetWallFaces: (faces: readonly SurfaceRef[]) => void
   recent: Color[]
+  preferences: UnitPreferences
   dispatch: (command: ProjectCommand) => void
 }
 
@@ -33,8 +42,12 @@ const SCOPE_OPTIONS = [
 
 const SURFACE_OPTIONS = [
   { value: 'room-floor', label: 'Floor' },
+  { value: 'room-walls', label: 'Walls' },
   { value: 'room-ceiling', label: 'Ceiling' },
 ] satisfies { value: RoomSurfaceKind; label: string }[]
+
+const SCOPE_LABEL = 'Applies to'
+const CHOSEN_SCOPE_SELECTOR = `[aria-label="${SCOPE_LABEL}"] [aria-pressed="true"]`
 
 interface RoomScopeSwitchProps {
   scope: RoomFinishScope
@@ -44,7 +57,7 @@ interface RoomScopeSwitchProps {
 function RoomScopeSwitch({ scope, onSelect }: RoomScopeSwitchProps) {
   return (
     <Segmented
-      label="Applies to"
+      label={SCOPE_LABEL}
       wrap
       options={SCOPE_OPTIONS}
       value={scope}
@@ -54,20 +67,30 @@ function RoomScopeSwitch({ scope, onSelect }: RoomScopeSwitchProps) {
 }
 
 interface RoomSurfaceSwitchProps {
+  /** The walls of a room that is open to the sky are clad, so it has no choice for them. */
+  openToSky: boolean
   kind: RoomSurfaceKind
   onSelect: (kind: RoomSurfaceKind) => void
 }
 
-function RoomSurfaceSwitch({ kind, onSelect }: RoomSurfaceSwitchProps) {
+function RoomSurfaceSwitch({ openToSky, kind, onSelect }: RoomSurfaceSwitchProps) {
   return (
     <Segmented
       label="Surface"
-      options={SURFACE_OPTIONS}
+      options={SURFACE_OPTIONS.filter(({ value }) => !openToSky || value !== 'room-walls')}
       value={kind}
-      onSelect={(value) => onSelect(value === 'room-ceiling' ? 'room-ceiling' : 'room-floor')}
+      onSelect={(value) => onSelect(value as RoomSurfaceKind)}
     />
   )
 }
+
+/* eslint-disable @typescript-eslint/naming-convention -- the keys are surface kinds, which are data. */
+const SURFACE_WORDS: Record<RoomSurfaceKind, string> = {
+  'room-floor': 'floor',
+  'room-ceiling': 'ceiling',
+  'room-walls': 'wall',
+}
+/* eslint-enable @typescript-eslint/naming-convention */
 
 interface ShownFinishState {
   scope: RoomFinishScope
@@ -80,17 +103,24 @@ interface ShownFinishState {
 function scopeHint({ scope, kind, hasOwnFinish }: ShownFinishState): string {
   if (scope === 'story') return 'Rooms with their own finish keep it.'
   if (!hasOwnFinish) return 'This room uses the finish of all rooms on this floor.'
-  return `This room has its own ${kind === 'room-floor' ? 'floor' : 'ceiling'} finish.`
+  return `This room has its own ${SURFACE_WORDS[kind]} finish.`
 }
 
 interface RoomFinishPickersProps {
   surface: SurfaceRef
   treatment: SurfaceTreatment | undefined
   recent: Color[]
+  preferences: UnitPreferences
   dispatch: (command: ProjectCommand) => void
 }
 
-function RoomFinishPickers({ surface, treatment, recent, dispatch }: RoomFinishPickersProps) {
+function RoomFinishPickers({
+  surface,
+  treatment,
+  recent,
+  preferences,
+  dispatch,
+}: RoomFinishPickersProps) {
   return (
     <>
       <PatternPicker surface={surface} treatment={treatment} dispatch={dispatch} />
@@ -101,37 +131,60 @@ function RoomFinishPickers({ surface, treatment, recent, dispatch }: RoomFinishP
         recent={recent}
         dispatch={dispatch}
       />
+      <CladdingValues {...{ surface, treatment, recent, preferences, dispatch }} />
       <PerceivedColorAndFinish surface={surface} treatment={treatment} dispatch={dispatch} />
       <InstalledTexturePicker surface={surface} treatment={treatment} dispatch={dispatch} />
     </>
   )
 }
 
+// A button that takes a finish off leaves the inspector with it, so the focus moves to the chosen
+// option of "Applies to".
+function useTakeOff() {
+  const sectionRef = useRef<HTMLElement>(null)
+  function takeOff(clearFinish: () => void): void {
+    clearFinish()
+    sectionRef.current?.querySelector<HTMLElement>(CHOSEN_SCOPE_SELECTOR)?.focus()
+  }
+  return { sectionRef, takeOff }
+}
+
 export function RoomFinishSection({
   room,
   treatmentFor,
   ownTreatmentFor,
-  recent,
+  ownWallFaces,
+  resetWallFaces,
   dispatch,
+  ...pickers
 }: RoomFinishSectionProps) {
   const { scope, kind, surface, selectScope, selectKind } = useRoomFinishTarget(room)
+  const { sectionRef, takeOff } = useTakeOff()
   const hasOwnFinish = ownTreatmentFor(surface) !== undefined
   return (
-    <section className="finish-section">
+    <section ref={sectionRef} className="finish-section">
       <SectionLabel>Finish</SectionLabel>
       <RoomScopeSwitch scope={scope} onSelect={selectScope} />
       <p className="finish-section__hint finish-section__hint--two-lines">
         {scopeHint({ scope, kind, hasOwnFinish })}
       </p>
-      <RoomSurfaceSwitch kind={kind} onSelect={selectKind} />
+      <RoomSurfaceSwitch openToSky={room.openToSky === true} kind={kind} onSelect={selectKind} />
       <RoomFinishPickers
         surface={surface}
         treatment={treatmentFor(surface)}
-        recent={recent}
         dispatch={dispatch}
+        {...pickers}
       />
+      {kind === 'room-walls' ? (
+        <OwnWallFaces
+          faces={ownWallFaces(scope)}
+          onReset={(faces) => takeOff(() => resetWallFaces(faces))}
+        />
+      ) : null}
       {scope === 'room' && hasOwnFinish ? (
-        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>Same as all rooms</Button>
+        <Button onClick={() => takeOff(() => dispatch(clearSurfacePaint(surface)))}>
+          Same as all rooms
+        </Button>
       ) : null}
     </section>
   )

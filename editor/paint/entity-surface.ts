@@ -36,13 +36,14 @@ export type PaintTargetChange =
  * The paint target a selection implies. One selected wall that stands outdoors targets the outside of
  * its story while that story has no cladding, or else an outdoor face of its own, and any other wall
  * targets its left face. One selected bay follows the same rule with the faces of its facets. One
- * selected room targets its own floor, or its own ceiling when a ceiling of its story is already the
- * target, one selected roof targets the whole roof unless a plane, the deck, or the gutter lining of
- * it is already the target, one selected chimney stack targets its one surface, and any other single
- * entity has no paintable face, so the target is cleared. An empty or multiple selection clears the
- * target too, because no inspector then shows it. A room that the scene graph does not hold leaves the
- * active surface as it is. A surface that already belongs to the selected entity is kept. While a wall,
- * a bay, or a room stays selected, a surface of its whole story is kept too.
+ * selected room targets its own floor, or its own ceiling or walls when a ceiling or the room walls
+ * of its story are already the target, one selected roof targets the whole roof unless a plane, the
+ * deck, or the gutter lining of it is already the target, one selected chimney stack targets its one
+ * surface, and any other single entity has no paintable face, so the target is cleared. An empty or
+ * multiple selection clears the target too, because no inspector then shows it. A room that the scene
+ * graph does not hold leaves the active surface as it is. A surface that already belongs to the
+ * selected entity is kept. While a wall, a bay, or a room stays selected, a surface of its whole story
+ * is kept too.
  */
 export function paintTargetForSelection(
   selectedIds: ReadonlySet<string>,
@@ -164,38 +165,61 @@ function roomPaintTarget(
   )
 }
 
-/** The ceiling when a ceiling on the story of the room is the target, so the ceilings of a story can
- *  be finished one room after the other, or else the floor. */
+/** The kind of room surface that an active surface leads to in the next room; the floor for the rest. */
+const NEXT_ROOM_KINDS = new Map<SurfaceRef['kind'], RoomSurfaceKind>([
+  ['ceiling', 'room-ceiling'],
+  ['room-ceiling', 'room-ceiling'],
+  ['story-walls', 'room-walls'],
+  ['room-walls', 'room-walls'],
+])
+
+/** The ceiling or the walls when those on the story of the room are the target, so the rooms of a
+ *  story can be finished one after the other, or else the floor. */
 export function targetKindForRoom(
   active: SurfaceRef | null,
-  room: Pick<RoomSceneNode, 'floorId'>,
+  room: Pick<RoomSceneNode, 'floorId' | 'openToSky'>,
 ): RoomSurfaceKind {
-  const isCeilingOfStory =
-    (active?.kind === 'ceiling' || active?.kind === 'room-ceiling') &&
-    active.floorId === room.floorId
-  return isCeilingOfStory ? 'room-ceiling' : 'room-floor'
+  if (active === null || !('floorId' in active) || active.floorId !== room.floorId) {
+    return 'room-floor'
+  }
+  if (isWallsUnderSky(active, room)) return 'room-floor'
+  return NEXT_ROOM_KINDS.get(active.kind) ?? 'room-floor'
 }
 
 function isOwnSurfaceOfRoom(surface: SurfaceRef, room: RoomSceneNode): boolean {
-  return isRoomSurface(surface) && surface.roomId === room.id
+  return isRoomSurface(surface) && surface.roomId === room.id && !isWallsUnderSky(surface, room)
 }
 
-/** Whether a surface is the floor or the ceiling of the whole story `floorId`. */
+/** Whether a surface is room walls, which a room that is open to the sky does not have: its walls
+ *  are clad. */
+function isWallsUnderSky(surface: SurfaceRef, room: Pick<RoomSceneNode, 'openToSky'>): boolean {
+  const isRoomWalls = surface.kind === 'room-walls' || surface.kind === 'story-walls'
+  return isRoomWalls && room.openToSky === true
+}
+
+/** Whether a surface is the floor, the ceiling, or the room walls of the whole story `floorId`. */
 export function isSurfaceOfStory(surface: SurfaceRef, floorId: string): boolean {
-  return (surface.kind === 'floor' || surface.kind === 'ceiling') && surface.floorId === floorId
+  return (
+    (surface.kind === 'floor' || surface.kind === 'ceiling' || surface.kind === 'story-walls') &&
+    surface.floorId === floorId
+  )
 }
 
-/** Whether a surface is one of the room itself or the floor or ceiling of its whole story. */
+/** Whether a surface is one of the room itself or the floor, ceiling, or walls of its whole story. */
 function isSurfaceOfRoomOrItsStory(surface: SurfaceRef, room: RoomSceneNode): boolean {
-  return isSurfaceOfStory(surface, room.floorId) || isOwnSurfaceOfRoom(surface, room)
+  return (
+    (isSurfaceOfStory(surface, room.floorId) && !isWallsUnderSky(surface, room)) ||
+    isOwnSurfaceOfRoom(surface, room)
+  )
 }
 
 /**
  * Whether a surface belongs to the one selected wall, room, or bay (a room also has the floor and
- * the ceiling of its story, a bay owns both faces of each of its facets, and a wall or bay that
- * stands outdoors also has the outside of its story). An empty or multiple selection, any other
- * entity, a wall or room that the scene graph no longer holds, and a facet that the scene graph does
- * not hold (as for a bay that does not fit) own no surface.
+ * the ceiling of its story, and the room walls of its story unless it is open to the sky, a bay owns
+ * both faces of each of its facets, and a wall or bay that stands outdoors also has the outside of its
+ * story). An empty or multiple selection, any other entity, a wall or room that the scene graph no
+ * longer holds, and a facet that the scene graph does not hold (as for a bay that does not fit) own no
+ * surface.
  */
 export function isSurfaceOfSelection(
   surface: SurfaceRef,
