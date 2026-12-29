@@ -697,6 +697,8 @@ export type {
 export { faceExtent, finishRegionFaces, wallFaceCovers } from './scene/finish-region-covers'
 export type { FinishRegionProblem } from './scene/finish-region-problems'
 export { finishRegionProblems } from './scene/finish-region-problems'
+export type { ScopeFace } from './scene/scope-faces'
+export { scopeFaces } from './scene/scope-faces'
 export type { OutdoorExtent } from './scene/outdoor-faces-of-story'
 export {
   outdoorExtentOf,
