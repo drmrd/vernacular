@@ -22,6 +22,8 @@ import {
   soundSecondFile,
   storeOver,
   treeOf,
+  writeBackup,
+  writeOlderBackup,
 } from './document-store-test-kit'
 
 const KIND = 'replaced-by-restore'
@@ -64,9 +66,22 @@ describe('the plan file that the store keeps before a restore', () => {
     const store = storeOver(logged)
 
     await store.keepBeforeRestore('a')
-    await store.keepBeforeRestore('a')
 
+    await expect(store.keepBeforeRestore('a')).resolves.toBeUndefined()
     expect(logged.writes).toHaveLength(1)
+  })
+
+  it('is the one backup that its own removal takes away', async () => {
+    const root = await rootHolding(currentBytes())
+    await writeBackup(root, KIND, asAnotherProgramWroteIt(currentBytes()))
+    await writeOlderBackup(root)
+    const before = await treeOf(root)
+
+    const copy = await storeOver(root).keepBeforeRestore('a')
+    await copy?.remove()
+
+    expect(copy).toBeDefined()
+    expect(await treeOf(root)).toEqual(before)
   })
 
   it('is kept again, beside the first copy, after a save that changed the project', async () => {

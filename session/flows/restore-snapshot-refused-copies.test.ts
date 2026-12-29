@@ -112,4 +112,22 @@ describe('the copies of a restore whose open project cannot be saved in the end'
     expect(await keptCopies(ports)).toHaveLength(2)
     expect(await namesIn(ports.root, AUTOSAVE_PATH)).not.toContain('session-start.json')
   })
+
+  it('are each tried, when the removal of one of them fails', async () => {
+    const { ports, handle } = await openWithRoomFor(AMPLE_PLAN_FILES)
+    const removalError = new Error('the first backup cannot be removed')
+    const remove = ports.root.removeFile.bind(ports.root)
+    let backupRemovals = 0
+    ports.root.removeFile = async (path) => {
+      if (path.includes('.house-backups/') && ++backupRemovals === 1) throw removalError
+      return remove(path)
+    }
+    failAfterTheSecondCopy(ports, handle)
+
+    const result = await restoreSnapshot(handle)
+
+    expect(result).toEqual(FLUSH_FAILED)
+    expect(await keptCopies(ports)).toHaveLength(1)
+    expect(vi.mocked(console.error).mock.calls.flat()).toContain(removalError)
+  })
 })
