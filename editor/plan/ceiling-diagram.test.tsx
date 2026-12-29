@@ -19,12 +19,17 @@ installFakeClock()
 
 const shifted = (key: string): string => `{Shift>}{${key}}{/Shift}`
 const PERCENT = 100
-const DRAG_MM = 400
 
 const diagram = () => within(screen.getByRole('application', { name: /ceiling/i }))
 
 const corner = (number: number) =>
   diagram().getByRole('button', { name: new RegExp(`^Corner ${String(number)} of \\d+,`) })
+
+/** Where a handle stands, as the pointer helpers of the diagram read a place. */
+const onTheDrawing = ({ style }: HTMLElement) => ({
+  x: (parseFloat(style.left) / PERCENT) * FACE.widthMm,
+  y: (parseFloat(style.bottom) / PERCENT) * FACE.heightMm,
+})
 
 async function withShape(shape: string) {
   const rendered = await renderOnCeilingAreas()
@@ -50,6 +55,20 @@ describe('the diagram of a border', () => {
     await keyOn(diagram().getAllByRole('slider')[0]!, keys)
 
     expect(bandOf(session).depthMm).toBe(depth)
+  })
+
+  it.each([
+    ['north', '{ArrowDown}', 'vertical'],
+    ['east', '{ArrowLeft}', 'horizontal'],
+  ])('deepens the border into the room from the %s wall with %s', async (wall, key, direction) => {
+    const { session } = await withShape('Border')
+    const edge = diagram().getByRole('slider', { name: new RegExp(`${wall} wall`, 'i') })
+    expect(edge).toHaveAttribute('aria-orientation', direction)
+    expect(edge).toHaveAttribute('aria-valuenow', '450')
+
+    await keyOn(edge, key)
+
+    expect(bandOf(session).depthMm).toBe(460)
   })
 })
 
@@ -118,22 +137,27 @@ describe('the diagram of a panel', () => {
     expect(outlineCornersOf(session)).toHaveLength(5)
   })
 
-  it('moves a corner that is dragged, in one undo step', async () => {
-    const { session } = await withShape('Panel')
-    const before = firstCorner(session)
-    const stored = outlineCornersOf(session)
-    stubDrawingBox()
-    const handle = corner(1)
-    const from = {
-      x: (parseFloat(handle.style.left) / PERCENT) * FACE.widthMm,
-      y: (parseFloat(handle.style.bottom) / PERCENT) * FACE.heightMm,
-    }
+  it.each([
+    { to: 'right', east: 1850, north: 0 },
+    { to: 'up', east: 0, north: 1350 },
+  ])(
+    'moves a corner that is dragged $to as far as the pointer goes, in one undo step',
+    async ({ east, north }) => {
+      const { session } = await withShape('Panel')
+      const before = firstCorner(session)
+      const stored = outlineCornersOf(session)
+      stubDrawingBox()
+      const from = onTheDrawing(corner(1))
+      // A plan is drawn to one scale both ways. Corners 1 and 2 of the panel are 3700 mm apart.
+      const perMm = (onTheDrawing(corner(2)).x - from.x) / 3700
 
-    drag(handle, from, { x: from.x + DRAG_MM, y: from.y })
+      drag(corner(1), from, { x: from.x + east * perMm, y: from.y + north * perMm })
 
-    expect(firstCorner(session).wallId).toBe(before.wallId)
-    expect(firstCorner(session).x).toBeGreaterThan(before.x)
-    undo(session)
-    expect(outlineCornersOf(session)).toEqual(stored)
-  })
+      expect(firstCorner(session).wallId).toBe(before.wallId)
+      expect(firstCorner(session).x).toBeCloseTo(before.x + east, 0)
+      expect(firstCorner(session).y).toBeCloseTo(before.y + north, 0)
+      undo(session)
+      expect(outlineCornersOf(session)).toEqual(stored)
+    },
+  )
 })
