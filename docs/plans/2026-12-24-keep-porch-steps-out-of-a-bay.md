@@ -14,7 +14,7 @@
 
 - `core/` imports no React and no Three.js. All mutations go through `dispatch(command)`.
 - The house rule never goes into `checkedPorch`, `acceptedPorch`, or `porchRuleBreaks`. They run when the scene is derived, and a stored porch would lose its drawing.
-- Do not memoize on the `Project` object: the dispatcher changes it in place. `floorNetworkFor(floor)`, `expandBays(floor)`, and `wallGrounds(network)` are kept already.
+- Do not memoize on the `Project` object: the dispatcher changes it in place. `floorNetworkFor(floor)`, `expandBays(floor)`, and `wallBodyOutlines(network)` are kept already.
 - No file format change and no new distance constant. Use `JOIN_DISTANCE_MM` (1) and `LENGTH_TOLERANCE_MM` (0.001) from `core/geometry/tolerance.ts`.
 - New parameters of existing functions are optional and come last, so existing callers and their tests stay valid.
 - ESLint: 40-line functions, 300-line files, 3 parameters (`// eslint-disable-next-line max-params -- <reason>` has precedents), no magic numbers.
@@ -148,7 +148,7 @@ The rows marked "no foundation drawn" rest on decision 2. The 3D view draws noth
   - every footprint is counterclockwise (`polygonArea` above 0) for a house drawn clockwise too;
   - `porchContextOf` gives the floor, `resolveGradeElevation(project.site)`, `overStory` as `standsOverStory` says, and solids equal to `houseSolids(project)`; after the project gets a bay in place, a new call has it.
 - **Sweeps and fixtures in the same RED step:** none.
-- **GREEN approach:** for each floor, `wallGrounds(floorNetworkFor(floor))` gives the ground of walls and bay facets. A wall is its ground. A bay is `convexHull` of the grounds of its facets (`expandBays(floor).walls` by `bayId`). Skip a footprint of fewer than three corners. Skip a stack whose `baseFloorId` names no floor, as `deriveChimneyNodes` does: `chimneyExtent` throws for it, and a stored project can hold one.
+- **GREEN approach:** for each floor, `wallBodyOutlines(floorNetworkFor(floor))` gives the outlines of walls and bay facets. It is a new sibling of `wallGrounds` in `core/topology/wall-ground.ts`, kept per network in the same way: the convex outline of the mitered pieces and the open stretches of a wall, without the junction fills. `wallGrounds` adds the whole fill to every wall at a junction, as the roof cut needs, so where walls of different thickness meet it reaches past the faces of the thinner one, and a flight flush with that wall would meet it. The fills lie between the walls, so leaving them out opens no way through. A wall is its outline. A bay is `convexHull` of the outlines of its facets (`expandBays(floor).walls` by `bayId`). Skip a footprint of fewer than three corners. Skip a stack whose `baseFloorId` names no floor, as `deriveChimneyNodes` does: `chimneyExtent` throws for it, and a stored project can hold one.
 - **Commit subjects:**
   - `test: pin the solids of a house and how far down each one reaches`
   - `feat: list the bays, walls, and chimneys of a house as solids`
