@@ -140,6 +140,17 @@ describe('a change of the shape from outside, which takes away the focused handl
     expect(cornerHandle(3)).toHaveFocus()
   })
 
+  it('leaves the focus on an edge of the band when an outline turns back into one', async () => {
+    const diagram = mountBesideSelectedWall(FOUR_CORNERS)
+    focus(cornerHandle(4))
+
+    diagram.changeFromOutside(bandShape())
+
+    expect(bandEdge('right')).toHaveFocus()
+    await diagram.user.keyboard('{Delete}')
+    expect(diagram.walls()).toEqual(diagram.before)
+  })
+
   it('takes no focus when the handle had lost it before', () => {
     const diagram = mountBesideSelectedWall(FOUR_CORNERS)
     const handle = cornerHandle(4)
