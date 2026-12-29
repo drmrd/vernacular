@@ -16,8 +16,23 @@ export interface SeenEnds {
 type Side = WallFaceId['side']
 
 /** A person who faces the `left` side of a wall has its end on the left. */
-export function runsLeftToRight(side: Side): boolean {
+function runsLeftToRight(side: Side): boolean {
   return side === 'right'
+}
+
+/** The ends of the wall, which an absent end of a span stands for. */
+export const WALL_ENDS: Record<'left' | 'right', SeenAlong> = {
+  left: { from: 'left', mm: 0 },
+  right: { from: 'right', mm: 0 },
+}
+
+/** The distance from the left edge of the visible part of a face to a distance along its wall. */
+export function seenFromLeftMm(
+  side: Side,
+  { fromMm, toMm }: { fromMm: number; toMm: number },
+  alongMm: number,
+): number {
+  return runsLeftToRight(side) ? alongMm - fromMm : toMm - alongMm
 }
 
 function middleMm(side: Side, mm: number): number {

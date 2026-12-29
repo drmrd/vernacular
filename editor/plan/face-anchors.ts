@@ -15,13 +15,7 @@ import {
   type FaceSize,
 } from './face-diagram-geometry'
 import { coversWall } from './face-runs'
-import {
-  seenAlong,
-  seenEnds,
-  spanWithSeenEnds,
-  storedAlong,
-  type SeenAlong,
-} from './face-side-words'
+import { seenAlong, seenEnds, spanWithSeenEnds, storedAlong, WALL_ENDS } from './face-side-words'
 import type { NamedWall } from './finish-area-walls'
 import type { Measure } from './measure-field'
 import { measuredFrom } from './measured-from'
@@ -109,12 +103,6 @@ export function withCornerAtEnd(
   const places = cornerPlaces(corners, seen)
   const [first, last] = [places.at(0), places.at(-1)]
   return first && last ? cornersMovedTo([...places, midpoint(last, first)], corners, seen) : []
-}
-
-/** The ends of the wall, which an absent end of a span stands for. */
-const WALL_ENDS: Record<'left' | 'right', SeenAlong> = {
-  left: { from: 'left', mm: 0 },
-  right: { from: 'right', mm: 0 },
 }
 
 /** The stretches of a run. A run on all walls has the whole of each wall that it covers. */
