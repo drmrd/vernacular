@@ -71,7 +71,7 @@ export function WallFinishSection({
   ...controls
 }: WallFinishSectionProps) {
   const options = wallFaceOptions(wallId, outdoor, indoor)
-  const { option: shown, surface, select } = useWallFaceOption(wallId, options)
+  const { option: shown, surface, stretch, select } = useWallFaceOption(wallId, options)
   const target = {
     face: { wallId, side: shown.side },
     surface,
@@ -91,6 +91,7 @@ export function WallFinishSection({
           {...target}
           indoor={indoor}
           stretches={shown.stretches ?? []}
+          stretch={stretch}
           preferences={(indoor ?? outdoor)?.preferences}
           {...controls}
         />

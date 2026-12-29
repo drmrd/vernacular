@@ -5,6 +5,7 @@ import {
   surfaceKey,
   type Color,
   type DrawnIndoorFace,
+  type IndoorFace,
   type ProjectCommand,
   type SurfaceRef,
   type SurfaceTreatment,
@@ -17,7 +18,7 @@ import { finishIdOf } from '../paint/finish-id'
 import { FinishPicker } from '../paint/finish-picker'
 import { PatternPicker } from '../paint/pattern-picker'
 import { PerceivedColorReadout } from '../paint/perceived-color-readout'
-import { shownIndoorTreatment, surfacesDrawnOnSide } from '../paint/shown-indoor-treatment'
+import { finishesDrawnOnSide, shownIndoorTreatment } from '../paint/shown-indoor-treatment'
 import { InstalledTexturePicker } from '../paint/texture-picker'
 import { withoutOwnFinish } from '../paint/without-own-finish'
 import type { IndoorWall } from './indoor-wall'
@@ -33,6 +34,8 @@ export interface InsideFinishControlsProps {
   indoor: IndoorWall | undefined
   /** The stretches of the side of the face toward rooms. */
   stretches: readonly DrawnIndoorFace[]
+  /** The stretch toward the room that "All walls of the room" stands for. */
+  stretch: IndoorFace | undefined
   preferences: UnitPreferences | undefined
   /** The surface that the controls finish: the walls of a room, or the whole side of the wall. */
   surface: SurfaceRef
@@ -43,7 +46,7 @@ export interface InsideFinishControlsProps {
 }
 
 interface AppliesToSwitchProps {
-  stretch: DrawnIndoorFace
+  stretch: IndoorFace
   surface: SurfaceRef
   onSelect: (surface: SurfaceRef) => void
 }
@@ -90,7 +93,8 @@ function sideFinishLines(state: SideFinishState): string[] {
   }
   if (hasOwnFinish) return []
   if (roomsDiffer) return ['This wall runs along rooms with different finishes.']
-  return treatment === undefined ? [] : ['This wall shows the finish of its room.']
+  if (treatment === undefined) return []
+  return [`This wall shows the finish of its ${roomCount > 1 ? 'rooms' : 'room'}.`]
 }
 
 function SideFinishLines(state: SideFinishState) {
@@ -117,20 +121,9 @@ function FinishPickers({ face, showsSeveral, preferences, recent, ...target }: F
       {/* The light falls on the face, also while the controls work on all walls of its room. */}
       <PerceivedColorReadout surface={{ kind: 'wall-face', ...face }} reference={solid?.color} />
       {solid && <FinishPicker {...target} color={solid.color} finishId={solid.finishId} />}
-      <InstalledTexturePicker {...target} />
+      <InstalledTexturePicker {...target} showsSeveral={showsSeveral} />
     </>
   )
-}
-
-/** The stretch toward the room whose walls the surface is, else the first one of the side. */
-function shownStretch(
-  stretches: readonly DrawnIndoorFace[],
-  surface: SurfaceRef,
-): DrawnIndoorFace | undefined {
-  const ofRoom = stretches.find(
-    ({ room }) => surface.kind === 'room-walls' && room.id === surface.roomId,
-  )
-  return ofRoom ?? stretches[0]
 }
 
 /** The controls that finish the walls of the room along one side of a wall, or that whole side. */
@@ -138,19 +131,19 @@ export function InsideFinishControls({
   face,
   indoor,
   stretches,
+  stretch,
   surface,
   onSelectSurface,
   treatmentFor,
   dispatch,
   ...pickers
 }: InsideFinishControlsProps) {
-  const stretch = shownStretch(stretches, surface)
   const isWholeSide = surface.kind === 'wall-face'
   const hasOwnFinish = treatmentFor({ kind: 'wall-face', ...face }) !== undefined
   const treatment = isWholeSide
     ? shownIndoorTreatment(face, stretches, treatmentFor)
     : treatmentFor(surface)
-  const roomsDiffer = !hasOwnFinish && surfacesDrawnOnSide(face, stretches).length > 1
+  const roomsDiffer = finishesDrawnOnSide(face, stretches, treatmentFor).length > 1
 
   return (
     <>
@@ -173,7 +166,7 @@ export function InsideFinishControls({
 
 type SameAsRoomButtonProps = Pick<InsideFinishControlsProps, 'onSelectSurface' | 'dispatch'> & {
   indoor: IndoorWall
-  stretch: DrawnIndoorFace
+  stretch: IndoorFace
 }
 
 /** Takes the own finish off the side. The button leaves the inspector with that finish, so the focus

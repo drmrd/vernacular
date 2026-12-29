@@ -21,6 +21,8 @@ interface WallFaceTarget {
 }
 
 export interface ShownWallFace extends WallFaceTarget {
+  /** The stretch toward the room that the controls stand for. Absent on a side with no room. */
+  stretch: IndoorFace | undefined
   /** Makes a surface active, and remembers the side of the wall it was chosen on. */
   select: (surface: SurfaceRef, side: 'left' | 'right') => void
 }
@@ -54,36 +56,45 @@ function activeTarget(
   return option && { option, surface: active }
 }
 
-/** The walls of the room that is now along the middle of a stretch. */
-function roomWallsAlong(
+/** The stretch of an option that is now along the middle of an earlier stretch. */
+function stretchNowAlong(
   { wallId, side, fromMm, toMm }: IndoorFace,
-  options: WallFaceOptions,
-): WallFaceTarget | undefined {
-  const alongMm = (fromMm + toMm) / 2
+  option: WallFaceOption,
+): IndoorFace | undefined {
+  return indoorFaceAt(option.stretches ?? [], { wallId, side, alongMm: (fromMm + toMm) / 2 })
+}
+
+/** The walls of the room that is now along the middle of a stretch. */
+function roomWallsAlong(earlier: IndoorFace, options: WallFaceOptions): WallFaceTarget | undefined {
   const [target] = options.flatMap((option) => {
-    const stretch = indoorFaceAt(option.stretches ?? [], { wallId, side, alongMm })
+    const stretch = stretchNowAlong(earlier, option)
     return stretch ? [{ option, surface: roomSurfaceRef('room-walls', stretch.room) }] : []
   })
   return target
 }
 
-/**
- * The stretch of this wall whose room walls were active and are now along no stretch. A room gets
- * another id when its record comes or goes, as with its first finish.
- */
-function useLostStretch(
-  wallId: string,
-  active: SurfaceRef | null,
-  held: WallFaceTarget | undefined,
-): IndoorFace | undefined {
-  const heldStretch = stretchToward(active, held?.option)
+/** The stretch whose room walls are active, or else were active last, also on another wall. */
+function useLastStretch(heldStretch: IndoorFace | undefined): IndoorFace | undefined {
   const [lastStretch, setLastStretch] = useState(heldStretch)
   if (heldStretch !== undefined && heldStretch !== lastStretch) setLastStretch(heldStretch)
-  const wasActive =
+  return lastStretch
+}
+
+/**
+ * The last stretch while the walls of its room are active and it is on this wall. No option may hold
+ * them any more, because a room gets another id when its record comes or goes, as with its first
+ * finish.
+ */
+function stretchOfActiveRoom(
+  wallId: string,
+  active: SurfaceRef | null,
+  lastStretch: IndoorFace | undefined,
+): IndoorFace | undefined {
+  const isActive =
     active?.kind === 'room-walls' &&
     lastStretch?.wallId === wallId &&
     lastStretch.room.id === active.roomId
-  return held === undefined && wasActive ? lastStretch : undefined
+  return isActive ? lastStretch : undefined
 }
 
 /** The side of the wall to remember while the active surface is no face of it. The walls of a room are
@@ -101,11 +112,24 @@ function sideToRemember(
 function targetWithoutOption(
   options: WallFaceOptions,
   side: 'left' | 'right' | undefined,
-  lostStretch: IndoorFace | undefined,
+  activeStretch: IndoorFace | undefined,
 ): WallFaceTarget {
   const option = optionOfSide(options, side) ?? options[0]
-  const sameRoom = lostStretch && roomWallsAlong(lostStretch, options)
+  const sameRoom = activeStretch && roomWallsAlong(activeStretch, options)
   return sameRoom ?? { option, surface: option.surface }
+}
+
+/** The stretch toward the room whose walls are shown, else the one now along the last stretch, so
+ *  that a visit to the whole side keeps the room, else the first one of the side. */
+function shownStretch(
+  { option, surface }: WallFaceTarget,
+  lastStretch: IndoorFace | undefined,
+): IndoorFace | undefined {
+  return (
+    stretchToward(surface, option) ??
+    (lastStretch && stretchNowAlong(lastStretch, option)) ??
+    option.stretches?.[0]
+  )
 }
 
 /**
@@ -123,10 +147,11 @@ export function useWallFaceOption(wallId: string, options: WallFaceOptions): Sho
   const [lastSide, setLastSide] = useState(activeSide)
 
   const held = activeTarget(active, options, lastSide)
-  const lostStretch = useLostStretch(wallId, active, held)
-  const keepsLastSide = active?.kind === 'story-exterior' || lostStretch !== undefined
+  const lastStretch = useLastStretch(stretchToward(active, held?.option))
+  const activeStretch = stretchOfActiveRoom(wallId, active, lastStretch)
+  const keepsLastSide = active?.kind === 'story-exterior' || activeStretch !== undefined
   const { option, surface } =
-    held ?? targetWithoutOption(options, keepsLastSide ? lastSide : activeSide, lostStretch)
+    held ?? targetWithoutOption(options, keepsLastSide ? lastSide : activeSide, activeStretch)
   const nextSide = activeSide ?? sideToRemember(active, option, lastSide)
   if (nextSide !== lastSide) setLastSide(nextSide)
 
@@ -138,6 +163,7 @@ export function useWallFaceOption(wallId: string, options: WallFaceOptions): Sho
   return {
     option,
     surface,
+    stretch: shownStretch({ option, surface }, lastStretch),
     select: (chosen, side) => {
       setLastSide(side)
       surfaceSelection.select(chosen)
