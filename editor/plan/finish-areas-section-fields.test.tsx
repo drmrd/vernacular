@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
-import type { FaceRun, FinishRegionPart, WallFaceId } from '../../core'
+import type { FaceRun, FinishRegionPart, HeightRef, WallFaceId } from '../../core'
 import { press, textField, typeAndPause } from '../elements/live-inspector-test-support'
 import {
   areaOf,
@@ -78,6 +78,19 @@ describe('the heights of a band', () => {
     await typingUser().selectOptions(reference('To'), choice)
 
     expect(onUpdate.mock.calls.at(-1)?.[1].parts?.[0]).toMatchObject({ top: { from } })
+  })
+
+  it.each<[string, HeightRef, HeightRef]>([
+    ['from the middle', { from: 'bottom', mm: 900 }, { from: 'center', mm: -300 }],
+    ['below the ceiling', { from: 'center', mm: -300 }, { from: 'top', mm: 1500 }],
+    ['above the floor', { from: 'top', mm: 450 }, { from: 'bottom', mm: 1950 }],
+  ])('keeps the place in a scope of 2400 on a switch to "%s"', async (choice, top, measured) => {
+    const areas = [areaOf('dado', 'Dado', bandOf({ top }))]
+    const { onUpdate } = renderAreas({ areas, scopeHeightMm: 2400 })
+
+    await typingUser().selectOptions(reference('To'), choice)
+
+    expect(onUpdate).toHaveBeenLastCalledWith('dado', { parts: [bandOf({ top: measured })] })
   })
 
   it('takes a value below zero for a place under the middle', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import { createFloor, createWall, type Project, type WallFaceId } from '../../../core'
 import { twoRoomProject } from '../../../core/commands/testing/room-finish-fixtures'
 import { GROUND_FLOOR_ID } from '../../../core/commands/testing/room-record-fixtures'
@@ -17,6 +17,18 @@ import {
 installFakeClock()
 
 const SOUTH_FACE: WallFaceId = { wallId: `${GROUND_FLOOR_ID}-south`, side: 'left' }
+
+/** The two room house with its south wall drawn from east to west, so the room is on its right. */
+function withSouthWallTurned(): Project {
+  const project = twoRoomsWithRoundCeilings()
+  const floors = project.floors.map((floor) => ({
+    ...floor,
+    walls: floor.walls.map((wall) =>
+      wall.id === SOUTH_FACE.wallId ? { ...wall, start: wall.end, end: wall.start } : wall,
+    ),
+  }))
+  return { ...project, floors }
+}
 
 /** One room in the shape of an L, with two walls on its north side and two on its east side. */
 function houseOfOneEllRoom(): Project {
@@ -95,6 +107,32 @@ describe('the walls of an area of a room', () => {
 
     const names = ['East wall 1', 'East wall 2', 'North wall 1', 'North wall 2']
     expect(checklist().sort()).toEqual([...names, 'South wall', 'West wall'])
+  })
+
+  it('names a wall drawn the other way round by the side it stands on', async () => {
+    const { band } = await renderWithWainscot(withSouthWallTurned())
+
+    expect(checklist()).toEqual(['South wall', 'East wall', 'North wall', 'West wall'])
+    await click(screen.getByRole('checkbox', { name: 'South wall' }))
+    expect(band().run).toEqual({ kind: 'all', except: [{ ...SOUTH_FACE, side: 'right' }] })
+  })
+
+  it('names the walls by true north when the site is turned a quarter turn', async () => {
+    const site = { northBearing: Math.PI / 2 }
+
+    await renderWithWainscot({ ...twoRoomsWithRoundCeilings(), site })
+
+    expect(checklist()).toEqual(['West wall', 'South wall', 'East wall', 'North wall'])
+  })
+
+  it('brings back only the wall cleared last on one undo', async () => {
+    const { band, session } = await renderWithWainscot()
+    await click(screen.getByRole('checkbox', { name: 'South wall' }))
+    await click(screen.getByRole('checkbox', { name: 'East wall' }))
+
+    act(() => void session.undo())
+
+    expect(band().run).toEqual({ kind: 'all', except: [SOUTH_FACE] })
   })
 
   it('stores a cleared wall as left out', async () => {
