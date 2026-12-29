@@ -27,11 +27,13 @@ export function readFileRecord(
   return settle<FileRecord | undefined>(store.get(path))
 }
 
-/** Resolves when the transaction commits, and rejects when it fails or aborts. */
+/**
+ * Resolves when the transaction commits, and rejects when it aborts. A request that fails aborts it too, but
+ * `transaction.error` is still null at that `error` event, so only `abort` can report the cause.
+ */
 export function finish(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error ?? new Error('IndexedDB write failed'))
     transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB write aborted'))
   })
 }
