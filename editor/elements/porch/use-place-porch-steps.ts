@@ -3,7 +3,7 @@ import { addPorchSteps, freeOpenEdgeSegments, type FlightCandidate } from '../..
 import { useEditorSession } from '../../../bridge'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { porchStepsGhost } from './porch-steps-ghost'
-import { PORCH_STEPS_REFUSED_SENTENCE } from './porch-tool-messages'
+import { houseRefusalSentence, PORCH_STEPS_REFUSED_SENTENCE } from './porch-tool-messages'
 import { useFinishStepsPlacement } from './use-finish-steps-placement'
 import { usePorchContext } from './use-porch-steps-candidate'
 import type { PorchOnFloor } from './use-selected-porch'
@@ -15,7 +15,8 @@ export interface FlightPlacement {
 
 /**
  * Adds the flight of a snapped candidate, in one undo step, and returns to Select. A floating
- * candidate, or none, says where steps go and leaves the tool armed. A flight a rule refuses shows
+ * candidate, or none, says where steps go, or what of the house is in the way, and leaves the tool
+ * armed. A flight a rule refuses shows
  * the rule's sentence and leaves the tool armed with its ghost. Either refusal keeps the candidate
  * point of the feedback, so the arrow keys and Enter go on from it. Answers whether it added the
  * flight.
@@ -31,16 +32,20 @@ export function useFlightPlacement(): FlightPlacement {
   const finishPlacement = useFinishStepsPlacement()
   const place: FlightPlacement['place'] = (selected, candidate) => {
     if (spent.current) return false
+    const context = contextOf(selected)
     const showRefusal = (notice: string): false => {
       show({
         notice,
-        marks: freeOpenEdgeSegments(selected.porch),
+        marks: freeOpenEdgeSegments(selected.porch, context),
         ...(feedback.candidate && { candidate: feedback.candidate }),
-        ...(candidate && { ghost: porchStepsGhost(candidate, contextOf(selected)) }),
+        ...(candidate && { ghost: porchStepsGhost(candidate, context) }),
       })
       return false
     }
-    if (candidate?.kind !== 'snapped') return showRefusal(PORCH_STEPS_REFUSED_SENTENCE)
+    if (candidate?.kind !== 'snapped') {
+      const houseSentence = houseRefusalSentence(candidate, selected.porch, context)
+      return showRefusal(houseSentence ?? PORCH_STEPS_REFUSED_SENTENCE)
+    }
     const { flight } = candidate.preview
     const outcome = session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
     if (outcome.status === 'rejected') return showRefusal(outcome.rejection.message)

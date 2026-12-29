@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { startingFlightPoint, type Porch } from '../../../core'
+import { startingFlightPoint, type Porch, type PorchContext } from '../../../core'
 import { ActiveToolContext } from '../../tools/active-tool-context'
 import { useArmTool } from '../../tools/tool-feedback-context'
 import { PLACE_PORCH_STEPS_TOOL_ID } from './porch-steps-tool'
@@ -21,13 +21,13 @@ export interface StepsPlacement {
 }
 
 /** The placement of steps on the porch as its inspector sees it. */
-export function useStepsPlacement(porch: Porch): StepsPlacement {
+export function useStepsPlacement(porch: Porch, context: PorchContext): StepsPlacement {
   const activeTool = useContext(ActiveToolContext)
   const setTool = activeTool?.setTool
   const arm = setTool && (() => setTool(PLACE_PORCH_STEPS_TOOL_ID))
   const armTool = useArmTool()
   const placementArmed = activeTool?.tool === PLACE_PORCH_STEPS_TOOL_ID
-  const start = startingFlightPoint(porch)
+  const start = startingFlightPoint(porch, context)
 
   return {
     arm,

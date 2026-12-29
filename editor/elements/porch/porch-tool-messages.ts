@@ -3,16 +3,22 @@ import {
   formatAdaptiveLength,
   formatArea,
   hasInsideCorner,
+  HOUSE_SOLID_NAMES,
   JOIN_DISTANCE_MM,
   porchArea,
   preferencesForUnits,
   shift,
   snapToOutlines,
+  solidInTheWayOfNewSteps,
+  stepsInTheWaySentence,
   subtract,
   unit,
+  type FlightCandidate,
+  type HouseSolidKind,
   type Point,
   type Porch,
   type PorchArmRefusal,
+  type PorchContext,
   type PorchPlacementRefusal,
   type UnitSystem,
 } from '../../../core'
@@ -67,6 +73,25 @@ export function porchStepsGhostSentence(name: string, position: number, units: U
 }
 
 export const PORCH_STEPS_OUT_OF_REACH_SENTENCE = 'No open edge within reach'
+
+/** "No open edge has room for steps beside a bay window" */
+export function noRoomBesideHouseSentence(kind: HouseSolidKind): string {
+  return `No open edge has room for steps beside ${HOUSE_SOLID_NAMES[kind]}`
+}
+
+/** The sentence for a candidate that cannot be placed, when the house is the reason. Else undefined. */
+export function houseRefusalSentence(
+  candidate: FlightCandidate | undefined,
+  porch: Porch,
+  context: PorchContext,
+): string | undefined {
+  if (candidate === undefined) {
+    const solid = solidInTheWayOfNewSteps(porch, context)
+    return solid && noRoomBesideHouseSentence(solid.kind)
+  }
+  if (candidate.kind === 'snapped') return undefined
+  return candidate.blockedBy && stepsInTheWaySentence(candidate.blockedBy.kind)
+}
 
 export const PORCH_ARM_ARMED_SENTENCE = 'Draw a rectangle that touches the porch'
 

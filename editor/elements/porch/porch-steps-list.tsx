@@ -20,6 +20,8 @@ export interface PorchStepsListProps {
   riserHeight: number | undefined
   /** False when no open side has room for a flight, as `startingFlightPlace` finds. */
   canAdd: boolean
+  /** Why no open edge has room, when the house is the reason. Read only when `canAdd` is false. */
+  noRoomReason?: string | undefined
   /**
    * The value of a field, as the whole list, sent through `apply`, the live edit of that field. The
    * field shows the sentence of a rule that refuses it.
@@ -99,13 +101,14 @@ const doNothing = (): void => {}
 
 type AddingProps = Pick<
   PorchStepsListProps,
-  'canAdd' | 'onArmPlacement' | 'onArmFromKeyboard' | 'placementArmed'
+  'canAdd' | 'noRoomReason' | 'onArmPlacement' | 'onArmFromKeyboard' | 'placementArmed'
 >
 
 /** With no arm given, a press does nothing. While the placement is armed, Enter and Space belong to it. */
 function AddStepsButton({
   buttonRef,
   canAdd,
+  noRoomReason = 'No open edge has room for steps',
   onArmPlacement = doNothing,
   onArmFromKeyboard = doNothing,
   placementArmed,
@@ -115,7 +118,7 @@ function AddStepsButton({
   return (
     <AddPorchPartButton
       label="Add steps"
-      unavailableReason={canAdd ? undefined : 'No open edge has room for steps'}
+      unavailableReason={canAdd ? undefined : noRoomReason}
       onPointerPress={onArmPlacement}
       onKeyboardPress={onArmFromKeyboard}
       buttonRef={buttonRef}
