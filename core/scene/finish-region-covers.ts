@@ -1,3 +1,7 @@
+import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
+import { withoutCornersOnSides } from '../geometry/convex-hull'
+import { convexParts } from '../geometry/convex-parts'
+import { pointOnSegment, segmentIntersection } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import {
   finishRegionRef,
@@ -6,6 +10,7 @@ import {
   type FinishRegion,
   type FinishRegionPart,
   type FinishRegionScope,
+  type OutlineCorner,
   type WallFaceId,
 } from '../model/finish-regions'
 import { surfaceKey, type SurfaceRef } from '../model/paint'
@@ -164,12 +169,66 @@ function bandPieces(
   })
 }
 
+const MINIMUM_CORNERS = 3
+
+/** The corners of an outline on a face of that extent, less those in the middle of a straight side. */
+function outlineRing(extent: FaceExtent, corners: readonly OutlineCorner[]): Point[] {
+  const points = corners.map(({ along, up }) => ({
+    x: spanAlong(extent, { from: along }).fromMm,
+    y: heightAt(extent, up),
+  }))
+  return withoutCornersOnSides(points, LENGTH_TOLERANCE_MM)
+}
+
+/** Whether a side of the ring crosses another side, or touches a corner that is not its own. */
+function meetsItself(ring: readonly Point[]): boolean {
+  return ring.some((from, index) => {
+    const [to = from, ...others] = [...ring.slice(index + 1), ...ring.slice(0, index)]
+    return others.some((corner, position) => {
+      const before = others[position - 1] ?? corner
+      return (
+        pointOnSegment(corner, from, to, LENGTH_TOLERANCE_MM) ||
+        segmentIntersection(from, to, before, corner) !== null
+      )
+    })
+  })
+}
+
+/** Why an outline on a face of that extent covers nothing, or undefined when it covers a polygon. */
+export function outlineProblem(
+  extent: FaceExtent,
+  corners: readonly OutlineCorner[],
+): 'too-few-corners' | 'outline-crosses-itself' | undefined {
+  if (corners.length < MINIMUM_CORNERS) return 'too-few-corners'
+  const ring = outlineRing(extent, corners)
+  return ring.length < MINIMUM_CORNERS || meetsItself(ring) ? 'outline-crosses-itself' : undefined
+}
+
+function outlinePieces(
+  { corners }: Extract<FinishRegionPart, { kind: 'outline' }>,
+  { extent, stretches }: ScopeSide,
+): FacePolygon[] {
+  if (outlineProblem(extent, corners) !== undefined) return []
+  const parts = convexParts(outlineRing(extent, corners))
+  return stretches
+    .flatMap(({ fromMm, toMm }) =>
+      rectangle({ x: fromMm, y: extent.bottomMm }, { x: toMm, y: extent.topMm }),
+    )
+    .flatMap((visible) => parts.map((part) => clipToHalfPlanes(part, insideHalfPlanes(visible))))
+    .filter((piece) => piece.length > 0)
+}
+
+function piecesOfPart(part: FinishRegionPart, side: ScopeSide): FacePolygon[] {
+  if (part.kind === 'band') return bandPieces(part, side)
+  return part.kind === 'outline' && isSameFace(part, side) ? outlinePieces(part, side) : []
+}
+
 function facesOfRegion(input: FinishRegionInput, { scope, parts }: FinishRegion): FacePieces[] {
   return sidesOfScope(input, scope)
     .map((side) => ({
       wallId: side.wallId,
       side: side.side,
-      pieces: parts.flatMap((part) => (part.kind === 'band' ? bandPieces(part, side) : [])),
+      pieces: parts.flatMap((part) => piecesOfPart(part, side)),
     }))
     .filter(({ pieces }) => pieces.length > 0)
 }
