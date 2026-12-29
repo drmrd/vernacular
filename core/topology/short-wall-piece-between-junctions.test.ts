@@ -14,6 +14,7 @@ import { planArbitrary, PROPERTY_RUNS } from './plan-arbitraries-test-support'
 import { uncoveredArea } from './wall-cover-test-support'
 import { solidOf } from './wall-cut-test-support'
 import { isPointFootprint } from './wall-footprint'
+import { wallJunctions } from './wall-junctions'
 
 const SEED = 7
 /** The most ground, in square millimeters, that cutting a piece back may newly leave open. */
@@ -186,7 +187,13 @@ describe('the pieces of generated plans', () => {
     { run: 148, openMm2: 2813 },
   ])('leave no more ground open in sampled plan $run', ({ run, openMm2 }) => {
     const plans = fc.sample(planArbitrary(), { seed: SEED, numRuns: PROPERTY_RUNS })
+    const { walls } = plans[run - 1]!
+    const { graph, thicknesses } = deriveDrawing(walls)
+    const { footprints, endFootprints } = wallJunctions(graph, thicknesses)
 
-    expect(openGround(plans[run - 1]!.walls)).toBeLessThan(openMm2 + LOSS_LIMIT_MM2)
+    expect(footprints, 'the sampled plan still holds a piece that is cut back').not.toEqual(
+      endFootprints,
+    )
+    expect(openGround(walls)).toBeLessThan(openMm2 + LOSS_LIMIT_MM2)
   })
 })
