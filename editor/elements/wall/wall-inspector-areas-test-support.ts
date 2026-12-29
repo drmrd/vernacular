@@ -2,6 +2,10 @@
 import { act, screen } from '@testing-library/react'
 import {
   addFinishRegion,
+  createEmptyProject,
+  createFloor,
+  createWall,
+  DEFAULT_WALL_THICKNESS_MM,
   type FinishRegion,
   type Point,
   type Project,
@@ -18,6 +22,34 @@ import { click } from '../room/room-inspector-areas-test-support'
 
 export const AN_AREA = 'An area'
 const OUTSIDE = { kind: 'story-exterior' as const, floorId: GROUND_FLOOR_ID }
+
+/**
+ * One room with 4000 mm between the inner faces of its east and west walls. A south wall that runs
+ * east has the room on its left, and one that runs west has it on its right.
+ */
+export function roomWithAFourMeterSouthWall(runs: 'east' | 'west'): Project {
+  const faceLength = 4000
+  const width = faceLength + DEFAULT_WALL_THICKNESS_MM
+  const depth = 3000
+  const southWest = { x: 0, y: 0 }
+  const southEast = { x: width, y: 0 }
+  const northEast = { x: width, y: depth }
+  const northWest = { x: 0, y: depth }
+  const [start, end] = runs === 'east' ? [southWest, southEast] : [southEast, southWest]
+  const walls = [
+    createWall(start, end, { id: 'south' }),
+    createWall(southEast, northEast, { id: 'east' }),
+    createWall(northEast, northWest, { id: 'north' }),
+    createWall(northWest, southWest, { id: 'west' }),
+  ]
+  const project = createEmptyProject({
+    name: 'Sample plan',
+    units: 'metric',
+    period: 'victorian',
+    appVersion: '0.0.0',
+  })
+  return { ...project, floors: [createFloor('G', { id: GROUND_FLOOR_ID, walls })] }
+}
 
 /** Adds an area with a wainscot to the room at the point, or to the outside of the ground story. */
 export function seedArea(session: EditorSession, name: string, at: Point | 'outside'): void {

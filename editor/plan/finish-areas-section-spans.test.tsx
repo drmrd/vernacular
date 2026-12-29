@@ -21,7 +21,7 @@ function renderStretch(side: Side, ends: Pick<FaceSpan, 'from' | 'to'> = MIDDLE_
     { ...EAST, side },
   ]
   const run = { kind: 'faces' as const, spans }
-  const walls = WALLS.map(({ face, name }) => ({ face: { ...face, side }, name }))
+  const walls = WALLS.map((wall) => ({ ...wall, face: { ...wall.face, side } }))
   return renderAreas({ areas: [areaOf('dado', 'Dado', bandOf({ run }))], walls })
 }
 

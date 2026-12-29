@@ -8,11 +8,13 @@ export const EAST = faceOf('east')
 export const NORTH = faceOf('north')
 export const WEST = faceOf('west')
 
+const FACE_LENGTH_MM = 4000
+
 export const WALLS = [
-  { face: SOUTH, name: 'South wall' },
-  { face: EAST, name: 'East wall' },
-  { face: NORTH, name: 'North wall' },
-  { face: WEST, name: 'West wall' },
+  { face: SOUTH, name: 'South wall', lengthMm: FACE_LENGTH_MM },
+  { face: EAST, name: 'East wall', lengthMm: FACE_LENGTH_MM },
+  { face: NORTH, name: 'North wall', lengthMm: FACE_LENGTH_MM },
+  { face: WEST, name: 'West wall', lengthMm: FACE_LENGTH_MM },
 ]
 
 export const FLOOR_LEVEL: HeightRef = { from: 'bottom', mm: 0 }
