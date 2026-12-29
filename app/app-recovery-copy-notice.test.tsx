@@ -1,4 +1,5 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { failSnapshotWrites } from '../session/handle/failed-snapshot-test-kit'
 import { storedProject } from '../session/handle/handle-test-kit'
@@ -49,6 +50,23 @@ describe('The notice of a missing recovery copy in the application', () => {
     await settleForAWhile()
 
     expect(screen.getByText(RECOVERY_COPY_SENTENCE)).toBeInTheDocument()
+  })
+
+  it('stays dismissed on the Projects page and back in the editor', async () => {
+    const { bar } = await saveWithoutARecoveryCopy()
+    const banner = screen.getByRole('alert')
+    expect(banner).toHaveTextContent(RECOVERY_COPY_SENTENCE)
+    await userEvent.click(within(banner).getByRole('button', { name: 'Dismiss notification' }))
+
+    await showTheProjectsPage(bar)
+    await settleForAWhile()
+
+    expect(screen.queryByText(RECOVERY_COPY_SENTENCE)).not.toBeInTheDocument()
+
+    await backToTheProject(FIRST_NAME)
+    await settleForAWhile()
+
+    expect(screen.queryByText(RECOVERY_COPY_SENTENCE)).not.toBeInTheDocument()
   })
 
   it('goes when a later write works while the Projects page shows', async () => {
