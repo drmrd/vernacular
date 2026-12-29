@@ -34,9 +34,11 @@ export function useEntitySurfaceBridge(): void {
     const before = lastSelected.current
     const now = onlyElementIn(selectedElements, graph)
     lastSelected.current = now
+    const { paint, finishRegions } = session.getProject()
     const change = paintTargetForSelection(selectedIds, active, {
       graph,
-      paint: session.getProject().paint,
+      paint,
+      finishRegions,
       selectedBefore: idSelectedBefore(before, now),
     })
     if (change.kind === 'select') {

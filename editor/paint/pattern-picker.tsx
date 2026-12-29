@@ -32,6 +32,7 @@ const PATTERN_LEGENDS = new Map<SurfaceRef['kind'], string>([
   ['chimney', 'Masonry'],
   ['room-walls', 'Wall covering'],
   ['story-walls', 'Wall covering'],
+  ['finish-region', 'Wall covering'],
   ['wall-face', 'Wall covering'],
   ['gable-wall', 'Wall covering'],
 ])

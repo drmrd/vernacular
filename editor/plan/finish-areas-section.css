@@ -1,0 +1,48 @@
+.finish-areas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.finish-areas__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The buttons of a row go on a further line when the name leaves them no room. */
+.finish-areas__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.finish-areas__name {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+}
+
+.finish-areas__shape {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.finish-areas__height {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.finish-areas__wall {
+  display: block;
+}
+
+/* The ring that the chosen pattern swatch has. */
+.finish-areas__name[aria-pressed='true'] {
+  border-color: var(--color-indicator);
+  box-shadow: 0 0 0 1px var(--color-indicator);
+}

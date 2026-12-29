@@ -412,6 +412,12 @@ export const UNCOVERED_COMPONENTS: {
       'renders the plan canvas and reads eight editor contexts; it requires the full editor provider tree, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
+    component: 'FinishAreaFields',
+    file: 'editor/plan/finish-area-fields.tsx',
+    reason:
+      'the name, the heights, and the walls of the chosen area, drawn only below the list of areas, so the stories of the finish areas section show them (see ADR-0111).',
+  },
+  {
     component: 'InsideFinishControls',
     file: 'editor/plan/inside-finish-controls.tsx',
     reason:
@@ -478,6 +484,12 @@ export const UNCOVERED_COMPONENTS: {
       'the form buttons that the roof inspector and the porch inspector share; the stories of the roof inspector and of the porch roof form show them in both places (see ADR-0111).',
   },
   {
+    component: 'RoomAreas',
+    file: 'editor/elements/room/room-areas.tsx',
+    reason:
+      'joins the list of areas to the project, the surface selection, and the plan of a selected room; the list itself has the stories of the finish areas section, so a story of its own would show the same picture twice (see ADR-0111).',
+  },
+  {
     component: 'StairToolChip',
     file: 'editor/elements/stair/stair-tool-chip.tsx',
     reason:
@@ -514,6 +526,12 @@ export const UNCOVERED_COMPONENTS: {
     file: 'editor/shell/shell-tool-harness-test-support.tsx',
     reason:
       'a test harness that mounts the shell providers over test-made stores with a reader of what the shell holds, so the shell tool tests can mount it; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
+  },
+  {
+    component: 'PlanLiveRegion',
+    file: 'editor/shell/plan-live-region-test-support.tsx',
+    reason:
+      'speaks what a tool asked the plan to say, as the plan overlay does, so the inspector tests can mount it beside the inspector; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
   },
   {
     component: 'PaintTarget',
