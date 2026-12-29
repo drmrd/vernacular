@@ -11,7 +11,9 @@ export interface WallJunctions {
   fills: JunctionFill[]
   /**
    * The footprints as the junctions alone leave them. Only here does a footprint of one point always
-   * mean a buried edge: in `footprints` it can also be a short piece that draws nothing.
+   * mean a buried edge: in `footprints` it can also be a short piece that draws nothing. What meets
+   * the end of a piece, as the band over a bay does, reads its corners here too, because cutting a
+   * short piece back moves them.
    */
   endFootprints: WallFootprint[]
 }
