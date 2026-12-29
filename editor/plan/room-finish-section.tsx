@@ -25,7 +25,7 @@ import {
   type RoomAppliesTo,
   type RoomFinishScope,
 } from './use-room-finish-target'
-import { SCOPE_LABEL, useTakeOff } from './use-take-off'
+import { SCOPE_LABEL, useTakeOff, type TakeOff } from './use-take-off'
 import './finish-section.css'
 
 /** The areas of one surface of the room, with the chosen one. */
@@ -176,7 +176,7 @@ interface WholeSurfaceActionsProps extends Pick<
   kind: RoomSurfaceKind
   surface: SurfaceRef
   hasOwnFinish: boolean
-  takeOff: (clearFinish: () => void) => void
+  takeOff: TakeOff
 }
 
 /** What takes finishes off, below the pickers of a whole surface of the room or of its story. */
