@@ -6,12 +6,18 @@ import { houseFloor, houseProject, southBay } from '../../../core/bay/bay-house-
 import type { EditorSession } from '../../../bridge'
 import { renderElementInspector } from '../element-editor-test-support'
 import { bayEditor } from './bay-editor'
-import { BAY_REF, enter, lockButton, renderBayInspector } from './bay-inspector-test-support'
+import {
+  BAY_REF,
+  enter,
+  lockButton,
+  lockStatus,
+  renderBayInspector,
+} from './bay-inspector-test-support'
 
 afterEach(cleanup)
 
 function statusText(): string | null {
-  return screen.getByRole('status').textContent
+  return lockStatus().textContent
 }
 
 async function pressLock(): Promise<void> {

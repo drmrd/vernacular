@@ -21,4 +21,11 @@ describe('finish-section.css', () => {
     expect(rule).not.toBe('')
     expect(rule).not.toMatch(/min-height/)
   })
+
+  it('takes an empty status line out of the column, and does not hide it', () => {
+    const rule = ruleFor(/\.finish-section__status:empty\s*\{[^}]*\}/)
+
+    expect(rule).toMatch(/position:\s*absolute/)
+    expect(rule).not.toMatch(/display:/)
+  })
 })

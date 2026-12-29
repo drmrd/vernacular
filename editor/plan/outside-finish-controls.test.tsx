@@ -23,9 +23,15 @@ import {
   paintOf,
 } from '../paint/cladding-values-fixtures-test-support'
 import { newHouseProject } from '../paint/texture-picker-test-support'
+import { FinishStatus } from './finish-status'
+import { outsideFinishStatus } from './finish-status-lines'
 import { FollowsOwner } from './follows-owner-test-support'
 import { outdoorWall } from './outdoor-wall-test-support'
-import { OutsideFinishControls, type OutsideFinishControlsProps } from './outside-finish-controls'
+import {
+  OutsideAppliesTo,
+  OutsideFinishControls,
+  type OutsideFinishControlsProps,
+} from './outside-finish-controls'
 import {
   STORY,
   pressedScope,
@@ -47,21 +53,23 @@ type Placed = { part?: 'wall' | 'facet' }
 const FACET: Placed = { part: 'facet' }
 const CLAD: Story = { hasCladding: true }
 
-type HeldControlsProps = Omit<
-  OutsideFinishControlsProps,
-  'surface' | 'onSelectSurface' | 'takeOff'
-> & { initial: SurfaceRef }
+type HeldControlsProps = Omit<OutsideFinishControlsProps, 'surface' | 'takeOff'> & {
+  initial: SurfaceRef
+}
 
-/** The controls with the surface they finish held as the section around them holds it. */
+/** The switch, the status line, and the controls, placed and held as the section around them does. */
 function HeldControls({ initial, ...props }: HeldControlsProps) {
   const [surface, setSurface] = useState(initial)
   return (
-    <OutsideFinishControls
-      {...props}
-      surface={surface}
-      onSelectSurface={setSurface}
-      takeOff={(clearFinish) => clearFinish()}
-    />
+    <>
+      <OutsideAppliesTo {...props} surface={surface} onSelectSurface={setSurface} />
+      <FinishStatus text={outsideFinishStatus(surface, props.outdoor.story)} />
+      <OutsideFinishControls
+        {...props}
+        surface={surface}
+        takeOff={(clearFinish) => clearFinish()}
+      />
+    </>
   )
 }
 

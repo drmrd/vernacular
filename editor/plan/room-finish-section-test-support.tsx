@@ -103,6 +103,8 @@ export function chosenIn(group: 'Applies to' | 'Surface'): string | null {
   return within(switchGroup).getByRole('button', { pressed: true }).textContent
 }
 
+/** The lines of text of the section; its status line counts only while it has a text. */
 export function hintLines(): (string | null)[] {
-  return Array.from(document.querySelectorAll('.finish-section__hint'), (line) => line.textContent)
+  const lines = document.querySelectorAll('.finish-section__hint:not(:empty)')
+  return Array.from(lines, (line) => line.textContent)
 }
