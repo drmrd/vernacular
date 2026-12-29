@@ -50,7 +50,7 @@ test('clads a story, gives one wall its own cladding, and keeps both after a rel
 }) => {
   test.skip(
     browserName === 'webkit',
-    'Headless WebKit does not render the editor shell, so the plan is unreachable',
+    'Headless WebKit fails to store a planted project and to read a stored one back',
   )
 
   await gotoEditor(page, '?e2e-storage')

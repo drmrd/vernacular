@@ -138,7 +138,7 @@ test('papers the walls of one room, gives one wall another finish, and takes it 
 }) => {
   test.skip(
     browserName === 'webkit',
-    'Headless WebKit does not render the editor shell, so the plan is unreachable',
+    'Headless WebKit fails to store a planted project and to read a stored one back',
   )
 
   await gotoEditor(page, '?e2e-storage')
