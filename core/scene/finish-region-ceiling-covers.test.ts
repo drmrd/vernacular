@@ -113,6 +113,20 @@ describe('ceilingCovers of a side of a line', () => {
 
     expectFilled(ceilingPieces(roomInput([ceiling(part)])), rect([2000, 4000], [50, 3950]))
   })
+
+  it.each([
+    ['both ends at the middle of a wall', { from: SOUTH_MIDDLE, to: SOUTH_MIDDLE }],
+    [
+      'one corner named from each of its two walls',
+      { from: pointOn(SOUTH, atEnd(0)), to: pointOn(EAST, atStart(0)) },
+    ],
+  ])('has no piece for a line with %s', (_, line) => {
+    const region = ceiling(border(450, alongSpans(SOUTH)), { kind: 'ceiling-side', lines: [line] })
+
+    const pieces = ceilingPieces(roomInput([region]))
+
+    expectFilled(pieces, rect([50, 5950], [50, 500]))
+  })
 })
 
 /** The corners 600 in from a wall and 600 from its ends, the one at the start of the wall first. */
