@@ -25,6 +25,7 @@ import {
 import type { SurfaceRef } from '../model/paint'
 import type { Point } from '../model/types'
 import type { NetworkWall, PlanRoom } from '../topology/floor-plan-geometry'
+import { clearHolesOf } from '../topology/room-holes'
 import { alongAt, spanAlong } from './finish-region-anchors'
 import {
   isSameFace,
@@ -81,9 +82,9 @@ export function isOnCeiling({ kind }: FinishRegionPart): boolean {
   return kind === 'ceiling-band' || kind === 'ceiling-side' || kind === 'ceiling-outline'
 }
 
-function clearParts({ clearPolygon, holes = [] }: PlanRoom): Point[][] {
-  const holeParts = holes.flatMap(convexParts)
-  return convexParts(clearPolygon).flatMap((part) => subtractConvexPolygons(part, holeParts))
+function clearParts(room: PlanRoom): Point[][] {
+  const holeParts = clearHolesOf(room).flatMap(convexParts)
+  return convexParts(room.clearPolygon).flatMap((part) => subtractConvexPolygons(part, holeParts))
 }
 
 function clippedToRoom({ roomParts }: RegionCeiling, halfPlanes: readonly HalfPlane[]): Point[][] {
