@@ -1,6 +1,7 @@
 import { scopeFaces } from '../index'
 import type { FinishRegionInput, ScopeFace } from '../index'
 import type { FinishRegionScope, WallFaceId } from '../model/finish-regions'
+import type { Wall } from '../model/types'
 
 const nameOf = ({ wallId, side }: WallFaceId): string => `${wallId} ${side}`
 
@@ -27,3 +28,10 @@ export const AROUND_LEFT_ROOM = [
   'north left: partition left end | west left start',
   'west left: north left end | south left start',
 ]
+
+/** The walls with one of them drawn from its end to its start. */
+export function turned(walls: readonly Wall[], turnedId: string): Wall[] {
+  return walls.map((each) =>
+    each.id === turnedId ? { ...each, start: each.end, end: each.start } : each,
+  )
+}
