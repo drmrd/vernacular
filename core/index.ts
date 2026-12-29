@@ -689,6 +689,7 @@ export { outdoorFaceAt, outdoorFaces, wallFaceAt } from './scene/outdoor-faces'
 export type { DrawnIndoorFace, IndoorFace } from './scene/indoor-faces'
 export {
   drawnIndoorFaces,
+  drawnIndoorFacesOfStory,
   indoorFaceAt,
   indoorFaces,
   indoorFacesOfStory,

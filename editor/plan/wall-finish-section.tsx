@@ -72,8 +72,11 @@ export function WallFinishSection({
 }: WallFinishSectionProps) {
   const options = wallFaceOptions(wallId, outdoor, indoor)
   const { option: shown, surface, select } = useWallFaceOption(wallId, options)
-  const face = { wallId, side: shown.side }
-  const selectOnSide = (chosen: SurfaceRef) => select(chosen, shown.side)
+  const target = {
+    face: { wallId, side: shown.side },
+    surface,
+    onSelectSurface: (chosen: SurfaceRef) => select(chosen, shown.side),
+  }
   return (
     <section className="finish-section">
       <SectionLabel>Finish</SectionLabel>
@@ -85,21 +88,14 @@ export function WallFinishSection({
       />
       {shown.outdoor === undefined ? (
         <InsideFinishControls
-          face={face}
+          {...target}
           indoor={indoor}
+          stretches={shown.stretches ?? []}
           preferences={(indoor ?? outdoor)?.preferences}
-          surface={surface}
-          onSelectSurface={selectOnSide}
           {...controls}
         />
       ) : (
-        <OutsideFinishControls
-          face={face}
-          outdoor={shown.outdoor}
-          surface={surface}
-          onSelectSurface={selectOnSide}
-          {...controls}
-        />
+        <OutsideFinishControls {...target} outdoor={shown.outdoor} {...controls} />
       )}
     </section>
   )

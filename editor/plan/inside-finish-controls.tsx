@@ -31,6 +31,8 @@ export interface InsideFinishControlsProps {
   face: Pick<DrawnIndoorFace, 'wallId' | 'side'>
   /** Absent for a wall with no stretch toward a room. */
   indoor: IndoorWall | undefined
+  /** The stretches of the side of the face toward rooms. */
+  stretches: readonly DrawnIndoorFace[]
   preferences: UnitPreferences | undefined
   /** The surface that the controls finish: the walls of a room, or the whole side of the wall. */
   surface: SurfaceRef
@@ -135,13 +137,13 @@ function shownStretch(
 export function InsideFinishControls({
   face,
   indoor,
+  stretches,
   surface,
   onSelectSurface,
   treatmentFor,
   dispatch,
   ...pickers
 }: InsideFinishControlsProps) {
-  const stretches = indoor?.faces.filter(({ side }) => side === face.side) ?? []
   const stretch = shownStretch(stretches, surface)
   const isWholeSide = surface.kind === 'wall-face'
   const hasOwnFinish = treatmentFor({ kind: 'wall-face', ...face }) !== undefined

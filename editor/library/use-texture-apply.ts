@@ -9,7 +9,7 @@ import {
 } from '../../bridge'
 import {
   WALL_NODE_PREFIX,
-  drawnIndoorFaces,
+  drawnIndoorFacesOfStory,
   shownSurfaceKey,
   takesCladding,
   type AssetReference,
@@ -35,17 +35,16 @@ export interface TextureApply {
 function shownTreatment(
   surface: SurfaceRef,
   paint: Project['paint'],
-  { walls, planGeometry }: SceneGraph,
+  graph: SceneGraph,
 ): SurfaceTreatment | undefined {
   const treatmentFor = (ref: SurfaceRef) => paint?.[shownSurfaceKey(paint, ref)]
   if (surface.kind !== 'wall-face') return treatmentFor(surface)
   const { wallId, side } = surface
-  const wall = walls.find((candidate) => candidate.id === `${WALL_NODE_PREFIX}${wallId}`)
+  const wall = graph.walls.find((candidate) => candidate.id === `${WALL_NODE_PREFIX}${wallId}`)
   if (wall === undefined) return treatmentFor(surface)
   const { floorId } = wall
   if (takesCladding(surface)) return shownOutdoorTreatment({ wallId, side, floorId }, treatmentFor)
-  const geometry = planGeometry?.find((candidate) => candidate.floorId === floorId)
-  const faces = geometry ? drawnIndoorFaces(geometry, paint) : []
+  const faces = drawnIndoorFacesOfStory(graph, floorId, paint)
   return shownIndoorTreatment({ wallId, side }, faces, treatmentFor)
 }
 

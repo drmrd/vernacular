@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import {
-  drawnIndoorFaces,
+  drawnIndoorFacesOfStory,
   gableWallsOfStory,
   preferencesForUnits,
   resolveSurfacePaint,
@@ -28,11 +28,9 @@ function useIndoorWall(
   outdoorFaces: readonly OutdoorFace[],
 ): IndoorWall | undefined {
   const { paint } = project
-  const geometry = graph.planGeometry?.find((candidate) => candidate.floorId === floorId)
   const faces = useMemo(
-    () =>
-      geometry ? drawnIndoorFaces(geometry, paint).filter((face) => face.wallId === wallId) : [],
-    [geometry, paint, wallId],
+    () => drawnIndoorFacesOfStory(graph, floorId, paint).filter((face) => face.wallId === wallId),
+    [graph, floorId, paint, wallId],
   )
   if (faces.length === 0) return undefined
   return {

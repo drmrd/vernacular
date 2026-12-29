@@ -102,12 +102,19 @@ export function indoorFaces(geometry: FloorPlanGeometry): IndoorFace[] {
   })
 }
 
+function planGeometryOfStory(
+  graph: Pick<SceneGraph, 'planGeometry'>,
+  floorId: string,
+): FloorPlanGeometry | undefined {
+  return graph.planGeometry?.find((candidate) => candidate.floorId === floorId)
+}
+
 /** The indoor faces of one story; none when the graph has no plan geometry for it. */
 export function indoorFacesOfStory(
   graph: Pick<SceneGraph, 'planGeometry'>,
   floorId: string,
 ): readonly IndoorFace[] {
-  const geometry = graph.planGeometry?.find((candidate) => candidate.floorId === floorId)
+  const geometry = planGeometryOfStory(graph, floorId)
   return geometry === undefined ? [] : indoorFaces(geometry)
 }
 
@@ -145,4 +152,14 @@ export function drawnIndoorFaces(
     ...face,
     surface: surfaceDrawnAs(paint, indoorFaceDrawList(face)),
   }))
+}
+
+/** `drawnIndoorFaces` of one story; none when the graph has no plan geometry for it. */
+export function drawnIndoorFacesOfStory(
+  graph: Pick<SceneGraph, 'planGeometry'>,
+  floorId: string,
+  paint: PaintMap | undefined,
+): readonly DrawnIndoorFace[] {
+  const geometry = planGeometryOfStory(graph, floorId)
+  return geometry === undefined ? [] : drawnIndoorFaces(geometry, paint)
 }
