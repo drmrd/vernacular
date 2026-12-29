@@ -82,7 +82,7 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
     const node = wallsByModelId.get(edge.wallId)
     return node === undefined ? 0 : effectiveWallThickness(node)
   })
-  const { footprints, fills } = wallJunctions(input.graph, thicknessByEdge)
+  const { footprints, fills, endFootprints } = wallJunctions(input.graph, thicknessByEdge)
   const cuts = openingsByEdge(input.graph, input.openingsByWall)
   input.graph.edges.forEach((edge, index) => {
     const host = wallsByModelId.get(edge.wallId)
@@ -106,7 +106,7 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
     group.add(mesh)
   })
   for (const mesh of buildJunctionFills(
-    { ...input, thicknessByEdge, footprints },
+    { ...input, thicknessByEdge, footprints: endFootprints },
     fills,
     wallsByModelId,
   )) {

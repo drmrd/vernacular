@@ -126,9 +126,9 @@ export function deriveWallNetwork(
   const thickness = new Map(resolved.map((wall) => [wall.id, wall.thickness]))
   const fans = junctionFans(graph)
   const thicknessByEdge = graph.edges.map((edge) => thickness.get(edge.wallId) as number)
-  const { footprints, fills } = wallJunctions(graph, thicknessByEdge, { fans })
+  const { footprints, fills, endFootprints } = wallJunctions(graph, thicknessByEdge, { fans })
   const edges = networkEdgesOf(graph)
-  const walk = roomsOfGraph(graph, thickness, { fans, footprints })
+  const walk = roomsOfGraph(graph, thickness, { fans, footprints: endFootprints })
   const faces = wallFaceRecords({ walls: resolved, edges }, walk)
   const network: WallNetwork = {
     walls: resolved,

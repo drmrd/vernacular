@@ -55,7 +55,7 @@ export interface WallCut {
 export function cutWalls(input: WallCutInput): WallCut {
   const { graph, thicknessByEdge, gapsByEdge } = input
   const fans = junctionFans(graph)
-  const { footprints, fills } = wallJunctions(graph, thicknessByEdge, { fans })
+  const { footprints, fills, endFootprints } = wallJunctions(graph, thicknessByEdge, { fans })
   const stretches = graph.edges.map((edge, index) =>
     wallFaceGeometry({
       ...edgeRun(graph, edge),
@@ -66,7 +66,7 @@ export function cutWalls(input: WallCutInput): WallCut {
   const pieces = stretches.flat().flatMap(({ poche }) => simpleLoops([...poche]))
   const cores = fills.map((fill) => ({
     junction: junctionOf(graph, fill),
-    ...clearOfOpenings({ ...input, footprints, fill }),
+    ...clearOfOpenings({ ...input, footprints: endFootprints, fill }),
   }))
   return {
     stretches,
@@ -74,7 +74,15 @@ export function cutWalls(input: WallCutInput): WallCut {
       ...pieces.map(canonicalOuterLoop),
       ...cores.flatMap(({ clear, held }) => [...clear, ...held]),
     ],
-    faceLines: strokedFaceLines({ graph, thicknessByEdge, fans, footprints, stretches, cores }),
+    faceLines: strokedFaceLines({
+      graph,
+      thicknessByEdge,
+      fans,
+      footprints,
+      endFootprints,
+      stretches,
+      cores,
+    }),
   }
 }
 
@@ -98,6 +106,8 @@ interface CutMaterial {
   readonly thicknessByEdge: readonly number[]
   readonly fans: JunctionFans
   readonly footprints: readonly WallFootprint[]
+  /** The footprints before a short piece that draws nothing becomes one point, as a buried one is. */
+  readonly endFootprints: readonly WallFootprint[]
   readonly stretches: readonly WallFaceStretch[][]
   readonly cores: readonly JunctionCore[]
 }
@@ -199,7 +209,7 @@ type StandingFansByEdge = ReadonlyMap<number, readonly StandingFan[]>
  */
 function standingFansByEdge(cut: CutMaterial): StandingFansByEdge {
   const isBuried = (edgeIndex: number): boolean =>
-    isPointFootprint(cut.footprints[edgeIndex] as WallFootprint)
+    isPointFootprint(cut.endFootprints[edgeIndex] as WallFootprint)
   const fansByEdge = new Map<number, readonly StandingFan[]>()
   for (const junction of cut.fans.keys()) {
     const members = standingFan(cut, junction, isBuried)

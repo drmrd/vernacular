@@ -1,12 +1,19 @@
 import { junctionFans, type FanOptions } from './junction-fans'
 import { fillsOf, type JunctionFill } from './junction-fill'
+import { withoutBackwardFaces } from './short-wall-pieces'
 import { resolveWallEnds, type WallFootprint } from './wall-footprint'
 import type { PlanarGraph } from './wall-graph'
 
 /** How the walls of a floor meet: a footprint for each edge and the fills of the junctions. */
 export interface WallJunctions {
+  /** The footprints as they are drawn, with no face that runs backward. */
   footprints: WallFootprint[]
   fills: JunctionFill[]
+  /**
+   * The footprints as the junctions alone leave them. Only here does a footprint of one point always
+   * mean a buried edge: in `footprints` it can also be a short piece that draws nothing.
+   */
+  endFootprints: WallFootprint[]
 }
 
 /**
@@ -20,6 +27,10 @@ export function wallJunctions(
   options?: FanOptions,
 ): WallJunctions {
   const fans = options?.fans ?? junctionFans(graph)
-  const { footprints, endsAt } = resolveWallEnds(graph, thicknessByEdge, fans)
-  return { footprints, fills: fillsOf(fans, endsAt) }
+  const { footprints: endFootprints, endsAt } = resolveWallEnds(graph, thicknessByEdge, fans)
+  return {
+    footprints: withoutBackwardFaces(graph, endFootprints),
+    fills: fillsOf(fans, endsAt),
+    endFootprints,
+  }
 }
