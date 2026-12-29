@@ -3,16 +3,22 @@
 import type { ReactElement } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import { vi } from 'vitest'
-import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../bridge'
+import {
+  EditorSessionProvider,
+  SurfaceSelectionProvider,
+  createSurfaceSelectionStore,
+} from '../../bridge'
 import { PerceivedColorContext } from '../../bridge/react/perceived-color-context'
 import { createPerceivedColorStore } from '../../bridge/perceived-color/perceived-color-store'
 import {
+  DEFAULT_METRIC_PREFERENCES,
   ownSurfacePaint,
   resolveSurfacePaint,
   type ProjectCommand,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
+import { createEditorSession } from '../../session/testing'
 import { newHouseProject, withInstalledTextures, GRASS } from '../paint/texture-picker-test-support'
 import { RoomFinishSection } from './room-finish-section'
 import {
@@ -28,6 +34,8 @@ export interface SectionOptions {
   active?: SurfaceRef
   /** The surface the perceived-color sample names, when there is a sample. */
   sampled?: SurfaceRef
+  /** The sides with a finish of their own, toward the room and toward any room of its story. */
+  ownFaces?: Partial<Record<'room' | 'story', SurfaceRef[]>>
 }
 
 function perceivedStoreFor(surface: SurfaceRef | undefined) {
@@ -42,12 +50,14 @@ export function renderSection({
   paint,
   active,
   sampled,
+  ownFaces = {},
 }: SectionOptions = {}) {
   const project = newHouseProject()
   if (paint !== undefined) project.paint = paint
   const store = createSurfaceSelectionStore()
   if (active !== undefined) store.select(active)
   const dispatch = vi.fn<(command: ProjectCommand) => void>()
+  const resetWallFaces = vi.fn<(faces: readonly SurfaceRef[]) => void>()
   const section: ReactElement = (
     <PerceivedColorContext.Provider value={perceivedStoreFor(sampled)}>
       <SurfaceSelectionProvider store={store}>
@@ -57,12 +67,30 @@ export function renderSection({
           ownTreatmentFor={(ref) => ownSurfacePaint(project, ref)}
           recent={[]}
           dispatch={dispatch}
+          preferences={DEFAULT_METRIC_PREFERENCES}
+          ownWallFaces={(scope) => ownFaces[scope] ?? []}
+          resetWallFaces={resetWallFaces}
         />
       </SurfaceSelectionProvider>
     </PerceivedColorContext.Provider>
   )
-  render(withInstalledTextures([GRASS], section))
-  return { store, dispatch }
+  // The size field of a paper or a tile needs a session.
+  const session = createEditorSession(project)
+  render(
+    <EditorSessionProvider session={session}>
+      {withInstalledTextures([GRASS], section)}
+    </EditorSessionProvider>,
+  )
+  return { store, dispatch, resetWallFaces }
+}
+
+/** The wall props of a section over rooms whose wall faces all follow. */
+export function noWallFaces() {
+  return {
+    preferences: DEFAULT_METRIC_PREFERENCES,
+    ownWallFaces: () => [],
+    resetWallFaces: vi.fn(),
+  }
 }
 
 export function button(name: string): HTMLElement {

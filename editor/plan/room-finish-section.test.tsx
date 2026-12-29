@@ -30,7 +30,7 @@ import {
   STORY_CEILING,
   STORY_FLOOR,
 } from './room-finish-section-fixtures-test-support'
-import { button, hintLines, renderSection } from './room-finish-section-test-support'
+import { button, hintLines, noWallFaces, renderSection } from './room-finish-section-test-support'
 
 afterEach(cleanup)
 
@@ -66,9 +66,10 @@ describe('RoomFinishSection', () => {
     expect(screen.getByRole('group', { name: 'Surface' })).toBeInTheDocument()
 
     const floor = button('Floor')
+    const walls = button('Walls')
     const ceiling = button('Ceiling')
 
-    for (const chip of [floor, ceiling]) {
+    for (const chip of [floor, walls, ceiling]) {
       expect(chip).toHaveClass('ds-segmented__option')
       expect(chip).not.toHaveClass('finish-section__chip')
     }
@@ -232,6 +233,7 @@ describe('RoomFinishSection perceived-color readout', () => {
           ownTreatmentFor={() => undefined}
           recent={[]}
           dispatch={vi.fn()}
+          {...noWallFaces()}
         />
       </SurfaceSelectionProvider>,
     )
@@ -255,6 +257,7 @@ function renderLive(
         ownTreatmentFor={(ref) => ownSurfacePaint(project, ref)}
         recent={[]}
         dispatch={(command) => dispatcher.dispatch(command)}
+        {...noWallFaces()}
       />
     </SurfaceSelectionProvider>,
   )

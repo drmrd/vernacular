@@ -1,13 +1,23 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../bridge'
 import {
+  EditorSessionProvider,
+  SurfaceSelectionProvider,
+  createSurfaceSelectionStore,
+} from '../../bridge'
+import {
+  DEFAULT_METRIC_PREFERENCES,
+  builtinInteriorWallCoverings,
   builtinPalettes,
+  createEmptyProject,
+  getEntry,
   roomSurfaceRef,
   solidTreatment,
+  treatmentForPattern,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
+import { createEditorSession } from '../../session/testing'
 import { RoomFinishSection } from './room-finish-section'
 
 const ROOM = { id: 'room:record:parlor', floorId: 'ground', recordId: 'parlor' }
@@ -15,12 +25,30 @@ const ALL_ROOMS = 'All rooms on this floor'
 const [STORY_COLOR, ROOM_COLOR] = Object.values(builtinPalettes.entries)[0]!.colors
 const STORY_TREATMENT = solidTreatment(STORY_COLOR!.color, 'matte')
 const ROOM_TREATMENT = solidTreatment(ROOM_COLOR!.color, 'matte')
+const PAPER = treatmentForPattern(getEntry(builtinInteriorWallCoverings, 'striped-wallpaper')!)
+const OWN_FACES: SurfaceRef[] = [
+  { kind: 'wall-face', wallId: 'north', side: 'left' },
+  { kind: 'wall-face', wallId: 'east', side: 'left' },
+  { kind: 'wall-face', wallId: 'west', side: 'left' },
+]
 
 /** Mounts the story with `surface` active, as after a pick of it. */
 function selecting(surface: SurfaceRef): Decorator {
   const store = createSurfaceSelectionStore()
   store.select(surface)
   return (story) => <SurfaceSelectionProvider store={store}>{story()}</SurfaceSelectionProvider>
+}
+
+/** Mounts the story in a session, which the size field of a paper needs. */
+function inSession(): Decorator {
+  const project = createEmptyProject({
+    name: 'Sample plan',
+    units: 'metric',
+    period: 'victorian',
+    appVersion: '0.0.0',
+  })
+  const session = createEditorSession(project)
+  return (story) => <EditorSessionProvider session={session}>{story()}</EditorSessionProvider>
 }
 
 /** The lookups of a room with `own` on its floor, on a story with `story` on its floor. */
@@ -52,7 +80,15 @@ const meta: Meta<typeof RoomFinishSection> = {
   ],
   // No finish anywhere by default, so the color picker seeds at the default matte finish
   // and the finish picker stays hidden until a color is chosen.
-  args: { room: ROOM, recent: [], dispatch: fn(), ...floorFinishes({}) },
+  args: {
+    room: ROOM,
+    recent: [],
+    dispatch: fn(),
+    preferences: DEFAULT_METRIC_PREFERENCES,
+    ownWallFaces: () => [],
+    resetWallFaces: fn(),
+    ...floorFinishes({}),
+  },
 }
 
 export default meta
@@ -114,5 +150,32 @@ export const CeilingOfTheRoom: Story = {
     const { expectPressed } = canvasOf(canvasElement)
     await expectPressed('This room')
     await expectPressed('Ceiling')
+  },
+}
+
+export const WallsOfTheRoom: Story = {
+  decorators: [selecting(roomSurfaceRef('room-walls', ROOM)), inSession()],
+  args: { treatmentFor: (ref) => (ref.kind === 'room-walls' ? PAPER : undefined) },
+  play: async ({ canvasElement }) => {
+    const { screen, expectPressed } = canvasOf(canvasElement)
+    await expectPressed('Walls')
+    await expect(screen.getByRole('group', { name: 'Wall covering' })).toBeInTheDocument()
+    await expect(screen.getByRole('group', { name: 'Pattern color' })).toBeInTheDocument()
+    await expect(screen.getByRole('textbox', { name: 'Repeat' })).toBeInTheDocument()
+    await expect(
+      screen.getByText('For one wall, select the wall and choose This wall.'),
+    ).toBeInTheDocument()
+  },
+}
+
+export const WallsWithFacesOfTheirOwn: Story = {
+  decorators: [selecting(roomSurfaceRef('room-walls', ROOM))],
+  args: { ownWallFaces: () => OWN_FACES, resetWallFaces: fn() },
+  play: async ({ canvasElement, args }) => {
+    const { screen, button } = canvasOf(canvasElement)
+    await expect(screen.getByText('3 wall faces keep their own finish.')).toBeInTheDocument()
+
+    await userEvent.click(button('Reset them'))
+    await expect(args.resetWallFaces).toHaveBeenCalledWith(OWN_FACES)
   },
 }

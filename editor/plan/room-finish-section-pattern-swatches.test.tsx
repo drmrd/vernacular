@@ -15,6 +15,7 @@ import {
 } from '../paint/pattern-swatch-test-support'
 import { RoomFinishSection } from './room-finish-section'
 import { RECORDED_ROOM } from './room-finish-section-fixtures-test-support'
+import { noWallFaces } from './room-finish-section-test-support'
 
 const PARQUET = getEntry(builtinFloorPatterns, 'parquet')!
 const FLOOR_COLORS = [colorFromHex('#8a3b2e'), colorFromHex('#2f5d50')]
@@ -37,6 +38,7 @@ describe('RoomFinishSection pattern swatches', () => {
           ownTreatmentFor={() => undefined}
           recent={[]}
           dispatch={vi.fn()}
+          {...noWallFaces()}
         />
       </SurfaceSelectionProvider>,
     )

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { roomSurfaceRef, type RoomSceneNode, type SurfaceRef } from '../../core'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
-import { isSurfaceOfSelection, paintTargetForSelection } from './entity-surface'
+import {
+  isSurfaceOfSelection,
+  isSurfaceOfStory,
+  paintTargetForSelection,
+  targetKindForRoom,
+} from './entity-surface'
 import { sceneOfRooms } from './entity-surface-test-support'
 
 function roomOn(floorId: string, id: string, recordId?: string): RoomSceneNode {
@@ -28,6 +33,15 @@ const ceilingOfG: SurfaceRef = { kind: 'ceiling', floorId: 'g' }
 const floorOfU: SurfaceRef = { kind: 'floor', floorId: 'u' }
 const ceilingOfU: SurfaceRef = { kind: 'ceiling', floorId: 'u' }
 const goneRoom = { id: 'room:faces:gone', floorId: 'g' }
+const courtyard: RoomSceneNode = { ...roomOn('g', 'room:record:c', 'c'), openToSky: true }
+const sceneWithCourtyard = sceneOfRooms([...rooms, courtyard])
+const SELECTED_COURTYARD = new Set([courtyard.id])
+const wallsOfG: SurfaceRef = { kind: 'story-walls', floorId: 'g' }
+const wallsOfU: SurfaceRef = { kind: 'story-walls', floorId: 'u' }
+const WALLS_OF_G: [string, SurfaceRef][] = [
+  ['the walls of its story', wallsOfG],
+  ['the walls of another room of its story', roomSurfaceRef('room-walls', roomA)],
+]
 
 describe('the paint target when a room is selected', () => {
   it.each<[string, SurfaceRef | null]>([
@@ -83,5 +97,62 @@ describe('the surfaces of a selected room', () => {
     ['the ceiling of another story', ceilingOfU],
   ])('leave out %s', (_, surface) => {
     expect(isSurfaceOfSelection(surface, SELECTED_B, graph)).toBe(false)
+  })
+})
+
+describe('the walls as the paint target of a selected room', () => {
+  it.each(WALLS_OF_G)("are the room's own when the active surface is %s", (_, active) => {
+    const change = paintTargetForSelection(SELECTED_B, active, scene)
+
+    expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-walls', roomB) })
+    expect(targetKindForRoom(active, roomB)).toBe('room-walls')
+  })
+
+  it.each<[string, SurfaceRef]>([
+    ['the walls of another story', wallsOfU],
+    ['the walls of a room on another story', roomSurfaceRef('room-walls', roomU)],
+  ])("give way to the room's floor when the active surface is %s", (_, active) => {
+    const change = paintTargetForSelection(SELECTED_B, active, scene)
+
+    expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-floor', roomB) })
+  })
+
+  it.each<[string, SurfaceRef]>([
+    ...WALLS_OF_G,
+    ['its own walls', roomSurfaceRef('room-walls', courtyard)],
+  ])('give way to the floor of a room open to the sky, with %s active', (_, active) => {
+    const change = paintTargetForSelection(SELECTED_COURTYARD, active, sceneWithCourtyard)
+
+    expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-floor', courtyard) })
+    expect(targetKindForRoom(active, courtyard)).toBe('room-floor')
+  })
+})
+
+describe('the walls among the surfaces of a selected room', () => {
+  const graph = { walls: [], rooms: [...rooms, courtyard] }
+
+  it('counts the walls of a story among the surfaces of that story alone', () => {
+    expect(isSurfaceOfStory(wallsOfG, 'g')).toBe(true)
+    expect(isSurfaceOfStory(wallsOfU, 'g')).toBe(false)
+  })
+
+  it.each<[string, SurfaceRef]>([
+    ['its own walls', roomSurfaceRef('room-walls', roomB)],
+    ['the walls of its story', wallsOfG],
+  ])('include %s', (_, surface) => {
+    expect(isSurfaceOfSelection(surface, SELECTED_B, graph)).toBe(true)
+  })
+
+  it('leave out the walls of another room of its story', () => {
+    const walls = roomSurfaceRef('room-walls', roomA)
+
+    expect(isSurfaceOfSelection(walls, SELECTED_B, graph)).toBe(false)
+  })
+
+  it.each<[string, SurfaceRef]>([
+    ['its own walls', roomSurfaceRef('room-walls', courtyard)],
+    ['the walls of its story', wallsOfG],
+  ])('leave out %s for a room open to the sky', (_, surface) => {
+    expect(isSurfaceOfSelection(surface, SELECTED_COURTYARD, graph)).toBe(false)
   })
 })
