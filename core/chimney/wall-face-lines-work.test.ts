@@ -6,7 +6,7 @@ import { distance } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
 import { pointOnSegment } from '../geometry/segment'
 import type * as Segment from '../geometry/segment'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import type { Point, Wall } from '../model/types'
 import { at, turned, wallOf } from '../topology/partition-end-test-support'
 import { planArbitrary } from '../topology/plan-arbitraries-test-support'
@@ -112,7 +112,10 @@ function cutBy(line: WallFaceLine, end: End): WallFaceLine[] {
   ]
 }
 
-/** The face lines found the plain way: each face of each piece against each end of each piece. */
+/**
+ * The face lines found the plain way: each face of each piece against each end of each piece, and
+ * then without the lines of which only one point is left.
+ */
 function plainFaceLines(floor: ReturnType<typeof floorOf>): WallFaceLine[] {
   const pieces = standingPieces(floor)
   const ends = pieces.flatMap(({ aPlus, aMinus, bPlus, bMinus }): End[] => [
@@ -123,9 +126,11 @@ function plainFaceLines(floor: ReturnType<typeof floorOf>): WallFaceLine[] {
     { start: aPlus, end: bPlus, positiveSide: true },
     { start: bMinus, end: aMinus, positiveSide: false },
   ])
-  return faces.flatMap((face) =>
-    ends.reduce((lines, end) => lines.flatMap((line) => cutBy(line, end)), [face]),
-  )
+  return faces
+    .flatMap((face) =>
+      ends.reduce((lines, end) => lines.flatMap((line) => cutBy(line, end)), [face]),
+    )
+    .filter(({ start, end }) => !pointsCoincide(start, end))
 }
 
 const thickWall = (): Wall => wallOf('thick', [at(0, 0), at(THICK_LENGTH_MM, 0)], THICK_MM)

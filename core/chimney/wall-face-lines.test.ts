@@ -1,16 +1,19 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { rotatePoint } from '../geometry/point'
+import { distance, rotatePoint } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
 import { openPointsOffTheLines, starArbitrary, starWalls } from '../topology/open-face-test-support'
 import { at, partitionEndingAt, wallOf } from '../topology/partition-end-test-support'
 import { wallNetworkFor } from '../topology/wall-network-memo'
 import { LONG_WALL_MM, ORIGIN, radiansOf } from './chimney-sharp-corner-test-support'
+import { chimneyPoseAgainstWall } from './chimney-wall-snap'
 import {
   closedRectangleWalls,
   RECTANGLE_EAST_MM as EAST_MM,
+  SNAP_RADIUS_MM,
   WALL_THICKNESS_MM as THICKNESS_MM,
   floorOf,
 } from './chimney-wall-test-support'
@@ -206,6 +209,32 @@ describe('wallFaceLines where a face holds only part of the end of a thinner wal
     expect(keys).toHaveLength(8)
     expect(keys).toContain('(0, 225) (144, 225) true')
     expect(keys).toContain('(306, 225) (3000, 225) true')
+  })
+})
+
+describe('wallFaceLines where a stub inside a thick wall ends on the start of its face', () => {
+  // The stub is 450 mm thick, so its end covers the north face of the thick wall from x = 0 to 450.
+  const walls = [
+    wallOf('thick', [ORIGIN, at(3000, 0)], 2 * THICK_HALF_MM),
+    wallOf('stub', [at(225, THICK_HALF_MM), at(225, 105)], 450),
+  ]
+  const faces = wallFaceLines(floorOf(walls))
+
+  it('has no line whose ends coincide at the start of the face', () => {
+    const tooShort = faces.filter(({ start, end }) => distance(start, end) < LENGTH_TOLERANCE_MM)
+
+    expect(tooShort).toEqual([])
+  })
+
+  it('gives a chimney beside the start of the face a finite pose', () => {
+    const pose = chimneyPoseAgainstWall(at(-60, THICK_HALF_MM), {
+      faces,
+      toleranceMm: SNAP_RADIUS_MM,
+    })!
+
+    expect([pose.position.x, pose.position.y, pose.rotation].filter(Number.isFinite)).toHaveLength(
+      3,
+    )
   })
 })
 
