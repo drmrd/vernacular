@@ -147,7 +147,7 @@ function Corners({ outline, wall, onType, onChange, focusAfterChange, ...fields 
     onChange({ ...outline, corners: next })
   function add(): void {
     const size = { widthMm: wall.lengthMm, heightMm: fields.scopeHeightMm ?? 0 }
-    focusAfterChange([removeCornerControl(corners.length)])
+    focusAfterChange([ADD_CORNER_CONTROL])
     changeCorners(withCornerAtEnd(corners, { face: wall.face, size }))
   }
   function remove(index: number): void {
