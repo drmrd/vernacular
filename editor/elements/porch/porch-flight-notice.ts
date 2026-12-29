@@ -18,7 +18,7 @@ export function standsWhereSettled(flight: PorchSteps, settled: PorchSteps | und
 /**
  * "These steps run into a bay window. Move or remove them." for a flight in the way; else
  * "Moved to the nearest place clear of a bay window." while the flight stands where the command
- * put `asked`, the flight a field asked for last; else undefined.
+ * put `asked`, the flight asked for last; else undefined.
  */
 export function porchFlightNotice(
   flight: { readonly stored: PorchSteps; readonly asked?: PorchSteps | undefined },
