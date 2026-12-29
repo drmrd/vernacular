@@ -1,9 +1,10 @@
-import type {
-  FinishRegion,
-  FinishRegionPart,
-  FinishRegionProblem,
-  FinishRegionScope,
-  WallFaceId,
+import {
+  isSameFace,
+  type FinishRegion,
+  type FinishRegionPart,
+  type FinishRegionProblem,
+  type FinishRegionScope,
+  type WallFaceId,
 } from '../../core'
 import { Button } from '../design-system'
 import type { StartingShape } from '../paint/finish-area-shapes'
@@ -21,6 +22,9 @@ export interface FinishAreaPartsProps {
   /** The shapes that a new part can start as. */
   shapes: readonly StartingShape[]
   walls: readonly NamedWall[]
+  /** The wall that a shape of one wall starts on when the first part is on no wall of the list.
+   *  Absent, that is the first one of the list. */
+  startFace?: WallFaceId | undefined
   onChoose: (index: number) => void
   onChange: (parts: readonly FinishRegionPart[]) => void
   /** Gives the focus to the first of these controls that is there once the parts have changed. */
@@ -41,9 +45,13 @@ function partControl(index: number): string {
   return `part ${index}`
 }
 
-/** The first wall that the first part of an area names. A band on all walls names none. */
-function firstWallOf([part]: readonly FinishRegionPart[]): WallFaceId | undefined {
-  return part?.kind === 'band' && part.run.kind === 'faces' ? part.run.spans[0] : undefined
+/** The first wall of the list that the first part of an area names. A band on all walls names none. */
+function firstWallOf(
+  [part]: readonly FinishRegionPart[],
+  walls: readonly NamedWall[],
+): WallFaceId | undefined {
+  if (part?.kind !== 'band' || part.run.kind === 'all') return undefined
+  return part.run.spans.find((span) => walls.some(({ face }) => isSameFace(face, span)))
 }
 
 function PartChoice({
@@ -72,12 +80,12 @@ function PartChoice({
 
 type PartChangesInput = Pick<
   FinishAreaPartsProps,
-  'region' | 'chosen' | 'walls' | 'onChoose' | 'onChange' | 'focusAfterChange'
+  'region' | 'chosen' | 'walls' | 'startFace' | 'onChoose' | 'onChange' | 'focusAfterChange'
 >
 
 /** The changes of the list of parts, each with the part that is chosen after it. */
 function partChanges(input: PartChangesInput) {
-  const { region, chosen, walls, onChoose, onChange, focusAfterChange } = input
+  const { region, chosen, walls, startFace, onChoose, onChange, focusAfterChange } = input
   const { parts } = region
   function change(next: readonly FinishRegionPart[], nextChosen: number): void {
     onChoose(nextChosen)
@@ -87,7 +95,7 @@ function partChanges(input: PartChangesInput) {
   }
   return {
     add(shape: StartingShape): void {
-      const face = firstWallOf(parts)
+      const face = firstWallOf(parts, walls) ?? startFace
       change([...parts, ...shape.parts({ faces: walls, ...(face && { face }) })], parts.length)
     },
     removeChosen(): void {
