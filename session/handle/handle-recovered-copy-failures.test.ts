@@ -215,3 +215,19 @@ describe('a discard from a handle that left a rolling snapshot older than the of
     expect(await autosaveNames(ports, RECOVERED_PREFIX)).toEqual([])
   })
 })
+
+describe('a restore from a handle that left a rolling snapshot older than the offered copy', () => {
+  it('a restore after a failed set-aside keeps a rolling snapshot older than the offered copy', async () => {
+    const { ports, crashBytes } = await portsAfterACrashWithTheClockMovedBack()
+    const handle = await openProject(ports)
+
+    const restored = handleOf(await restoreSnapshot(handle))
+
+    expect(restored.session.getProject().meta.name).toBe(EARLIER_CRASH_NAME)
+    expect(await autosaveNames(ports, ROLLING_PREFIX)).toEqual([CLOCK_BACK_CRASH_NAME])
+    expect(await ports.root.readFile(`${AUTOSAVE_PATH}/${CLOCK_BACK_CRASH_NAME}`)).toEqual(
+      crashBytes,
+    )
+    expect(await autosaveNames(ports, RECOVERED_PREFIX)).toEqual([])
+  })
+})
