@@ -58,6 +58,10 @@ function markOfSide(
     return outdoor && ((place) => isOnSide(place) && isOutdoors(outdoor, place))
   }
   if (role === 'active') return null
+  const { towardRoom } = surface
+  if (towardRoom !== undefined) {
+    return (place) => isOnSide(place) && roomAt(outdoor, place)?.id === towardRoom
+  }
   return (place) => isOnSide(place) && !(outdoor && isOutdoors(outdoor, place))
 }
 

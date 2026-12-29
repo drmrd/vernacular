@@ -10,7 +10,15 @@ import type { AssetReference } from './asset-reference'
  */
 export type SurfaceRef =
   // `region` is the optional face-subdivision seam (ADR-0056); absent means the whole face.
-  | { kind: 'wall-face'; wallId: string; side: 'left' | 'right'; region?: string }
+  // `towardRoom` is the scene id of a room. It limits a highlight of the face to the stretch toward
+  // that room, and it is not part of the key.
+  | {
+      kind: 'wall-face'
+      wallId: string
+      side: 'left' | 'right'
+      region?: string
+      towardRoom?: string
+    }
   | { kind: 'floor'; floorId: string }
   | { kind: 'ceiling'; floorId: string }
   // The cladding of a story, which the outdoor faces of its walls take.

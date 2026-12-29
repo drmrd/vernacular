@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import {
   addFinishRegion,
   faceExtent,
@@ -143,12 +143,10 @@ const SHAPES = startingShapes('room-walls')
 
 /** The areas of the walls of a selected room. The last one stored lies over the others. */
 export function RoomAreas(props: RoomAreasProps) {
-  const { project, regions, chosen } = props
+  const { roomNode, project, regions, chosen } = props
   const { faces, walls, scopeHeightMm, problemsOf } = useAreasOnPlan(props)
   const actions = useAreaActions(props, faces)
   const surfaceSelection = useSurfaceSelection()
-  // The list can go away under the pointer, which then reports no leave.
-  useEffect(() => () => surfaceSelection.clearHighlight(), [surfaceSelection])
   return (
     <FinishAreasSection
       areas={[...regions].reverse().map((region) => ({ region, problems: problemsOf(region) }))}
@@ -160,7 +158,9 @@ export function RoomAreas(props: RoomAreasProps) {
       walls={walls}
       scopeHeightMm={scopeHeightMm}
       onPointAtWall={(face) =>
-        face ? surfaceSelection.highlight(wallFaceRef(face)) : surfaceSelection.clearHighlight()
+        face
+          ? surfaceSelection.highlight({ kind: 'wall-face', ...face, towardRoom: roomNode.id })
+          : surfaceSelection.clearHighlight()
       }
       {...actions}
     />
