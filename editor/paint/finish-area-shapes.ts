@@ -3,6 +3,7 @@ import {
   type FaceSpan,
   type FinishRegion,
   type FinishRegionPart,
+  type OutlineCorner,
   type ScopeFace,
   type WallFaceId,
 } from '../../core'
@@ -12,7 +13,9 @@ export type StartingShapeId =
   | 'frieze'
   | 'stripe'
   | 'accent-panel'
+  | 'diagonal'
   | 'wrap-corners'
+  | 'custom-shape'
   | 'base'
   | 'upper-band'
   | 'band-below-top'
@@ -44,8 +47,10 @@ const ACCENT_PANEL_WIDTH_MM = 1200
 const WRAP_WIDTH_MM = 600
 const BASE_HEIGHT_MM = 900
 const BAND_BELOW_TOP_DEPTH_MM = 300
+const CUSTOM_SHAPE_MARGIN_MM = 600
 
 export type Band = Extract<FinishRegionPart, { kind: 'band' }>
+export type Outline = Extract<FinishRegionPart, { kind: 'outline' }>
 
 function bandAround(bottom: Band['bottom'], top: Band['top']): FinishRegionPart[] {
   return [{ kind: 'band', run: { kind: 'all' }, bottom, top }]
@@ -94,6 +99,43 @@ export function wrapSpans(
 const wrapParts = (context: ShapeContext): FinishRegionPart[] =>
   bandOnSpans(startingWalls(context).flatMap((wall) => wrapSpans(wall)))
 
+/** An outline on the wall of a shape of one wall. */
+const outlineOnWall =
+  (corners: readonly OutlineCorner[]) =>
+  (context: ShapeContext): FinishRegionPart[] =>
+    startingWalls(context).map(({ face }) => ({ kind: 'outline', ...face, corners }))
+
+function outlineCorner(
+  from: 'start' | 'end',
+  upFrom: 'bottom' | 'top',
+  marginMm: number,
+): OutlineCorner {
+  return { along: { from, mm: marginMm }, up: { from: upFrom, mm: marginMm } }
+}
+
+const DIAGONAL: StartingShape = {
+  id: 'diagonal',
+  label: 'Diagonal',
+  description: 'A triangle on one wall, from a lower corner to the opposite upper corner.',
+  parts: outlineOnWall([
+    outlineCorner('start', 'bottom', 0),
+    outlineCorner('end', 'bottom', 0),
+    outlineCorner('start', 'top', 0),
+  ]),
+}
+
+const CUSTOM_SHAPE: StartingShape = {
+  id: 'custom-shape',
+  label: 'Custom shape',
+  description: 'A rectangle on one wall, with corners to move, add, and remove.',
+  parts: outlineOnWall([
+    outlineCorner('start', 'bottom', CUSTOM_SHAPE_MARGIN_MM),
+    outlineCorner('end', 'bottom', CUSTOM_SHAPE_MARGIN_MM),
+    outlineCorner('end', 'top', CUSTOM_SHAPE_MARGIN_MM),
+    outlineCorner('start', 'top', CUSTOM_SHAPE_MARGIN_MM),
+  ]),
+}
+
 const ROOM_WALL_SHAPES: readonly StartingShape[] = [
   {
     id: 'wainscot',
@@ -127,12 +169,14 @@ const ROOM_WALL_SHAPES: readonly StartingShape[] = [
         })),
       ),
   },
+  DIAGONAL,
   {
     id: 'wrap-corners',
     label: 'Wrap around the corners',
     description: 'One whole wall, and a part of the wall on each side of it.',
     parts: wrapParts,
   },
+  CUSTOM_SHAPE,
 ]
 
 const STORY_EXTERIOR_SHAPES: readonly StartingShape[] = [
@@ -160,6 +204,8 @@ const STORY_EXTERIOR_SHAPES: readonly StartingShape[] = [
     description: 'One whole outside wall, and a part of the wall on each side of it.',
     parts: wrapParts,
   },
+  DIAGONAL,
+  CUSTOM_SHAPE,
 ]
 
 /** The shapes that a new area or a new part of one can start as on a surface. */

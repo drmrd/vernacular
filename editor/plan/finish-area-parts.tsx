@@ -109,9 +109,8 @@ export function FinishAreaParts({ problems, shapes, ...props }: FinishAreaPartsP
   const { region, chosen, onChoose } = props
   const { add, removeChosen } = partChanges(props)
   const hasSeveral = region.parts.length > 1
-  const hasLostWall = problems.some(
-    ({ partIndex, problem }) => partIndex === chosen && problem === 'wall-not-in-scope',
-  )
+  const hasProblem = (kind: FinishRegionProblem['problem']): boolean =>
+    problems.some(({ partIndex, problem }) => partIndex === chosen && problem === kind)
   return (
     <>
       {hasSeveral && <PartChoice {...{ region, chosen, onChoose }} />}
@@ -124,7 +123,12 @@ export function FinishAreaParts({ problems, shapes, ...props }: FinishAreaPartsP
         />
         {hasSeveral && <Button onClick={removeChosen}>Remove this part</Button>}
       </div>
-      {hasLostWall && <p className="finish-section__hint">{LOST_WALL_LINES[region.scope.kind]}</p>}
+      {hasProblem('wall-not-in-scope') && (
+        <p className="finish-section__hint">{LOST_WALL_LINES[region.scope.kind]}</p>
+      )}
+      {hasProblem('outline-crosses-itself') && (
+        <p className="finish-section__hint">This shape crosses itself, so it is not drawn.</p>
+      )}
     </>
   )
 }

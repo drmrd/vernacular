@@ -61,7 +61,7 @@ export interface FaceHandle {
   removed?: CornerEdit
 }
 
-const FEWEST_CORNERS = 3
+export const FEWEST_CORNERS = 3
 
 function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), high)

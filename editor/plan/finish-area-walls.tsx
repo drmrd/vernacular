@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   isSameFace,
   type FaceRun,
@@ -7,11 +7,12 @@ import {
   type UnitPreferences,
   type WallFaceId,
 } from '../../core'
-import { Field, Segmented } from '../design-system'
+import { Segmented } from '../design-system'
+import { coversWall, faceKey } from './face-runs'
 import { seenEnds, spanWithSeenEnds, type SeenAlong } from './face-side-words'
-import { MeasureField } from './measure-field'
-import { measuredFrom } from './measured-from'
 import { oneWallSpans, spansOnWalls, type OneWallSpans } from './one-wall-spans'
+import { OneWallField } from './one-wall-field'
+import { AlongField } from './place-fields'
 import type { LiveEntryEdit } from './use-live-entry'
 
 /** A wall side of the scope and those beside it, with the name it has on screen. */
@@ -19,12 +20,6 @@ export interface NamedWall extends ScopeFace {
   name: string
   /** The length of the face that a person sees. */
   lengthMm: number
-}
-
-function coversWall(run: FaceRun, face: WallFaceId): boolean {
-  return run.kind === 'all'
-    ? !(run.except ?? []).some((except) => isSameFace(except, face))
-    : run.spans.some((span) => isSameFace(span, face))
 }
 
 function allWallsExcept(except: readonly WallFaceId[]): FaceRun {
@@ -60,10 +55,6 @@ const RUN_OPTIONS = [
   { value: 'all', label: 'All walls' },
   { value: 'faces', label: 'Chosen walls' },
 ] satisfies { value: FaceRun['kind']; label: string }[]
-
-function faceKey({ wallId, side }: WallFaceId): string {
-  return `${wallId} ${side}`
-}
 
 interface WallChecklistProps {
   run: FaceRun
@@ -102,46 +93,17 @@ function WallChecklist({ run, walls, onChange, onPointAtWall }: WallChecklistPro
   ))
 }
 
-interface OneWallFieldProps {
+interface SpansWallFieldProps {
   spans: OneWallSpans<NamedWall>
   walls: readonly NamedWall[]
   onChange: (run: FaceRun) => void
 }
 
 /** The wall that an accent panel or a wrap around the corners is on. */
-function OneWallField({ spans: { wall, movedTo }, walls, onChange }: OneWallFieldProps) {
-  const selectId = useId()
-  return (
-    <Field htmlFor={selectId} label="Wall">
-      <select
-        id={selectId}
-        className="ds-field__control"
-        value={wall ? faceKey(wall.face) : ''}
-        onChange={({ target }) => {
-          const chosen = walls.filter(({ face }) => faceKey(face) === target.value)
-          onChange({ kind: 'faces', spans: chosen.flatMap(movedTo) })
-        }}
-      >
-        {wall === undefined && (
-          <option value="" disabled>
-            Choose a wall
-          </option>
-        )}
-        {walls.map(({ face, name }) => (
-          <option key={faceKey(face)} value={faceKey(face)}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </Field>
-  )
+function SpansWallField({ spans: { wall, movedTo }, walls, onChange }: SpansWallFieldProps) {
+  const moveTo = (chosen: NamedWall): void => onChange({ kind: 'faces', spans: movedTo(chosen) })
+  return <OneWallField {...{ wall, walls }} onChoose={moveTo} />
 }
-
-const ALONG_ORIGINS = [
-  { value: 'left', label: 'from the left' },
-  { value: 'right', label: 'from the right' },
-  { value: 'center', label: 'from the middle' },
-] satisfies { value: SeenAlong['from']; label: string }[]
 
 /** The ends of a span, each with the end of the wall that an absent one stands for. */
 const SPAN_ENDS = [
@@ -173,14 +135,13 @@ function SpanFields({
     const spanWith = (along: SeenAlong): FaceSpan =>
       spanWithSeenEnds(span, { ...ends, [end]: along })
     return (
-      <MeasureField
+      <AlongField
         {...field}
         key={end}
         label={`${name}, ${word}`}
         measure={measure}
-        origins={ALONG_ORIGINS}
+        lengthMm={lengthMm}
         onType={(typed) => onType(spanWith(typed))}
-        remeasured={(from, before) => measuredFrom(from, before, { nearEnd: 'left', lengthMm })}
         onChange={(chosen) => onChange(spanWith(chosen))}
       />
     )
@@ -245,7 +206,7 @@ export function FinishAreaWalls({
         onSelect={(kind) => kind !== run.kind && onChange(inOtherKind(run, walls))}
       />
       {oneWall ? (
-        <OneWallField {...{ walls, onChange }} spans={oneWall} />
+        <SpansWallField {...{ walls, onChange }} spans={oneWall} />
       ) : (
         <WallChecklist {...{ run, walls, onChange, onPointAtWall }} />
       )}
