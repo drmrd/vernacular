@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
-import { bowWindowProjectBytes } from './bow-window-sample'
-import { cantedBayProjectBytes } from './canted-bay-sample'
+import { bayHouseWallInk } from './bay-house-wall-ink'
+import { BOW_WINDOW_BAY, bowWindowProjectBytes } from './bow-window-sample'
+import { CANTED_BAY, cantedBayProjectBytes } from './canted-bay-sample'
 
 // The Export plan button triggers a synthetic-anchor download of an `.svg`
 // file named by the project name. The app boots with the default project
@@ -101,29 +102,16 @@ test.describe('Export plan download', () => {
 
     const exported = await exportedPlanOfProject(page, cantedBayProjectBytes())
 
-    const drawn = await page.evaluate((text) => {
+    const ink = await bayHouseWallInk(page, exported, CANTED_BAY)
+    const headLines = await page.evaluate((text) => {
       const document = new DOMParser().parseFromString(text, 'image/svg+xml')
-      const idOf = (element: Element) => element.getAttribute('data-node-id') ?? ''
-      const all = Array.from(document.querySelectorAll('[data-node-id]'))
-      return {
-        southStrokes: all.filter(
-          (element) => idOf(element) === 'wall:south' && element.tagName === 'line',
-        ).length,
-        facets: [...new Set(all.map(idOf).filter((id) => id.startsWith('wall:bay:bay-1:facet:')))],
-        headLines: all.filter(
-          (element) =>
-            idOf(element) === 'bay:bay-1' &&
-            element.tagName === 'polyline' &&
-            element.hasAttribute('stroke-dasharray'),
-        ).length,
-      }
+      return document.querySelectorAll('polyline[data-node-id="bay:bay-1"][stroke-dasharray]')
+        .length
     }, exported)
 
-    // The host wall is two strokes with a gap where the bay opens it. The discs that round its two
-    // ends carry its id as well, so only the lines count.
-    expect(drawn.southStrokes).toBe(2)
-    expect(drawn.facets).toHaveLength(3)
-    expect(drawn.headLines).toBe(2)
+    expect(ink.southWall).toEqual({ before: true, acrossTheBay: false, after: true })
+    expect(ink.facets).toEqual([true, true, true])
+    expect(headLines).toBe(2)
   })
 
   test('exports a bow window as an open stretch in its wall and five facets', async ({
@@ -137,20 +125,9 @@ test.describe('Export plan download', () => {
 
     const exported = await exportedPlanOfProject(page, bowWindowProjectBytes())
 
-    const drawn = await page.evaluate((text) => {
-      const document = new DOMParser().parseFromString(text, 'image/svg+xml')
-      const idOf = (element: Element) => element.getAttribute('data-node-id') ?? ''
-      const all = Array.from(document.querySelectorAll('[data-node-id]'))
-      return {
-        southStrokes: all.filter(
-          (element) => idOf(element) === 'wall:south' && element.tagName === 'line',
-        ).length,
-        facets: [...new Set(all.map(idOf).filter((id) => id.startsWith('wall:bay:bay-1:facet:')))],
-      }
-    }, exported)
+    const ink = await bayHouseWallInk(page, exported, BOW_WINDOW_BAY)
 
-    // The host wall is two strokes with a gap where the bow opens it, without the discs of its ends.
-    expect(drawn.southStrokes).toBe(2)
-    expect(drawn.facets).toHaveLength(5)
+    expect(ink.southWall).toEqual({ before: true, acrossTheBay: false, after: true })
+    expect(ink.facets).toEqual([true, true, true, true, true])
   })
 })
