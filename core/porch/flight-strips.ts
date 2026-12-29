@@ -94,15 +94,16 @@ export function intervalsOfSolids(
 ): SolidInterval[] {
   const { floor, gradeElevation, solids = [] } = context
   const aboveGrade = solids.filter(({ top }) => top > gradeElevation + JOIN_DISTANCE_MM)
-  // porchFlights draws nothing for a flight on an unknown edge.
-  const edge = wound.outline.find(({ id }) => id === flight.edgeId) as PorchEdge
+  const edge = wound.outline.find(({ id }) => id === flight.edgeId)
+  if (edge === undefined) return []
+  const measured = toEdge(wound.outline, edge)
   const parts = porchFlights({ ...wound, steps: [flight] }, porchLevels(wound, context)).flatMap(
-    (drawn) => partsOf(drawn, flight.position, toEdge(wound.outline, edge)),
+    (drawn) => partsOf(drawn, flight.position, measured),
   )
   return aboveGrade.flatMap((solid) => {
     const underside = solid.bottom - floor.elevation + JOIN_DISTANCE_MM
+    const footprint = solid.footprint.map(measured)
     return parts.flatMap(({ start, end, top }) => {
-      const footprint = solid.footprint.map(toEdge(wound.outline, edge))
       const inTheWay = clipToHalfPlanes(footprint, stripOver(depthsAbove(top, underside)))
       if (inTheWay.length === 0) return []
       const along = inTheWay.map(({ x }) => x)

@@ -6,14 +6,16 @@ import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-spa
 import type { PorchContext } from './porch-levels'
 import { woundStoredPorch } from './porch-winding'
 
-/** Which solid is named when a flight meets more than one. */
-const NAMED_FIRST: readonly HouseSolidKind[] = ['bay', 'chimney', 'wall']
+/** Which solid is named when a flight meets more than one: the one with the lowest rank. */
+const NAMING_RANK: Readonly<Record<HouseSolidKind, number>> = { bay: 0, chimney: 1, wall: 2 }
 
 function solidMetAt(position: number, intervals: readonly SolidInterval[]): HouseSolid | undefined {
   const met = intervals.filter(
     ({ start, end }) => position > start + JOIN_DISTANCE_MM && position < end - JOIN_DISTANCE_MM,
   )
-  return NAMED_FIRST.flatMap((kind) => met.filter(({ solid }) => solid.kind === kind))[0]?.solid
+  return met.sort(
+    (first, second) => NAMING_RANK[first.solid.kind] - NAMING_RANK[second.solid.kind],
+  )[0]?.solid
 }
 
 /**
@@ -37,11 +39,11 @@ export interface SettledFlight {
 
 /** The position nearest to the one asked for. A tie goes to the one nearer the start of the edge. */
 function nearestTo(asked: number, positions: readonly number[]): number | undefined {
-  return [...positions]
-    .sort((first, second) => first - second)
-    .reduce<
-      number | undefined
-    >((best, position) => (best === undefined || Math.abs(position - asked) < Math.abs(best - asked) - LENGTH_TOLERANCE_MM ? position : best), undefined)
+  const gapTo = (position: number): number => Math.abs(position - asked)
+  const least = Math.min(...positions.map(gapTo))
+  return positions
+    .filter((position) => gapTo(position) <= least + LENGTH_TOLERANCE_MM)
+    .sort((first, second) => first - second)[0]
 }
 
 /**
