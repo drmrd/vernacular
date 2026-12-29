@@ -3,7 +3,7 @@ import { addFloor, createEmptyProject, type Project } from '../../core'
 import { InMemoryProjectStore } from '../../storage'
 import { createEditorSession } from '../editor-session/editor-session'
 import { createAutosave } from './create-autosave'
-import type { AutosaveStatus } from './create-autosave'
+import type { AutosaveConfig, AutosaveStatus, RecoveryCopyOutcome } from './create-autosave'
 
 const PROJECT_ID = 'current'
 const NOTHING_TO_REPORT = { faults: [], backedUp: false }
@@ -28,24 +28,33 @@ const FAILURES: [string, (error: Error) => Promise<void>][] = [
   ],
 ]
 
+/** A snapshot write that works. */
+const WORKS = () => Promise.resolve()
+
+/** A snapshot write that rejects. */
+const REJECTS = (error: Error) => Promise.reject(error)
+
 /**
  * An autosave over a store and snapshots that record their calls in `order`. The snapshot write
- * fails as `fail` does.
+ * ends as `write` does.
  */
-function setUp(fail: (error: Error) => Promise<void>) {
-  const order: string[] = []
+function setUp(
+  write: (error: Error) => Promise<void>,
+  overrides: Partial<AutosaveConfig> = {},
+  order: string[] = [],
+) {
   const statuses: AutosaveStatus[] = []
   const onReport = vi.fn()
   const session = createEditorSession(emptyProject())
   const store = new InMemoryProjectStore()
-  vi.spyOn(store, 'save').mockImplementation(async () => {
+  const save = vi.spyOn(store, 'save').mockImplementation(async () => {
     order.push('save')
     return NOTHING_TO_REPORT
   })
   const snapshots = {
     writeSnapshot: () => {
       order.push('writeSnapshot')
-      return fail(new Error('the snapshot cannot be written'))
+      return write(new Error('the snapshot cannot be written'))
     },
     prune: async () => {
       order.push('prune')
@@ -58,8 +67,18 @@ function setUp(fail: (error: Error) => Promise<void>) {
     snapshots,
     onReport,
     onStatusChange: (status) => statuses.push(status),
+    ...overrides,
   })
-  return { session, autosave, order, statuses, onReport }
+  return { session, autosave, save, order, statuses, onReport }
+}
+
+/** As `setUp`, with each call of `onRecoveryCopy` in `order` too. */
+function setUpListening(write: (error: Error) => Promise<void>) {
+  const order: string[] = []
+  const onRecoveryCopy = (outcome: RecoveryCopyOutcome) => {
+    order.push(outcome)
+  }
+  return setUp(write, { onRecoveryCopy }, order)
 }
 
 beforeEach(() => {
@@ -88,4 +107,81 @@ describe('a write of createAutosave whose snapshot cannot be written', () => {
       autosave.dispose()
     },
   )
+})
+
+/** What a write does, in order, for each way its snapshot can end. */
+const TOLD: [string, (error: Error) => Promise<void>, string[]][] = [
+  ['is written', WORKS, ['writeSnapshot', 'written', 'save', 'prune']],
+  ['cannot be written', REJECTS, ['writeSnapshot', 'save', 'missing']],
+]
+
+describe('what createAutosave tells of the recovery copy of a write', () => {
+  it.each(TOLD)('when the snapshot %s', async (_name, write, expected) => {
+    const { session, autosave, order } = setUpListening(write)
+    session.dispatch(addFloor('Ground'))
+
+    await autosave.save()
+
+    expect(order).toEqual(expected)
+    autosave.dispose()
+  })
+
+  it.each(TOLD)(
+    'keeps the outcome when the callback throws and the snapshot %s',
+    async (_name, write) => {
+      const failure = new Error('the callback failed')
+      const onRecoveryCopy = vi.fn(() => {
+        throw failure
+      })
+      const { session, autosave, save, statuses } = setUp(write, { onRecoveryCopy })
+      session.dispatch(addFloor('Ground'))
+
+      await autosave.save()
+
+      expect({ saves: save.mock.calls.length, statuses }).toEqual({
+        saves: 1,
+        statuses: ['pending', 'saved'],
+      })
+      expect(onRecoveryCopy).toHaveBeenCalledTimes(1)
+      expect(vi.mocked(console.error).mock.calls.flat()).toContain(failure)
+      autosave.dispose()
+    },
+  )
+
+  it('tells nothing when the snapshot and the save both fail', async () => {
+    const onRecoveryCopy = vi.fn()
+    const { session, autosave, save } = setUp(REJECTS, { onRecoveryCopy })
+    save.mockRejectedValue(new Error('disk full'))
+    session.dispatch(addFloor('Ground'))
+
+    await expect(autosave.save()).rejects.toThrow('disk full')
+
+    expect(onRecoveryCopy).not.toHaveBeenCalled()
+    autosave.dispose()
+  })
+
+  it('tells nothing once it leaves the snapshots', async () => {
+    const onRecoveryCopy = vi.fn()
+    const { session, autosave } = setUp(WORKS, { onRecoveryCopy })
+    autosave.leaveSnapshots()
+    session.dispatch(addFloor('Ground'))
+
+    await autosave.save()
+
+    expect(onRecoveryCopy).not.toHaveBeenCalled()
+    autosave.dispose()
+  })
+
+  it('tells nothing without snapshots', async () => {
+    const onRecoveryCopy = vi.fn()
+    const session = createEditorSession(emptyProject())
+    const store = new InMemoryProjectStore()
+    const autosave = createAutosave({ session, store, projectId: PROJECT_ID, onRecoveryCopy })
+    session.dispatch(addFloor('Ground'))
+
+    await autosave.save()
+
+    expect(onRecoveryCopy).not.toHaveBeenCalled()
+    autosave.dispose()
+  })
 })
