@@ -3,7 +3,7 @@ import { addFloor, createEmptyProject } from '../../core'
 import { InMemoryProjectStore } from '../../storage'
 import { createEditorSession } from '../editor-session/editor-session'
 import { createAutosave } from './create-autosave'
-import type { AutosaveStatus } from './create-autosave'
+import type { Autosave, AutosaveStatus } from './create-autosave'
 
 const PROJECT_ID = 'current'
 const NOTHING_TO_REPORT = { faults: [], backedUp: false }
@@ -27,6 +27,8 @@ interface SetUpOptions {
   /** What `releaseSpareCopies` rejects with, when it is to fail. */
   readonly releaseFailure?: Error
   readonly withoutSnapshots?: boolean
+  /** Runs inside the first save, before that save ends. */
+  readonly duringFirstSave?: (autosave: Autosave) => void
 }
 
 /** Snapshot doubles that record their calls in `order`. */
@@ -47,7 +49,7 @@ function recordingSnapshots(order: string[], releaseFailure?: Error) {
 }
 
 /** An autosave with one edit to write, over a store and snapshots that log their calls. */
-function setUp({ failures, releaseFailure, withoutSnapshots }: SetUpOptions) {
+function setUp({ failures, releaseFailure, withoutSnapshots, duringFirstSave }: SetUpOptions) {
   const order: string[] = []
   const statuses: AutosaveStatus[] = []
   const onReport = vi.fn()
@@ -56,8 +58,11 @@ function setUp({ failures, releaseFailure, withoutSnapshots }: SetUpOptions) {
   )
   const store = new InMemoryProjectStore()
   const toCome = [...failures]
+  let inFirstSave = duringFirstSave
   vi.spyOn(store, 'save').mockImplementation(async () => {
     order.push('save')
+    inFirstSave?.(autosave)
+    inFirstSave = undefined
     const failure = toCome.shift()
     if (failure !== undefined) throw failure
     return NOTHING_TO_REPORT
@@ -151,6 +156,19 @@ describe('a save of createAutosave that lacks room', () => {
     await autosave.save()
 
     expect(order).toEqual(['save', 'releaseSessionStart', 'save'])
+    expect(statuses).toEqual(['pending', 'saved'])
+    autosave.dispose()
+  })
+
+  it('frees only the session-start copy when it begins to leave the snapshots during the save', async () => {
+    const { autosave, order, statuses } = setUp({
+      failures: [quotaException()],
+      duringFirstSave: (writing) => writing.leaveSnapshots(),
+    })
+
+    await autosave.save()
+
+    expect(order).toEqual(['writeSnapshot', 'save', 'releaseSessionStart', 'save'])
     expect(statuses).toEqual(['pending', 'saved'])
     autosave.dispose()
   })
