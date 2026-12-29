@@ -68,6 +68,7 @@ export type {
   StoreRead,
   StoreReadFailure,
 } from './documents/document-store'
+export type { WrittenCopy } from './documents/keep-before-restore'
 export type {
   ChosenRecoveryCopy,
   RecoveryCopy,
