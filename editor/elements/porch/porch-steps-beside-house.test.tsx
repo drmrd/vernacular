@@ -12,7 +12,7 @@ import {
   type Porch,
 } from '../../../core'
 import { liveRegionText } from '../roof/roof-tool-plan-test-support'
-import { GROUND_FLOOR_ID, planNotice } from '../roof/roof-tool-test-support'
+import { GROUND_FLOOR_ID, planNotice, UPPER_FLOOR_ID } from '../roof/roof-tool-test-support'
 import * as house from './porch-steps-beside-house-test-support'
 import { listenTo, planLiveRegion } from './porch-steps-changed-while-armed-test-support'
 import { mountArmedPorch, mountPorchWithGround } from './porch-steps-ghost-test-support'
@@ -35,7 +35,6 @@ const ADD_STEPS_COMMAND = 'floor/add-porch-steps'
 const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 const NO_ROOM_BESIDE_A_BAY = 'No open edge has room for steps beside a bay window'
 const EVERY_SIDE = normalizedSides([house.SOUTH_SIDE, house.EAST_SIDE, house.WEST_SIDE])
-const SIDES_BUT_THE_EAST = normalizedSides([house.SOUTH_SIDE, house.WEST_SIDE])
 
 /** Covers the whole east side of the porch. */
 const WIDE_CHIMNEY: Chimney = {
@@ -93,7 +92,7 @@ describe('an edge that a bay window leaves no place', () => {
   it('has no mark', async () => {
     const { markedSides } = await mountArmedPorch(house.porchWestOfTheBay(), beside)
 
-    expect(markedSides()).toEqual(SIDES_BUT_THE_EAST)
+    expect(markedSides()).toEqual(house.SIDES_BUT_THE_EAST)
   })
 
   it('refuses a press with the sentence of the bay, and a press far off as before', async () => {
@@ -102,6 +101,7 @@ describe('an edge that a bay window leaves no place', () => {
     mounted.pressAt(house.AT_THE_EAST_SIDE)
 
     expect(planNotice()).toBe(stepsInTheWaySentence('bay'))
+    expect(mounted.markedSides()).toEqual(house.SIDES_BUT_THE_EAST)
     expect(mounted.dispatched()).toEqual([])
     expect(activeToolName()).toBe('Add steps')
 
@@ -117,6 +117,7 @@ describe('an edge that a bay window leaves no place', () => {
     await pressOnAddSteps('{ArrowUp}')
 
     expect(liveRegionText()).toBe(stepsInTheWaySentence('bay'))
+    expect(mounted.markedSides()).toEqual(house.SIDES_BUT_THE_EAST)
 
     mounted.moveTo(house.FAR_FROM_THE_PORCH)
     await userEvent.keyboard('{ArrowUp}')
@@ -160,7 +161,7 @@ describe('"Add steps" when a bay window blocks every open edge', () => {
 describe('a change of the house while "Add steps" is armed', () => {
   it.each([
     { label: 'only shortens', bay: house.SHALLOW_BAY, marks: EVERY_SIDE, floats: false },
-    { label: 'takes', bay: house.DEEP_BAY, marks: SIDES_BUT_THE_EAST, floats: true },
+    { label: 'takes', bay: house.DEEP_BAY, marks: house.SIDES_BUT_THE_EAST, floats: true },
   ])(
     'redraws the marks and the ghost in silence for a bay that $label the room of a side',
     async ({ bay, marks, floats }) => {
@@ -183,7 +184,7 @@ describe('a change of the house while "Add steps" is armed', () => {
     act(() => mounted.session.dispatch(addChimney(WIDE_CHIMNEY)))
     await clickAddSteps()
     mounted.moveTo(house.BY_THE_BAY)
-    expect(mounted.markedSides()).toEqual(SIDES_BUT_THE_EAST)
+    expect(mounted.markedSides()).toEqual(house.SIDES_BUT_THE_EAST)
     expect(mounted.ghostFloats()).toBe(true)
     const live = listenTo(planLiveRegion)
 
@@ -193,6 +194,27 @@ describe('a change of the house while "Add steps" is armed', () => {
     mounted.expectGhostToShow(mounted.drawnAt(house.BY_THE_BAY))
     expect(mounted.ghostFloats()).toBe(false)
     expect(live.spoken()).toEqual([])
+  })
+
+  it('redraws in silence for a bay added and undone on the floor below an upper porch', async () => {
+    const mounted = await mountArmedPorch(house.porchWestOfTheBay(), {
+      porchFloorId: UPPER_FLOOR_ID,
+    })
+    mounted.moveTo(house.AT_THE_EAST_SIDE)
+    expect(mounted.markedSides()).toEqual(EVERY_SIDE)
+    const live = listenTo(planLiveRegion)
+
+    act(() => mounted.session.dispatch(addBay(GROUND_FLOOR_ID, house.DEEP_BAY)))
+
+    expect(mounted.markedSides()).toEqual(house.SIDES_BUT_THE_EAST)
+    mounted.expectGhostToShow(mounted.drawnAt(house.AT_THE_EAST_SIDE))
+
+    act(() => void mounted.session.undo())
+
+    expect(mounted.markedSides()).toEqual(EVERY_SIDE)
+    mounted.expectGhostToShow(mounted.drawnAt(house.AT_THE_EAST_SIDE))
+    expect(live.spoken()).toEqual([])
+    expect(planNotice()).toBeNull()
   })
 
   it('takes the ghost and the marks away for a bay on the last free edge, and says why', async () => {
