@@ -214,6 +214,11 @@
       "id": "paper-a-room",
       "title": "papers the walls of one room, gives one wall another finish, and takes it back",
       "status": "required"
+    },
+    {
+      "id": "finish-a-gable",
+      "title": "gives a gable its own finish and the trim a color, and keeps both",
+      "status": "required"
     }
   ]
 }
