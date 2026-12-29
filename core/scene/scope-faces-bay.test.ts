@@ -99,20 +99,18 @@ describe('scopeFaces of a room with a bay', () => {
     ])
   })
 
-  it('lists the host wall between the partitions when the bay is as wide as its room', () => {
+  it('starts at the first wall of the file when the bay is as wide as its room', () => {
     const boundary = ['south', 'party', 'north', 'screen']
 
-    const lines = bayRoomLines([PARTY, SCREEN], boundary, 4000)
-
-    const walls = lines.filter((line) => !line.startsWith('bay:'))
-    const around = walls.slice(0, -1)
-    const from = around.findIndex((line) => line.startsWith('screen right'))
-    expect([...around.slice(from), ...around.slice(0, from)]).toEqual([
-      `screen right: ${FACET_0} start | north left end`,
+    expect(bayRoomLines([PARTY, SCREEN], boundary, 4000)).toEqual([
       'south left: screen right start | party left start',
+      `${FACET_0}: screen right start | ${FACET_1} start`,
+      `${FACET_1}: ${FACET_0} end | ${FACET_2} start`,
+      `${FACET_2}: ${FACET_1} end | party left start`,
       `party left: ${FACET_2} end | north left start`,
       'north left: party left end | screen right end',
+      `screen right: ${FACET_0} start | north left end`,
+      'south right: none | none',
     ])
-    expect(walls.at(-1)).toBe('south right: none | none')
   })
 })
