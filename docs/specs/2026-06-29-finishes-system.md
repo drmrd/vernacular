@@ -434,18 +434,18 @@ What happens to the entries when the building changes:
 | A wall is drawn over existing walls | It is stored as parts with new ids (`addWallHandler`). The parts draw the story cladding.        |
 | A wall is pasted                    | The copy has a new id and no paint entry (`pasteEntities`). It draws the story cladding.         |
 | A bay loses a facet                 | The facet's entries are removed, the exterior region with them (`core/bay/bay-facet-paint.ts`).  |
-| A story is deleted                  | Its `story-exterior` entry is removed in the same command, and undo restores it.                 |
+| A story is deleted                  | Every entry keyed by the story is removed in the same command, and undo restores them.           |
 | A story is added                    | It copies the story cladding of the nearest story below it, or the nearest above if none.        |
 
-Deleting a wall or a story removes no paint entry today
-(`core/commands/handlers/wall-commands.ts` and `removeFloorHandler` do not touch `paint`). A
-leftover entry draws nothing. #1323 tracks the cleanup for roofs and porches, and it should grow
-to cover wall faces with their regions. The story entry is new, so it is removed from the start:
-`removeFloorHandler` (`core/commands/handlers/project-command-handlers.ts`) removes it, and
-`addFloorHandler` in the same file writes the copy for a new story. "Nearest" is by the
-`elevation` of the stories. The facet row is the one place where paint already leaves with its
-owner. The new key needs no change there, because `surfaceKeyOwnerId` reads the id up to the
-side.
+Deleting a wall removes no paint entry today (`core/commands/handlers/wall-commands.ts` does not
+touch `paint`). A leftover entry draws nothing. #1323 tracks the cleanup for roofs and porches, and
+it should grow to cover wall faces with their regions. A story takes the four entries that are keyed
+by its own id with it: `story-exterior`, `story-walls`, `floor`, and `ceiling`. The entries of its
+walls, rooms, and roofs stay. `removeFloorHandler`
+(`core/commands/handlers/project-command-handlers.ts`) does this, and `addFloorHandler` in the same
+file writes the copy of the cladding for a new story. "Nearest" is by the `elevation` of the
+stories. The facet row is the one place where paint already leaves with its owner. The new key needs
+no change there, because `surfaceKeyOwnerId` reads the id up to the side.
 
 No command splits a stored wall, joins two walls, or moves a wall to another story, so the table
 has no row for those. A tee leaves both walls whole.
