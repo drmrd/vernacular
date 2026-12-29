@@ -8,7 +8,7 @@ export interface FaceExtent extends AlongRange {
 }
 
 /** The place along the wall that an anchored distance names on a face of that extent. */
-function alongAt({ fromMm, toMm }: AlongRange, { from, mm }: AlongRef): number {
+export function alongAt({ fromMm, toMm }: AlongRange, { from, mm }: AlongRef): number {
   if (from === 'start') return fromMm + mm
   if (from === 'end') return toMm - mm
   return (fromMm + toMm) / 2 + mm

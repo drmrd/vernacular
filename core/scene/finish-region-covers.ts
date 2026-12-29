@@ -1,7 +1,7 @@
 import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
 import { withoutCornersOnSides } from '../geometry/convex-hull'
 import { convexParts } from '../geometry/convex-parts'
-import { pointOnSegment, segmentIntersection } from '../geometry/segment'
+import { crossesItself } from '../geometry/ring-edges'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import {
   finishRegionRef,
@@ -17,7 +17,7 @@ import { surfaceKey, type SurfaceRef } from '../model/paint'
 import type { Point, Project } from '../model/types'
 import type { FloorPlanGeometry, PlanRoom } from '../topology/floor-plan-geometry'
 import { getOrCreate } from '../topology/get-or-create'
-import { heightAt, spanAlong, type FaceExtent } from './finish-region-anchors'
+import { alongAt, heightAt, spanAlong, type FaceExtent } from './finish-region-anchors'
 import { indoorFaces, type IndoorFace } from './indoor-faces'
 import { outdoorFaces, type OutdoorFace } from './outdoor-faces'
 import { visibleStretches, type AlongRange, type WallSideStretch } from './visible-wall-stretches'
@@ -174,24 +174,10 @@ const MINIMUM_CORNERS = 3
 /** The corners of an outline on a face of that extent, less those in the middle of a straight side. */
 function outlineRing(extent: FaceExtent, corners: readonly OutlineCorner[]): Point[] {
   const points = corners.map(({ along, up }) => ({
-    x: spanAlong(extent, { from: along }).fromMm,
+    x: alongAt(extent, along),
     y: heightAt(extent, up),
   }))
   return withoutCornersOnSides(points, LENGTH_TOLERANCE_MM)
-}
-
-/** Whether a side of the ring crosses another side, or touches a corner that is not its own. */
-function meetsItself(ring: readonly Point[]): boolean {
-  return ring.some((from, index) => {
-    const [to = from, ...others] = [...ring.slice(index + 1), ...ring.slice(0, index)]
-    return others.some((corner, position) => {
-      const before = others[position - 1] ?? corner
-      return (
-        pointOnSegment(corner, from, to, LENGTH_TOLERANCE_MM) ||
-        segmentIntersection(from, to, before, corner) !== null
-      )
-    })
-  })
 }
 
 /** Why an outline on a face of that extent covers nothing, or undefined when it covers a polygon. */
@@ -201,7 +187,7 @@ export function outlineProblem(
 ): 'too-few-corners' | 'outline-crosses-itself' | undefined {
   if (corners.length < MINIMUM_CORNERS) return 'too-few-corners'
   const ring = outlineRing(extent, corners)
-  return ring.length < MINIMUM_CORNERS || meetsItself(ring) ? 'outline-crosses-itself' : undefined
+  return ring.length < MINIMUM_CORNERS || crossesItself(ring) ? 'outline-crosses-itself' : undefined
 }
 
 function outlinePieces(

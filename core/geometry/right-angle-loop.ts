@@ -2,20 +2,11 @@ import type { Point } from '../model/types'
 import { cornerOnNeighborLine, nextOf, previousOf } from './convex-loop-rules'
 import { distance } from './point'
 import { polygonArea } from './polygon'
-import { pointOnSegment, segmentIntersection } from './segment'
+import { crossesItself, ringEdges } from './ring-edges'
 import { LENGTH_TOLERANCE_MM } from './tolerance'
 import { crossProduct, dot, leftTurn, subtract, unit } from './vector'
 
 export type RightAngleLoopFault = 'crosses-itself' | 'not-square'
-
-interface Side {
-  start: Point
-  end: Point
-}
-
-function sidesOf(corners: readonly Point[]): Side[] {
-  return corners.map((start, index) => ({ start, end: nextOf(corners, index, start) }))
-}
 
 function hasStraightCorner(corners: readonly Point[]): boolean {
   return corners.some((corner, index) =>
@@ -44,39 +35,15 @@ export function hasInsideCorner(corners: readonly Point[]): boolean {
   return insideCornersOf(corners).length > 0
 }
 
-function hasEndOn(side: Side, other: Side): boolean {
-  return [side.start, side.end].some((end) =>
-    pointOnSegment(end, other.start, other.end, LENGTH_TOLERANCE_MM),
-  )
-}
-
-function sidesTouch(side: Side, other: Side): boolean {
-  return (
-    hasEndOn(side, other) ||
-    hasEndOn(other, side) ||
-    segmentIntersection(side.start, side.end, other.start, other.end) !== null
-  )
-}
-
-/** Whether two sides that are not neighbors cross or touch. */
-function crossesItself(corners: readonly Point[]): boolean {
-  const sides = sidesOf(corners)
-  return sides.some((side, index) => {
-    // The last side meets the first one at a corner, so only the first side leaves it out.
-    const laterSidesApart = sides.slice(index + 2, index === 0 ? -1 : undefined)
-    return laterSidesApart.some((other) => sidesTouch(side, other))
-  })
-}
-
 /** Compares with the longest side, so that small errors at the corners cannot add up to a slant. */
 function isSquareToLongestSide(corners: readonly Point[]): boolean {
-  const sides = sidesOf(corners)
+  const sides = ringEdges(corners)
   const longest = sides.reduce((longer, side) =>
-    distance(side.start, side.end) > distance(longer.start, longer.end) ? side : longer,
+    distance(side.from, side.to) > distance(longer.from, longer.to) ? side : longer,
   )
-  const direction = unit(subtract(longest.end, longest.start))
-  return sides.every(({ start, end }) => {
-    const run = subtract(end, start)
+  const direction = unit(subtract(longest.to, longest.from))
+  return sides.every(({ from, to }) => {
+    const run = subtract(to, from)
     const slant = Math.min(Math.abs(crossProduct(direction, run)), Math.abs(dot(direction, run)))
     return slant <= LENGTH_TOLERANCE_MM
   })
