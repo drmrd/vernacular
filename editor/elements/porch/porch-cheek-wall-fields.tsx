@@ -11,7 +11,7 @@ import {
   type UnitSystem,
 } from '../../../core'
 import { Segmented, Stack } from '../../design-system'
-import { LiveLengthField } from '../../plan/length-field'
+import { LiveLengthField, type LiveLengthFieldProps } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
 import type { ApplyCommand } from '../../plan/use-live-edit'
 import { changedChoice } from './porch-option-choice'
@@ -27,6 +27,7 @@ export interface PorchCheekWallFieldsProps {
   riserHeight: number | undefined
   /** A value of a field, sent through `apply`, the live edit of that field. */
   onCommitFlight: (flight: PorchSteps, apply: ApplyCommand) => CommitOutcome
+  onEditEnd?: LiveLengthFieldProps['onEditEnd']
   /** A press of the checkbox or of a choice. Never throws. */
   onPressFlight: (flight: PorchSteps) => void
 }
@@ -66,7 +67,7 @@ const WALL_LENGTH_FIELDS: WallLengthField[] = [
 ]
 
 function WallFields(props: WallFieldsProps): ReactElement {
-  const { porchId, flight, units, walls, onCommitFlight, onPressFlight } = props
+  const { porchId, flight, units, walls, onCommitFlight, onEditEnd, onPressFlight } = props
   const chooseTop = (value: string) => {
     const top = changedChoice(TOP_OPTIONS, value, walls.top)
     if (top !== undefined) onPressFlight({ ...flight, cheekWalls: { ...walls, top } })
@@ -90,6 +91,7 @@ function WallFields(props: WallFieldsProps): ReactElement {
           onApplyMm={(value, apply) =>
             onCommitFlight({ ...flight, cheekWalls: { ...walls, [key]: value } }, apply)
           }
+          onEditEnd={onEditEnd}
         />
       ))}
     </>
