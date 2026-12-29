@@ -244,6 +244,11 @@
       "id": "clad-a-base",
       "title": "adds a base in brick to the outside of a story, and keeps it after a reload",
       "status": "required"
+    },
+    {
+      "id": "keep-porch-steps-clear-of-a-bay",
+      "title": "moves porch steps clear of a bay window, says so, and refuses an edge with no free place",
+      "status": "required"
     }
   ]
 }
