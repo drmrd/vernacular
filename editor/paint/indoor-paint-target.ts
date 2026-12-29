@@ -41,17 +41,20 @@ function stretchesTowardRoom(
 }
 
 /**
- * Whether a surface is the walls of a room that a stretch of the wall starts on. A side with a finish
- * of its own starts on itself.
+ * The surface that a wall starts on toward the room whose walls a surface is: the surface itself when
+ * a stretch toward that room starts on the walls of the room, or else the side of the first such
+ * stretch, which has a finish of its own. Undefined when the wall has no stretch toward that room, and
+ * for any other kind of surface.
  */
-export function startsOnRoomWalls(
+export function startSurfaceTowardRoom(
   surface: SurfaceRef,
   wall: WallSceneNode,
   { graph, paint }: PaintTargetScene,
-): boolean {
-  return stretchesTowardRoom(surface, [wall], graph).some(
-    (face) => indoorFaceStartSurface(face, paint).kind === 'room-walls',
+): SurfaceRef | undefined {
+  const starts = stretchesTowardRoom(surface, [wall], graph).map((face) =>
+    indoorFaceStartSurface(face, paint),
   )
+  return starts.some((start) => start.kind === 'room-walls') ? surface : starts[0]
 }
 
 /** Whether a surface is the walls of a room that one of these walls faces. */

@@ -15,7 +15,11 @@ import {
   type SurfaceRef,
   type WallSceneNode,
 } from '../../core'
-import { indoorPaintTarget, isRoomWallsOfWalls, startsOnRoomWalls } from './indoor-paint-target'
+import {
+  indoorPaintTarget,
+  isRoomWallsOfWalls,
+  startSurfaceTowardRoom,
+} from './indoor-paint-target'
 import {
   isStoryExteriorOfWalls,
   outdoorPaintTarget,
@@ -45,8 +49,8 @@ export type PaintTargetChange =
  * multiple selection clears the target too, because no inspector then shows it. A room that the scene
  * graph does not hold leaves the active surface as it is. A surface that already belongs to the
  * selected entity is kept, but a wall that is newly selected keeps the walls of a room only when a
- * side of it toward that room has no finish of its own. While a wall, a bay, or a room stays selected,
- * a surface of its whole story is kept too.
+ * side of it toward that room has no finish of its own, or else targets that side. While a wall, a
+ * bay, or a room stays selected, a surface of its whole story is kept too.
  */
 export function paintTargetForSelection(
   selectedIds: ReadonlySet<string>,
@@ -133,9 +137,9 @@ export function isFacetFaceOfBay(surface: SurfaceRef, bayId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId.startsWith(facetWallIdPrefix(bayId))
 }
 
-/** A newly selected wall keeps either of its faces and the walls of a room that it starts on, or else
- *  has its target outdoors, or indoors when it has none outdoors, or its left face when it has
- *  neither. */
+/** A newly selected wall keeps either of its faces. While the walls of a room that it faces are the
+ *  target, it has its target toward that room. Or else it has its target outdoors, or indoors when it
+ *  has none outdoors, or its left face when it has neither. */
 function wallPaintTarget(
   wallId: string,
   active: SurfaceRef | null,
@@ -145,14 +149,12 @@ function wallPaintTarget(
   const walls = scene.graph.walls.filter((wall) => wall.id === wallNodeId)
   const [firstWall] = walls
   const target =
+    (active && firstWall && startSurfaceTowardRoom(active, firstWall, scene)) ??
     outdoorPaintTarget(walls, scene) ??
     (firstWall && indoorPaintTarget(firstWall, scene)) ??
     leftFaceOf(wallId)
   return keepOwnOrSelect(
-    active !== null &&
-      (isSurfaceOfEntity(active, wallNodeId) ||
-        (firstWall !== undefined && startsOnRoomWalls(active, firstWall, scene)) ||
-        isSameSurface(active, target)),
+    active !== null && (isSurfaceOfEntity(active, wallNodeId) || isSameSurface(active, target)),
     target,
   )
 }
