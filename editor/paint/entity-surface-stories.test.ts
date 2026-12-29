@@ -4,6 +4,8 @@ import {
   colorFromHex,
   deriveSceneGraph,
   exteriorRegionRef,
+  pointInPolygon,
+  roomSurfaceRef,
   solidTreatment,
   surfaceKey,
   type Project,
@@ -55,6 +57,9 @@ const whole = (wallId: string, side: 'left' | 'right'): SurfaceRef => ({
 const facetFace = (index: number): SurfaceRef =>
   exteriorRegionRef(`bay:bay-1:facet:${index}`, 'right')
 
+const WEST_ROOM = graph.rooms.find((room) =>
+  pointInPolygon({ x: 3000, y: 3000 }, room.clearPolygon),
+)!
 const BRICK_RED = solidTreatment(colorFromHex('#8a3b2b'), 'matte')
 
 function paintOn(...surfaces: SurfaceRef[]): Project['paint'] {
@@ -86,7 +91,7 @@ interface Subject {
   /** The outdoor face of the plan rows, for the facet that a cladding points to. */
   readonly faceOf: (facetIndex: number) => SurfaceRef
   readonly indoorId: string
-  readonly indoorLeft: SurfaceRef
+  readonly indoorTarget: SurfaceRef
 }
 
 const SUBJECTS: Subject[] = [
@@ -95,14 +100,14 @@ const SUBJECTS: Subject[] = [
     entityId: 'wall:south',
     faceOf: () => exteriorRegionRef('south', 'right'),
     indoorId: 'wall:partition',
-    indoorLeft: whole('partition', 'left'),
+    indoorTarget: roomSurfaceRef('room-walls', WEST_ROOM),
   },
   {
     what: 'bay',
     entityId: 'bay:bay-1',
     faceOf: facetFace,
     indoorId: 'bay:bay-in',
-    indoorLeft: whole('bay:bay-in:facet:0', 'left'),
+    indoorTarget: whole('bay:bay-in:facet:0', 'left'),
   },
 ]
 
@@ -173,15 +178,15 @@ describe.each(SUBJECTS)(
 
 describe.each(SUBJECTS)(
   'the paint target of a selected $what with no outdoor face',
-  ({ indoorId, indoorLeft }) => {
+  ({ indoorId, indoorTarget }) => {
     it.each([
       ['bare', undefined],
       ['clad', paintOn(STORY)],
-    ])('is its whole left side though its %s story is active', (_, paint) => {
+    ])('starts indoors though its %s story is active', (_, paint) => {
       for (const selectedBefore of [ANOTHER, indoorId]) {
         const change = targetOf(indoorId, { active: STORY, paint, selectedBefore })
 
-        expect(change).toEqual(select(indoorLeft))
+        expect(change).toEqual(select(indoorTarget))
       }
     })
   },

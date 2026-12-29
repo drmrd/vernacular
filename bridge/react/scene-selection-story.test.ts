@@ -60,7 +60,7 @@ function click(key: string, surface: SurfaceRef, choice: Choice = {}) {
     domElement: stubCanvas(),
     camera: new PerspectiveCamera(),
     raycaster: new Raycaster(),
-    pick: () => ({ element: elementRefOf(key), surface }),
+    pick: () => ({ element: elementRefOf(key), surface, point: null }),
     selection,
     surfaceSelection,
     perceivedColor,

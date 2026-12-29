@@ -23,7 +23,7 @@ import {
   dispatcherFor,
 } from '../../core/commands/testing/room-record-fixtures'
 import { floorWithWalls, projectOf, rectangleWalls } from '../../core/scene/room-cut-test-support'
-import { pickScene } from '../scene/pick-scene'
+import { pickedNames } from '../scene/pick-names-test-support'
 import { meshesDrawing } from '../scene/room-cut-test-support'
 import { worldAt } from '../scene/wall-winding-test-support'
 import { findByEntityId, sceneOnce } from '../testing'
@@ -109,7 +109,7 @@ describe('a pick inside a room', () => {
   const room = roomNodeAt(project, LEFT_POINT)
 
   it('straight down gives the room and its floor', () => {
-    const picked = pickScene(rayFromInside(DOWN), drawn(project))
+    const picked = pickedNames(rayFromInside(DOWN), drawn(project))
 
     expect(picked).toEqual({
       element: room.element,
@@ -120,7 +120,7 @@ describe('a pick inside a room', () => {
   it('straight up gives the room and its ceiling, with the slab above in that plane', () => {
     const root = drawn(project)
 
-    const picked = pickScene(rayFromInside(UP), root)
+    const picked = pickedNames(rayFromInside(UP), root)
 
     expect(rolesInTheCeilingPlane(rayFromInside(UP), root)).toContain('slabBase')
     expect(picked).toEqual({

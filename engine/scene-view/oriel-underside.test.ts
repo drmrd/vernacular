@@ -7,7 +7,7 @@ import {
   southBay,
   STOREY_MM,
 } from '../../core/bay/bay-house-test-support'
-import { pickScene } from '../scene/pick-scene'
+import { pickedNames } from '../scene/pick-names-test-support'
 import { SIDE_FACE_INSET_MM } from '../scene/room-side-face-test-support'
 import { sceneOnce } from '../testing'
 
@@ -63,7 +63,7 @@ function firstFromTheSouth(root: THREE.Object3D, x: number, y: number) {
   const [hit] = castFrom(root, from, NORTH)
   return {
     z: hit?.point.z,
-    pick: pickScene(new THREE.Raycaster(from, NORTH), root),
+    pick: pickedNames(new THREE.Raycaster(from, NORTH), root),
     entityId: hit?.object.userData.entityId,
   }
 }

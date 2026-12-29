@@ -55,6 +55,12 @@ function topDownCamera(): PerspectiveCamera {
   return camera
 }
 
+const pickTheChair = () => ({
+  element: { kind: 'furniture' as const, id: 'f1' },
+  surface: null,
+  point: null,
+})
+
 describe('commitSelectionAt', () => {
   it("targets a room's floor surface when the click picks its slab in 3D", () => {
     const root = sceneOnce(graph).root
@@ -100,7 +106,7 @@ describe('commitSelectionAt', () => {
       domElement: stubCanvas(),
       camera: topDownCamera(),
       raycaster: new Raycaster(),
-      pick: () => ({ element: { kind: 'furniture' as const, id: 'f1' }, surface: null }),
+      pick: pickTheChair,
       selection,
       surfaceSelection: createSurfaceSelectionStore(),
     }

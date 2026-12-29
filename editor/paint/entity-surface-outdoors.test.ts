@@ -5,6 +5,8 @@ import {
   colorFromHex,
   deriveSceneGraph,
   exteriorRegionRef,
+  pointInPolygon,
+  roomSurfaceRef,
   solidTreatment,
   surfaceKey,
   type Bay,
@@ -53,6 +55,11 @@ const twoBayStory = storyGraph([
   southBay({ id: 'bay-10', position: 1600, width: 1500 }),
   southBay({ position: 5500 }),
 ])
+
+const WEST_ROOM = story.rooms.find((room) =>
+  pointInPolygon({ x: 3000, y: 3000 }, room.clearPolygon),
+)!
+const WEST_WALLS = roomSurfaceRef('room-walls', WEST_ROOM)
 
 const whole = (wallId: string, side: Side): SurfaceRef => ({ kind: 'wall-face', wallId, side })
 const facet = (index: number): string => `bay:bay-1:facet:${index}`
@@ -126,10 +133,10 @@ describe('the paint target of a selected wall with no outdoor face', () => {
   it.each([
     ['nothing is painted', []],
     ['an own cladding is left on it', [exteriorRegionRef('partition', 'right')]],
-  ])('is the whole left side of a partition when %s', (_, painted) => {
+  ])('is the walls of the room on the left of a partition when %s', (_, painted) => {
     const paint = paintOn(...painted)
 
-    expect(targetOf('wall:partition', { paint })).toEqual(select(whole('partition', 'left')))
+    expect(targetOf('wall:partition', { paint })).toEqual(select(WEST_WALLS))
   })
 
   it('is the whole left side when the graph has no plan geometry', () => {

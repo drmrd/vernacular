@@ -24,7 +24,7 @@ import { LOWER, WIDE, loop, lower } from '../../core/scene/sides-over-ceiling-te
 import { enrollNearWallTargets } from '../scene/near-wall-transparency-enrollment'
 import { updateNearWallTransparency } from '../scene/near-wall-transparency'
 import { isFaded } from '../scene/near-wall-transparency-test-support'
-import { pickScene } from '../scene/pick-scene'
+import { pickedNames } from '../scene/pick-names-test-support'
 import {
   ABOVE_THE_FLOOR_MM,
   FACET_SIGHTS,
@@ -49,7 +49,7 @@ const MIDDLE = { x: 500, y: 500 }
 const NOTHING = { element: null, surface: null }
 
 const pickAt = (root: THREE.Object3D, sight: Sight, height: number) =>
-  pickScene(level(sight, height), root)
+  pickedNames(level(sight, height), root)
 
 /** Checks that a click on the band picks the wall above and that face of it, as a click on it does. */
 function expectBandToPickTheWall(root: THREE.Object3D, sight: Sight, face: SurfaceRef) {

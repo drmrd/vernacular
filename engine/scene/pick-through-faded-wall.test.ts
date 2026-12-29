@@ -18,10 +18,11 @@ import {
   updateNearWallTransparency,
   type NearWallTarget,
 } from './near-wall-transparency'
-import { pickScene, pickSceneAt } from './pick-scene'
+import { pickSceneAt } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { sceneOnce } from '../testing'
+import { pickedNames } from './pick-names-test-support'
 
 // A click goes through a wall that is past halfway down its fade toward about 10 percent
 // opacity, drawn that faint so the user can see into the room: neither the selection nor
@@ -153,7 +154,7 @@ const FLOOR_REF = roomSurfaceRef('room-floor', { id: 'room:r1', floorId: FLOOR_I
 
 const pickBoth = (raycaster: THREE.Raycaster, { root }: Room) => {
   root.updateMatrixWorld(true)
-  return pickScene(raycaster, root)
+  return pickedNames(raycaster, root)
 }
 
 /** The centre of a window's glass: a ray aimed here strikes glass, not the frame. */

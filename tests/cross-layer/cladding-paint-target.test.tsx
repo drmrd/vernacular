@@ -85,7 +85,11 @@ function mountEditor(
         domElement: stubCanvas(),
         camera: new PerspectiveCamera(),
         raycaster: new Raycaster(),
-        pick: () => ({ element: wall(wallId), surface: exteriorRegionRef(wallId, side) }),
+        pick: () => ({
+          element: wall(wallId),
+          surface: exteriorRegionRef(wallId, side),
+          point: null,
+        }),
         selection,
         surfaceSelection: surfaces,
         readScene: () => ({ graph: session.getSceneGraph(), paint: session.getProject().paint }),

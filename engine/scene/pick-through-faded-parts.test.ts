@@ -24,7 +24,7 @@ import {
   type ConditionalFillFadeTarget,
 } from './near-wall-transparency'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
-import { pickScene } from './pick-scene'
+import { pickedNames } from './pick-names-test-support'
 import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -102,7 +102,7 @@ const squareWalls = [
 
 const pickBoth = (raycaster: THREE.Raycaster, root: THREE.Group) => {
   root.updateMatrixWorld(true)
-  return pickScene(raycaster, root)
+  return pickedNames(raycaster, root)
 }
 
 const outsideEye = worldAt({ x: MIDDLE, y: -OUTSIDE_STANDOFF }, EYE_HEIGHT)

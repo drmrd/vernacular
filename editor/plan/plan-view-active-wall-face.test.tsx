@@ -1,6 +1,12 @@
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createWall, exteriorRegionRef, type SurfaceRef } from '../../core'
+import {
+  assignSurfacePaint,
+  colorFromHex,
+  createWall,
+  exteriorRegionRef,
+  type SurfaceRef,
+} from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import {
   EAST_MM,
@@ -60,6 +66,11 @@ describe('the plan view marks the face of a wall that a paint would go onto', ()
   it('draws the active face line for a selected wall and stops once a chimney stack is selected', () => {
     const { story, recorder } = mountPlanOverAHouseWithAStack()
     expect(activeFaceLines(recorder)).toHaveLength(0)
+    // A side with a finish of its own is the target of its selected wall, not the walls of a room.
+    const side: SurfaceRef = { kind: 'wall-face', wallId: 'partition', side: 'left' }
+    act(() => {
+      story.session.dispatch(assignSurfacePaint(side, colorFromHex('#8a9a5b')))
+    })
 
     act(() => story.selection.setSelection([elementRefOf('wall:partition')]))
     expect(activeFaceLines(recorder)).toHaveLength(1)

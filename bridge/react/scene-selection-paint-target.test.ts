@@ -310,7 +310,7 @@ const clickOnFarWall = (surface: SurfaceRef) =>
   clickSession({
     camera: lookingDownAt(CLEAR_SPOT),
     event: centerClick(),
-    pick: () => ({ element: elementRefOf('wall:far'), surface }),
+    pick: () => ({ element: elementRefOf('wall:far'), surface, point: null }),
   })
 
 describe('commitSelectionAt on an outdoor face of a wall', () => {

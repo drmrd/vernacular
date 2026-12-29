@@ -93,7 +93,7 @@ describe('a porch in the scene view', () => {
       new THREE.Vector3(0, -1, 0),
     )
 
-    expect(pickScene(down, roofless.root)).toEqual({
+    expect(pickScene(down, roofless.root)).toMatchObject({
       element: { kind: 'porch', id: 'porch-sample' },
       surface: { kind: 'porch-floor', porchId: 'porch-sample' },
     })

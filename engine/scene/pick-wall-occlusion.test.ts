@@ -10,10 +10,10 @@ import {
   type WallSceneNode,
 } from '../../core'
 
-import { pickScene } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { sceneOnce } from '../testing'
+import { pickedNames } from './pick-names-test-support'
 
 // A wall is opaque: a ray that strikes a wall triangle that is no paintable long face
 // (a cap, an end, a reveal) selects the wall and picks no surface, and does not go on to a
@@ -134,7 +134,7 @@ interface Aim {
 const pickAlong = ({ from, to }: Aim, root: THREE.Group) => {
   root.updateMatrixWorld(true)
   const raycaster = new THREE.Raycaster(from, to.clone().sub(from).normalize())
-  return pickScene(raycaster, root)
+  return pickedNames(raycaster, root)
 }
 
 const PATHS = ['plain prism', 'opening'] as const

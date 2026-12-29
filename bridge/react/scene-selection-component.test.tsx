@@ -99,6 +99,7 @@ describe('SceneSelection', () => {
     const pick = vi.fn<SceneView['pick']>(() => ({
       element: { kind: 'furniture', id: 'f1' },
       surface: null,
+      point: null,
     }))
     const { selection } = mountSelection(pick)
 
@@ -113,6 +114,7 @@ describe('SceneSelection', () => {
     const { surfaces } = mountSelection(() => ({
       element: { kind: 'wall', id: 'south' },
       surface: exteriorRegionRef('south', 'right'),
+      point: null,
     }))
 
     click(canvas)
@@ -125,6 +127,7 @@ describe('SceneSelection', () => {
     const { session, surfaces } = mountSelection(() => ({
       element: { kind: 'wall', id: 'south' },
       surface: exteriorRegionRef('south', 'right'),
+      point: null,
     }))
     const story = { kind: 'story-exterior', floorId: 'ground' } as const
     act(() => {

@@ -136,7 +136,7 @@ describe('selecting the sample bay', () => {
     southward.ray.origin.set(3500, EYE_HEIGHT_MM, -1000)
     southward.ray.direction.set(0, 0, 1)
 
-    expect(pickScene(southward, root)).toEqual({
+    expect(pickScene(southward, root)).toMatchObject({
       element: BAY,
       surface: { kind: 'wall-face', wallId: 'bay:bay-1:facet:1', side: 'left' },
     })

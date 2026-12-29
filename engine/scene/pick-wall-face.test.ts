@@ -8,6 +8,7 @@ import { pickScene } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { sceneOnce } from '../testing'
+import { pickedNames } from './pick-names-test-support'
 
 // A ray that strikes a long face of a wall picks that face. The side names follow the
 // model: 'left' is the face on the left-hand normal (-dy, dx) of the wall's
@@ -122,7 +123,7 @@ describe('pickScene on a wall', () => {
   it.each(FACE_CASES)(
     'picks the $side face when the ray hits it ($path path)',
     ({ path, side }) => {
-      expect(pickScene(raycasterFor(squareOn(side)), sceneOf(path))).toEqual({
+      expect(pickedNames(raycasterFor(squareOn(side)), sceneOf(path))).toEqual({
         element: WALL_ELEMENT,
         surface: faceRef(side),
       })
@@ -132,7 +133,7 @@ describe('pickScene on a wall', () => {
   it.each(PATHS)('picks no surface from a ray that strikes the top cap ($path path)', (path) => {
     const above = worldAt(planAt(AIM_ALONG, 0), RAY_START_HEIGHT)
     const onTop = worldAt(planAt(AIM_ALONG, 0), WALL_HEIGHT)
-    expect(pickScene(raycasterFor({ from: above, to: onTop }), sceneOf(path))).toEqual({
+    expect(pickedNames(raycasterFor({ from: above, to: onTop }), sceneOf(path))).toEqual({
       element: WALL_ELEMENT,
       surface: null,
     })
@@ -141,7 +142,7 @@ describe('pickScene on a wall', () => {
   it.each(PATHS)('picks no surface from a ray that strikes the end cap ($path path)', (path) => {
     const beyondStart = worldAt(planAt(-RAY_STANDOFF, 0), AIM_HEIGHT)
     const atStart = worldAt(planAt(0, 0), AIM_HEIGHT)
-    expect(pickScene(raycasterFor({ from: beyondStart, to: atStart }), sceneOf(path))).toEqual({
+    expect(pickedNames(raycasterFor({ from: beyondStart, to: atStart }), sceneOf(path))).toEqual({
       element: WALL_ELEMENT,
       surface: null,
     })
@@ -152,7 +153,7 @@ describe('pickScene on a wall', () => {
     // hit), angled to land on the jamb standing inside the wall.
     const through = worldAt(planAt(WALL_LENGTH * HALF, RAY_STANDOFF), AIM_HEIGHT)
     const onJamb = worldAt(planAt(JAMB_ALONG, 0), AIM_HEIGHT)
-    expect(pickScene(raycasterFor({ from: through, to: onJamb }), sceneOf('opening'))).toEqual({
+    expect(pickedNames(raycasterFor({ from: through, to: onJamb }), sceneOf('opening'))).toEqual({
       element: WALL_ELEMENT,
       surface: null,
     })
