@@ -38,6 +38,7 @@ const EVERY_BACKUP_KIND = [
   'replaced-by-second-file',
   'set-aside-second-file',
   'earlier-recovered-copy',
+  'replaced-by-restore',
 ] as const satisfies readonly BackupKind[]
 
 /** Test support: reports no time of modification for the file whose path ends with `unknownAt`. */
