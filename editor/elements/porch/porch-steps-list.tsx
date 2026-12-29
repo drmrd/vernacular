@@ -88,7 +88,7 @@ function FlightLengthFields(props: FlightFieldsProps) {
 }
 
 interface FlightMemory {
-  /** The flight that a field asked for last. */
+  /** The flight that a field, or a press that moved the flight, asked for last. */
   asked?: PorchSteps | undefined
   /** `asked` from before the open edit, for Escape. */
   askedBefore?: PorchSteps | undefined
@@ -97,11 +97,13 @@ interface FlightMemory {
 }
 
 /**
- * The commit of a field of the flight, and the flight that a field asked for last. While one field
- * sends value after value, each starts from the place asked for before the house moved the flight,
- * so a value on the way to another leaves nothing behind. That stops when the edit ends.
+ * The commit of a field and the press of a choice, and the flight that one of them asked for last.
+ * While one field sends value after value, each starts from the place asked for before the house
+ * moved the flight, so a value on the way to another leaves nothing behind. That stops when the edit
+ * ends.
  */
-function useAskedFlight({ porch, flight, context, onCommitFlight }: FlightGroupProps) {
+function useAskedFlight(props: FlightGroupProps) {
+  const { porch, flight, context, onCommitFlight, onPressFlight } = props
   const [memory, setMemory] = useState<FlightMemory>({})
   const commit = (sent: PorchSteps, apply: ApplyCommand): CommitOutcome => {
     const { asked: last, apply: openEdit } = memory
@@ -123,17 +125,20 @@ function useAskedFlight({ porch, flight, context, onCommitFlight }: FlightGroupP
       const kept = end === 'committed' ? asked : askedBefore
       return { asked: kept, askedBefore: kept }
     })
-  return { asked: memory.asked, commit, endEdit }
-}
-
-function PorchFlightGroup(props: FlightGroupProps): ReactElement {
-  const { porch, context, flight, name, onPressFlight, onRemove } = props
-  const { asked, commit, endEdit } = useAskedFlight(props)
   // A press ends the edit of a field that keeps the focus, and that field does not report the end.
   const press = (pressed: PorchSteps) => {
     endEdit('committed')
+    const { flight: settled, met } = settledFlight(porch, pressed, context)
+    const moves = met !== undefined && settled !== undefined
+    if (moves) setMemory({ asked: pressed, askedBefore: pressed })
     onPressFlight(pressed)
   }
+  return { asked: memory.asked, commit, press, endEdit }
+}
+
+function PorchFlightGroup(props: FlightGroupProps): ReactElement {
+  const { porch, context, flight, name, onRemove } = props
+  const { asked, commit, press, endEdit } = useAskedFlight(props)
   const fieldProps = {
     ...props,
     onCommitFlight: commit,
