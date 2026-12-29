@@ -2,6 +2,7 @@ import { expandBays } from '../bay/bay-expansion'
 import { chimneyExtent, NO_ROOF_OVER } from '../chimney/chimney-extent'
 import { chimneyFootprintCorners } from '../chimney/chimney-footprint'
 import { convexHull } from '../geometry/convex-hull'
+import { pathEnd, pathStart, wallPath } from '../geometry/wall-path'
 import { DEFAULT_FLOOR_SLAB_THICKNESS_MM } from '../model/floor-rules'
 import { resolveGradeElevation } from '../model/site'
 import { standsOverStory } from '../model/story-below'
@@ -67,11 +68,10 @@ function baySolids(floor: Floor, { underside, base, top }: StoryHeights): HouseS
   const { placed, walls } = expandBays(floor)
   return placed.map(({ bay }) => {
     const facets = walls.filter(({ bayId }) => bayId === bay.id)
-    const corners = facets.flatMap(({ id, start, end }) => [
-      start,
-      end,
-      ...(outlines.get(id) as readonly Point[]),
-    ])
+    const corners = facets.flatMap((facet) => {
+      const path = wallPath(facet)
+      return [pathStart(path), pathEnd(path), ...(outlines.get(facet.id) as readonly Point[])]
+    })
     return {
       kind: 'bay',
       id: bay.id,
