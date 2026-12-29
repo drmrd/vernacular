@@ -4,7 +4,6 @@ import {
   ceilingHeight as resolveCeilingHeight,
   indoorFaces,
   isDatedPeriod,
-  outdoorFacesOfStory,
   ownSurfacePaint,
   periodName,
   preferencesForUnits,
@@ -12,6 +11,7 @@ import {
   resolveSurfacePaint,
   roomTarget,
   setSurfaceEntries,
+  storyExteriorOf,
   surfaceKey,
   type PeriodId,
   type ProjectCommand,
@@ -144,8 +144,8 @@ function useOwnWallFaces({ roomNode, project, graph, dispatch }: RoomFinishProps
     },
     resetWallFaces(faces: readonly SurfaceRef[]): void {
       const sides = faces.filter((face) => face.kind === 'wall-face')
-      const outdoorFaces = outdoorFacesOfStory(graph, floorId)
-      const changes = withoutOwnFinish(sides, { paint: project.paint, floorId, outdoorFaces })
+      const story = { ...storyExteriorOf(graph, floorId), paint: project.paint }
+      const changes = withoutOwnFinish(sides, story)
       dispatch(setSurfaceEntries(changes, 'Reset wall faces to the finish of their room'))
     },
   }

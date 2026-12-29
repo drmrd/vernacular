@@ -4,6 +4,7 @@ import {
   outdoorSidesOf,
   surfaceDrawnAs,
   surfaceKey,
+  type GableWallNode,
   type OutdoorFace,
   type Project,
   type SurfaceEntryChange,
@@ -15,6 +16,8 @@ export interface StoryWallPaint {
   readonly paint: Project['paint']
   readonly floorId: string
   readonly outdoorFaces: readonly OutdoorFace[]
+  /** A gable can show a whole side outdoors where the wall under it has no outdoor face. */
+  readonly gableWalls: readonly GableWallNode[]
 }
 
 interface WallSide {
@@ -23,9 +26,13 @@ interface WallSide {
 }
 
 function drawsWholeSideOutdoors({ wallId, side }: WallSide, story: StoryWallPaint): boolean {
-  if (!outdoorSidesOf(story.outdoorFaces, wallId).includes(side)) return false
-  const drawn = surfaceDrawnAs(story.paint, outdoorFaceDrawList(wallId, side, story.floorId))
-  return surfaceKey(drawn) === surfaceKey({ kind: 'wall-face', wallId, side })
+  const wholeSide = surfaceKey({ kind: 'wall-face', wallId, side })
+  const isOutdoors = outdoorSidesOf(story.outdoorFaces, wallId).includes(side)
+  const drawLists = [
+    ...(isOutdoors ? [outdoorFaceDrawList(wallId, side, story.floorId)] : []),
+    ...story.gableWalls.map((gable) => [gable.outside, ...gable.outsideFallbacks] as const),
+  ]
+  return drawLists.some((list) => surfaceKey(surfaceDrawnAs(story.paint, list)) === wholeSide)
 }
 
 /** The changes that remove the entries of these whole sides and leave the look of their outdoor faces. */
