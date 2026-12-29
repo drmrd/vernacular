@@ -1,7 +1,4 @@
-import type { Vector3 } from 'three'
-
 import {
-  cutTrianglesByCovers,
   distanceAlongWall,
   midpoint,
   pathEnd,
@@ -15,40 +12,24 @@ import {
   worldToPlan,
   type FaceCover,
   type OutlineWallFace,
-  type Point,
   type SurfaceRef,
-  type Triangle,
   type WallFaceCovers,
   type WallSceneNode,
 } from '../../core'
 
-import { COMPONENTS_PER_VERTEX, type GeometrySection } from './geometry-utils'
+import { cutSectionByCovers, firstVertexOf, type SectionPlane } from './cut-section-by-covers'
+import type { GeometrySection } from './geometry-utils'
 import type { WallPiece } from './outdoor-wall-sections'
-import { cornerTriplesOf, verticesOf } from './void-prism'
 
 /** Face millimeters are x along the wall from its start and y above the floor of the story. */
-function trianglesOnFace(positions: number[], wall: WallSceneNode): Triangle[] {
-  const onFace = (world: Vector3): Point => ({
-    x: distanceAlongWall(wall, worldToPlan(world)),
-    y: world.y,
-  })
-  return cornerTriplesOf(positions).map(([a, b, c]) => [onFace(a), onFace(b), onFace(c)] as const)
-}
-
-/** Puts face millimeters back in the plane of a long face of the wall that holds `positions`. */
-function worldPositions(
-  triangles: readonly Triangle[],
-  positions: number[],
-  wall: WallSceneNode,
-): number[] {
+function planeOfFace(section: GeometrySection, wall: WallSceneNode): SectionPlane {
   const along = unit(subtract(pathEnd(wall.path), pathStart(wall.path)))
-  const [corner] = verticesOf(positions.slice(0, COMPONENTS_PER_VERTEX))
-  const onFace = worldToPlan(corner!)
+  const onFace = worldToPlan(firstVertexOf(section))
   const start = shift(onFace, along, -distanceAlongWall(wall, onFace))
-  return triangles.flat().flatMap((point: Point) => {
-    const { x, y, z } = planToWorld(shift(start, along, point.x), point.y)
-    return [x, y, z]
-  })
+  return {
+    toPlane: (world) => ({ x: distanceAlongWall(wall, worldToPlan(world)), y: world.y }),
+    toWorld: (point) => planToWorld(shift(start, along, point.x), point.y),
+  }
 }
 
 /** The cells of one long face: a section for each cover, and one for what no cover holds. */
@@ -57,17 +38,11 @@ function cutFaceSection(
   face: NonNullable<GeometrySection['face']>,
   { host, covers }: { host: WallSceneNode; covers: readonly FaceCover[] },
 ): GeometrySection[] {
-  const cells = cutTrianglesByCovers(
-    trianglesOnFace(section.positions, host),
-    covers.map(({ pieces }) => pieces),
+  return cutSectionByCovers(section, covers, planeOfFace(section, host)).map((cell) =>
+    cell.surface === undefined
+      ? cell.section
+      : { ...cell.section, ref: cell.surface, pickRef: cell.surface, face },
   )
-  if (cells.every(({ cover }) => cover === undefined)) return [section]
-  return cells.map(({ cover, triangles }) => {
-    const positions = worldPositions(triangles, section.positions, host)
-    if (cover === undefined) return { ...section, positions }
-    const { surface } = covers[cover]!
-    return { ...section, positions, ref: surface, pickRef: surface, face }
-  })
 }
 
 /** The covers on one side of a wall, topmost first. */

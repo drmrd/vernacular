@@ -47,9 +47,9 @@ function decidingHit(hits: THREE.Intersection[]): THREE.Intersection | undefined
 
 /**
  * The surface ref carried on an object or its nearest ancestor (ADR-0056: a paintable
- * surface mesh carries `userData.surface`), or null when none does. A wall and the band
- * between two stories are not found this way; their meshes carry a table of surface refs by
- * material group and are resolved from the triangle hit.
+ * surface mesh carries `userData.surface`), or null when none does. A wall, the band
+ * between two stories, and a ceiling that finish regions divide are not found this way; their
+ * meshes carry a table of surface refs by material group and are resolved from the triangle hit.
  */
 function surfaceRefOf(object: THREE.Object3D): SurfaceRef | null {
   return nearestUserData(object, 'surface') as SurfaceRef | null
@@ -69,9 +69,10 @@ function nearestUserData(object: THREE.Object3D, key: string): unknown {
 }
 
 /**
- * The surface one hit gives: a mesh with a surface table (a wall, a gable wall, or a band)
- * reads it by the material group of the triangle hit, null for a group that is not a
- * paintable face; any other object reads the nearest `userData.surface` on it or an ancestor.
+ * The surface one hit gives: a mesh with a surface table (a wall, a gable wall, a band, or a
+ * ceiling that finish regions divide) reads it by the material group of the triangle hit, null
+ * for a group that is not a paintable face; any other object reads the nearest
+ * `userData.surface` on it or an ancestor.
  */
 function surfaceOfHit(hit: THREE.Intersection): SurfaceRef | null {
   const table = surfaceTableOf(hit.object)
