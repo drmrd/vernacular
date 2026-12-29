@@ -24,7 +24,7 @@ export interface HouseSolid {
   readonly top: number
 }
 
-type House = Pick<Project, 'floors' | 'site' | 'chimneys'>
+export type House = Pick<Project, 'floors' | 'site' | 'chimneys'>
 
 /** World heights in millimeters of what stands on one floor. */
 interface StoryHeights {
