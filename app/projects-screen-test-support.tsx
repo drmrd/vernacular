@@ -12,6 +12,7 @@ import {
   editTheProject,
   expectOpenProject,
   failedOpenSentence,
+  findCardLink,
   findTheProjectsPage,
   namedProject,
   plantFailedProject,
@@ -85,6 +86,12 @@ export async function addAFloor(): Promise<void> {
 /** Types the address of the Projects page, as a user does who switches projects. */
 export function showThePageOn(bar: MemoryAddressBar): Promise<void> {
   return visit(bar, PROJECTS_ADDRESS)
+}
+
+/** The same, and waits until the page lists the first project. */
+export async function showTheProjectsPage(bar: MemoryAddressBar): Promise<void> {
+  await showThePageOn(bar)
+  await findCardLink(nameOf(FIRST_ID))
 }
 
 /** Waits until the editor shows the added floor, undoes the edit, and waits until the floor is gone. */

@@ -1,12 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { storedProject, type TestPorts } from '../session/handle/handle-test-kit'
-import {
-  backToTheProject,
-  chooseFromTheProjectMenu,
-  findCardLink,
-  settleForAWhile,
-} from './app-test-support'
+import { backToTheProject, chooseFromTheProjectMenu, settleForAWhile } from './app-test-support'
 import { chooseDeleteAndAnswer } from './card-actions-test-support'
 import { FIRST_ID, nameOf } from './history-navigation-test-support'
 import {
@@ -14,7 +9,7 @@ import {
   changeVisibilityTo,
   openFirstProject,
   setUpProjectsScreenTests,
-  showThePageOn,
+  showTheProjectsPage,
 } from './projects-screen-test-support'
 
 const SAVE_FAILED_TOAST = 'Save failed. Your latest changes are not saved yet.'
@@ -30,11 +25,6 @@ async function failASave() {
   await chooseFromTheProjectMenu(/save/i)
   await screen.findAllByText(SAVE_FAILED_TOAST)
   return { ...opened, saves }
-}
-
-async function showTheProjectsPage(bar: Parameters<typeof showThePageOn>[0]): Promise<void> {
-  await showThePageOn(bar)
-  await findCardLink(FIRST_NAME)
 }
 
 /** Waits until the store holds the added floor, so that a save has worked. */

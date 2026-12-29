@@ -5,14 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BannerRegion, NotificationProvider } from '../editor/design-system'
 import type { DocumentHandle } from '../session'
 import { failSnapshotWrites } from '../session/handle/failed-snapshot-test-kit'
-import { PROJECT_ID, openProject } from '../session/handle/handle-refused-snapshots-test-kit'
-import {
-  createTestPorts,
-  failSaves,
-  placeDocument,
-  rename,
-} from '../session/handle/handle-test-kit'
-import { currentBytes } from '../tests/storage/conformance/conformance-documents'
+import { failSaves, rename } from '../session/handle/handle-test-kit'
+import { openStored } from '../session/handle/recovery-copy-test-kit'
 import { RECOVERY_COPY_SENTENCE } from './recovery-copy-notice-test-support'
 import { RECOVERY_COPY_NOT_WRITTEN, useRecoveryCopyNotice } from './use-recovery-copy-notice'
 
@@ -23,14 +17,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks()
 })
-
-/** Durable ports with one stored project, and a handle on it. */
-async function openStored() {
-  const ports = createTestPorts({ durable: true })
-  await placeDocument(ports, PROJECT_ID, currentBytes())
-  const handle = await openProject(ports)
-  return { ports, handle }
-}
 
 /** Renames the project to `name` and saves it, as a user does who edits and chooses Save. */
 async function editAndSave(handle: DocumentHandle, name: string): Promise<void> {

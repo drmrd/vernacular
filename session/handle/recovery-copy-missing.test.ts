@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { currentBytes } from '../../tests/storage/conformance/conformance-documents'
 import { DEFAULT_AUTOSAVE_DELAY_MS } from '../autosave/create-autosave'
 import { gateSaves, settle } from '../autosave/save-gate-test-kit'
 import { restoreSnapshot } from '../flows/restore-snapshot'
 import { failSnapshotWrites } from './failed-snapshot-test-kit'
 import {
-  PROJECT_ID,
   openLeavingSnapshots,
   openProject,
   writeReadableCopy,
 } from './handle-refused-snapshots-test-kit'
-import { createTestPorts, failSaves, handleOf, placeDocument, rename } from './handle-test-kit'
-import type { DocumentHandle, SaveStatus } from './handle-types'
+import { failSaves, handleOf, rename } from './handle-test-kit'
+import type { DocumentHandle } from './handle-types'
+import { heardFrom, openStored, storedPorts } from './recovery-copy-test-kit'
+import type { Heard } from './recovery-copy-test-kit'
 
 let consoleError: ReturnType<typeof vi.spyOn>
 
@@ -25,39 +25,10 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** Durable ports with the stored project `a`. */
-async function storedPorts() {
-  const ports = createTestPorts({ durable: true })
-  await placeDocument(ports, PROJECT_ID, currentBytes())
-  return ports
-}
-
-/** Durable ports with the stored project `a`, and a handle on it. */
-async function openStored() {
-  const ports = await storedPorts()
-  const handle = await openProject(ports)
-  return { ports, handle }
-}
-
 /** Renames the project and saves it; gives the outcome of the save. */
 function renameAndSave(handle: DocumentHandle, name: string) {
   rename(handle, name)
   return handle.save()
-}
-
-/** What the handle answered at one call of a listener. */
-interface Heard {
-  readonly status: SaveStatus
-  readonly missing: boolean
-}
-
-/** What the handle answered at each call of a listener, from now on. */
-function heardFrom(handle: DocumentHandle): Heard[] {
-  const heard: Heard[] = []
-  handle.subscribe(() =>
-    heard.push({ status: handle.saveStatus(), missing: handle.recoveryCopyMissing() }),
-  )
-  return heard
 }
 
 /** The values that `recoveryCopyMissing()` changed to, as a listener heard them, from false. */

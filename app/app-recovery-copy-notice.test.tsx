@@ -2,12 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { failSnapshotWrites } from '../session/handle/failed-snapshot-test-kit'
 import { storedProject } from '../session/handle/handle-test-kit'
-import {
-  backToTheProject,
-  chooseFromTheProjectMenu,
-  findCardLink,
-  settleForAWhile,
-} from './app-test-support'
+import { backToTheProject, chooseFromTheProjectMenu, settleForAWhile } from './app-test-support'
 import { FIRST_ID, nameOf } from './history-navigation-test-support'
 import {
   addAFloor,
@@ -15,7 +10,7 @@ import {
   expectTheEditAndUndoIt,
   openFirstProject,
   setUpProjectsScreenTests,
-  showThePageOn,
+  showTheProjectsPage,
 } from './projects-screen-test-support'
 import { RECOVERY_COPY_SENTENCE } from './recovery-copy-notice-test-support'
 
@@ -36,11 +31,6 @@ async function saveWithoutARecoveryCopy() {
   await chooseFromTheProjectMenu(/save/i)
   await screen.findByText(RECOVERY_COPY_SENTENCE)
   return { ...opened, failing }
-}
-
-async function showTheProjectsPage(bar: Parameters<typeof showThePageOn>[0]): Promise<void> {
-  await showThePageOn(bar)
-  await findCardLink(FIRST_NAME)
 }
 
 describe('The notice of a missing recovery copy in the application', () => {
