@@ -62,10 +62,12 @@ interface Choice {
   readonly active?: SurfaceRef | null
   readonly graph?: SceneGraph
   readonly paint?: Project['paint']
+  readonly selectedBefore?: string | undefined
 }
 
-function targetOf(entityId: string, { active = null, graph = story, paint }: Choice = {}) {
-  return paintTargetForSelection(new Set([entityId]), active, { graph, paint })
+function targetOf(entityId: string, { active = null, graph = story, ...rest }: Choice = {}) {
+  const scene = { graph, paint: rest.paint, selectedBefore: rest.selectedBefore }
+  return paintTargetForSelection(new Set([entityId]), active, scene)
 }
 
 const select = (surface: SurfaceRef) => ({ kind: 'select', surface })
@@ -139,5 +141,72 @@ describe('the paint target of a selected wall that stands in rooms', () => {
     const target = targetOf('wall:partition', { paint: paintOn(WHOLE_LEFT) })
 
     expect(target).toEqual(select(WHOLE_LEFT))
+  })
+})
+
+const sideOf = (wallId: string, side: 'left' | 'right'): SurfaceRef => ({
+  kind: 'wall-face',
+  wallId,
+  side,
+})
+
+describe('a newly selected wall with a finish of its own, while the walls of a room are active', () => {
+  it.each([
+    { before: 'nothing', selectedBefore: undefined },
+    { before: 'another wall', selectedBefore: 'wall:south' },
+  ])('starts on its finished side when $before was selected before', ({ selectedBefore }) => {
+    const paint = paintOn(WHOLE_LEFT)
+
+    const target = targetOf('wall:partition', { active: WEST_WALLS, paint, selectedBefore })
+
+    expect(target).toEqual(select(WHOLE_LEFT))
+  })
+
+  it('starts on its left side when both of its sides have an entry', () => {
+    const graph = storyGraph([PARTITION, CROSS])
+    const paint = { ...paintOn(sideOf('cross', 'left')), ...paintOn(sideOf('cross', 'right')) }
+    const active = wallsOfRoomAt(graph, { x: 3000, y: 1000 })
+
+    const target = targetOf('wall:cross', {
+      active,
+      graph,
+      paint,
+      selectedBefore: 'wall:partition',
+    })
+
+    expect(target).toEqual(select(sideOf('cross', 'left')))
+  })
+})
+
+// This wall stands free in the west room, so both of its sides face that room.
+const STUB = houseWall('stub', { x: 2000, y: 2000 }, { x: 2000, y: 4000 })
+
+describe('the walls of a room that a wall with a finish of its own still keeps', () => {
+  it('stay while the wall stays selected', () => {
+    const paint = paintOn(WHOLE_LEFT)
+
+    const target = targetOf('wall:partition', {
+      active: WEST_WALLS,
+      paint,
+      selectedBefore: 'wall:partition',
+    })
+
+    expect(target).toEqual({ kind: 'keep' })
+  })
+
+  it('stay for a newly selected wall whose side toward that room has no entry', () => {
+    const target = targetOf('wall:partition', { active: WEST_WALLS, paint: paintOn(WHOLE_RIGHT) })
+
+    expect(target).toEqual({ kind: 'keep' })
+  })
+
+  it('stay when one of the two sides toward the room has no entry', () => {
+    const graph = storyGraph([PARTITION, STUB])
+    const active = wallsOfRoomAt(graph, { x: 3000, y: 3000 })
+    const paint = paintOn(sideOf('stub', 'left'))
+
+    const target = targetOf('wall:stub', { active, graph, paint })
+
+    expect(target).toEqual({ kind: 'keep' })
   })
 })

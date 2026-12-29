@@ -15,7 +15,12 @@ import {
   type Project,
   type SurfaceRef,
 } from '../../core'
-import { houseFloor, houseProject, southBay } from '../../core/bay/bay-house-test-support'
+import {
+  houseFloor,
+  houseProject,
+  houseWall,
+  southBay,
+} from '../../core/bay/bay-house-test-support'
 import {
   LEFT_POINT,
   PARTITION_WALL_ID,
@@ -192,6 +197,51 @@ describe('a click on the inner side of a facet of a bay', () => {
     const house = clicksOn(houseProject(houseFloor([southBay()])))
 
     expect(house.click(clicked)).toEqual(side(front))
+  })
+})
+
+// An L-shaped room, counterclockwise. Its inner corner, at (4000, 3000), juts into it.
+const L_CORNERS: readonly Point[] = [
+  { x: 0, y: 0 },
+  { x: 8000, y: 0 },
+  { x: 8000, y: 3000 },
+  { x: 4000, y: 3000 },
+  { x: 4000, y: 6000 },
+  { x: 0, y: 6000 },
+]
+const L_WALL_IDS = ['south', 'east', 'step', 'rise', 'north', 'west']
+
+// At this angle the computed length of the step wall and the end of its stretch differ by rounding.
+const SLANT_DEGREES = 73
+
+function turned({ x, y }: Point, degrees: number): Point {
+  const angle = (degrees * Math.PI) / 180
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+  return { x: x * cos - y * sin, y: x * sin + y * cos }
+}
+
+function cornerHouse(degrees: number): Project {
+  const corner = (index: number) => turned(L_CORNERS[index % L_CORNERS.length]!, degrees)
+  const walls = L_WALL_IDS.map((id, index) => houseWall(id, corner(index), corner(index + 1)))
+  return houseProject(houseFloor([], { walls }))
+}
+
+describe('a first click close to a corner that juts into the room', () => {
+  const pastTheStep = { wallId: 'step', at: { x: 3950, y: 2925 } }
+  const beforeTheRise = { wallId: 'rise', at: { x: 3925, y: 2950 } }
+
+  it.each([
+    { ...pastTheStep, place: 'past its end', degrees: 0 },
+    { ...beforeTheRise, place: 'before its start', degrees: 0 },
+    { ...pastTheStep, place: 'past its end on a slant', degrees: SLANT_DEGREES },
+    { ...beforeTheRise, place: 'before its start on a slant', degrees: SLANT_DEGREES },
+  ])('targets the walls of the room on the $wallId wall $place', ({ wallId, at, degrees }) => {
+    const project = cornerHouse(degrees)
+    const room = deriveSceneGraph(project).rooms[0]!
+
+    const target = clicksOn(project).click(hit(wallId, turned(at, degrees)))
+
+    expect(target).toEqual(roomSurfaceRef('room-walls', room))
   })
 })
 
