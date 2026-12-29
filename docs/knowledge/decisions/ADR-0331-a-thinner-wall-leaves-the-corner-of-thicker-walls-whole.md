@@ -112,7 +112,7 @@ The rules store nothing new, so the file format and the schema revision do not c
 
 - A saved plan opens with the same stored values. Junctions of mixed thickness, areas of rooms
   around other rooms, and areas of rooms with a slight bend can read differently.
-- Junctions of equal thickness, and all junctions of two walls except the slight bend, draw as before.
+- Junctions of equal thickness, and all junctions of two walls except the slight bend, draw as before, unless one of the walls is a short wall piece (decision 5).
 - In the same random junctions, 7 of 400 still lose more than 12 square centimeters. They are two
   thin walls that both leave the end of a thick one at about 135 degrees, three thick walls within 25
   degrees, and a partition on a thick run that bends by about 10 degrees.
