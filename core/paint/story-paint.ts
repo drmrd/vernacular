@@ -3,7 +3,7 @@ import { surfaceKey } from '../model/paint'
 import type { Floor, Project } from '../model/types'
 import { storyExteriorRef } from './outdoor-face-surfaces'
 
-export function storyExteriorKey(floorId: string): string {
+function storyExteriorKey(floorId: string): string {
   return surfaceKey(storyExteriorRef(floorId))
 }
 

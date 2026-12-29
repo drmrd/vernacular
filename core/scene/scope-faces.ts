@@ -6,8 +6,10 @@ import type {
   FloorPlanGeometry,
   NetworkEdge,
   NetworkWall,
+  PlanRoom,
   WallNetwork,
 } from '../topology/floor-plan-geometry'
+import { getOrCreate } from '../topology/get-or-create'
 import { edgesByWallId } from '../topology/wall-face-records'
 import {
   isScopeOnStory,
@@ -46,6 +48,9 @@ interface Passage {
 /** A passage that a person sees, with its ends along the wall. */
 interface VisiblePassage extends Passage, WallSideStretch {}
 
+/** The visible passages by the roofed room they face, in wall order. Those outdoors have none. */
+type StoryPassages = ReadonlyMap<PlanRoom | undefined, readonly VisiblePassage[]>
+
 /** A visible stretch of a wall side, with those that a person passes before and after it. */
 export interface StretchInWalk {
   stretch: WallSideStretch
@@ -65,6 +70,8 @@ interface ScopeWalk {
 
 const SIDES = ['left', 'right'] as const
 
+const passagesByGeometry = new WeakMap<FloorPlanGeometry, StoryPassages>()
+
 function isSamePassage(one: Passage, other: Passage): boolean {
   return one.edge === other.edge && one.side === other.side
 }
@@ -77,10 +84,8 @@ function isOnFace({ edge, side }: Passage, face: WallFaceId): boolean {
   return edge.wallId === face.wallId && side === face.side
 }
 
-/** The visible passages of the scope in wall order, those of one face in the order of the walk. */
-function passagesOfScope(geometry: FloorPlanGeometry, scope: FinishRegionScope): VisiblePassage[] {
-  // Absent outdoors, as the roofed room beside an outdoor face is.
-  const room = roomOfScope(geometry, scope)
+/** The visible passages of each roofed room of the story, and those outdoors under no room. */
+function passagesOfStory(geometry: FloorPlanGeometry): StoryPassages {
   const edgesOfWall = edgesByWallId(geometry.network.edges)
   const roofedRoomAt = roofedRoomFinder(geometry)
   const stretches = geometry.network.walls.flatMap((wall) => {
@@ -91,13 +96,34 @@ function passagesOfScope(geometry: FloorPlanGeometry, scope: FinishRegionScope):
       edge: edges[index] as NetworkEdge,
     }))
     return SIDES.flatMap((side) => {
-      const inScope = pieces
-        .filter((piece) => roofedRoomBeside(piece, side, roofedRoomAt) === room)
-        .map((piece) => ({ ...piece, side }))
-      return side === 'left' ? inScope : [...inScope].reverse()
+      const onSide = pieces.map((piece) => ({
+        ...piece,
+        side,
+        room: roofedRoomBeside(piece, side, roofedRoomAt),
+      }))
+      return side === 'left' ? onSide : onSide.reverse()
     })
   })
-  return visibleStretches(geometry, stretches)
+  const byRoom = new Map<PlanRoom | undefined, VisiblePassage[]>()
+  for (const passage of visibleStretches(geometry, stretches)) {
+    const ofRoom = byRoom.get(passage.room) ?? []
+    ofRoom.push(passage)
+    byRoom.set(passage.room, ofRoom)
+  }
+  return byRoom
+}
+
+/**
+ * The visible passages of the scope in wall order, those of one face in the order of the walk.
+ * The walk over the walls is kept for each plan geometry, because each ceiling region reads it.
+ */
+function passagesOfScope(
+  geometry: FloorPlanGeometry,
+  scope: FinishRegionScope,
+): readonly VisiblePassage[] {
+  const ofStory = getOrCreate(passagesByGeometry, geometry, () => passagesOfStory(geometry))
+  // No room outdoors, and a room open to the sky has no passages under its own name.
+  return ofStory.get(roomOfScope(geometry, scope)) ?? []
 }
 
 /**

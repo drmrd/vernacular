@@ -1,5 +1,6 @@
 import type { Project } from '../../model/types'
-import { FLOOR_PAINT_KEYS, paintedIds } from './painted-ids'
+import { FLOOR_PAINT_KEYS } from '../../paint/floor-paint-keys'
+import { paintedIds } from './painted-ids'
 
 /** The ids of the floors, and each id that something in the project names a floor by. */
 export function floorIdsInUse(project: Project): Set<string | undefined> {
