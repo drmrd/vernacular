@@ -5,13 +5,17 @@ import {
   assignSurfaceTreatment,
   colorFromHex,
   patternTreatment,
+  roomSurfaceKey,
   solidTreatment,
   surfaceKey,
   tiledImageTreatment,
+  type Color,
+  type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
-import { DISTINCT_COLORS, LEFT, claddingOf } from './cladding-values-fixtures-test-support'
-import { renderCladdingValues } from './cladding-values-test-support'
+import { GROUND_FLOOR_ID } from '../../core/commands/testing/room-record-fixtures'
+import { DISTINCT_COLORS, LEFT, claddingOf, paintOf } from './cladding-values-fixtures-test-support'
+import { renderCladdingValues, renderRoomWallValues } from './cladding-values-test-support'
 import { PatternPicker } from './pattern-picker'
 import { TexturePicker } from './texture-picker'
 import { BRICK, GRASS, newPaintDispatcher } from './texture-picker-test-support'
@@ -19,6 +23,7 @@ import { BRICK, GRASS, newPaintDispatcher } from './texture-picker-test-support'
 /** A color whose text no build can read, with the OKLab value that it shows instead. */
 const UNREADABLE = { ...colorFromHex('#c8a070'), srgbHex: 'tan' }
 const COURSE_MM = 420
+const TILE_MM = 75
 const NEW_MORTAR = DISTINCT_COLORS[0]!
 const BRICK_IMAGE = tiledImageTreatment(BRICK.reference, { tint: UNREADABLE })
 
@@ -56,6 +61,22 @@ describe('a finish color that cannot be read keeps its stored text', () => {
 
     const kept = patternTreatment('coursed-stone', COURSE_MM, [UNREADABLE, NEW_MORTAR.color])
     expect(stored()).toStrictEqual(kept)
+  })
+
+  it('when another grout is chosen for one room, which shows the tile of its story', async () => {
+    const story: SurfaceRef = { kind: 'story-walls', floorId: GROUND_FLOOR_ID }
+    const tileWith = (grout: Color) => patternTreatment('subway-tile', TILE_MM, [UNREADABLE, grout])
+    const paint = paintOf([story, tileWith(DISTINCT_COLORS[1]!.color)])
+    const { session } = renderRoomWallValues(paint)
+    const grout = within(screen.getByRole('group', { name: 'Grout' }))
+
+    await userEvent.setup().click(grout.getByRole('button', { name: NEW_MORTAR.name }))
+
+    const [recordId = ''] = (session.getProject().roomRecords ?? []).map(({ id }) => id)
+    expect(session.getProject().paint).toStrictEqual({
+      ...paint,
+      [roomSurfaceKey('room-walls', recordId)]: tileWith(NEW_MORTAR.color),
+    })
   })
 
   it('when the image over it is turned', async () => {
