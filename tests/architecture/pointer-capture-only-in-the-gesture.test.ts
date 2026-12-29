@@ -10,11 +10,12 @@ const sources = readLayerSources(repositoryRoot)
 const CAPTURE_CALL = /\bsetPointerCapture\s*\(/
 const NOT_PRODUCTION_PATTERN = /\.(test|spec|stories)\.tsx?$|-test-support\.tsx?$|(^|\/)__tests__\//
 
-// The one place a plan press takes the pointer, and the viewport pan, which holds the pointer for
-// its own pan and pinch rather than for a tool.
+// The one place a plan press takes the pointer, and two that hold it for no tool: the viewport pan, for
+// its own pan and pinch, and the diagram of a wall face, which is outside the plan, for its handles.
 const CAPTURING_FILES: readonly string[] = [
   'editor/plan/use-plan-gesture.ts',
   'editor/plan/use-pan-gesture.ts',
+  'editor/plan/use-handle-drag.ts',
 ]
 
 function productionFilesCapturing(): string[] {
@@ -26,7 +27,7 @@ function productionFilesCapturing(): string[] {
 }
 
 describe('which editor files take the pointer capture', () => {
-  it('is the gesture hook and the viewport pan, and nothing else', () => {
+  it('is the gesture hook, the viewport pan, and the handles of a face diagram, and nothing else', () => {
     expect(productionFilesCapturing()).toEqual([...CAPTURING_FILES].sort())
   })
 
