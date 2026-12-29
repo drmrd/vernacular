@@ -295,9 +295,18 @@ After Part A a plan with regions loads, saves, and is tested without a view.
   export interface ScopeFace {
     face: WallFaceId
     /** At the start of the wall. Absent at a free end, and where no face of the scope meets it. */
-    atStart?: { face: WallFaceId; end: 'start' | 'end' }
-    /** At the end of the wall. `end` is the end of the neighbor that meets this one. */
-    atEnd?: { face: WallFaceId; end: 'start' | 'end' }
+    atStart?: FaceNeighbor
+    /** At the end of the wall. */
+    atEnd?: FaceNeighbor
+  }
+  /** Not exported. */
+  interface FaceNeighbor {
+    face: WallFaceId
+    /**
+     * The end of the neighbor that meets this side. Absent when the neighbor is met between its
+     * own ends, as where a stub or a garden wall joins it, or a bay opens from it.
+     */
+    end?: 'start' | 'end'
   }
   /** Each wall side of the scope once, in order around it. */
   export function scopeFaces(input: FinishRegionInput, scope: FinishRegionScope): ScopeFace[]
@@ -311,8 +320,10 @@ After Part A a plan with regions loads, saves, and is tested without a view.
   5. A free-standing wall in the room: both sides after the walls around the room, with no neighbor. The same for a stub, which has one at the end that joins a wall. The walls of a ring inside the room come after the walls around it.
   6. On `houseFloor([southBay()])`: `south` left once, the facets between their neighbors, and the side of `south` toward the bay last, with no neighbor.
   7. A garden wall that joins the house: no face of another story, each face once.
+  8. On `houseFloor([southBay()])` with a partition that meets `south` at one end of the bay: `south` left has the partition as its neighbor at that end, not the first facet. With a partition at each end, the bay is as wide as its room, and `south` left still stands between the two partitions, with both as neighbors.
+  9. A neighbor that is met between its own ends (by a stub, a garden wall, or the first and last facet of a bay) is named with no `end`.
 - **Implementer may touch:** `core/scene/scope-faces.ts` (new), `core/index.ts`.
-- **GREEN approach:** at the junction where an extent ends, the neighbor is the face of the scope on the next edge around that junction, on the side toward which the face looks. Follow the neighbors from the first face of the file until the walk comes back, then start again from the first face not yet listed, and put faces with no neighbor last.
+- **GREEN approach:** at the junction where an extent ends, the neighbor is the face of the scope on the next edge around that junction, on the side toward which the face looks. Follow the neighbors from the first face of the file until the walk comes back, then start again from the first face not yet listed, and put faces with no neighbor last. The passages along a face are its own edges and those of the facets whose `NetworkWall.hostWallId` is this wall, on the same side; the first and the last of them give its two neighbors and its place in the list. A neighbor gets an `end` only when the passage that meets this side is the outermost one of its own face at that end.
 - **Commits:** `test: list the wall faces of a room or a story in order around it`, `feat: list the wall faces of a room or a story in order around it`.
 - [ ] RED, GREEN, BLUE
 
@@ -549,7 +560,7 @@ After Part C a user makes a wainscot, a frieze, a stripe, an accent panel, a wra
 - **Test files:** `editor/paint/finish-area-shapes-one-wall.test.ts` (new), `editor/elements/wall/wall-inspector-areas.test.tsx` (new), `editor/paint/entity-surface-areas.test.ts` (new), `bridge/react/scene-selection-areas.test.tsx` (new), `editor/library/use-texture-apply-areas.test.tsx` (new).
 - **RED cases,** 1 to 3 for the shapes, 4 to 8 for the inspector, and 9 to 12 for the target:
   1. Accent panel on a face is one band with one span from the center minus 600 to the center plus 600, from the bottom 0 to the top 0.
-  2. Wrap around the corners on a face is one band with the whole face and, for each neighbor in the room, a span of 600 measured from the end at which the neighbor meets the face. A face with no neighbor at an end, such as a free-standing wall, gets no span there. The neighbors come from `scopeFaces`, so the first wall and the last wall of the file are neighbors too, and a wall drawn the other way round is measured from the end that meets the face.
+  2. Wrap around the corners on a face is one band with the whole face and, for each neighbor in the room, a span of 600 measured from the end at which the neighbor meets the face. A face with no neighbor at an end, such as a free-standing wall, gets no span there. A neighbor with no `end` gets no span either: the face meets it between its own ends, so there is no end to measure from. The neighbors come from `scopeFaces`, so the first wall and the last wall of the file are neighbors too, and a wall drawn the other way round is measured from the end that meets the face.
   3. Base, Upper band, and Band below the top are bands `all` from the bottom 0 to the bottom 900, from the bottom 900 to the top 0, and from the top 300 to the top 0. Turn the corner is the wrap of case 2 on the outdoor faces of the story.
   4. A wall clicked on a face toward a room: "Applies to" reads All walls of the room, This wall, An area. "An area" lists the areas of the room of the clicked stretch, and the shapes are Wainscot, Frieze, Stripe, Accent panel, Wrap around the corners. A shape of one wall starts on the clicked face.
   5. A wall clicked on an outdoor face: "Applies to" reads This story, This wall, An area. The list holds the exterior areas of the story, the shapes are Base, Upper band, Band below the top, Turn the corner, and the pickers offer claddings with Mortar and the size. The words of the heights are "above the floor level" and "below the top of the wall".
@@ -738,7 +749,7 @@ After Part E a user puts two finishes on one ceiling and carries a wall color on
   12. On `houseFloor([southBay()])`, a border follows the facets into the bay, and no strip crosses the mouth of the bay.
   13. A region with a band on a wall and a `ceiling-band` on the same span gives a wall cover and a ceiling cover with the same `surface`.
 - **Implementer may touch:** `core/scene/finish-region-ceiling-covers.ts` (new), `core/scene/finish-region-anchors.ts`, `core/scene/finish-region-problems.ts`, `core/index.ts`.
-- **GREEN approach:** a ceiling band is, for each stretch, the strip of the given depth on the room's side of the face line. At an end whose neighbor (`scopeFaces`) is in the run up to the same corner, the strip ends on the line that halves the corner. At any other end it ends square. Clip the strip to the room with the convex pieces of `clearPolygon`, and keep only the pieces that hang together with the stretch itself, so that a deep strip does not come out in another arm of the room. Skip an open stretch, because the ceiling runs on over the mouth of a bay. A ceiling side is the room clipped by `halfPlaneLeftOf` for each line. A point is the place along the face line, not cut at the ends of the extent, moved by `inMm` along the normal into the room.
+- **GREEN approach:** a ceiling band is, for each stretch, the strip of the given depth on the room's side of the face line. At an end whose neighbor (`scopeFaces`) is in the run up to the same corner, the strip ends on the line that halves the corner. At any other end it ends square, and that includes an end whose neighbor has no `end`: the neighbor runs on past a stub or a garden wall, and the clip to the room trims the joining strip. The mouth of a bay is the one exception. There the host wall is named with no `end`, but its surface stops at the corner, so the strip of the facet and that of the host wall still meet on the line that halves it. `scopeFaces` does not give that corner; take it from the point where an edge of the host wall ends and one of its facets (`hostWallId`) starts. Clip the strip to the room with the convex pieces of `clearPolygon`, and keep only the pieces that hang together with the stretch itself, so that a deep strip does not come out in another arm of the room. Skip an open stretch, because the ceiling runs on over the mouth of a bay. A ceiling side is the room clipped by `halfPlaneLeftOf` for each line. A point is the place along the face line, not cut at the ends of the extent, moved by `inMm` along the normal into the room.
 - **Commits:** `test: cover a ceiling with a border, a side of a line, and an outline`, `feat: derive the covers of a ceiling from its finish regions`.
 - [ ] RED, GREEN, BLUE
 
