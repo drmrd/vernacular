@@ -13,6 +13,7 @@ import {
   type RoomSurfaceRef,
   type SurfaceRef,
   type SurfaceTreatment,
+  type WallFaceCovers,
 } from '../../core'
 import {
   houseFloor,
@@ -22,6 +23,8 @@ import {
 } from '../../core/bay/bay-house-test-support'
 import { roomNodeAt } from '../../core/commands/testing/room-finish-fixtures'
 import { dispatcherFor } from '../../core/commands/testing/room-record-fixtures'
+
+import type { MaterialProvider } from '../materials/material-provider'
 
 import { RecordingProvider } from './recording-provider-test-support'
 import { buildFloorWalls } from './wall-builder'
@@ -56,11 +59,13 @@ export function finishRoomWalls(
   return walls()
 }
 
+export interface StoryBuild {
+  materials: MaterialProvider
+  regions?: readonly WallFaceCovers[]
+}
+
 /** The walls of the story, built with the outdoor and the indoor faces of that same story. */
-export function wallsWithRooms(
-  project: Project,
-  materials: RecordingProvider = new RecordingProvider(),
-): THREE.Group {
+export function builtStoryWalls(project: Project, { materials, regions }: StoryBuild): THREE.Group {
   const { walls, openings, planGeometry } = deriveSceneGraph(project)
   const geometry = planGeometry![0]!
   const group = buildFloorWalls({
@@ -69,7 +74,15 @@ export function wallsWithRooms(
     materials,
     outdoor: { faces: outdoorFaces(geometry), paint: project.paint },
     indoor: drawnIndoorFaces(geometry, project.paint),
+    ...(regions && { regions }),
   })
   group.updateMatrixWorld(true)
   return group
+}
+
+export function wallsWithRooms(
+  project: Project,
+  materials: RecordingProvider = new RecordingProvider(),
+): THREE.Group {
+  return builtStoryWalls(project, { materials })
 }

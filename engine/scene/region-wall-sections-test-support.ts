@@ -8,10 +8,8 @@ import {
   builtinInteriorWallCoverings,
   colorFromHex,
   deriveSceneGraph,
-  drawnIndoorFaces,
   finishRegionRef,
   getEntry,
-  outdoorFaces,
   solidTreatment,
   treatmentForPattern,
   wallFaceCovers,
@@ -32,10 +30,14 @@ import { bandPart } from '../../core/scene/finish-region-covers-test-support'
 import type { MaterialProvider } from '../materials/material-provider'
 import { materialGroups, readIndex, readPositions } from '../testing'
 
-import { PARTITION, WEST_POINT, finishRoomWalls } from './indoor-wall-faces-test-support'
+import {
+  PARTITION,
+  WEST_POINT,
+  builtStoryWalls,
+  finishRoomWalls,
+} from './indoor-wall-faces-test-support'
 import { trianglesOf } from './outdoor-wall-faces-test-support'
 import { RecordingProvider } from './recording-provider-test-support'
-import { buildFloorWalls } from './wall-builder'
 
 export const PAPER = treatmentForPattern(
   getEntry(builtinInteriorWallCoverings, 'striped-wallpaper')!,
@@ -93,18 +95,7 @@ export interface Building {
 /** The walls of the story, built with the covers of its finish regions. */
 export function wallsWithRegions(project: Project, building: Building = {}): THREE.Group {
   const { materials = new RecordingProvider(), regions = coversOf(project) } = building
-  const { walls, openings, planGeometry } = deriveSceneGraph(project)
-  const geometry = planGeometry![0]!
-  const group = buildFloorWalls({
-    walls,
-    openings,
-    materials,
-    outdoor: { faces: outdoorFaces(geometry), paint: project.paint },
-    indoor: drawnIndoorFaces(geometry, project.paint),
-    regions,
-  })
-  group.updateMatrixWorld(true)
-  return group
+  return builtStoryWalls(project, { materials, regions })
 }
 
 /** One long face of the house: the plan plane it lies in, and the stretch of it that is read. */
