@@ -55,7 +55,7 @@ export interface OutsideFinishControlsProps {
   takeOff: TakeOff
 }
 
-/** The switch "Applies to" of an outdoor face, which the section now places itself. */
+/** The switch "Applies to" of an outdoor face. */
 export function OutsideAppliesTo({
   part = 'wall',
   face,
