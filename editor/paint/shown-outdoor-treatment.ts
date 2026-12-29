@@ -1,4 +1,5 @@
 import { outdoorFaceDrawList, type SurfaceRef, type SurfaceTreatment } from '../../core'
+import { firstTreatmentOf } from './first-treatment'
 
 /** One side of a wall, with the story that the wall stands on. */
 export interface OutdoorWallSide {
@@ -12,7 +13,5 @@ export function shownOutdoorTreatment(
   { wallId, side, floorId }: OutdoorWallSide,
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined,
 ): SurfaceTreatment | undefined {
-  return outdoorFaceDrawList(wallId, side, floorId)
-    .map((surface) => treatmentFor(surface))
-    .find((treatment) => treatment !== undefined)
+  return firstTreatmentOf(outdoorFaceDrawList(wallId, side, floorId), treatmentFor)
 }

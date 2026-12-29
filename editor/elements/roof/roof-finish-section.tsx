@@ -1,4 +1,3 @@
-import { useRef } from 'react'
 import type {
   Color,
   GableWallNode,
@@ -18,15 +17,9 @@ import { FinishPicker } from '../../paint/finish-picker'
 import { PatternPicker } from '../../paint/pattern-picker'
 import { InstalledTexturePicker } from '../../paint/texture-picker'
 import '../../plan/finish-section.css'
-import {
-  scopeOptions,
-  selectedScope,
-  shownGableTreatment,
-  type RoofFinishParts,
-} from './roof-finish-options'
-
-const SCOPE_LABEL = 'Applies to'
-const CHOSEN_SCOPE_SELECTOR = `[aria-label="${SCOPE_LABEL}"] [aria-pressed="true"]`
+import { shownGableTreatment } from '../../paint/shown-gable-treatment'
+import { SCOPE_LABEL, useTakeOff } from '../../plan/use-take-off'
+import { scopeOptions, selectedScope, type RoofFinishParts } from './roof-finish-options'
 
 type TreatmentFor = (ref: SurfaceRef) => SurfaceTreatment | undefined
 
@@ -151,16 +144,11 @@ export function RoofFinishSection({
   dispatch,
   parts,
 }: RoofFinishSectionProps) {
-  const sectionRef = useRef<HTMLElement>(null)
+  const { sectionRef, takeOff } = useTakeOff()
   const scope = useRoofFinishScope(roof, parts)
   const { surface } = scope
   const { gable } = scope.option
   const clearLabel = clearFinishLabel({ surface, gable })
-  // The button leaves the inspector with the finish, so the focus moves to the chosen option.
-  function clearOwnFinish(): void {
-    dispatch(clearSurfacePaint(surface))
-    sectionRef.current?.querySelector<HTMLElement>(CHOSEN_SCOPE_SELECTOR)?.focus()
-  }
   return (
     <section ref={sectionRef} className="finish-section">
       <SectionLabel>Finish</SectionLabel>
@@ -180,7 +168,9 @@ export function RoofFinishSection({
         dispatch={dispatch}
       />
       {clearLabel !== undefined && treatmentFor(surface) !== undefined && (
-        <Button onClick={clearOwnFinish}>{clearLabel}</Button>
+        <Button onClick={() => takeOff(() => dispatch(clearSurfacePaint(surface)))}>
+          {clearLabel}
+        </Button>
       )}
     </section>
   )

@@ -1,22 +1,18 @@
 import {
   eavePlanes,
-  nodesOf,
   onSamePlane,
   roofBodyPlanes,
-  roofEdgeFacing,
   roofFaces,
-  roofKind,
   surfaceKey,
   type GableWallNode,
   type Roof,
   type RoofBodyPlane,
-  type SceneGraph,
   type SurfaceRef,
-  type SurfaceTreatment,
   type UnitPreferences,
 } from '../../../core'
-import { namesBySide } from '../compass-side-names'
+import { hasHeight } from '../../paint/shown-gable-treatment'
 import { gutteredEaves } from './guttered-eaves'
+import { roofEdgeNames } from './roof-side-names'
 
 const WHOLE_ROOF_VALUE = 'whole-roof'
 
@@ -73,23 +69,13 @@ function liningOptions(roof: Roof): ScopeOption[] {
   return [{ value: surfaceKey(surface), label: 'Gutter lining', surface }]
 }
 
-export type GableWallRef = Extract<SurfaceRef, { kind: 'gable-wall' }>
-
-/** Whether a gable wall has a height somewhere; one with none is not drawn. */
-function hasHeight({ parts }: GableWallNode): boolean {
-  return parts.some(({ corners }) => corners.some(({ bottom, top }) => top > bottom))
-}
-
 // The gable walls that the roof draws, each edge once, named by the compass side they are on.
 function gableOptions(roof: Roof, { gableWalls, northBearing }: RoofFinishParts): ScopeOption[] {
   const drawn = gableWalls
     .filter(hasHeight)
     .filter(({ edgeId }, index, all) => all.findIndex((one) => one.edgeId === edgeId) === index)
-  const onSides = drawn.flatMap(({ edgeId }) => {
-    const side = roofEdgeFacing(roof, edgeId, northBearing)
-    return side === undefined ? [] : [{ id: edgeId, side }]
-  })
-  const names = namesBySide(onSides, 'gable')
+  const ids = drawn.map(({ edgeId }) => edgeId)
+  const names = roofEdgeNames(roof, northBearing, { ids, part: 'gable' })
   return drawn.flatMap((gable) => {
     const label = names.get(gable.edgeId)
     const surface = gable.outside
@@ -137,28 +123,4 @@ export function selectedScope(
     if (surface !== undefined) return { option, surface }
   }
   return { option: whole, surface: whole.surface }
-}
-
-/** The gable wall that `surface` is a side of, when its roof draws that wall. */
-export function drawnGableWallOf(
-  { roofId, edgeId }: GableWallRef,
-  graph: Pick<SceneGraph, 'elements'>,
-): GableWallNode | undefined {
-  return nodesOf(graph, roofKind)
-    .find((roof) => roof.roofId === roofId)
-    ?.gableWalls.find((gable) => gable.edgeId === edgeId && hasHeight(gable))
-}
-
-/**
- * What a side of a gable wall shows: its own finish, or else, on the outside, the first of the
- * fallbacks that has one.
- */
-export function shownGableTreatment(
-  surface: GableWallRef,
-  outsideFallbacks: readonly SurfaceRef[],
-  treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined,
-): SurfaceTreatment | undefined {
-  return [surface, ...(surface.side === 'outside' ? outsideFallbacks : [])]
-    .map((candidate) => treatmentFor(candidate))
-    .find((treatment) => treatment !== undefined)
 }

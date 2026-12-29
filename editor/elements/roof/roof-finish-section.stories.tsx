@@ -149,7 +149,7 @@ const GABLE_PARTS = {
   northBearing: undefined,
   preferences: DEFAULT_METRIC_PREFERENCES,
 }
-const SIDING = treatmentForPattern(getEntry(builtinCladdingPatterns, 'coursed-stone')!)
+const STONE = treatmentForPattern(getEntry(builtinCladdingPatterns, 'coursed-stone')!)
 const PAPER = treatmentForPattern(getEntry(builtinInteriorWallCoverings, 'striped-wallpaper')!)
 const TRIM_PAINT = solidTreatment(colorFromHex('#e8e2d0'), 'satin')
 
@@ -199,7 +199,7 @@ const eastGable = (side: 'outside' | 'inside'): SurfaceRef => ({
   side,
 })
 
-export const GableOutside: Story = gableStory(eastGable('outside'), SIDING, 'East gable')
+export const GableOutside: Story = gableStory(eastGable('outside'), STONE, 'East gable')
 
 export const GableInside: Story = gableStory(eastGable('inside'), PAPER, 'East gable')
 

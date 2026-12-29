@@ -19,8 +19,8 @@ import {
   type SurfaceTreatment,
 } from '../../core'
 import type { TextureItem } from '../../session'
-import { drawnGableWallOf, shownGableTreatment } from '../elements/roof/roof-finish-options'
 import { isSurfaceOfSelection } from '../paint/entity-surface'
+import { drawnGableWallOf, shownGableTreatment } from '../paint/shown-gable-treatment'
 import { shownIndoorTreatment } from '../paint/shown-indoor-treatment'
 import { shownOutdoorTreatment } from '../paint/shown-outdoor-treatment'
 import { chooseTextureCommand, tiledTexture } from '../paint/texture-choice'

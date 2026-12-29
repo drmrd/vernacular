@@ -15,7 +15,6 @@ import {
   type SurfaceRef,
   type WallSceneNode,
 } from '../../core'
-import { drawnGableWallOf, type GableWallRef } from '../elements/roof/roof-finish-options'
 import {
   indoorPaintTarget,
   isRoomWallsOfWalls,
@@ -26,6 +25,7 @@ import {
   outdoorPaintTarget,
   type PaintTargetScene,
 } from './outdoor-paint-target'
+import { drawnGableWallOf, type GableWallRef } from './shown-gable-treatment'
 
 export type { PaintTargetScene }
 

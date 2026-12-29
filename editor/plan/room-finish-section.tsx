@@ -1,4 +1,3 @@
-import { useRef } from 'react'
 import {
   clearSurfacePaint,
   type Color,
@@ -18,6 +17,7 @@ import { InstalledTexturePicker } from '../paint/texture-picker'
 import { PerceivedColorAndFinish } from '../paint/perceived-color-and-finish'
 import { OwnWallFaces } from './own-wall-faces'
 import { useRoomFinishTarget, type RoomFinishScope } from './use-room-finish-target'
+import { SCOPE_LABEL, useTakeOff } from './use-take-off'
 import './finish-section.css'
 
 interface RoomFinishSectionProps {
@@ -45,9 +45,6 @@ const SURFACE_OPTIONS = [
   { value: 'room-walls', label: 'Walls' },
   { value: 'room-ceiling', label: 'Ceiling' },
 ] satisfies { value: RoomSurfaceKind; label: string }[]
-
-const SCOPE_LABEL = 'Applies to'
-const CHOSEN_SCOPE_SELECTOR = `[aria-label="${SCOPE_LABEL}"] [aria-pressed="true"]`
 
 interface RoomScopeSwitchProps {
   scope: RoomFinishScope
@@ -136,17 +133,6 @@ function RoomFinishPickers({
       <InstalledTexturePicker surface={surface} treatment={treatment} dispatch={dispatch} />
     </>
   )
-}
-
-// A button that takes a finish off leaves the inspector with it, so the focus moves to the chosen
-// option of "Applies to".
-function useTakeOff() {
-  const sectionRef = useRef<HTMLElement>(null)
-  function takeOff(clearFinish: () => void): void {
-    clearFinish()
-    sectionRef.current?.querySelector<HTMLElement>(CHOSEN_SCOPE_SELECTOR)?.focus()
-  }
-  return { sectionRef, takeOff }
 }
 
 export function RoomFinishSection({
