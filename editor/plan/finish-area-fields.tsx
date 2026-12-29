@@ -1,6 +1,9 @@
 import { useState } from 'react'
-import type { FinishRegion, UnitPreferences, WallFaceId } from '../../core'
+import type { FinishRegion, FinishRegionPart, UnitPreferences, WallFaceId } from '../../core'
+import { isPartOn, type AreaSurface } from '../paint/area-surface'
 import type { Band, Outline } from '../paint/finish-area-shapes'
+import { CeilingPartFields } from './finish-area-ceiling'
+import type { CeilingBackdrop } from '../paint/ceiling-plan'
 import { faceKey } from './face-runs'
 import { FinishAreaDiagram, type FinishAreaDiagramProps } from './finish-area-diagram'
 import { FinishAreaOutline } from './finish-area-outline'
@@ -12,9 +15,16 @@ import type { LiveEntryEdit } from './use-live-entry'
 
 export interface FinishAreaFieldsProps
   extends
-    Pick<FinishAreaPartsProps, 'problems' | 'shapes' | 'startFace' | 'focusAfterChange'>,
+    Pick<
+      FinishAreaPartsProps,
+      'problems' | 'shapes' | 'ceiling' | 'startFace' | 'focusAfterChange'
+    >,
     Pick<FinishAreaDiagramProps, 'backdropOf'> {
   region: FinishRegion
+  /** The surface whose first part the fields open on. Absent, that is the walls. */
+  on?: AreaSurface
+  /** What the diagram of the ceiling shows. Without it, there is no diagram. */
+  ceilingBackdrop?: CeilingBackdrop | undefined
   /** The walls of the scope in order. */
   walls: readonly NamedWall[]
   preferences: UnitPreferences
@@ -83,7 +93,7 @@ function BandFields({ band, walls, onPointAtWall, ...props }: BandFieldsProps) {
 
 interface WallPartFieldsProps extends Omit<
   FinishAreaFieldsProps,
-  'region' | 'problems' | 'shapes' | 'onUpdate'
+  'region' | 'on' | 'problems' | 'shapes' | 'onUpdate'
 > {
   part: Band | Outline
   edit: LiveEntryEdit
@@ -125,28 +135,31 @@ interface PartFieldsProps extends Omit<FinishAreaFieldsProps, 'edit' | 'onUpdate
 }
 
 /** The parts of an area, and the fields of the chosen one. */
-function PartFields({ region, problems, shapes, onType, onChange, ...fields }: PartFieldsProps) {
+function PartFields(props: PartFieldsProps) {
+  const { region, on = 'walls', problems, shapes, onType, onChange, ...fields } = props
   const { parts } = region
-  const { walls, startFace, focusAfterChange } = fields
-  const [lastChosen, setLastChosen] = useState(0)
+  const { walls, ceiling, startFace, focusAfterChange } = fields
+  const [lastChosen, setLastChosen] = useState(() => parts.findIndex((part) => isPartOn(part, on)))
   // An undo can take the chosen part away.
-  const chosen = Math.min(lastChosen, parts.length - 1)
+  const chosen = Math.max(Math.min(lastChosen, parts.length - 1), 0)
   const part = parts[chosen]
-  const withPart = (next: Band | Outline): FinishRegion['parts'] =>
+  const withPart = (next: FinishRegionPart): FinishRegion['parts'] =>
     parts.map((other) => (other === part ? next : other))
+  const changes = {
+    onType: (next: FinishRegionPart) => onType(withPart(next)),
+    onChange: (next: FinishRegionPart) => onChange(withPart(next)),
+  }
   return (
     <>
       <FinishAreaParts
-        {...{ region, chosen, problems, shapes, walls, startFace, focusAfterChange, onChange }}
+        {...{ region, chosen, problems, shapes, walls, ceiling, startFace }}
+        {...{ focusAfterChange, onChange }}
         onChoose={setLastChosen}
       />
-      {(part?.kind === 'band' || part?.kind === 'outline') && (
-        <WallPartFields
-          {...{ ...fields, part }}
-          key={chosen}
-          onType={(next) => onType(withPart(next))}
-          onChange={(next) => onChange(withPart(next))}
-        />
+      {part?.kind === 'band' || part?.kind === 'outline' ? (
+        <WallPartFields {...{ ...fields, ...changes, part }} key={chosen} />
+      ) : (
+        part && <CeilingPartFields {...{ ...fields, ...changes, part }} key={chosen} />
       )}
     </>
   )

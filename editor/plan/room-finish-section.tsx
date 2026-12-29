@@ -11,6 +11,7 @@ import {
   type UnitPreferences,
 } from '../../core'
 import { Button, SectionLabel, Segmented } from '../design-system'
+import type { AreaSurface } from '../paint/area-surface'
 import { CladdingValues } from '../paint/cladding-values'
 import { ColorPicker } from '../paint/color-picker'
 import { finishIdOf } from '../paint/finish-id'
@@ -19,12 +20,20 @@ import { InstalledTexturePicker } from '../paint/texture-picker'
 import { PerceivedColorAndFinish } from '../paint/perceived-color-and-finish'
 import { OwnWallFaces } from './own-wall-faces'
 import {
+  areaSurfaceOf,
   useRoomFinishTarget,
   type RoomAppliesTo,
   type RoomFinishScope,
 } from './use-room-finish-target'
 import { SCOPE_LABEL, useTakeOff } from './use-take-off'
 import './finish-section.css'
+
+/** The areas of one surface of the room, with the chosen one. */
+export interface ShownRoomAreas {
+  on: AreaSurface
+  chosen: FinishRegion | undefined
+  onChoose: (area: SurfaceRef) => void
+}
 
 interface RoomFinishSectionProps {
   room: Pick<RoomSceneNode, 'id' | 'floorId' | 'recordId' | 'openToSky'>
@@ -36,11 +45,11 @@ interface RoomFinishSectionProps {
   ownWallFaces: (scope: RoomFinishScope) => readonly SurfaceRef[]
   /** Takes the own finish off these sides. */
   resetWallFaces: (faces: readonly SurfaceRef[]) => void
-  /** The areas of the room and their list, given the chosen one. Absent, the room offers no areas. */
+  /** The areas of the room and their list, given what it shows. Absent, the room offers no areas. */
   areas?:
     | {
         regions: readonly FinishRegion[]
-        list: (chosen: FinishRegion | undefined) => ReactNode
+        list: (shown: ShownRoomAreas) => ReactNode
       }
     | undefined
   recent: Color[]
@@ -76,6 +85,14 @@ function RoomScopeSwitch({ scope, offersAreas, onSelect }: RoomScopeSwitchProps)
       onSelect={(value) => onSelect(value as RoomAppliesTo)}
     />
   )
+}
+
+/** Every room has areas on its walls and its ceiling. One that is open to the sky has neither. */
+function offersAreasOn(
+  kind: RoomSurfaceKind,
+  { openToSky }: Pick<RoomSceneNode, 'openToSky'>,
+): boolean {
+  return kind !== 'room-floor' && openToSky !== true
 }
 
 interface RoomSurfaceSwitchProps {
@@ -114,7 +131,7 @@ interface ShownFinishState {
 // keeps one height, so a change of its text moves nothing below it.
 function scopeHint({ scope, kind, hasOwnFinish }: ShownFinishState): string {
   if (scope === 'story') return 'Rooms with their own finish keep it.'
-  if (scope === 'area') return 'An area lies over the finish of the walls.'
+  if (scope === 'area') return `An area lies over the finish of the ${areaSurfaceOf(kind)}.`
   if (!hasOwnFinish) return 'This room uses the finish of all rooms on this floor.'
   return `This room has its own ${SURFACE_WORDS[kind]} finish.`
 }
@@ -204,13 +221,14 @@ export function RoomFinishSection({
   const { sectionRef, takeOff } = useTakeOff()
   const hasOwnFinish = ownTreatmentFor(surface) !== undefined
   const { dispatch } = pickers
+  const shownAreas = { on: areaSurfaceOf(kind), chosen: area, onChoose: target.selectArea }
   const actions = { kind, surface, hasOwnFinish, takeOff, ownWallFaces, resetWallFaces, dispatch }
   return (
     <section ref={sectionRef} className="finish-section">
       <SectionLabel>Finish</SectionLabel>
       <RoomScopeSwitch
         scope={scope}
-        offersAreas={areas !== undefined && kind === 'room-walls'}
+        offersAreas={areas !== undefined && offersAreasOn(kind, room)}
         onSelect={target.selectScope}
       />
       <p className="finish-section__hint finish-section__hint--two-lines">
@@ -221,7 +239,7 @@ export function RoomFinishSection({
         kind={kind}
         onSelect={target.selectKind}
       />
-      {scope === 'area' ? areas?.list(area) : null}
+      {scope === 'area' ? areas?.list(shownAreas) : null}
       {scope !== 'area' || area !== undefined ? (
         <RoomFinishPickers surface={surface} treatment={treatmentFor(surface)} {...pickers} />
       ) : null}

@@ -9,14 +9,14 @@ import { spansOnWalls } from './one-wall-spans'
 import './finish-section.css'
 import './finish-areas-section.css'
 
-interface ListedArea extends Pick<FinishAreaFieldsProps, 'backdropOf'> {
+interface ListedArea extends Pick<FinishAreaFieldsProps, 'backdropOf' | 'ceilingBackdrop'> {
   region: FinishRegion
   problems: readonly FinishRegionProblem[]
 }
 
 export interface FinishAreasSectionProps extends Omit<
   FinishAreaFieldsProps,
-  'region' | 'problems' | 'backdropOf' | 'focusAfterChange'
+  'region' | 'problems' | 'backdropOf' | 'ceilingBackdrop' | 'focusAfterChange'
 > {
   /** The areas with a part on the chosen surface, topmost first, each with its problems. */
   areas: readonly ListedArea[]
@@ -69,7 +69,7 @@ function useFocusAfterChange(
 
 /** Whether a part names a wall of the list. A band that does is drawn there when another is lost. */
 function isOnNamedWall(part: FinishRegionPart, walls: readonly NamedWall[]): boolean {
-  return part.kind === 'band' && spansOnWalls(part.run, walls).length > 0
+  return 'run' in part && spansOnWalls(part.run, walls).length > 0
 }
 
 /** Whether no part of an area is drawn. */
@@ -241,7 +241,7 @@ export function FinishAreasSection({
         <ChosenArea
           {...fields}
           {...chosen}
-          key={chosen.region.id}
+          key={`${fields.on} ${chosen.region.id}`}
           shapes={shapes}
           isUnfinished={isUnfinished(chosen.region)}
           focusAfterChange={(controls) => focusAfterChange(() => controls)}

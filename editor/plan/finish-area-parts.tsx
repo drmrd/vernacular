@@ -7,6 +7,7 @@ import {
   type WallFaceId,
 } from '../../core'
 import { Button } from '../design-system'
+import type { CeilingPlan } from '../paint/ceiling-plan'
 import type { StartingShape } from '../paint/finish-area-shapes'
 import { AddShapeMenu } from './add-shape-menu'
 import type { NamedWall } from './finish-area-walls'
@@ -23,6 +24,8 @@ export interface FinishAreaPartsProps {
   /** The shapes that a new part can start as. */
   shapes: readonly StartingShape[]
   walls: readonly NamedWall[]
+  /** The ceiling of the room. Absent outdoors. */
+  ceiling?: CeilingPlan | undefined
   /** The wall that a shape of one wall starts on when the first part is on no wall of the list.
    *  Absent, that is the first one of the list. */
   startFace?: WallFaceId | undefined
@@ -52,7 +55,7 @@ function firstWallOf(
   walls: readonly NamedWall[],
 ): WallFaceId | undefined {
   if (part?.kind === 'outline') return walls.find(({ face }) => isSameFace(face, part))?.face
-  return part?.kind === 'band' ? spansOnWalls(part.run, walls)[0] : undefined
+  return part && 'run' in part ? spansOnWalls(part.run, walls)[0] : undefined
 }
 
 function PartChoice({
@@ -81,12 +84,19 @@ function PartChoice({
 
 type PartChangesInput = Pick<
   FinishAreaPartsProps,
-  'region' | 'chosen' | 'walls' | 'startFace' | 'onChoose' | 'onChange' | 'focusAfterChange'
+  | 'region'
+  | 'chosen'
+  | 'walls'
+  | 'ceiling'
+  | 'startFace'
+  | 'onChoose'
+  | 'onChange'
+  | 'focusAfterChange'
 >
 
 /** The changes of the list of parts, each with the part that is chosen after it. */
 function partChanges(input: PartChangesInput) {
-  const { region, chosen, walls, startFace, onChoose, onChange, focusAfterChange } = input
+  const { region, chosen, walls, ceiling, startFace, onChoose, onChange, focusAfterChange } = input
   const { parts } = region
   function change(next: readonly FinishRegionPart[], nextChosen: number): void {
     onChoose(nextChosen)
@@ -97,7 +107,10 @@ function partChanges(input: PartChangesInput) {
   return {
     add(shape: StartingShape): void {
       const face = firstWallOf(parts, walls) ?? startFace
-      change([...parts, ...shape.parts({ faces: walls, ...(face && { face }) })], parts.length)
+      const run = parts[0] && 'run' in parts[0] ? { run: parts[0].run } : {}
+      const partsOfShape = shape.addedParts ?? shape.parts
+      const added = partsOfShape({ faces: walls, ceiling, ...run, ...(face && { face }) })
+      change([...parts, ...added], parts.length)
     },
     removeChosen(): void {
       const next = parts.filter((_, index) => index !== chosen)

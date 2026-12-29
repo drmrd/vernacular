@@ -1,5 +1,6 @@
 import {
   isSameFace,
+  type FaceRun,
   type FaceSpan,
   type FinishRegion,
   type FinishRegionPart,
@@ -7,6 +8,8 @@ import {
   type ScopeFace,
   type WallFaceId,
 } from '../../core'
+import type { CeilingPlan } from './ceiling-plan'
+import { ROOM_CEILING_SHAPES } from './ceiling-shapes'
 
 export type StartingShapeId =
   | 'wainscot'
@@ -15,16 +18,24 @@ export type StartingShapeId =
   | 'accent-panel'
   | 'diagonal'
   | 'wrap-corners'
+  | 'wrap-ceiling'
   | 'custom-shape'
   | 'base'
   | 'upper-band'
   | 'band-below-top'
   | 'turn-corner'
+  | 'border'
+  | 'divide-ceiling'
+  | 'panel'
 
 export interface ShapeContext {
   /** The wall that a shape of one wall starts on. Absent, that is the first of `faces`. */
   face?: WallFaceId
   faces: readonly ScopeFace[]
+  /** The walls that the first part of an area runs along, for a part that is added to the area. */
+  run?: FaceRun
+  /** The ceiling of the room. Absent outdoors. */
+  ceiling?: CeilingPlan | undefined
 }
 
 /**
@@ -37,6 +48,8 @@ export interface StartingShape {
   description: string
   /** The parts that a new area or a new part of one starts with. */
   parts: (context: ShapeContext) => FinishRegionPart[]
+  /** The parts that it adds to an area, where they differ from those of a new one. */
+  addedParts?: (context: ShapeContext) => FinishRegionPart[]
 }
 
 const WAINSCOT_HEIGHT_MM = 900
@@ -45,6 +58,7 @@ const STRIPE_BOTTOM_MM = 900
 const STRIPE_TOP_MM = 1050
 const ACCENT_PANEL_WIDTH_MM = 1200
 const WRAP_WIDTH_MM = 600
+const WRAP_CEILING_DEPTH_MM = 600
 const BASE_HEIGHT_MM = 900
 const BAND_BELOW_TOP_DEPTH_MM = 300
 const CUSTOM_SHAPE_MARGIN_MM = 600
@@ -98,6 +112,26 @@ export function wrapSpans(
 
 const wrapParts = (context: ShapeContext): FinishRegionPart[] =>
   bandOnSpans(startingWalls(context).flatMap((wall) => wrapSpans(wall)))
+
+function ceilingStrip(run: FaceRun): FinishRegionPart {
+  return { kind: 'ceiling-band', run, depthMm: WRAP_CEILING_DEPTH_MM }
+}
+
+const wholeStartingWalls = (context: ShapeContext): FaceSpan[] =>
+  startingWalls(context).map(({ face }) => face)
+
+const WRAP_CEILING: StartingShape = {
+  id: 'wrap-ceiling',
+  label: 'Wrap onto the ceiling',
+  description: 'One whole wall, and a strip of the ceiling along it.',
+  parts: (context) => {
+    const spans = wholeStartingWalls(context)
+    return [...bandOnSpans(spans), ceilingStrip({ kind: 'faces', spans })]
+  },
+  addedParts: (context) => [
+    ceilingStrip(context.run ?? { kind: 'faces', spans: wholeStartingWalls(context) }),
+  ],
+}
 
 /** An outline on the wall of a shape of one wall. */
 const outlineOnWall =
@@ -176,6 +210,7 @@ const ROOM_WALL_SHAPES: readonly StartingShape[] = [
     description: 'One whole wall, and a part of the wall on each side of it.',
     parts: wrapParts,
   },
+  WRAP_CEILING,
   CUSTOM_SHAPE,
 ]
 
@@ -208,9 +243,17 @@ const STORY_EXTERIOR_SHAPES: readonly StartingShape[] = [
   CUSTOM_SHAPE,
 ]
 
+/* eslint-disable @typescript-eslint/naming-convention -- the keys are kinds of surface, which are data. */
+const SHAPES = {
+  'room-walls': ROOM_WALL_SHAPES,
+  'room-ceiling': ROOM_CEILING_SHAPES,
+  'story-exterior': STORY_EXTERIOR_SHAPES,
+}
+/* eslint-enable @typescript-eslint/naming-convention */
+
 /** The shapes that a new area or a new part of one can start as on a surface. */
-export function startingShapes(on: 'room-walls' | 'story-exterior'): StartingShape[] {
-  return [...(on === 'room-walls' ? ROOM_WALL_SHAPES : STORY_EXTERIOR_SHAPES)]
+export function startingShapes(on: keyof typeof SHAPES): StartingShape[] {
+  return [...SHAPES[on]]
 }
 
 /** What the interface calls an area, also one whose name the user has emptied. */

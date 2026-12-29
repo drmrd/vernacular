@@ -168,10 +168,10 @@ function RoomFinish(props: RoomFinishProps) {
       areas={
         geometry && {
           regions,
-          list: (chosen) => (
+          list: (shown) => (
             <ScopeAreas
               target={{ kind: 'room', room: roomNode }}
-              {...{ chosen, project, graph, geometry, dispatch }}
+              {...{ ...shown, project, graph, geometry, dispatch }}
             />
           ),
         }

@@ -274,6 +274,16 @@ function piecesOnCeiling(
   return ceilingParts.flatMap((part) => piecesOfPart(ceiling, part))
 }
 
+/** The pieces of one region on the ceiling of its room, with a paint entry or without one. */
+export function finishRegionCeiling(input: FinishRegionInput, regionId: string): Point[][] {
+  return (input.regions ?? [])
+    .filter(({ id }) => id === regionId)
+    .flatMap((region) => {
+      const room = roomOfScope(input.geometry, region.scope)
+      return room ? piecesOnCeiling(input, room, region) : []
+    })
+}
+
 /** What the painted regions cover of the ceiling of each room. A room with no cover is left out. */
 export function ceilingCovers(input: FinishRegionInput): CeilingCovers[] {
   const { geometry } = input
