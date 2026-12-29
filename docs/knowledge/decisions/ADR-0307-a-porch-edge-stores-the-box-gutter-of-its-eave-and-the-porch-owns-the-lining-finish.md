@@ -20,24 +20,22 @@ sourceFiles:
     docs/specs/2026-06-10-vernacular-floor-plan-format.md,
   ]
 status: current
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # ADR-0307: A porch edge stores the box gutter of its eave, and the porch owns the lining finish
 
 ## Status
 
-Proposed on 24 December 2026 for issue #1745, the second stage that decision 15 of
-[[ADR-0291-a-box-gutter-is-a-lined-trough-set-into-the-top-of-a-roof-along-an-eave-edge]] names.
-The plan is `docs/plans/2026-12-24-add-box-gutters-to-porch-roofs.md`. The owner was not asked
-during the design. Each choice below that the issue does not settle is a default, and the plan
-lists those defaults at its end so the owner can rule on them. This record is revised if a ruling
-differs.
+Current. It was proposed on 24 December 2026 for issue #1745, the second stage that decision 15 of
+[[ADR-0291-a-box-gutter-is-a-lined-trough-set-into-the-top-of-a-roof-along-an-eave-edge]] names,
+and built with the plan `docs/plans/2026-12-24-add-box-gutters-to-porch-roofs.md`. The owner has not
+reviewed it yet. Each choice below that the issue does not settle is a default. The plan lists those
+defaults at its end, and this record is revised if a ruling differs.
 
 It amends sections 1.3, 4.2, 4.4, 5, 8.1, 9.1, 10, 11, 12.2, and 16 of
 `docs/specs/2026-12-04-roofs-and-porches.md` (the roofs spec) and the Porch entry of
-`docs/specs/2026-06-10-vernacular-floor-plan-format.md`. Both spec edits land in the branch that
-builds the gutter.
+`docs/specs/2026-06-10-vernacular-floor-plan-format.md`. Both specs describe the gutter.
 
 ## Context
 
