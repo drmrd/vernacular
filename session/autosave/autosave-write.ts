@@ -132,11 +132,11 @@ function reportRecoveryCopy(config: AutosaveConfig, outcome: RecoveryCopyOutcome
 
 /**
  * Writes ahead to a snapshot when snapshots are set and not left, saves, then prunes. The save runs
- * also when the snapshot cannot be written. The prune is skipped then, so an older snapshot stays
- * until a write has stored both its own snapshot and the project. It is also skipped when the
- * handle left its snapshots while the write ran, so a write that started before the leave cannot
- * remove a recovery copy that was kept. A prune that rejects goes to console.error and does not
- * fail the write, because the project is stored by then; the next write that prunes tries again.
+ * also when the snapshot cannot be written, and so does the prune: an older snapshot that stayed
+ * would be offered at the next start in place of the newer stored project. The prune is skipped
+ * when the handle left its snapshots while the write ran, so a write that started before the leave
+ * cannot remove a recovery copy that was kept. A prune that rejects goes to console.error and does
+ * not fail the write, because the project is stored by then; the next write that prunes tries again.
  * It reports a written snapshot before the save, and a missing one only once the save resolved.
  */
 async function storeProject(
@@ -161,7 +161,6 @@ async function storeProject(
   }
   if (!written) {
     reportRecoveryCopy(config, 'missing')
-    return
   }
   await callGuardedAsync(() => snapshots.prune())
 }
