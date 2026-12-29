@@ -41,10 +41,10 @@ function stretchesTowardRoom(
 }
 
 /**
- * The surface that a wall starts on toward the room whose walls a surface is: the surface itself when
- * a stretch toward that room starts on the walls of the room, or else the side of the first such
- * stretch, which has a finish of its own. Undefined when the wall has no stretch toward that room, and
- * for any other kind of surface.
+ * Where a newly selected wall starts while `surface` is the target. When `surface` is the walls of a
+ * room that the wall faces, that is `surface` itself if a stretch toward the room has no finish of
+ * its own, or else the finished side of the first such stretch. Undefined when the wall has no
+ * stretch toward that room, and for any other kind of surface.
  */
 export function startSurfaceTowardRoom(
   surface: SurfaceRef,

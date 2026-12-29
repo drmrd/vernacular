@@ -48,9 +48,10 @@ export type PaintTargetChange =
  * surface, and any other single entity has no paintable face, so the target is cleared. An empty or
  * multiple selection clears the target too, because no inspector then shows it. A room that the scene
  * graph does not hold leaves the active surface as it is. A surface that already belongs to the
- * selected entity is kept, but a wall that is newly selected keeps the walls of a room only when a
- * side of it toward that room has no finish of its own, or else targets that side. While a wall, a
- * bay, or a room stays selected, a surface of its whole story is kept too.
+ * selected entity is kept, but a wall that is newly selected keeps the walls of a room that it faces
+ * only when a side of it toward that room has no finish of its own. When each such side has one, the
+ * wall targets the first of them. While a wall, a bay, or a room stays selected, a surface of its
+ * whole story is kept too.
  */
 export function paintTargetForSelection(
   selectedIds: ReadonlySet<string>,
@@ -137,9 +138,9 @@ export function isFacetFaceOfBay(surface: SurfaceRef, bayId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId.startsWith(facetWallIdPrefix(bayId))
 }
 
-/** A newly selected wall keeps either of its faces. While the walls of a room that it faces are the
- *  target, it has its target toward that room. Or else it has its target outdoors, or indoors when it
- *  has none outdoors, or its left face when it has neither. */
+/** A newly selected wall keeps either of its faces. When the walls of a room that it faces are the
+ *  target, its target stays toward that room. Otherwise its target is outdoors, or indoors when it
+ *  has no outdoor face, or its left face when it has neither. */
 function wallPaintTarget(
   wallId: string,
   active: SurfaceRef | null,
