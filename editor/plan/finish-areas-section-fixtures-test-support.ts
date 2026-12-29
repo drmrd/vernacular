@@ -1,0 +1,36 @@
+// Test-only data for the finish areas section suites.
+import type { FinishRegion, FinishRegionPart, HeightRef, WallFaceId } from '../../core'
+
+const faceOf = (wallId: string): WallFaceId => ({ wallId, side: 'left' })
+
+export const SOUTH = faceOf('south')
+export const EAST = faceOf('east')
+export const NORTH = faceOf('north')
+export const WEST = faceOf('west')
+
+export const WALLS = [
+  { face: SOUTH, name: 'South wall' },
+  { face: EAST, name: 'East wall' },
+  { face: NORTH, name: 'North wall' },
+  { face: WEST, name: 'West wall' },
+]
+
+export const FLOOR_LEVEL: HeightRef = { from: 'bottom', mm: 0 }
+export const DADO_HEIGHT: HeightRef = { from: 'bottom', mm: 900 }
+
+export function bandOf(changes: Partial<Extract<FinishRegionPart, { kind: 'band' }>> = {}) {
+  const run = { kind: 'all' } as const
+  return { kind: 'band' as const, run, bottom: FLOOR_LEVEL, top: DADO_HEIGHT, ...changes }
+}
+
+export function areaOf(id: string, name: string, part: FinishRegionPart = bandOf()) {
+  const region: FinishRegion = {
+    id,
+    name,
+    scope: { kind: 'room', roomRecordId: 'parlor' },
+    parts: [part],
+  }
+  return { region, problems: [] }
+}
+
+export const DADO = areaOf('dado', 'Dado')

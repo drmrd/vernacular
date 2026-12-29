@@ -48,8 +48,11 @@ function roomRefOf(project: Project) {
  * The inspector over a live session with one room selected, the left one of the two room house, and
  * the paint target following the selection.
  */
-export function renderWithRoomSelected(project: Project) {
-  const rendered = renderInspectorOn(project, { followsPaintTarget: true })
+export function renderWithRoomSelected(
+  project: Project,
+  options: { planLiveRegion?: boolean } = {},
+) {
+  const rendered = renderInspectorOn(project, { ...options, followsPaintTarget: true })
   act(() => {
     rendered.selection.select(roomRefOf(project))
   })

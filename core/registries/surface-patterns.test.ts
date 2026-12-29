@@ -68,6 +68,7 @@ describe('patternFamilyFor', () => {
     ['the outdoor face of a wall', exteriorRegionRef(wallId, 'left')],
     ['the outside of a story', { kind: 'story-exterior', floorId }],
     ['the outside of a gable wall', { ...gable, side: 'outside' }],
+    ['an area outdoors', { kind: 'finish-region', regionId: 'base', scope: 'story-exterior' }],
   ])('offers claddings for %s', (_, surface) => {
     expect(patternFamilyFor(surface)).toBe(builtinCladdingPatterns)
   })
@@ -84,6 +85,7 @@ describe('patternFamilyFor', () => {
     ['the walls of a room', { kind: 'room-walls', ...room }],
     ['the walls of a story', { kind: 'story-walls', floorId }],
     ['the inside of a gable wall', { ...gable, side: 'inside' }],
+    ['an area of a room', { kind: 'finish-region', regionId: 'dado', scope: 'room' }],
   ])('offers interior wall coverings for %s', (_, surface) => {
     expect(patternFamilyFor(surface)).toBe(builtinInteriorWallCoverings)
   })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { roomSurfaceRef, type RoomSceneNode, type SurfaceRef } from '../../core'
+import { finishRegionRef, roomSurfaceRef, type RoomSceneNode, type SurfaceRef } from '../../core'
+import { roomScope, storedRegion } from '../../core/commands/testing/finish-region-fixture'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 import {
   isSurfaceOfSelection,
@@ -162,5 +163,38 @@ describe('the walls among the surfaces of a selected room', () => {
     ['the walls of its story', wallsOfG],
   ])('leave out %s for a room open to the sky', (_, surface) => {
     expect(isSurfaceOfSelection(surface, SELECTED_COURTYARD, graph)).toBe(false)
+  })
+})
+
+describe('an area of a room as the paint target', () => {
+  const roomD = roomOn('g', 'room:record:d', 'd')
+  const areaOfB = storedRegion('dado-b', roomScope('b'))
+  const finishRegions = [areaOfB, storedRegion('dado-d', roomScope('d'))]
+  const areaScene = { ...sceneOfRooms([...rooms, roomD]), finishRegions }
+  const graph = { walls: [], rooms: [...rooms, roomD], finishRegions }
+
+  it('stays active while its room is selected', () => {
+    const change = paintTargetForSelection(SELECTED_B, finishRegionRef(areaOfB), areaScene)
+
+    expect(change).toEqual({ kind: 'keep' })
+  })
+
+  it('gives way to the walls of another room that is selected', () => {
+    const selected = new Set([roomD.id])
+
+    const change = paintTargetForSelection(selected, finishRegionRef(areaOfB), areaScene)
+
+    expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-walls', roomD) })
+  })
+
+  it('counts among the surfaces of its selected room', () => {
+    expect(isSurfaceOfSelection(finishRegionRef(areaOfB), SELECTED_B, graph)).toBe(true)
+  })
+
+  it.each<[string, SurfaceRef]>([
+    ['an area of another room', finishRegionRef(storedRegion('dado-d', roomScope('d')))],
+    ['an area the project does not hold', finishRegionRef(storedRegion('gone', roomScope('b')))],
+  ])('leaves %s out of the surfaces of a selected room', (_, surface) => {
+    expect(isSurfaceOfSelection(surface, SELECTED_B, graph)).toBe(false)
   })
 })
