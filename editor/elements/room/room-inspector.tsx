@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import {
   builtinStyles,
   ceilingHeight as resolveCeilingHeight,
+  finishRegionsOfRoom,
   indoorFaces,
   isDatedPeriod,
   ownSurfacePaint,
@@ -19,7 +20,6 @@ import {
   type RoomOverride,
   type RoomSceneNode,
   type RoomTarget,
-  type SceneGraph,
   type SurfaceRef,
 } from '../../../core'
 import { SectionLabel } from '../../design-system'
@@ -35,6 +35,7 @@ import { RoomSubPurposeEditor } from '../../plan/room-sub-purpose-editor'
 import type { RoomFinishScope } from '../../plan/use-room-finish-target'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
+import { RoomAreas, type RoomFinishProps } from './room-areas'
 
 interface PeriodTagsProps {
   periodName: string | undefined
@@ -121,13 +122,6 @@ function roomFieldsOf(
   return project.roomRecords?.find((candidate) => candidate.id === roomNode.recordId)
 }
 
-interface RoomFinishProps {
-  roomNode: RoomSceneNode
-  project: Readonly<Project>
-  graph: SceneGraph
-  dispatch: (command: ProjectCommand) => void
-}
-
 // The wall sides of the story that have a finish of their own, and the command that takes it off.
 function useOwnWallFaces({ roomNode, project, graph, dispatch }: RoomFinishProps) {
   const { id: roomId, floorId } = roomNode
@@ -152,14 +146,23 @@ function useOwnWallFaces({ roomNode, project, graph, dispatch }: RoomFinishProps
 }
 
 function RoomFinish(props: RoomFinishProps) {
-  const { roomNode, project, dispatch } = props
+  const { roomNode, project, graph, dispatch } = props
   const wallFaces = useOwnWallFaces(props)
+  const { recordId } = roomNode
+  const geometry = graph.planGeometry?.find(({ floorId }) => floorId === roomNode.floorId)
+  const regions = recordId === undefined ? [] : finishRegionsOfRoom(project, recordId)
   return (
     <RoomFinishSection
       room={roomNode}
       treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
       ownTreatmentFor={(ref) => ownSurfacePaint(project, ref)}
       {...wallFaces}
+      areas={
+        geometry && {
+          regions,
+          list: (chosen) => <RoomAreas {...props} {...{ geometry, regions, chosen }} />,
+        }
+      }
       recent={[]}
       preferences={preferencesForUnits(project.meta.units)}
       dispatch={dispatch}

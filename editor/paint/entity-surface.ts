@@ -6,6 +6,7 @@ import {
   WALL_NODE_PREFIX,
   facetWallId,
   facetWallIdPrefix,
+  finishRegionsOfRoom,
   isRoomSurface,
   roomSurfaceRef,
   surfaceKey,
@@ -44,8 +45,8 @@ export type PaintTargetChange =
  * targets the walls of the room on its left, or its left face when that has a finish of its own or
  * faces no room. One selected bay follows the same rule with the faces of its facets. One
  * selected room targets its own floor, or its own ceiling or walls when a ceiling or the room walls
- * of its story are already the target, one selected roof targets the whole roof unless a surface of
- * it is already the target, one selected chimney stack targets its one surface, and any other single
+ * of its story are already the target, or its own walls when an area of another room is, one
+ * selected roof targets the whole roof unless a surface of it is already the target, one selected chimney stack targets its one surface, and any other single
  * entity has no paintable face, so the target is cleared. An empty or multiple selection clears the
  * target too, because no inspector then shows it. A room that the scene graph does not hold leaves
  * the active surface as it is. A surface that already belongs to the selected entity is kept, but a
@@ -70,7 +71,7 @@ export function paintTargetForSelection(
     return wallPaintTarget(wallId, active, scene)
   }
   if (entityId.startsWith(ROOM_ID_PREFIX)) {
-    return roomPaintTarget(entityId, active, scene.graph.rooms)
+    return roomPaintTarget(entityId, active, scene)
   }
   if (entityId.startsWith(ROOF_NODE_PREFIX)) {
     return roofPaintTarget(entityId.slice(ROOF_NODE_PREFIX.length), active)
@@ -87,9 +88,9 @@ export function paintTargetForSelection(
 function isActiveOfSelection(
   active: SurfaceRef | null,
   selectedIds: ReadonlySet<string>,
-  { graph }: PaintTargetScene,
+  { graph, finishRegions }: PaintTargetScene,
 ): boolean {
-  return active !== null && isSurfaceOfSelection(active, selectedIds, graph)
+  return active !== null && isSurfaceOfSelection(active, selectedIds, { ...graph, finishRegions })
 }
 
 /** Keeps a target that is already a surface of the entity, or else selects the entity's default one. */
@@ -165,14 +166,14 @@ function leftFaceOf(wallId: string): SurfaceRef {
 function roomPaintTarget(
   roomId: string,
   active: SurfaceRef | null,
-  rooms: readonly RoomSceneNode[],
+  scene: PaintTargetScene,
 ): PaintTargetChange {
-  const room = rooms.find((candidate) => candidate.id === roomId)
+  const room = scene.graph.rooms.find((candidate) => candidate.id === roomId)
   if (room === undefined) {
     return { kind: 'keep' }
   }
   return keepOwnOrSelect(
-    active !== null && isOwnSurfaceOfRoom(active, room),
+    active !== null && (isOwnSurfaceOfRoom(active, room) || isAreaOfRoom(active, room, scene)),
     roomSurfaceRef(targetKindForRoom(active, room), room),
   )
 }
@@ -186,11 +187,15 @@ const NEXT_ROOM_KINDS = new Map<SurfaceRef['kind'], RoomSurfaceKind>([
 ])
 
 /** The ceiling or the walls when those on the story of the room are the target, so the rooms of a
- *  story can be finished one after the other, or else the floor. */
+ *  story can be finished one after the other, the walls when an area of a room is, or else the
+ *  floor. */
 export function targetKindForRoom(
   active: SurfaceRef | null,
   room: Pick<RoomSceneNode, 'floorId' | 'openToSky'>,
 ): RoomSurfaceKind {
+  if (active?.kind === 'finish-region') {
+    return active.scope === 'room' && room.openToSky !== true ? 'room-walls' : 'room-floor'
+  }
   if (active === null || !('floorId' in active) || active.floorId !== room.floorId) {
     return 'room-floor'
   }
@@ -225,13 +230,28 @@ function isSurfaceOfRoomOrItsStory(surface: SurfaceRef, room: RoomSceneNode): bo
   )
 }
 
-/** The graph that the surfaces of a selection are looked up in. Without `elements` no roof owns one. */
-type SurfaceOwnerGraph = Pick<SceneGraph, 'walls' | 'rooms' | 'planGeometry'> &
-  Partial<Pick<SceneGraph, 'elements'>>
+/** Whether a surface is an area of the room. */
+function isAreaOfRoom(
+  surface: SurfaceRef,
+  { recordId }: RoomSceneNode,
+  { finishRegions = [] }: Pick<PaintTargetScene, 'finishRegions'>,
+): boolean {
+  if (surface.kind !== 'finish-region' || recordId === undefined) return false
+  return finishRegionsOfRoom({ finishRegions }, recordId).some(({ id }) => id === surface.regionId)
+}
 
 /**
- * Whether a surface belongs to the one selected wall, room, bay, or roof (a room also has the floor and
- * the ceiling of its story, and the room walls of its story unless it is open to the sky, a bay owns
+ * What the surfaces of a selection are looked up in: the graph, with the finish regions of the
+ * project. Without `elements` no roof owns a surface, and without `finishRegions` no room an area.
+ */
+type SurfaceOwnerGraph = Pick<SceneGraph, 'walls' | 'rooms' | 'planGeometry'> &
+  Partial<Pick<SceneGraph, 'elements'>> &
+  Pick<PaintTargetScene, 'finishRegions'>
+
+/**
+ * Whether a surface belongs to the one selected wall, room, bay, or roof (a room also has its areas,
+ * the floor and the ceiling of its story, and the room walls of its story unless it is open to the
+ * sky, a bay owns
  * both faces of each of its facets, a wall also has the walls of each room that it faces, and a wall or
  * bay that stands outdoors also has the outside of its story, and a roof owns the sides of the gable
  * walls that it draws, but not its planes or its trim). An empty or multiple selection, any
@@ -248,8 +268,7 @@ export function isSurfaceOfSelection(
     return false
   }
   if (entityId.startsWith(ROOM_ID_PREFIX)) {
-    const room = graph.rooms.find((candidate) => candidate.id === entityId)
-    return room !== undefined && isSurfaceOfRoomOrItsStory(surface, room)
+    return isSurfaceOfRoom(surface, entityId, graph)
   }
   if (entityId.startsWith(BAY_NODE_PREFIX)) {
     return isSurfaceOfBay(surface, entityId.slice(BAY_NODE_PREFIX.length), graph)
@@ -263,6 +282,12 @@ export function isSurfaceOfSelection(
     isRoomWallsOfWalls(surface, walls, graph) ||
     isStoryExteriorOfWalls(surface, walls, graph)
   )
+}
+
+function isSurfaceOfRoom(surface: SurfaceRef, roomId: string, graph: SurfaceOwnerGraph): boolean {
+  const room = graph.rooms.find((candidate) => candidate.id === roomId)
+  if (room === undefined) return false
+  return isSurfaceOfRoomOrItsStory(surface, room) || isAreaOfRoom(surface, room, graph)
 }
 
 /** Whether the roof node `roofNodeId` draws the gable wall that `surface` is a side of. */

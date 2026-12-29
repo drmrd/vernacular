@@ -40,25 +40,28 @@ export const builtinSurfacePatterns: Registry<SurfacePattern> = mergeRegistries(
 )
 
 /**
- * Whether a surface takes every cladding, wood siding included: an outdoor wall face, a story, or
- * a gable from outside. A chimney takes only the masonry ones, through `patternFamilyFor`.
+ * Whether a surface takes every cladding, wood siding included: an outdoor wall face, a story, an
+ * area outdoors, or a gable from outside. A chimney takes only the masonry ones, through
+ * `patternFamilyFor`.
  */
 export function takesCladding(surface: SurfaceRef): boolean {
   return (
     surface.kind === 'story-exterior' ||
+    (surface.kind === 'finish-region' && surface.scope === 'story-exterior') ||
     (surface.kind === 'wall-face' && surface.region === 'exterior') ||
     (surface.kind === 'gable-wall' && surface.side === 'outside')
   )
 }
 
 /**
- * Whether a surface is one that interior coverings finish: the walls of a room or a story, a whole
- * wall side, or a gable from inside.
+ * Whether a surface is one that interior coverings finish: the walls of a room or a story, an area
+ * of a room, a whole wall side, or a gable from inside.
  */
 function takesInteriorCovering(surface: SurfaceRef): boolean {
   return (
     surface.kind === 'room-walls' ||
     surface.kind === 'story-walls' ||
+    (surface.kind === 'finish-region' && surface.scope === 'room') ||
     (surface.kind === 'wall-face' && surface.region === undefined) ||
     (surface.kind === 'gable-wall' && surface.side === 'inside')
   )

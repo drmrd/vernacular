@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react'
 import {
   clearSurfacePaint,
   type Color,
+  type FinishRegion,
   type ProjectCommand,
   type RoomSceneNode,
   type RoomSurfaceKind,
@@ -16,7 +18,11 @@ import { PatternPicker } from '../paint/pattern-picker'
 import { InstalledTexturePicker } from '../paint/texture-picker'
 import { PerceivedColorAndFinish } from '../paint/perceived-color-and-finish'
 import { OwnWallFaces } from './own-wall-faces'
-import { useRoomFinishTarget, type RoomFinishScope } from './use-room-finish-target'
+import {
+  useRoomFinishTarget,
+  type RoomAppliesTo,
+  type RoomFinishScope,
+} from './use-room-finish-target'
 import { SCOPE_LABEL, useTakeOff } from './use-take-off'
 import './finish-section.css'
 
@@ -30,6 +36,13 @@ interface RoomFinishSectionProps {
   ownWallFaces: (scope: RoomFinishScope) => readonly SurfaceRef[]
   /** Takes the own finish off these sides. */
   resetWallFaces: (faces: readonly SurfaceRef[]) => void
+  /** The areas of the room and their list, given the chosen one. Absent, the room offers no areas. */
+  areas?:
+    | {
+        regions: readonly FinishRegion[]
+        list: (chosen: FinishRegion | undefined) => ReactNode
+      }
+    | undefined
   recent: Color[]
   preferences: UnitPreferences
   dispatch: (command: ProjectCommand) => void
@@ -38,7 +51,8 @@ interface RoomFinishSectionProps {
 const SCOPE_OPTIONS = [
   { value: 'room', label: 'This room' },
   { value: 'story', label: 'All rooms on this floor' },
-] satisfies { value: RoomFinishScope; label: string }[]
+  { value: 'area', label: 'An area' },
+] satisfies { value: RoomAppliesTo; label: string }[]
 
 const SURFACE_OPTIONS = [
   { value: 'room-floor', label: 'Floor' },
@@ -47,18 +61,19 @@ const SURFACE_OPTIONS = [
 ] satisfies { value: RoomSurfaceKind; label: string }[]
 
 interface RoomScopeSwitchProps {
-  scope: RoomFinishScope
-  onSelect: (scope: RoomFinishScope) => void
+  scope: RoomAppliesTo
+  offersAreas: boolean
+  onSelect: (scope: RoomAppliesTo) => void
 }
 
-function RoomScopeSwitch({ scope, onSelect }: RoomScopeSwitchProps) {
+function RoomScopeSwitch({ scope, offersAreas, onSelect }: RoomScopeSwitchProps) {
   return (
     <Segmented
       label={SCOPE_LABEL}
       wrap
-      options={SCOPE_OPTIONS}
+      options={SCOPE_OPTIONS.filter(({ value }) => offersAreas || value !== 'area')}
       value={scope}
-      onSelect={(value) => onSelect(value === 'story' ? 'story' : 'room')}
+      onSelect={(value) => onSelect(value as RoomAppliesTo)}
     />
   )
 }
@@ -90,7 +105,7 @@ const SURFACE_WORDS: Record<RoomSurfaceKind, string> = {
 /* eslint-enable @typescript-eslint/naming-convention */
 
 interface ShownFinishState {
-  scope: RoomFinishScope
+  scope: RoomAppliesTo
   kind: RoomSurfaceKind
   hasOwnFinish: boolean
 }
@@ -99,6 +114,7 @@ interface ShownFinishState {
 // keeps one height, so a change of its text moves nothing below it.
 function scopeHint({ scope, kind, hasOwnFinish }: ShownFinishState): string {
   if (scope === 'story') return 'Rooms with their own finish keep it.'
+  if (scope === 'area') return 'An area lies over the finish of the walls.'
   if (!hasOwnFinish) return 'This room uses the finish of all rooms on this floor.'
   return `This room has its own ${SURFACE_WORDS[kind]} finish.`
 }
@@ -135,32 +151,30 @@ function RoomFinishPickers({
   )
 }
 
-export function RoomFinishSection({
-  room,
-  treatmentFor,
-  ownTreatmentFor,
+interface WholeSurfaceActionsProps extends Pick<
+  RoomFinishSectionProps,
+  'ownWallFaces' | 'resetWallFaces' | 'dispatch'
+> {
+  scope: RoomFinishScope
+  kind: RoomSurfaceKind
+  surface: SurfaceRef
+  hasOwnFinish: boolean
+  takeOff: (clearFinish: () => void) => void
+}
+
+/** What takes finishes off, below the pickers of a whole surface of the room or of its story. */
+function WholeSurfaceActions({
+  scope,
+  kind,
+  surface,
+  hasOwnFinish,
+  takeOff,
   ownWallFaces,
   resetWallFaces,
   dispatch,
-  ...pickers
-}: RoomFinishSectionProps) {
-  const { scope, kind, surface, selectScope, selectKind } = useRoomFinishTarget(room)
-  const { sectionRef, takeOff } = useTakeOff()
-  const hasOwnFinish = ownTreatmentFor(surface) !== undefined
+}: WholeSurfaceActionsProps) {
   return (
-    <section ref={sectionRef} className="finish-section">
-      <SectionLabel>Finish</SectionLabel>
-      <RoomScopeSwitch scope={scope} onSelect={selectScope} />
-      <p className="finish-section__hint finish-section__hint--two-lines">
-        {scopeHint({ scope, kind, hasOwnFinish })}
-      </p>
-      <RoomSurfaceSwitch openToSky={room.openToSky === true} kind={kind} onSelect={selectKind} />
-      <RoomFinishPickers
-        surface={surface}
-        treatment={treatmentFor(surface)}
-        dispatch={dispatch}
-        {...pickers}
-      />
+    <>
       {kind === 'room-walls' ? (
         <OwnWallFaces
           faces={ownWallFaces(scope)}
@@ -172,6 +186,46 @@ export function RoomFinishSection({
           Same as all rooms
         </Button>
       ) : null}
+    </>
+  )
+}
+
+export function RoomFinishSection({
+  room,
+  treatmentFor,
+  ownTreatmentFor,
+  ownWallFaces,
+  resetWallFaces,
+  areas,
+  ...pickers
+}: RoomFinishSectionProps) {
+  const target = useRoomFinishTarget(room, areas?.regions)
+  const { scope, kind, area, surface } = target
+  const { sectionRef, takeOff } = useTakeOff()
+  const hasOwnFinish = ownTreatmentFor(surface) !== undefined
+  const { dispatch } = pickers
+  const actions = { kind, surface, hasOwnFinish, takeOff, ownWallFaces, resetWallFaces, dispatch }
+  return (
+    <section ref={sectionRef} className="finish-section">
+      <SectionLabel>Finish</SectionLabel>
+      <RoomScopeSwitch
+        scope={scope}
+        offersAreas={areas !== undefined && kind === 'room-walls'}
+        onSelect={target.selectScope}
+      />
+      <p className="finish-section__hint finish-section__hint--two-lines">
+        {scopeHint({ scope, kind, hasOwnFinish })}
+      </p>
+      <RoomSurfaceSwitch
+        openToSky={room.openToSky === true}
+        kind={kind}
+        onSelect={target.selectKind}
+      />
+      {scope === 'area' ? areas?.list(area) : null}
+      {scope !== 'area' || area !== undefined ? (
+        <RoomFinishPickers surface={surface} treatment={treatmentFor(surface)} {...pickers} />
+      ) : null}
+      {scope !== 'area' ? <WholeSurfaceActions scope={scope} {...actions} /> : null}
     </section>
   )
 }
