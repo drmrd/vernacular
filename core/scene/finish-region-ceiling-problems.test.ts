@@ -9,6 +9,7 @@ import {
   pointOn,
   recordOf,
   rect,
+  together,
 } from './finish-region-ceiling-covers-test-support'
 import {
   LEFT,
@@ -37,6 +38,10 @@ const WEST_STRIP = rect([50, 500], [50, 3950])
 const NOT_IN_SCOPE = { regionId: 'panels', partIndex: 1, problem: 'wall-not-in-scope' }
 
 const SOUND_POINT = pointOn(SOUTH, atCenter(0))
+const outline = (corners: readonly (typeof SOUND_POINT)[]): FinishRegionPart => ({
+  kind: 'ceiling-outline',
+  corners,
+})
 const lines = (...ends: [typeof SOUND_POINT, typeof SOUND_POINT][]): FinishRegionPart => ({
   kind: 'ceiling-side',
   lines: ends.map(([from, to]) => ({ from, to })),
@@ -81,6 +86,44 @@ describe('a part of a ceiling that names a wall side outside the room', () => {
 
     expectFilled(ceilingPieces(input), rect([50, 2950], [50, 500]))
     expect(finishRegionProblems(input)).toEqual([{ ...NOT_IN_SCOPE, partIndex: 0 }])
+  })
+})
+
+const NORTH = side('north', 'left')
+/** The corners of a panel of the left room, 600 in from its walls, in the order around it. */
+const PANEL = [
+  pointOn(SOUTH, atStart(600), 600),
+  pointOn(SOUTH, atEnd(600), 600),
+  pointOn(NORTH, atStart(600), 600),
+  pointOn(NORTH, atEnd(600), 600),
+] as const
+const [SOUTH_WEST, SOUTH_EAST, NORTH_EAST, NORTH_WEST] = PANEL
+
+describe('a ceiling outline that bounds no polygon', () => {
+  it('covers the panel when its corners come in the order around it', () => {
+    const input = houseInput({ regions: [withWestBorder(outline(PANEL))] })
+
+    expectFilled(ceilingPieces(input), together(WEST_STRIP, rect([650, 2350], [650, 3350])))
+    expect(finishRegionProblems(input)).toEqual([])
+  })
+
+  it.each([
+    [
+      'crosses itself',
+      [SOUTH_WEST, SOUTH_EAST, NORTH_WEST, NORTH_EAST],
+      'outline-crosses-itself' as const,
+    ],
+    [
+      'has its corners on one line',
+      [SOUTH_WEST, pointOn(SOUTH, atCenter(0), 600), SOUTH_EAST],
+      'outline-crosses-itself' as const,
+    ],
+    ['has two corners', [SOUTH_WEST, NORTH_EAST], 'too-few-corners' as const],
+  ])('gives no cover and is a problem when it %s', (_, corners, problem) => {
+    const input = houseInput({ regions: [withWestBorder(outline(corners))] })
+
+    expectFilled(ceilingPieces(input), WEST_STRIP)
+    expect(finishRegionProblems(input)).toEqual([{ regionId: 'panels', partIndex: 1, problem }])
   })
 })
 
