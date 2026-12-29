@@ -26,17 +26,17 @@ import { click, onlyRegion } from './room-inspector-areas-test-support'
 import {
   bandOf,
   CEILING_SHAPES,
-  ELL_ROOM,
+  ellRoom,
   endsOf,
-  FIVE_WALL_ROOM,
+  fiveWallRoom,
   insideOf,
   lineOf,
-  NARROW_ROOM,
+  narrowRoom,
   outlineCornersOf,
   placesOf,
-  PLAIN_ROOM,
+  plainRoom,
   renderOnCeilingAreas,
-  THREE_WALL_ROOM,
+  threeWallRoom,
 } from './room-inspector-ceiling-areas-test-support'
 import { renderWithRoomSelected } from './room-inspector-walls-test-support'
 
@@ -47,16 +47,16 @@ const FACE_MM = 50
 const PANEL_MM = 600
 
 const PANELS: [string, Project, Point[]][] = [
-  ['a plain room', PLAIN_ROOM, ring([650, 650], [4350, 650], [4350, 3350], [650, 3350])],
-  ['a room 1500 across', NARROW_ROOM, ring([550, 550], [1050, 550], [1050, 1050], [550, 1050])],
+  ['a plain room', plainRoom(), ring([650, 650], [4350, 650], [4350, 3350], [650, 3350])],
+  ['a room 1500 across', narrowRoom(), ring([550, 550], [1050, 550], [1050, 1050], [550, 1050])],
   [
     'an L',
-    ELL_ROOM,
+    ellRoom(),
     ring([650, 650], [5350, 650], [5350, 1350], [2350, 1350], [2350, 3350], [650, 3350]),
   ],
 ]
 
-async function withShape(shape: string, project: Project = PLAIN_ROOM) {
+async function withShape(shape: string, project: Project = plainRoom()) {
   const rendered = await renderOnCeilingAreas(project)
   await addShape(shape)
   return rendered
@@ -77,9 +77,9 @@ describe('"An area" of the ceiling of a room', () => {
   })
 
   it.each([
-    { walls: 'four', project: PLAIN_ROOM, opposite: 'north', inTheMiddle: true },
-    { walls: 'five', project: FIVE_WALL_ROOM, opposite: 'north', inTheMiddle: false },
-    { walls: 'three', project: THREE_WALL_ROOM, opposite: 'east', inTheMiddle: false },
+    { walls: 'four', project: plainRoom(), opposite: 'north', inTheMiddle: true },
+    { walls: 'five', project: fiveWallRoom(), opposite: 'north', inTheMiddle: false },
+    { walls: 'three', project: threeWallRoom(), opposite: 'east', inTheMiddle: false },
   ])(
     'divides a ceiling of $walls walls straight across from the middle of its first wall',
     async ({ project, opposite, inTheMiddle }) => {
@@ -108,7 +108,7 @@ describe('"An area" of the ceiling of a room', () => {
   })
 
   it('keeps a panel 600 from both walls of every corner of a room of three walls', async () => {
-    const { session } = await withShape('Panel', THREE_WALL_ROOM)
+    const { session } = await withShape('Panel', threeWallRoom())
 
     const places = placesOf(session, outlineCornersOf(session))
 

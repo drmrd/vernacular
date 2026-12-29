@@ -32,30 +32,35 @@ const rectangleTo = ({ x, y }: Point): Project =>
     }),
   )
 
+// A session changes the project that it is given, so each of these makes a new project. One that
+// two tests shared would bring the areas of the first test into the second.
+
 /** 4900 mm from west to east and 3900 mm from south to north between the faces. */
-export const PLAIN_ROOM = rectangleTo({ x: 5000, y: 4000 })
+export const plainRoom = (): Project => rectangleTo({ x: 5000, y: 4000 })
 /** 1500 mm across both ways between the faces. */
-export const NARROW_ROOM = rectangleTo({ x: 1600, y: 1600 })
-export const ELL_ROOM = roomOf(L_WALLS)
-export const FIVE_WALL_ROOM = roomOf(
-  loopWalls({
-    south: { x: 0, y: 0 },
-    east: { x: 4000, y: 0 },
-    northeast: { x: 4000, y: 2000 },
-    north: { x: 2500, y: 3500 },
-    west: { x: 0, y: 3000 },
-  }),
-)
-export const THREE_WALL_ROOM = roomOf(
-  loopWalls({
-    south: { x: 0, y: 0 },
-    east: { x: 5000, y: 0 },
-    west: { x: 1000, y: 3000 },
-  }),
-)
+export const narrowRoom = (): Project => rectangleTo({ x: 1600, y: 1600 })
+export const ellRoom = (): Project => roomOf(L_WALLS)
+export const fiveWallRoom = (): Project =>
+  roomOf(
+    loopWalls({
+      south: { x: 0, y: 0 },
+      east: { x: 4000, y: 0 },
+      northeast: { x: 4000, y: 2000 },
+      north: { x: 2500, y: 3500 },
+      west: { x: 0, y: 3000 },
+    }),
+  )
+export const threeWallRoom = (): Project =>
+  roomOf(
+    loopWalls({
+      south: { x: 0, y: 0 },
+      east: { x: 5000, y: 0 },
+      west: { x: 1000, y: 3000 },
+    }),
+  )
 
 /** The inspector with the room selected and "An area" chosen for its ceiling. */
-export async function renderOnCeilingAreas(project: Project = PLAIN_ROOM) {
+export async function renderOnCeilingAreas(project: Project = plainRoom()) {
   const rendered = renderWithRoomSelected(project)
   await click(button('Ceiling'))
   await click(button('An area'))
