@@ -59,6 +59,7 @@ export function porchStepsListProps({
     porch,
     units,
     northBearing: site?.northBearing,
+    context,
     riserHeight: riserHeightOf(porch, context),
     canAdd: startingFlightPlace(porch, context) !== undefined,
     noRoomReason: blocking && noRoomBesideHouseSentence(blocking.kind),
