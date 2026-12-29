@@ -68,6 +68,14 @@ describe('the paint target when a room is selected', () => {
     expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-ceiling', roomB) })
   })
 
+  it('is the ceiling of a room open to the sky when the ceiling of its story is active', () => {
+    const change = paintTargetForSelection(SELECTED_COURTYARD, ceilingOfG, sceneWithCourtyard)
+
+    const ceiling = roomSurfaceRef('room-ceiling', courtyard)
+    expect(change).toEqual({ kind: 'select', surface: ceiling })
+    expect(targetKindForRoom(ceilingOfG, courtyard)).toBe('room-ceiling')
+  })
+
   it.each(['room-floor', 'room-ceiling'] as const)(
     'stays on the %s of the selected room when that is the active surface',
     (kind) => {

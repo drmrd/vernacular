@@ -23,6 +23,7 @@ import {
   dispatcherFor,
   GROUND_FLOOR_ID,
   PARLOR_RECORD_ID,
+  UPPER_FLOOR_ID,
 } from '../../../core/commands/testing/room-record-fixtures'
 import { ALL_ROOMS, PALETTE_COLOR } from '../../plan/room-finish-section-fixtures-test-support'
 import { button, chosenIn } from '../../plan/room-finish-section-test-support'
@@ -41,13 +42,19 @@ const faceOf = (wall: string, side: 'left' | 'right' = 'left'): SurfaceRef => ({
   side,
 })
 const keyOf = (wall: string, side?: 'left' | 'right') => surfaceKey(faceOf(wall, side))
+const UPSTAIRS_KEY = surfaceKey({
+  kind: 'wall-face',
+  wallId: `${UPPER_FLOOR_ID}-west`,
+  side: 'left',
+})
 
-/** Two faces toward the left room, one toward the right, and the weather side of the left room. */
+/** Two faces toward the left room, one toward the right, one weather side, and one face upstairs. */
 const OWN_FACES = {
   [keyOf('west')]: COLOR,
   [keyOf('partition')]: COLOR,
   [keyOf('east')]: COLOR,
   [keyOf('west', 'right')]: COLOR,
+  [UPSTAIRS_KEY]: COLOR,
 }
 
 function paintedProject(paint: Project['paint']): Project {
@@ -101,12 +108,12 @@ describe('"Reset them" in the inspector of a room', () => {
     {
       scope: 'This room',
       line: '2 wall faces keep their own finish.',
-      kept: [keyOf('east'), keyOf('west', 'right')],
+      kept: [keyOf('east'), keyOf('west', 'right'), UPSTAIRS_KEY],
     },
     {
       scope: ALL_ROOMS,
       line: '3 wall faces keep their own finish.',
-      kept: [keyOf('west', 'right')],
+      kept: [keyOf('west', 'right'), UPSTAIRS_KEY],
     },
   ])('takes off the faces of "$scope" in one undo step', async ({ scope, line, kept }) => {
     const { current, session, user } = await renderOnWalls(paintedProject(OWN_FACES))
