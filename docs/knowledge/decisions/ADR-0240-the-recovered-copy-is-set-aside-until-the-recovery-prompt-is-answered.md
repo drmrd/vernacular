@@ -27,7 +27,7 @@ sourceFiles:
     app/use-workspace-state.ts,
   ]
 status: current
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # ADR-0240: The recovered copy is set aside until the user answers the recovery prompt
@@ -48,8 +48,16 @@ also holds a copy that restores, the start treats it as never saved. See
 [[ADR-0318-stored-projects-stay-reachable-when-a-store-or-a-write-fails]].
 
 Extended on 2026-12-28 by [[ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save]].
-A save can now work without a snapshot, and it then prunes nothing. So once the restored document is
-stored, Restore removes the same files as "Delete recovered copy".
+A save can now work without a snapshot. Once the restored document is stored, Restore removes the
+same files as "Delete recovered copy".
+
+Extended again by that record on 2026-12-29. Before a Restore stores the restored document, it
+copies the stored plan file to the project's backups as `replaced-by-restore`. A Restore that cannot
+write that copy replaces nothing and removes nothing. The save of a Restore removes every rolling
+snapshot, as any save that worked does, also when it could write no snapshot of its own. A handle
+that leaves its snapshots still removes only the recovered copy. A save that lacks room can remove
+rolling snapshots, but never the newest one and never a recovered copy. From a handle that leaves
+its snapshots, such a save removes only `session-start.json`.
 
 ## Context
 
