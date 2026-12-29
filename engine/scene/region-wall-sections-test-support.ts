@@ -220,3 +220,5 @@ export function drawnOn(group: THREE.Group, face: FaceWindow): Record<string, Co
 export const SOUTH_OF_LEFT_ROOM: FaceWindow = { axis: 'y', at: 75, from: 75, to: 3925 }
 export const SOUTH_OF_RIGHT_ROOM: FaceWindow = { axis: 'y', at: 75, from: 4075, to: 7925 }
 export const WEST_OF_LEFT_ROOM: FaceWindow = { axis: 'x', at: 75, from: 75, to: 5925 }
+/** The right side of the partition, which runs from south to north. */
+export const PARTITION_OF_RIGHT_ROOM: FaceWindow = { axis: 'x', at: 4075, from: 75, to: 5925 }

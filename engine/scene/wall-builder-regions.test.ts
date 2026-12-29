@@ -15,14 +15,16 @@ import { boxRoof } from '../../core/commands/testing/box-roof'
 import { loopWalls } from '../../core/scene/finish-region-ceiling-covers-test-support'
 import { bandPart, fromBottom, fromTop } from '../../core/scene/finish-region-covers-test-support'
 import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
+import type { SurfaceRole } from '../materials/material-provider'
 import type { SurfaceImage } from '../materials/surface-image'
 import { expectSameMeshes } from '../testing'
 
-import { finish, wallsWithRooms } from './indoor-wall-faces-test-support'
+import { EAST_POINT, WEST_POINT, finish, wallsWithRooms } from './indoor-wall-faces-test-support'
 import { trianglesOf } from './outdoor-wall-faces-test-support'
 import { materialNameOf } from './recording-provider-test-support'
 import {
   PAPER,
+  PARTITION_OF_RIGHT_ROOM,
   SAGE,
   SOUTH_OF_LEFT_ROOM,
   SOUTH_OF_RIGHT_ROOM,
@@ -42,18 +44,18 @@ import { wallFaceUvs } from './surface-uvs'
 const BAND_TOP_MM = 900
 const HEIGHT_MM = 2700
 
-const inside = (ref: SurfaceRef) => materialNameOf('interiorFace', ref)
+const inside = (ref: SurfaceRef, role: SurfaceRole = 'interiorFace') => materialNameOf(role, ref)
 const side = (wallId: string): SurfaceRef => ({ kind: 'wall-face', wallId, side: 'left' })
 
-/** A face of the left room: its area under the top of the band, and over it. */
+/** A face with the band on it: its area under the top of the band, and over it. */
 function banded(
-  refs: { region: SurfaceRef; field: SurfaceRef },
+  refs: { region: SurfaceRef; field: SurfaceRef; role?: SurfaceRole },
   bandCm2: number,
   fieldCm2: number,
 ) {
   return {
-    [inside(refs.region)]: { areaCm2: bandCm2, bottom: 0, top: BAND_TOP_MM },
-    [inside(refs.field)]: { areaCm2: fieldCm2, bottom: BAND_TOP_MM, top: HEIGHT_MM },
+    [inside(refs.region, refs.role)]: { areaCm2: bandCm2, bottom: 0, top: BAND_TOP_MM },
+    [inside(refs.field, refs.role)]: { areaCm2: fieldCm2, bottom: BAND_TOP_MM, top: HEIGHT_MM },
   }
 }
 
@@ -77,6 +79,22 @@ describe('the walls of a room with a wainscot', () => {
       banded({ region, field: room }, 34_650, 69_300),
     )
     expect(drawnOn(group, SOUTH_OF_RIGHT_ROOM)).toEqual({
+      [inside(side('south'))]: { areaCm2: 103_950, bottom: 0, top: HEIGHT_MM },
+    })
+  })
+
+  it('cut the right side of a partition, and a piece that begins partway along its wall', () => {
+    const { project, room, region } = wainscotHouse(dividedFloor(), { at: EAST_POINT })
+
+    const group = wallsWithRegions(project)
+
+    expect(drawnOn(group, SOUTH_OF_RIGHT_ROOM)).toEqual(
+      banded({ region, field: room }, 34_650, 69_300),
+    )
+    expect(drawnOn(group, PARTITION_OF_RIGHT_ROOM)).toEqual(
+      banded({ region, field: room, role: 'exteriorFace' }, 52_650, 105_300),
+    )
+    expect(drawnOn(group, SOUTH_OF_LEFT_ROOM)).toEqual({
       [inside(side('south'))]: { areaCm2: 103_950, bottom: 0, top: HEIGHT_MM },
     })
   })
@@ -222,8 +240,23 @@ describe('a band from 900 to the top of a wall under a roof', () => {
   })
 })
 
-/** Into the left room from the face of the south wall, in plan. */
-const INTO_THE_ROOM = { x: 0, y: 1 }
+/** A face of each side of a wall, with the direction from it into its room, in plan. */
+const TEXTURED_FACES = [
+  {
+    where: 'the left side of a wall',
+    at: WEST_POINT,
+    face: SOUTH_OF_LEFT_ROOM,
+    role: 'interiorFace' as const,
+    normal: { x: 0, y: 1 },
+  },
+  {
+    where: 'the right side of a partition',
+    at: EAST_POINT,
+    face: PARTITION_OF_RIGHT_ROOM,
+    role: 'exteriorFace' as const,
+    normal: { x: 1, y: 0 },
+  },
+]
 
 const beadboard = treatmentForPattern(getEntry(builtinInteriorWallCoverings, 'beadboard')!)
 
@@ -232,12 +265,12 @@ const AN_IMAGE: SurfaceImage = {
   rotationDeg: 90,
 }
 
-describe('the texture of a region', () => {
+describe.each(TEXTURED_FACES)('the texture of a region on $where', ({ at, face, role, normal }) => {
   it.each<[string, SurfaceTreatment, SurfaceImage | undefined]>([
     ['a pattern', beadboard, undefined],
     ['an image', PAPER, AN_IMAGE],
   ])('lies on the face of the wall, for %s', (_, treatment, image) => {
-    const { project, room, region } = wainscotHouse(dividedFloor(), { treatment })
+    const { project, room, region } = wainscotHouse(dividedFloor(), { at, treatment })
     const materials = new PhysicalMaterialProvider({
       paint: project.paint!,
       images: image === undefined ? {} : { [surfaceKey(region)]: image },
@@ -247,10 +280,9 @@ describe('the texture of a region', () => {
     const group = wallsWithRegions(project, { materials })
 
     for (const ref of [region, room]) {
-      const material = materials.material('interiorFace', ref)
-      const { positions, uvs } = drawnWith(group, material, SOUTH_OF_LEFT_ROOM)
-      const placement = materials.placement('interiorFace', ref)!
-      const expected = wallFaceUvs(positions, INTO_THE_ROOM, placement)
+      const material = materials.material(role, ref)
+      const { positions, uvs } = drawnWith(group, material, face)
+      const expected = wallFaceUvs(positions, normal, materials.placement(role, ref)!)
       expect(uvs.length).toBeGreaterThan(0)
       expect(uvs).toHaveLength(expected.length)
       const gaps = uvs.map((value, index) => Math.abs(value - expected[index]!))
