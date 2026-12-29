@@ -7,6 +7,7 @@ import {
   storyExteriorRef,
   storyHasCladding,
   surfaceKey,
+  type FinishRegion,
   type Project,
   type SceneGraph,
   type SurfaceRef,
@@ -18,7 +19,7 @@ export interface PaintTargetScene {
   readonly graph: SceneGraph
   readonly paint: Project['paint']
   /** Absent when no finish region can be the active surface. */
-  readonly finishRegions?: Project['finishRegions'] | undefined
+  readonly finishRegions?: readonly FinishRegion[] | undefined
   /** The id of the one entity that was selected before this change, if there was one. */
   readonly selectedBefore?: string | undefined
 }

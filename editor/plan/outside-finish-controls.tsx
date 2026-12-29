@@ -18,6 +18,7 @@ import { PatternPicker } from '../paint/pattern-picker'
 import { PerceivedColorReadout } from '../paint/perceived-color-readout'
 import { shownOutdoorTreatment, type OutdoorWallSide } from '../paint/shown-outdoor-treatment'
 import { InstalledTexturePicker } from '../paint/texture-picker'
+import { AREA_OPTION, type FaceAreas } from './face-areas'
 import type { OutdoorWall } from './outdoor-wall'
 import { StoryCladdingActions } from './story-cladding-actions'
 import './finish-section.css'
@@ -42,7 +43,10 @@ export interface OutsideFinishControlsProps {
   part?: OutdoorPart
   face: Omit<OutdoorWallSide, 'floorId'>
   outdoor: OutdoorWall
-  /** The surface that the controls finish: the story of the face, or the face itself. */
+  /** Absent, the face offers no areas. */
+  areas?: FaceAreas | undefined
+  /** The surface that the controls finish: the story of the face, the face itself, or an area of the
+   *  outside of the story. */
   surface: SurfaceRef
   onSelectSurface: (surface: SurfaceRef) => void
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
@@ -56,19 +60,26 @@ interface AppliesToSwitchProps {
   surface: SurfaceRef
   onSelect: (surface: SurfaceRef) => void
   part: OutdoorPart
+  areas: FaceAreas | undefined
 }
 
-function AppliesToSwitch({ story, region, surface, onSelect, part }: AppliesToSwitchProps) {
+function AppliesToSwitch({ story, region, surface, onSelect, part, areas }: AppliesToSwitchProps) {
   const storyValue = surfaceKey(story)
   return (
     <Segmented
       label="Applies to"
+      wrap={areas !== undefined}
       options={[
         { value: storyValue, label: 'This story' },
         { value: surfaceKey(region), label: PART_WORDS[part].choice },
+        ...(areas ? [AREA_OPTION] : []),
       ]}
-      value={surfaceKey(surface)}
-      onSelect={(value) => onSelect(value === storyValue ? story : region)}
+      value={areas?.isShown ? AREA_OPTION.value : surfaceKey(surface)}
+      onSelect={(value) =>
+        value === AREA_OPTION.value
+          ? areas?.onShow()
+          : onSelect(value === storyValue ? story : region)
+      }
     />
   )
 }
@@ -114,17 +125,38 @@ function FaceCladding(props: FaceCladdingProps) {
   return <p className="finish-section__hint">{PART_WORDS[part].showsStory}</p>
 }
 
+type CladdingPickersProps = SolidFinishProps &
+  Pick<OutsideFinishControlsProps, 'recent'> & {
+    preferences: OutdoorWall['preferences']
+    /** What the light falls on, and the finish it has there. */
+    lit: { surface: SurfaceRef; treatment: SurfaceTreatment | undefined }
+    /** A change of it gives the live fields of a covering anew. */
+    valuesKey?: number
+  }
+
+function CladdingPickers({ recent, preferences, lit, valuesKey, ...target }: CladdingPickersProps) {
+  return (
+    <>
+      <PatternPicker {...target} />
+      <ColorPicker {...target} finishId={finishIdOf(target.treatment)} recent={recent} />
+      <CladdingValues {...target} key={valuesKey} recent={recent} preferences={preferences} />
+      <PerceivedColorReadout surface={lit.surface} reference={solidOf(lit.treatment)?.color} />
+      <SolidFinish {...target} />
+      <InstalledTexturePicker {...target} />
+    </>
+  )
+}
+
 /** The controls that clad the outdoor face of one side of a wall, or the whole story of the wall. */
-export function OutsideFinishControls({
+function FaceOrStoryControls({
   face: { wallId, side },
   outdoor: { floorId, preferences, story: storyCladding },
   surface,
-  onSelectSurface,
   treatmentFor,
   recent,
   dispatch,
   part = 'wall',
-}: OutsideFinishControlsProps) {
+}: Omit<OutsideFinishControlsProps, 'areas' | 'onSelectSurface'>) {
   const [giveUpCount, setGiveUpCount] = useState(0)
   const region = exteriorRegionRef(wallId, side)
   const story = storyExteriorRef(floorId)
@@ -134,22 +166,49 @@ export function OutsideFinishControls({
   const target = { surface, treatment, dispatch }
   return (
     <>
-      <AppliesToSwitch {...{ story, region, surface, part }} onSelect={onSelectSurface} />
-      <PatternPicker {...target} />
-      <ColorPicker {...target} finishId={finishIdOf(treatment)} recent={recent} />
       {/* A live field keeps a refused text until its stored value changes, and the story can have
-          the value of the wall, so each return to the cladding of the story gets new fields. */}
-      <CladdingValues {...target} key={giveUpCount} recent={recent} preferences={preferences} />
-      {/* The light falls on the face, also while the controls work on its story. */}
-      <PerceivedColorReadout surface={region} reference={solidOf(faceTreatment)?.color} />
-      <SolidFinish {...target} />
-      <InstalledTexturePicker {...target} />
+          the value of the wall, so each return to the cladding of the story gets new fields. The
+          light falls on the face, also while the controls work on its story. */}
+      <CladdingPickers
+        {...{ ...target, recent, preferences }}
+        valuesKey={giveUpCount}
+        lit={{ surface: region, treatment: faceTreatment }}
+      />
       {isStory ? (
         <StoryCladdingActions {...target} story={storyCladding} />
       ) : (
         <FaceCladding
           {...{ story, region, treatmentFor, dispatch, part }}
           onGiveUp={() => setGiveUpCount((count) => count + 1)}
+        />
+      )}
+    </>
+  )
+}
+
+/** The controls that clad the outdoor face of one side of a wall, the whole story of the wall, or an
+ *  area of the outside of that story. */
+export function OutsideFinishControls({
+  areas,
+  onSelectSurface,
+  ...controls
+}: OutsideFinishControlsProps) {
+  const { face, outdoor, surface, treatmentFor, recent, dispatch, part = 'wall' } = controls
+  const { floorId, preferences } = outdoor
+  const treatment = treatmentFor(surface)
+  return (
+    <>
+      <AppliesToSwitch
+        {...{ surface, part, areas }}
+        story={storyExteriorRef(floorId)}
+        region={exteriorRegionRef(face.wallId, face.side)}
+        onSelect={onSelectSurface}
+      />
+      {areas?.isShown ? areas.list : <FaceOrStoryControls {...controls} />}
+      {areas?.chosen && (
+        <CladdingPickers
+          {...{ surface, treatment, dispatch, recent, preferences }}
+          lit={{ surface, treatment }}
         />
       )}
     </>

@@ -1,24 +1,9 @@
-import { useEffect, useId, useRef } from 'react'
-import {
-  isSameFace,
-  type FaceRun,
-  type FinishRegion,
-  type HeightRef,
-  type UnitPreferences,
-  type WallFaceId,
-} from '../../core'
-import { Segmented } from '../design-system'
-import { CLADDING_FIELD_UNITS } from '../paint/cladding-field-units'
+import type { FinishRegion, HeightRef, UnitPreferences, WallFaceId } from '../../core'
 import type { Band } from '../paint/finish-area-shapes'
-import { LengthField } from './length-field'
+import { FinishAreaWalls, type NamedWall } from './finish-area-walls'
+import { MeasureField } from './measure-field'
 import { NameField } from './name-field'
 import type { LiveEntryEdit } from './use-live-entry'
-
-/** A wall side of the scope, with the name it has on screen. */
-export interface NamedWall {
-  face: WallFaceId
-  name: string
-}
 
 export interface FinishAreaFieldsProps {
   region: FinishRegion
@@ -68,119 +53,19 @@ interface HeightFieldProps extends Pick<
   onChange: (height: HeightRef) => void
 }
 
-function HeightField({
-  label,
-  height,
-  preferences,
-  words,
-  scopeHeightMm,
-  edit,
-  onType,
-  onChange,
-}: HeightFieldProps) {
-  const inputId = useId()
+function HeightField({ height, words, scopeHeightMm, ...field }: HeightFieldProps) {
   return (
-    <div className="finish-areas__height">
-      <LengthField
-        inputId={inputId}
-        label={label}
-        valueMm={height.mm}
-        preferences={preferences}
-        startUnits={CLADDING_FIELD_UNITS}
-        liveEdit={edit}
-        onCommitMm={(mm) => onType({ ...height, mm })}
-      />
-      <select
-        className="ds-field__control"
-        aria-label={label}
-        value={height.from}
-        onChange={(event) =>
-          onChange(measuredFrom(event.target.value as HeightRef['from'], height, scopeHeightMm))
-        }
-      >
-        <option value="bottom">{words.bottom}</option>
-        <option value="top">{words.top}</option>
-        <option value="center">from the middle</option>
-      </select>
-    </div>
-  )
-}
-
-function coversWall(run: FaceRun, face: WallFaceId): boolean {
-  return run.kind === 'all'
-    ? !(run.except ?? []).some((except) => isSameFace(except, face))
-    : run.spans.some((span) => isSameFace(span, face))
-}
-
-function allWallsExcept(except: readonly WallFaceId[]): FaceRun {
-  return except.length === 0 ? { kind: 'all' } : { kind: 'all', except }
-}
-
-/** The run with a wall added to it or taken from it. A wall that is added is covered whole. */
-function withWall(run: FaceRun, face: WallFaceId, isCovered: boolean): FaceRun {
-  if (run.kind === 'all') {
-    const except = (run.except ?? []).filter((other) => !isSameFace(other, face))
-    return allWallsExcept(isCovered ? except : [...except, face])
-  }
-  const spans = run.spans.filter((span) => !isSameFace(span, face))
-  return { kind: 'faces', spans: isCovered ? [...spans, face] : spans }
-}
-
-/** The other kind of run over the walls that the run covers now. */
-function inOtherKind(run: FaceRun, walls: readonly NamedWall[]): FaceRun {
-  const faces = walls.map(({ face }) => face)
-  return run.kind === 'all'
-    ? { kind: 'faces', spans: faces.filter((face) => coversWall(run, face)) }
-    : allWallsExcept(faces.filter((face) => !coversWall(run, face)))
-}
-
-const RUN_OPTIONS = [
-  { value: 'all', label: 'All walls' },
-  { value: 'faces', label: 'Chosen walls' },
-] satisfies { value: FaceRun['kind']; label: string }[]
-
-interface WallRunFieldProps extends Pick<FinishAreaFieldsProps, 'walls' | 'onPointAtWall'> {
-  run: FaceRun
-  onChange: (run: FaceRun) => void
-}
-
-function WallRunField({ run, walls, onChange, onPointAtWall }: WallRunFieldProps) {
-  const latestPointAtWall = useRef(onPointAtWall)
-  useEffect(() => {
-    latestPointAtWall.current = onPointAtWall
-  }, [onPointAtWall])
-  // The rows can go away under the pointer or the focus, which then reports no leave.
-  useEffect(() => () => latestPointAtWall.current(null), [])
-  const isOnlyWall = walls.filter(({ face }) => coversWall(run, face)).length === 1
-  function toggle(face: WallFaceId): void {
-    const isCovered = coversWall(run, face)
-    // A band on no wall would leave an area that nothing shows.
-    if (isCovered && isOnlyWall) return
-    onChange(withWall(run, face, !isCovered))
-  }
-  return (
-    <fieldset>
-      <legend>Walls</legend>
-      <Segmented
-        asGroup={false}
-        options={RUN_OPTIONS}
-        value={run.kind}
-        onSelect={(kind) => kind !== run.kind && onChange(inOtherKind(run, walls))}
-      />
-      {walls.map(({ face, name }) => (
-        <label
-          key={`${face.wallId} ${face.side}`}
-          className="finish-areas__wall"
-          onPointerEnter={() => onPointAtWall(face)}
-          onPointerLeave={() => onPointAtWall(null)}
-          onFocus={() => onPointAtWall(face)}
-          onBlur={() => onPointAtWall(null)}
-        >
-          <input type="checkbox" checked={coversWall(run, face)} onChange={() => toggle(face)} />
-          {name}
-        </label>
-      ))}
-    </fieldset>
+    <MeasureField
+      {...field}
+      measure={height}
+      origins={[
+        { value: 'bottom', label: words.bottom },
+        { value: 'top', label: words.top },
+        { value: 'center', label: 'from the middle' },
+      ]}
+      extentMm={scopeHeightMm}
+      remeasured={measuredFrom}
+    />
   )
 }
 
@@ -214,9 +99,12 @@ function BandFields({ band, walls, onType, onChange, onPointAtWall, ...heights }
           onChange={(height) => onChange({ [edge]: height })}
         />
       ))}
-      <WallRunField
+      <FinishAreaWalls
         run={band.run}
         walls={walls}
+        preferences={heights.preferences}
+        edit={heights.edit}
+        onType={(run) => onType({ run })}
         onChange={(run) => onChange({ run })}
         onPointAtWall={onPointAtWall}
       />

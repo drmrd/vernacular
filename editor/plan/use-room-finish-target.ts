@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import {
   finishRegionRef,
   roomSurfaceRef,
@@ -10,6 +10,7 @@ import {
 } from '../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../bridge'
 import { isSurfaceOfStory, targetKindForRoom } from '../paint/entity-surface'
+import { useAreasShown } from './use-areas-shown'
 
 /** Whether a finish goes to the selected room alone or to every room of its story. */
 export type RoomFinishScope = 'room' | 'story'
@@ -38,15 +39,6 @@ function areaOfSurface(
   return regions.find(({ id }) => id === surface.regionId)
 }
 
-/** Whether "An area" is chosen, and the switch for it. It stays chosen while no area is, as after an
- *  undo that took the area away, until the active surface is no longer that of the walls. */
-function useAreasShown(area: FinishRegion | undefined, isOnWallsOfRoom: boolean) {
-  const [areasChosen, setAreasChosen] = useState(false)
-  const areasShown = area !== undefined || (areasChosen && isOnWallsOfRoom)
-  if (areasShown !== areasChosen) setAreasChosen(areasShown)
-  return [areasShown, setAreasChosen] as const
-}
-
 /**
  * What the Finish section of a room edits. The scope and the kind are read from the active surface.
  * An active area that the room no longer shows gives way to a surface of the room, because "Apply
@@ -63,17 +55,15 @@ export function useRoomFinishTarget(
   const ownScope: RoomFinishScope =
     active !== null && isSurfaceOfStory(active, room.floorId) ? 'story' : 'room'
   const kind = targetKindForRoom(active, room)
-  const [areasShown, setAreasChosen] = useAreasShown(
-    area,
-    ownScope === 'room' && kind === 'room-walls',
-  )
+  const hasLostArea = active?.kind === 'finish-region' && area === undefined
+  const isOnWhole = ownScope === 'room' && kind === 'room-walls'
+  const [areasShown, showAreaList] = useAreasShown({ area, hasLostArea, isOnWhole })
   const surfaceFor = (nextScope: RoomFinishScope, nextKind: RoomSurfaceKind): SurfaceRef => {
     const own = roomSurfaceRef(nextKind, room)
     return nextScope === 'room' ? own : storySurfaceOf(own)
   }
   const scope = areasShown ? 'area' : ownScope
   const surface = area ? finishRegionRef(area) : surfaceFor(ownScope, kind)
-  const hasLostArea = active?.kind === 'finish-region' && area === undefined
   useEffect(() => {
     if (hasLostArea) surfaceSelection.select(surface)
   }, [hasLostArea, surfaceSelection, surface])
@@ -84,7 +74,7 @@ export function useRoomFinishTarget(
     surface,
     selectScope: (next) => {
       if (area !== undefined && next === scope) return
-      setAreasChosen(next === 'area')
+      showAreaList(next === 'area')
       surfaceSelection.select(surfaceFor(next === 'story' ? 'story' : 'room', kind))
     },
     selectKind: (next) => {

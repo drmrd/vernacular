@@ -6,7 +6,6 @@ import {
   WALL_NODE_PREFIX,
   facetWallId,
   facetWallIdPrefix,
-  finishRegionsOfRoom,
   isRoomSurface,
   roomSurfaceRef,
   surfaceKey,
@@ -16,6 +15,7 @@ import {
   type SurfaceRef,
   type WallSceneNode,
 } from '../../core'
+import { isAreaOfRoom, isAreaOfWalls } from './area-paint-target'
 import {
   indoorPaintTarget,
   isRoomWallsOfWalls,
@@ -136,9 +136,10 @@ export function isFacetFaceOfBay(surface: SurfaceRef, bayId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId.startsWith(facetWallIdPrefix(bayId))
 }
 
-/** A newly selected wall keeps either of its faces. When the walls of a room that it faces are the
- *  target, its target stays toward that room. Otherwise its target is outdoors, or indoors when it
- *  has no outdoor face, or its left face when it has neither. */
+/** A newly selected wall keeps either of its faces, and an area of a room that it faces or of its
+ *  outside. When the walls of a room that it faces are the target, its target stays toward that room.
+ *  Otherwise its target is outdoors, or indoors when it has no outdoor face, or its left face when it
+ *  has neither. */
 function wallPaintTarget(
   wallId: string,
   active: SurfaceRef | null,
@@ -153,7 +154,10 @@ function wallPaintTarget(
     (firstWall && indoorPaintTarget(firstWall, scene)) ??
     leftFaceOf(wallId)
   return keepOwnOrSelect(
-    active !== null && (isSurfaceOfEntity(active, wallNodeId) || isSameSurface(active, target)),
+    active !== null &&
+      (isSurfaceOfEntity(active, wallNodeId) ||
+        isSameSurface(active, target) ||
+        isAreaOfWalls(active, walls, { ...scene.graph, finishRegions: scene.finishRegions })),
     target,
   )
 }
@@ -232,19 +236,10 @@ function isSurfaceOfRoomOrItsStory(surface: SurfaceRef, room: RoomSceneNode): bo
   )
 }
 
-/** Whether a surface is an area of the room. A room that is open to the sky shows none. */
-function isAreaOfRoom(
-  surface: SurfaceRef,
-  { recordId, openToSky }: RoomSceneNode,
-  { finishRegions = [] }: Pick<PaintTargetScene, 'finishRegions'>,
-): boolean {
-  if (surface.kind !== 'finish-region' || recordId === undefined || openToSky === true) return false
-  return finishRegionsOfRoom({ finishRegions }, recordId).some(({ id }) => id === surface.regionId)
-}
-
 /**
  * What the surfaces of a selection are looked up in: the graph, with the finish regions of the
- * project. Without `elements` no roof owns a surface, and without `finishRegions` no room an area.
+ * project. Without `elements` no roof owns a surface, and without `finishRegions` no room or wall
+ * an area.
  */
 type SurfaceOwnerGraph = Pick<SceneGraph, 'walls' | 'rooms' | 'planGeometry'> &
   Partial<Pick<SceneGraph, 'elements'>> &
@@ -254,9 +249,10 @@ type SurfaceOwnerGraph = Pick<SceneGraph, 'walls' | 'rooms' | 'planGeometry'> &
  * Whether a surface belongs to the one selected wall, room, bay, or roof. A room has the surfaces
  * that `isSurfaceOfRoom` says. A bay owns both faces of each of its facets. A wall also has the walls
  * of each room that it faces, and a wall or bay that stands outdoors also has the outside of its
- * story. A roof owns the sides of the gable walls that it draws, but not its planes or its trim. An
- * empty or multiple selection, any other entity, a wall or room that the scene graph no longer holds,
- * and a facet that the scene graph does not hold (as for a bay that does not fit) own no surface.
+ * story. A wall has the areas of those rooms and of that outside too. A roof owns the sides of the
+ * gable walls that it draws, but not its planes or its trim. An empty or multiple selection, any other
+ * entity, a wall or room that the scene graph no longer holds, and a facet that the scene graph does
+ * not hold (as for a bay that does not fit) own no surface.
  */
 export function isSurfaceOfSelection(
   surface: SurfaceRef,
@@ -280,6 +276,7 @@ export function isSurfaceOfSelection(
   return (
     (walls.length > 0 && isSurfaceOfEntity(surface, entityId)) ||
     isRoomWallsOfWalls(surface, walls, graph) ||
+    isAreaOfWalls(surface, walls, graph) ||
     isStoryExteriorOfWalls(surface, walls, graph)
   )
 }

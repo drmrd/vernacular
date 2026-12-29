@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import {
+  finishRegionRef,
   indoorFaceAt,
   roomSurfaceRef,
   surfaceKey,
+  type FinishRegion,
   type IndoorFace,
   type SurfaceRef,
 } from '../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../bridge'
+import { useAreaOnWall } from './use-area-on-wall'
+import { useAreasShown } from './use-areas-shown'
 import {
   optionOfSide,
   sideOnWall,
@@ -21,10 +25,16 @@ interface WallFaceTarget {
 }
 
 export interface ShownWallFace extends WallFaceTarget {
+  /** The area that is the surface. */
+  area: FinishRegion | undefined
+  /** Whether "An area" is chosen, with an area or without one. */
+  areasShown: boolean
   /** The stretch toward the room that the controls stand for. Absent on a side with no room. */
   stretch: IndoorFace | undefined
   /** Makes a surface active, and remembers the side of the wall it was chosen on. */
   select: (surface: SurfaceRef, side: 'left' | 'right') => void
+  /** Chooses "An area" on a side, with the surface that the areas lie on as the active one. */
+  selectAreas: (whole: SurfaceRef, side: 'left' | 'right') => void
 }
 
 /** The stretch of an option toward the room whose walls a surface is. */
@@ -132,16 +142,36 @@ function shownStretch(
   )
 }
 
+/** Whether the active surface was one of this wall and has no option now. */
+function hasLostOption(
+  held: WallFaceTarget | undefined,
+  activeSide: 'left' | 'right' | undefined,
+  keepsLastSide: boolean,
+): boolean {
+  return held === undefined && (activeSide !== undefined || keepsLastSide)
+}
+
+/** Whether areas lie on a surface as a whole. */
+function holdsAreas({ kind }: SurfaceRef): boolean {
+  return kind === 'room-walls' || kind === 'story-exterior'
+}
+
 /**
  * The option the section shows and the surface it edits: those of the active surface, else the
  * option that the side of that surface has, else the first. A story has no side of its own, so it
  * keeps to the side that was active or chosen last, or else to the side shown first. An active face
  * of this wall or an active story that has no option now, as after an undo that opened its room,
  * gives way to the shown one, because "Apply texture" writes to the active surface. The walls of a
- * room do too, and the room now along the same stretch takes their place.
+ * room do too, and the room now along the same stretch takes their place. An active area is on the
+ * side of the room or the story that it lies on, and that whole takes the place of an area that is
+ * gone.
  */
-export function useWallFaceOption(wallId: string, options: WallFaceOptions): ShownWallFace {
-  const active = useActiveSurface()
+export function useWallFaceOption(
+  wallId: string,
+  options: WallFaceOptions,
+  regions: readonly FinishRegion[],
+): ShownWallFace {
+  const { area, whole: active, hasLostArea } = useAreaOnWall(useActiveSurface(), options, regions)
   const surfaceSelection = useSurfaceSelection()
   const activeSide = sideOnWall(active, wallId)
   const [lastSide, setLastSide] = useState(activeSide)
@@ -155,18 +185,25 @@ export function useWallFaceOption(wallId: string, options: WallFaceOptions): Sho
   const nextSide = activeSide ?? sideToRemember(active, option, lastSide)
   if (nextSide !== lastSide) setLastSide(nextSide)
 
-  const hasLostOption = held === undefined && (activeSide !== undefined || keepsLastSide)
+  const isOnWhole = holdsAreas(surface)
+  const [areasShown, showAreaList] = useAreasShown({ area, hasLostArea, isOnWhole })
+  const hasLostSurface = hasLostArea || hasLostOption(held, activeSide, keepsLastSide)
   useEffect(() => {
-    if (hasLostOption) surfaceSelection.select(surface)
-  }, [hasLostOption, surfaceSelection, surface])
+    if (hasLostSurface) surfaceSelection.select(surface)
+  }, [hasLostSurface, surfaceSelection, surface])
 
+  const selectWith = (isAreaList: boolean) => (chosen: SurfaceRef, side: 'left' | 'right') => {
+    setLastSide(side)
+    showAreaList(isAreaList)
+    surfaceSelection.select(chosen)
+  }
   return {
     option,
-    surface,
+    surface: area ? finishRegionRef(area) : surface,
+    area,
+    areasShown,
     stretch: shownStretch({ option, surface }, lastStretch),
-    select: (chosen, side) => {
-      setLastSide(side)
-      surfaceSelection.select(chosen)
-    },
+    select: selectWith(false),
+    selectAreas: selectWith(true),
   }
 }
