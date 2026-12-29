@@ -4,6 +4,7 @@ import {
   startingFlightPoint,
   type Porch,
   type PorchContext,
+  resolveGradeElevation,
 } from '../../../core'
 import { useEditorSession } from '../../../bridge'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
@@ -136,8 +137,9 @@ function useLastShownOver(): RefObject<ShownOver | null> {
 /**
  * Shows the start of the placement on arming, on a change of view, and over another porch. A switch
  * back to the plan keeps the ghost where it stood. While the placement goes on, a change of the
- * porch, the ground, or the house draws the ghost again in silence. In the 3D-only view a placement that found
- * no room shows its start at the change that makes the room, because no pointer can start it there.
+ * porch, the ground, or the house draws the ghost again in silence. In the 3D-only view a placement
+ * that found no room shows its start at the change that makes the room, because no pointer can start
+ * it there.
  */
 export function useArmedStepsFeedback(
   selected: PorchOnFloor | undefined,
@@ -148,9 +150,9 @@ export function useArmedStepsFeedback(
   const contextOf = usePorchContext()
   const porch = selected?.porch
   const floor = selected?.floor
-  const gradeElevation = selected && contextOf(selected).gradeElevation
   // Every change of a wall, a bay, or a chimney replaces one of these.
-  const { floors, chimneys } = useEditorSession().getProject()
+  const { site, floors, chimneys } = useEditorSession().getProject()
+  const gradeElevation = resolveGradeElevation(site)
   // Read through a ref, because these change with every zoom of the plan and every move of the
   // ghost, neither of which must show the arm again.
   const latest = useLatestOf({

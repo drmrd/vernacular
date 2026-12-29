@@ -16,10 +16,9 @@ export interface FlightPlacement {
 /**
  * Adds the flight of a snapped candidate, in one undo step, and returns to Select. A floating
  * candidate, or none, says where steps go, or what of the house is in the way, and leaves the tool
- * armed. A flight a rule refuses shows
- * the rule's sentence and leaves the tool armed with its ghost. Either refusal keeps the candidate
- * point of the feedback, so the arrow keys and Enter go on from it. Answers whether it added the
- * flight.
+ * armed. A flight a rule refuses shows the rule's sentence and leaves the tool armed with its ghost.
+ * Either refusal keeps the candidate point of the feedback, so the arrow keys and Enter go on from
+ * it. Answers whether it added the flight.
  *
  * The first flight added spends the placement at once, because a second press can arrive before the
  * return to Select is rendered. A spent placement does nothing.
