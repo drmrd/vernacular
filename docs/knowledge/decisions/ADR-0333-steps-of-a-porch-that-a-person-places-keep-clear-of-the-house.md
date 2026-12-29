@@ -99,7 +99,9 @@ raised ground floor (ADR-0323), so the bay floats and the steps pass below it.
 
 8. **A change in the inspector that moves the steps says so:** "Moved to the nearest place clear of
    a bay window." This holds for a typed value and for a press, such as "Level" for the cheek walls.
-   The Position field shows the new position.
+   The Position field shows the new position. The sentence goes when the steps stand somewhere else,
+   when nothing is in their way any more, or when the person types a value that moves nothing. A
+   press that does not move the steps, such as a new material, leaves the sentence there.
 
 ## Alternatives considered
 
