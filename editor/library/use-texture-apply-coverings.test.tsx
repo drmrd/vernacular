@@ -128,6 +128,22 @@ describe('useTextureApply under "This wall" beside a room', () => {
     })
   })
 
+  it('marks the image that both rooms along the side show, and choosing it dispatches nothing', () => {
+    const project = painted(
+      twoRoomProject(),
+      [wallsOfRoomAt(LEFT_POINT), GRASS_WALLS],
+      [wallsOfRoomAt(RIGHT_POINT), GRASS_WALLS],
+    )
+    const { session, hook, choose } = mountWall(project, 'g-south')
+    choose(sideOf('g-south'))
+
+    expect(hook.result.current.activeTexture).toEqual(GRASS.reference)
+
+    act(() => hook.result.current.apply(GRASS))
+
+    expect(session.canUndo()).toBe(false)
+  })
+
   it('marks no image where the rooms along the side differ', () => {
     const project = painted(
       twoRoomProject(),

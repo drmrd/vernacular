@@ -26,6 +26,7 @@ export const ALL_WALLS = 'All walls of the room'
 export const THIS_WALL = 'This wall'
 export const SAME_AS_THE_ROOM = 'Same as the room'
 export const FOLLOWS_ITS_ROOM = 'This wall shows the finish of its room.'
+export const FOLLOWS_ITS_ROOMS = 'This wall shows the finish of its rooms.'
 export const KEEPS_ITS_OWN = 'This wall keeps its own finish.'
 export const RUNS_ALONG_TWO_ROOMS =
   'This side runs along 2 rooms. Click the wall inside a room to choose that room.'
