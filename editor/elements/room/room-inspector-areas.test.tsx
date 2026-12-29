@@ -113,6 +113,18 @@ describe('"An area" of a room', () => {
     expect(screen.queryByText(UNFINISHED_LINE)).not.toBeInTheDocument()
   })
 
+  it.each(['An area', 'Walls'])(
+    'keeps the chosen area on a press of "%s", which is pressed already',
+    async (option) => {
+      const { surfaceSelection, region } = await renderWithWainscot()
+
+      await click(button(option))
+
+      expect(surfaceSelection.getActiveSurface()).toEqual(finishRegionRef(region))
+      expect(areaRowIfAny('Wainscot')).toHaveAttribute('aria-pressed', 'true')
+    },
+  )
+
   it('offers the interior coverings for the chosen area', async () => {
     await renderWithWainscot()
 
