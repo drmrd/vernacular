@@ -274,8 +274,9 @@ export class SnapshotStore {
 
   private async pruneOldestRollingSnapshots(): Promise<void> {
     // The new snapshot is already written, and removing old ones is housekeeping. A fault in the
-    // listing or in a removal must not fail the write: a document save and a close follow every
-    // snapshot write. The pass logs once, with the first error, however many removals fail.
+    // listing or in a removal must not fail the write: the caller would take the recovery copy as
+    // missing and skip its prune. The pass logs once, with the first error, however many removals
+    // fail.
     let firstError: unknown
     let failureCount = 0
     try {
