@@ -1,7 +1,8 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { floorOf } from '../chimney/chimney-wall-test-support'
+import { chimneyPoseAgainstWall } from '../chimney/chimney-wall-snap'
+import { floorOf, SNAP_RADIUS_MM } from '../chimney/chimney-wall-test-support'
 import { wallFaceLines, type WallFaceLine } from '../chimney/wall-face-lines'
 import { distance } from '../geometry/point'
 import { segmentIntersection } from '../geometry/segment'
@@ -163,6 +164,35 @@ describe.each([
   it('has no backward face and leaves no more ground open', () => {
     expect(backwardFaces(walls)).toEqual([])
     expect(openGround(walls)).toBeLessThan(openMm2 + LOSS_LIMIT_MM2)
+  })
+})
+
+describe.each([
+  {
+    plan: 'a stub at a right angle to the end of a wall of its thickness',
+    walls: [wallOf('long', [ORIGIN, at(3000, 0)]), wallOf('stub', [ORIGIN, at(0, 30)])],
+    pointer: at(32, 45),
+  },
+  {
+    plan: 'a short piece between two junctions',
+    walls: betweenTwoJunctions(),
+    pointer: at(-5, 152),
+  },
+])('the chimney snap beside $plan', ({ walls, pointer }) => {
+  const faces = wallFaceLines(floorOf(walls))
+
+  it('is offered no wall face line whose ends coincide', () => {
+    const tooShort = faces.filter(({ start, end }) => distance(start, end) < LENGTH_TOLERANCE_MM)
+
+    expect(tooShort).toEqual([])
+  })
+
+  it('gives a finite pose', () => {
+    const pose = chimneyPoseAgainstWall(pointer, { faces, toleranceMm: SNAP_RADIUS_MM })!
+
+    expect([pose.position.x, pose.position.y, pose.rotation].filter(Number.isFinite)).toHaveLength(
+      3,
+    )
   })
 })
 
