@@ -69,7 +69,8 @@ prune (`storage/snapshots/snapshot-store.ts`) removes only the snapshot files it
 > Amended by [[ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save]] on
 > 2026-12-29. One more kind of backup exists: `replaced-by-restore` for the stored plan file that
 > a Restore of a recovered copy replaces. The Restore writes it before it stores the restored
-> document. The never-replace rule holds for it.
+> document. The never-replace rule holds for it. When that Restore does not go through, it removes
+> the copies that it wrote itself, because nothing was replaced.
 
 ## Context
 

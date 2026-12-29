@@ -17,17 +17,21 @@ sourceFiles:
     docs/specs/2026-11-15-session-layer-and-document-identity.md,
     session/autosave/autosave-write.ts,
     session/autosave/create-autosave.ts,
+    session/flows/keep-stored-before-restore.ts,
     session/flows/restore-snapshot.ts,
     session/handle/document-handle.ts,
     session/handle/handle-internals.ts,
     session/handle/handle-save-path.ts,
     session/handle/handle-types.ts,
     storage/snapshots/snapshot-store.ts,
+    storage/snapshots/spare-copies.ts,
     storage/documents/project-snapshots.ts,
     storage/documents/document-store.ts,
     storage/documents/document-backups.ts,
+    storage/documents/keep-before-restore.ts,
     storage/fs/file-system-directory.ts,
     storage/indexeddb/indexeddb-directory.ts,
+    storage/indexeddb/indexeddb-requests.ts,
     app/app.tsx,
     app/use-recovery-copy-notice.ts,
     editor/projects/recovery-copy-text.ts,
@@ -53,7 +57,7 @@ review of the branch found three cases in which a project still did not save, or
 work could be lost. Point 2 has a new rule, and points 7 and 8 are new. A review of the plan then
 showed that a project which point 7 had freed was stuck again after its next start, and that the
 copy of point 8 could take the room of the save after it or miss an edit. Both points now say how
-that is prevented. The code follows in the cycles of that plan.
+that is prevented.
 
 ## Context
 
@@ -131,9 +135,11 @@ save or the save fails. A blocked save protects that edit even less.
    an image that a folder still lacks.
 
 7. **A save that fails for lack of room takes room from the spare recovery files and runs once
-   more.** The app knows lack of room by the name of the error, `QuotaExceededError`. It then
-   removes the spare files under `.house-autosave/` and runs the save a second time. There is no
-   third try. When the second save works, the first failure is neither shown nor logged.
+   more.** The app knows lack of room by the name of the error, `QuotaExceededError`. A write to
+   IndexedDB rejects with the error of the aborted transaction, so the name reaches the app from that
+   store too. The app then removes the spare files under `.house-autosave/` and runs the save a
+   second time. There is no third try. When the second save works, the first failure is neither shown
+   nor logged.
 
    Which files are spare depends on the handle. A handle that manages its snapshots removes
    `session-start.json` and every rolling snapshot except two. One is the snapshot with the highest
@@ -297,8 +303,9 @@ writes a thumbnail file.
   room can stay when the save did not need it. It goes with the next save that lacks room, or with a
   save of a later session.
 - Each Restore that goes through adds one backup, and one more for each edit that arrived while the
-  copy was written. Only such a Restore leaves its copies. In a folder on disk the user finds the file under `.house-backups/`. In browser storage the user reaches it only through the dialog
-  of a project that did not open, until the app has a control that restores a file from a project's
+  copy was written. Only such a Restore leaves its copies. In a folder on disk the user finds the
+  file under `.house-backups/`. In browser storage the user reaches it only through the dialog of a
+  project that did not open, until the app has a control that restores a file from a project's
   backups (#1186).
 - A program that writes the plan file in the moment between the copy and the save of the restored
   document is not seen, and its bytes are replaced without a copy. No store lets the app copy and
