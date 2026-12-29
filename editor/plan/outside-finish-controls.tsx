@@ -21,6 +21,7 @@ import { InstalledTexturePicker } from '../paint/texture-picker'
 import { AREA_OPTION, type FaceAreas } from './face-areas'
 import type { OutdoorWall } from './outdoor-wall'
 import { StoryCladdingActions } from './story-cladding-actions'
+import { SCOPE_LABEL, type TakeOff } from './use-take-off'
 import './finish-section.css'
 
 /** What the controls call the thing that stands outdoors: a wall, or a facet of a bay. */
@@ -52,6 +53,7 @@ export interface OutsideFinishControlsProps {
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
   recent: Color[]
   dispatch: (command: ProjectCommand) => void
+  takeOff: TakeOff
 }
 
 interface AppliesToSwitchProps {
@@ -67,7 +69,7 @@ function AppliesToSwitch({ story, region, surface, onSelect, part, areas }: Appl
   const storyValue = surfaceKey(story)
   return (
     <Segmented
-      label="Applies to"
+      label={SCOPE_LABEL}
       wrap={areas !== undefined}
       options={[
         { value: storyValue, label: 'This story' },
@@ -103,11 +105,13 @@ function SolidFinish({ surface, treatment, dispatch }: SolidFinishProps) {
 }
 
 type FaceCladdingProps = Pick<AppliesToSwitchProps, 'story' | 'region' | 'part'> &
-  Pick<OutsideFinishControlsProps, 'treatmentFor' | 'dispatch'> & { onGiveUp: () => void }
+  Pick<OutsideFinishControlsProps, 'treatmentFor' | 'dispatch' | 'takeOff'> & {
+    onGiveUp: () => void
+  }
 
 /** What a face says about the cladding of its story, or the button that gives up its own. */
 function FaceCladding(props: FaceCladdingProps) {
-  const { story, region, treatmentFor, dispatch, part, onGiveUp } = props
+  const { story, region, treatmentFor, dispatch, part, onGiveUp, takeOff } = props
   function giveUpOwnCladding(): void {
     dispatch(clearSurfacePaint(region))
     onGiveUp()
@@ -116,7 +120,7 @@ function FaceCladding(props: FaceCladdingProps) {
   const storyTreatment = treatmentFor(story)
   if (treatmentFor(region) !== undefined) {
     return (
-      <Button onClick={giveUpOwnCladding}>
+      <Button onClick={() => takeOff(giveUpOwnCladding)}>
         {storyTreatment ? "Use the story's cladding" : PART_WORDS[part].remove}
       </Button>
     )
@@ -155,6 +159,7 @@ function FaceOrStoryControls({
   treatmentFor,
   recent,
   dispatch,
+  takeOff,
   part = 'wall',
 }: Omit<OutsideFinishControlsProps, 'areas' | 'onSelectSurface'>) {
   const [giveUpCount, setGiveUpCount] = useState(0)
@@ -175,10 +180,10 @@ function FaceOrStoryControls({
         lit={{ surface: region, treatment: faceTreatment }}
       />
       {isStory ? (
-        <StoryCladdingActions {...target} story={storyCladding} />
+        <StoryCladdingActions {...target} story={storyCladding} takeOff={takeOff} />
       ) : (
         <FaceCladding
-          {...{ story, region, treatmentFor, dispatch, part }}
+          {...{ story, region, treatmentFor, dispatch, part, takeOff }}
           onGiveUp={() => setGiveUpCount((count) => count + 1)}
         />
       )}
