@@ -1,5 +1,4 @@
 import {
-  isSameFace,
   type FinishRegion,
   type FinishRegionPart,
   type FinishRegionProblem,
@@ -10,6 +9,7 @@ import { Button } from '../design-system'
 import type { StartingShape } from '../paint/finish-area-shapes'
 import { AddShapeMenu } from './add-shape-menu'
 import type { NamedWall } from './finish-area-walls'
+import { spansOnWalls } from './one-wall-spans'
 import './finish-section.css'
 import './finish-areas-section.css'
 
@@ -50,8 +50,7 @@ function firstWallOf(
   [part]: readonly FinishRegionPart[],
   walls: readonly NamedWall[],
 ): WallFaceId | undefined {
-  if (part?.kind !== 'band' || part.run.kind === 'all') return undefined
-  return part.run.spans.find((span) => walls.some(({ face }) => isSameFace(face, span)))
+  return part?.kind === 'band' ? spansOnWalls(part.run, walls)[0] : undefined
 }
 
 function PartChoice({

@@ -11,7 +11,7 @@ import { Field, Segmented } from '../design-system'
 import { seenEnds, spanWithSeenEnds, type SeenAlong } from './face-side-words'
 import { MeasureField } from './measure-field'
 import { measuredFrom } from './measured-from'
-import { oneWallSpans, type OneWallSpans } from './one-wall-spans'
+import { oneWallSpans, spansOnWalls, type OneWallSpans } from './one-wall-spans'
 import type { LiveEntryEdit } from './use-live-entry'
 
 /** A wall side of the scope and those beside it, with the name it has on screen. */
@@ -33,9 +33,7 @@ function allWallsExcept(except: readonly WallFaceId[]): FaceRun {
 
 /** The run without the walls that are not in the list, so that the list shows all that it has. */
 function onListedWalls(run: FaceRun, walls: readonly NamedWall[]): FaceRun {
-  if (run.kind === 'all') return run
-  const spans = run.spans.filter((span) => walls.some(({ face }) => isSameFace(face, span)))
-  return { kind: 'faces', spans }
+  return run.kind === 'all' ? run : { kind: 'faces', spans: spansOnWalls(run, walls) }
 }
 
 /** The run with a wall added to it or taken from it. A wall that is added is covered whole. */
