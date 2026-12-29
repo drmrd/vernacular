@@ -40,3 +40,4 @@ adds the journey test.
 | set-the-heights-of-a-floor            | sets the ceiling and story height of a floor, moves the floor above, and undoes each as one step      | required |
 | edit-a-house-with-thick-walls         | keeps a door in place while its thick wall is dragged by the start, and undoes the drag as one step   | required |
 | choose-the-period-of-a-building       | picks the period of a project, draws a porch in it, and keeps a floor period after a reload           | required |
+| clad-a-story-and-a-wall               | clads a story, gives one wall its own cladding, and keeps both after a reload                         | required |

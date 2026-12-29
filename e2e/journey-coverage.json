@@ -204,6 +204,11 @@
       "id": "finish-one-room",
       "title": "finishes one room and leaves its neighbor alone",
       "status": "required"
+    },
+    {
+      "id": "clad-a-story-and-a-wall",
+      "title": "clads a story, gives one wall its own cladding, and keeps both after a reload",
+      "status": "required"
     }
   ]
 }
