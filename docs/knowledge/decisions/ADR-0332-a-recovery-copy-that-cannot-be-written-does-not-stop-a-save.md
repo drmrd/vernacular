@@ -209,8 +209,10 @@ save or the save fails. A blocked save protects that edit even less.
    there, and writes the restored document under that name when it is not. The file holds the room
    of the save: when the save of the restored document lacks room, point 7 removes the file and the
    save runs once more. When the copy fails, the app removes the `session-start.json` that this
-   Restore wrote. A project that is not stored yet has no plan file to copy, so it gets no such file
-   either.
+   Restore wrote. After the copy the app makes sure of the file again. A save of the open project
+   with no edit can remove it while the copy is written, and such a save leaves no work, so the
+   step would not run again. A project that is not stored yet has no plan file to copy, so it gets
+   no such file either.
 
    When the copy or that file cannot be written, the Restore stops there and the open project stays
    open. It keeps its lock and goes on saving. The stored project and the recovered copy stay as
