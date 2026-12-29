@@ -3,6 +3,7 @@ import { requireRule } from '../../model/require-rule'
 import { requireNoPorchIdTaken } from '../../model/taken-ids'
 import type { Floor, Project } from '../../model/types'
 import { isPorchPaintKey } from '../../paint/porch-paint-keys'
+import { porchContextOf } from '../../porch/porch-context-of'
 import {
   porchWithGutters,
   roofSidesOfOutline,
@@ -17,6 +18,7 @@ import {
   porchWithSteps,
   requirePierBelowBeam,
 } from '../../porch/porch-rules'
+import { porchWithStepsBesideHouse } from '../../porch/steps-set-beside-house'
 import { checkGutterSize } from '../../roof/roof-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -166,7 +168,9 @@ const setPorchRoofGuttersHandler: CommandHandler<Project, SetPorchRoofGuttersPar
 
 const setPorchStepsHandler: CommandHandler<Project, SetPorchStepsParams> = {
   apply(state, params) {
-    replacePorchOnFloor(state, params, (porch) => porchWithSteps(porch, params.steps))
+    replacePorchOnFloor(state, params, (porch, floor) =>
+      porchWithStepsBesideHouse(porch, params.steps, porchContextOf(state, floor)),
+    )
   },
 }
 
@@ -176,13 +180,17 @@ function hasFlight(porch: Porch, stepsId: string): boolean {
 
 const addPorchStepsHandler: CommandHandler<Project, AddPorchStepsParams> = {
   apply(state, params) {
-    replacePorchOnFloor(state, params, (porch) => {
+    replacePorchOnFloor(state, params, (porch, floor) => {
       requireRule(
         !hasFlight(porch, params.steps.id),
         'porch/steps-id-taken',
         `Porch ${porch.id} already has steps ${params.steps.id}`,
       )
-      return porchWithSteps(porch, [...woundStoredPorch(porch).steps, params.steps])
+      return porchWithStepsBesideHouse(
+        porch,
+        [...woundStoredPorch(porch).steps, params.steps],
+        porchContextOf(state, floor),
+      )
     })
   },
 }
