@@ -172,7 +172,7 @@ interface WholeSurfaceActionsProps extends Pick<
   RoomFinishSectionProps,
   'ownWallFaces' | 'resetWallFaces' | 'dispatch'
 > {
-  scope: RoomFinishScope
+  scope: RoomAppliesTo
   kind: RoomSurfaceKind
   surface: SurfaceRef
   hasOwnFinish: boolean
@@ -192,12 +192,10 @@ function WholeSurfaceActions({
 }: WholeSurfaceActionsProps) {
   return (
     <>
-      {kind === 'room-walls' ? (
-        <OwnWallFaces
-          faces={ownWallFaces(scope)}
-          onReset={(faces) => takeOff(() => resetWallFaces(faces))}
-        />
-      ) : null}
+      <OwnWallFaces
+        faces={kind === 'room-walls' && scope !== 'area' ? ownWallFaces(scope) : undefined}
+        onReset={(faces) => takeOff(() => resetWallFaces(faces))}
+      />
       {scope === 'room' && hasOwnFinish ? (
         <Button onClick={() => takeOff(() => dispatch(clearSurfacePaint(surface)))}>
           Same as all rooms
@@ -243,7 +241,7 @@ export function RoomFinishSection({
       {scope !== 'area' || area !== undefined ? (
         <RoomFinishPickers surface={surface} treatment={treatmentFor(surface)} {...pickers} />
       ) : null}
-      {scope !== 'area' ? <WholeSurfaceActions scope={scope} {...actions} /> : null}
+      <WholeSurfaceActions scope={scope} {...actions} />
     </section>
   )
 }

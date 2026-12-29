@@ -16,9 +16,15 @@ import { SectionLabel, Segmented } from '../design-system'
 import type { FaceAreas } from './face-areas'
 import { useWallFaceHighlight } from './use-wall-face-highlight'
 import type { IndoorWall } from './indoor-wall'
-import { InsideFinishControls } from './inside-finish-controls'
+import { FinishStatus } from './finish-status'
+import { insideFinishStatus, outsideFinishStatus } from './finish-status-lines'
+import {
+  InsideAppliesTo,
+  InsideFinishControls,
+  type InsideFinishControlsProps,
+} from './inside-finish-controls'
 import type { OutdoorWall } from './outdoor-wall'
-import { OutsideFinishControls } from './outside-finish-controls'
+import { OutsideAppliesTo, OutsideFinishControls } from './outside-finish-controls'
 import { useTakeOff } from './use-take-off'
 import { useWallFaceOption, type ShownWallFace } from './use-wall-face-option'
 import {
@@ -119,6 +125,36 @@ function faceAreasOf(
   }
 }
 
+type ShownFaceControlsProps = Omit<InsideFinishControlsProps, 'stretches'> & {
+  shown: WallFaceOption
+}
+
+/** "Applies to", the status line, and the controls of the shown face. The status line has the same
+ *  place for both kinds of face, so it stays on the page when another face is chosen. */
+function ShownFaceControls({ shown, ...controls }: ShownFaceControlsProps) {
+  const { face, stretch, surface, areas, onSelectSurface, treatmentFor } = controls
+  const { outdoor, stretches = [] } = shown
+  const status =
+    outdoor === undefined
+      ? insideFinishStatus({ face, stretches, surface, treatmentFor })
+      : outsideFinishStatus(surface, outdoor.story)
+  return (
+    <>
+      {outdoor === undefined ? (
+        <InsideAppliesTo {...{ stretch, areas, surface, onSelectSurface }} />
+      ) : (
+        <OutsideAppliesTo {...{ face, outdoor, areas, surface, onSelectSurface }} />
+      )}
+      <FinishStatus text={areas?.isShown ? '' : status} />
+      {outdoor === undefined ? (
+        <InsideFinishControls {...controls} stretches={stretches} />
+      ) : (
+        <OutsideFinishControls {...controls} outdoor={outdoor} />
+      )}
+    </>
+  )
+}
+
 export function WallFinishSection(props: WallFinishSectionProps) {
   const { wallId, outdoor, indoor, areas, ...controls } = props
   const { sectionRef, takeOff } = useTakeOff()
@@ -141,18 +177,12 @@ export function WallFinishSection(props: WallFinishSectionProps) {
         shown={shown}
         onSelect={(chosen) => select(chosen.surface, chosen.side)}
       />
-      {shown.outdoor === undefined ? (
-        <InsideFinishControls
-          {...target}
-          indoor={indoor}
-          stretches={shown.stretches ?? []}
-          stretch={stretch}
-          preferences={(indoor ?? outdoor)?.preferences}
-          {...controls}
-        />
-      ) : (
-        <OutsideFinishControls {...target} outdoor={shown.outdoor} {...controls} />
-      )}
+      <ShownFaceControls
+        {...{ shown, indoor, stretch }}
+        {...target}
+        preferences={(indoor ?? outdoor)?.preferences}
+        {...controls}
+      />
     </section>
   )
 }

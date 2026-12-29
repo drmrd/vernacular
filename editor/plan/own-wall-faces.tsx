@@ -1,13 +1,15 @@
 import type { SurfaceRef } from '../../core'
 import { Button } from '../design-system'
+import { FinishStatus } from './finish-status'
 
 export interface OwnWallFacesProps {
-  /** The whole wall sides that have a finish of their own. */
-  faces: readonly SurfaceRef[]
+  /** The whole wall sides that have a finish of their own. Absent while no walls are shown. */
+  faces: readonly SurfaceRef[] | undefined
   onReset: (faces: readonly SurfaceRef[]) => void
 }
 
 function ownWallFacesLine(count: number): string {
+  if (count === 0) return ''
   return count === 1
     ? '1 wall face keeps its own finish.'
     : `${count} wall faces keep their own finish.`
@@ -18,15 +20,11 @@ function ownWallFacesLine(count: number): string {
 export function OwnWallFaces({ faces, onReset }: OwnWallFacesProps) {
   return (
     <>
-      <p className="finish-section__hint">For one wall, select the wall and choose This wall.</p>
-      {faces.length > 0 && (
-        <>
-          <p role="status" className="finish-section__hint">
-            {ownWallFacesLine(faces.length)}
-          </p>
-          <Button onClick={() => onReset(faces)}>Reset them</Button>
-        </>
+      {faces && (
+        <p className="finish-section__hint">For one wall, select the wall and choose This wall.</p>
       )}
+      <FinishStatus text={ownWallFacesLine(faces?.length ?? 0)} />
+      {faces && faces.length > 0 && <Button onClick={() => onReset(faces)}>Reset them</Button>}
     </>
   )
 }

@@ -49,23 +49,25 @@ export interface OutsideFinishControlsProps {
   /** The surface that the controls finish: the story of the face, the face itself, or an area of the
    *  outside of the story. */
   surface: SurfaceRef
-  onSelectSurface: (surface: SurfaceRef) => void
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
   recent: Color[]
   dispatch: (command: ProjectCommand) => void
   takeOff: TakeOff
 }
 
-interface AppliesToSwitchProps {
-  story: SurfaceRef
-  region: SurfaceRef
-  surface: SurfaceRef
-  onSelect: (surface: SurfaceRef) => void
-  part: OutdoorPart
-  areas: FaceAreas | undefined
-}
-
-function AppliesToSwitch({ story, region, surface, onSelect, part, areas }: AppliesToSwitchProps) {
+/** The switch "Applies to" of an outdoor face, which the section now places itself. */
+export function OutsideAppliesTo({
+  part = 'wall',
+  face,
+  outdoor,
+  areas,
+  surface,
+  onSelectSurface,
+}: Pick<OutsideFinishControlsProps, 'part' | 'face' | 'outdoor' | 'areas' | 'surface'> & {
+  onSelectSurface: (surface: SurfaceRef) => void
+}) {
+  const story = storyExteriorRef(outdoor.floorId)
+  const region = exteriorRegionRef(face.wallId, face.side)
   const storyValue = surfaceKey(story)
   return (
     <Segmented
@@ -80,7 +82,7 @@ function AppliesToSwitch({ story, region, surface, onSelect, part, areas }: Appl
       onSelect={(value) =>
         value === AREA_OPTION.value
           ? areas?.onShow()
-          : onSelect(value === storyValue ? story : region)
+          : onSelectSurface(value === storyValue ? story : region)
       }
     />
   )
@@ -104,10 +106,15 @@ function SolidFinish({ surface, treatment, dispatch }: SolidFinishProps) {
   return <FinishPicker {...{ surface, color, finishId, dispatch }} />
 }
 
-type FaceCladdingProps = Pick<AppliesToSwitchProps, 'story' | 'region' | 'part'> &
-  Pick<OutsideFinishControlsProps, 'treatmentFor' | 'dispatch' | 'takeOff'> & {
-    onGiveUp: () => void
-  }
+type FaceCladdingProps = Pick<
+  OutsideFinishControlsProps,
+  'treatmentFor' | 'dispatch' | 'takeOff'
+> & {
+  story: SurfaceRef
+  region: SurfaceRef
+  part: OutdoorPart
+  onGiveUp: () => void
+}
 
 /** What a face says about the cladding of its story, or the button that gives up its own. */
 function FaceCladding(props: FaceCladdingProps) {
@@ -161,7 +168,7 @@ function FaceOrStoryControls({
   dispatch,
   takeOff,
   part = 'wall',
-}: Omit<OutsideFinishControlsProps, 'areas' | 'onSelectSurface'>) {
+}: Omit<OutsideFinishControlsProps, 'areas'>) {
   const [giveUpCount, setGiveUpCount] = useState(0)
   const region = exteriorRegionRef(wallId, side)
   const story = storyExteriorRef(floorId)
@@ -193,22 +200,12 @@ function FaceOrStoryControls({
 
 /** The controls that clad the outdoor face of one side of a wall, the whole story of the wall, or an
  *  area of the outside of that story. */
-export function OutsideFinishControls({
-  areas,
-  onSelectSurface,
-  ...controls
-}: OutsideFinishControlsProps) {
-  const { face, outdoor, surface, treatmentFor, recent, dispatch, part = 'wall' } = controls
-  const { floorId, preferences } = outdoor
+export function OutsideFinishControls({ areas, ...controls }: OutsideFinishControlsProps) {
+  const { outdoor, surface, treatmentFor, recent, dispatch } = controls
+  const { preferences } = outdoor
   const treatment = treatmentFor(surface)
   return (
     <>
-      <AppliesToSwitch
-        {...{ surface, part, areas }}
-        story={storyExteriorRef(floorId)}
-        region={exteriorRegionRef(face.wallId, face.side)}
-        onSelect={onSelectSurface}
-      />
       {areas?.isShown ? areas.list : <FaceOrStoryControls {...controls} />}
       {areas?.chosen && (
         <CladdingPickers

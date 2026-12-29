@@ -8,8 +8,10 @@ import {
   type WallSceneNode,
 } from '../../../core'
 import { Button, SectionLabel, Segmented } from '../../design-system'
+import { FinishStatus } from '../../plan/finish-status'
+import { outsideFinishStatus } from '../../plan/finish-status-lines'
 import { outdoorWallOf } from '../../plan/outdoor-wall'
-import { OutsideFinishControls } from '../../plan/outside-finish-controls'
+import { OutsideAppliesTo, OutsideFinishControls } from '../../plan/outside-finish-controls'
 import { useOutdoorFaces } from '../../plan/use-story-outdoor-faces'
 import { useTakeOff } from '../../plan/use-take-off'
 import { useWallFaceHighlight } from '../../plan/use-wall-face-highlight'
@@ -98,6 +100,8 @@ export function BayFinishSection({
   // The outdoor faces come from the walls of the graph, so the facet is one of them.
   const wall = graph.walls.find((node) => rawWallId(node) === facet.wallId) as WallSceneNode
   const outdoor = outdoorWallOf(wall, { project, graph, faces })
+  const face = { wallId: facet.wallId, side }
+  const target = { part: 'facet' as const, face, outdoor, surface }
   return (
     <section ref={sectionRef} className="finish-section">
       <SectionLabel>Finish</SectionLabel>
@@ -106,11 +110,10 @@ export function BayFinishSection({
         shown={shown}
         onSelect={(chosen) => selectFacet(chosen, outdoor.story.hasCladding)}
       />
+      <OutsideAppliesTo {...target} onSelectSurface={selectSurface} />
+      <FinishStatus text={outsideFinishStatus(surface, outdoor.story)} />
       <OutsideFinishControls
-        part="facet"
-        face={{ wallId: facet.wallId, side }}
-        {...{ outdoor, surface, dispatch, takeOff }}
-        onSelectSurface={selectSurface}
+        {...{ ...target, dispatch, takeOff }}
         treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
         recent={[]}
       />

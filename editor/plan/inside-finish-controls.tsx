@@ -17,10 +17,10 @@ import { finishIdOf } from '../paint/finish-id'
 import { FinishPicker } from '../paint/finish-picker'
 import { PatternPicker } from '../paint/pattern-picker'
 import { PerceivedColorReadout } from '../paint/perceived-color-readout'
-import { finishesDrawnOnSide, shownIndoorTreatment } from '../paint/shown-indoor-treatment'
 import { InstalledTexturePicker } from '../paint/texture-picker'
 import { withoutOwnFinish } from '../paint/without-own-finish'
 import { AREA_OPTION, type FaceAreas } from './face-areas'
+import { sideFinishOf } from './finish-status-lines'
 import type { IndoorWall } from './indoor-wall'
 import { SCOPE_LABEL, type TakeOff } from './use-take-off'
 import { indoorAppliesToOptions } from './wall-applies-to'
@@ -47,14 +47,13 @@ export interface InsideFinishControlsProps {
   takeOff: TakeOff
 }
 
-interface AppliesToSwitchProps {
-  stretch: IndoorFace
-  areas: FaceAreas | undefined
-  surface: SurfaceRef
-  onSelect: (surface: SurfaceRef) => void
-}
-
-function AppliesToSwitch({ stretch, areas, surface, onSelect }: AppliesToSwitchProps) {
+export function InsideAppliesTo({
+  stretch,
+  areas,
+  surface,
+  onSelectSurface,
+}: Pick<InsideFinishControlsProps, 'stretch' | 'areas' | 'surface' | 'onSelectSurface'>) {
+  if (stretch === undefined) return null
   const options = indoorAppliesToOptions(stretch)
   const choices = options.map(({ id, label }) => ({ value: id, label }))
   const shown = options.find((option) => surfaceKey(option.surface) === surfaceKey(surface))
@@ -67,47 +66,10 @@ function AppliesToSwitch({ stretch, areas, surface, onSelect }: AppliesToSwitchP
       onSelect={(value) => {
         if (value === AREA_OPTION.value) areas?.onShow()
         const chosen = options.find(({ id }) => id === value)
-        if (chosen !== undefined) onSelect(chosen.surface)
+        if (chosen !== undefined) onSelectSurface(chosen.surface)
       }}
     />
   )
-}
-
-interface SideFinishState {
-  isWholeSide: boolean
-  hasOwnFinish: boolean
-  /** The finish that the pressed option shows. */
-  treatment: SurfaceTreatment | undefined
-  roomCount: number
-  /** Whether the side has no finish of its own and its stretches draw different ones. */
-  roomsDiffer: boolean
-}
-
-/** What the finish on screen has to do with the rooms along the side. */
-function sideFinishLines(state: SideFinishState): string[] {
-  const { isWholeSide, hasOwnFinish, treatment, roomCount, roomsDiffer } = state
-  if (!isWholeSide) {
-    return [
-      ...(hasOwnFinish ? ['This wall keeps its own finish.'] : []),
-      ...(roomCount > 1
-        ? [
-            `This side runs along ${roomCount} rooms. Click the wall inside a room to choose that room.`,
-          ]
-        : []),
-    ]
-  }
-  if (hasOwnFinish) return []
-  if (roomsDiffer) return ['This wall runs along rooms with different finishes.']
-  if (treatment === undefined) return []
-  return [`This wall shows the finish of its ${roomCount > 1 ? 'rooms' : 'room'}.`]
-}
-
-function SideFinishLines(state: SideFinishState) {
-  return sideFinishLines(state).map((line) => (
-    <p key={line} role="status" className="finish-section__hint">
-      {line}
-    </p>
-  ))
 }
 
 type FinishPickersProps = Pick<
@@ -146,19 +108,15 @@ function SideFinishControls({
   takeOff,
   ...pickers
 }: Omit<InsideFinishControlsProps, 'areas'>) {
-  const isWholeSide = surface.kind === 'wall-face'
-  const hasOwnFinish = treatmentFor({ kind: 'wall-face', ...face }) !== undefined
-  const treatment = isWholeSide
-    ? shownIndoorTreatment(face, stretches, treatmentFor)
-    : treatmentFor(surface)
-  const roomsDiffer = finishesDrawnOnSide(face, stretches, treatmentFor).length > 1
+  const { isWholeSide, hasOwnFinish, treatment, roomsDiffer } = sideFinishOf({
+    face,
+    stretches,
+    surface,
+    treatmentFor,
+  })
 
   return (
     <>
-      <SideFinishLines
-        {...{ isWholeSide, hasOwnFinish, treatment, roomsDiffer }}
-        roomCount={new Set(stretches.map(({ room }) => room.id)).size}
-      />
       <FinishPickers
         {...{ face, surface, treatment, dispatch }}
         showsSeveral={isWholeSide && roomsDiffer}
@@ -174,11 +132,10 @@ function SideFinishControls({
 /** The controls that finish the walls of the room along one side of a wall, that whole side, or an
  *  area of the room. */
 export function InsideFinishControls({ areas, ...controls }: InsideFinishControlsProps) {
-  const { face, stretch, surface, onSelectSurface, treatmentFor } = controls
+  const { face, surface, treatmentFor } = controls
   const { preferences, recent, dispatch } = controls
   return (
     <>
-      {stretch && <AppliesToSwitch {...{ stretch, areas, surface }} onSelect={onSelectSurface} />}
       {areas?.isShown ? areas.list : <SideFinishControls {...controls} />}
       {areas?.chosen && (
         <FinishPickers
