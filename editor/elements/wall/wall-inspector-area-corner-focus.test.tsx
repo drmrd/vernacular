@@ -4,7 +4,7 @@ import { GROUND_FLOOR_ID } from '../../../core/commands/testing/room-record-fixt
 import { installFakeClock, typingUser } from '../../plan/live-field-test-support'
 import { mountKeyboardOwners } from '../../plan/selection-keyboard-test-support'
 import { click } from '../room/room-inspector-areas-test-support'
-import { withShape } from './wall-inspector-area-diagram-test-support'
+import { onlyPart, withShape } from './wall-inspector-area-diagram-test-support'
 
 installFakeClock()
 
@@ -12,24 +12,55 @@ installFakeClock()
 async function customShapeUnderPlanKeys() {
   const { session, selection } = await withShape('Custom shape')
   mountKeyboardOwners({ session, selection, floorId: GROUND_FLOOR_ID })
-  return { walls: () => session.getProject().floors[0]!.walls }
+  return { session, walls: () => session.getProject().floors[0]!.walls }
 }
 
+const press = (name: string) => click(screen.getByRole('button', { name }))
+
+// Three corners have no Remove button, so a removal from four leaves "Add a corner".
+const CHANGES_OF_FOUR_CORNERS = [
+  ['Add a corner', 'Remove corner 5'],
+  ['Remove corner 2', 'Add a corner'],
+  ['Remove corner 1', 'Add a corner'],
+] as const
+
 describe('a change of the corners in their table, with the plan keys mounted', () => {
+  it.each(CHANGES_OF_FOUR_CORNERS)(
+    'keeps an arrow key from the plan after "%s", with the focus on "%s"',
+    async (name, focused) => {
+      const { walls } = await customShapeUnderPlanKeys()
+      const before = walls()
+
+      await press(name)
+      await typingUser().keyboard('{ArrowRight}')
+
+      expect(walls()).toEqual(before)
+      expect(screen.getByRole('button', { name: focused })).toHaveFocus()
+      fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+      expect(walls()).not.toEqual(before)
+    },
+  )
+
+  it.each(CHANGES_OF_FOUR_CORNERS)('takes "%s" back with Ctrl+Z', async (name) => {
+    const { session } = await customShapeUnderPlanKeys()
+    const before = onlyPart(session)
+
+    await press(name)
+    expect(onlyPart(session)).not.toEqual(before)
+    await typingUser().keyboard('{Control>}z{/Control}')
+
+    expect(onlyPart(session)).toEqual(before)
+  })
+
   it.each([
-    ['Add a corner', 'Corner 5, from the right'],
-    ['Remove corner 2', 'Corner 1, from the right'],
-    ['Remove corner 1', 'Corner 1, from the left'],
-  ])('leaves an arrow key to a field of the named corner after "%s"', async (name, field) => {
-    const { walls } = await customShapeUnderPlanKeys()
-    const before = walls()
+    ['Remove corner 3', 'Remove corner 2'],
+    ['Remove corner 1', 'Remove corner 1'],
+  ])('gives the focus after "%s" of five corners to "%s"', async (name, focused) => {
+    await customShapeUnderPlanKeys()
+    await press('Add a corner')
 
-    await click(screen.getByRole('button', { name }))
-    await typingUser().keyboard('{ArrowRight}')
+    await press(name)
 
-    expect(walls()).toEqual(before)
-    expect(screen.getByRole('textbox', { name: field })).toHaveFocus()
-    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
-    expect(walls()).not.toEqual(before)
+    expect(screen.getByRole('button', { name: focused })).toHaveFocus()
   })
 })
