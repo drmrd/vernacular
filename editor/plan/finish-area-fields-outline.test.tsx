@@ -18,7 +18,7 @@ installFakeClock()
 
 const CROSSES = 'This shape crosses itself, so it is not drawn.'
 
-/** One corner measured from each place, in an order in which no two fields have one name. */
+/** One corner measured from each place. */
 const CORNERS = [
   corner(['start', 0], ['bottom', 0]),
   corner(['end', 300], ['top', 200]),
@@ -57,13 +57,22 @@ describe('the fields of an outline', () => {
     ['Corner 3, from the middle', '500'],
     ['Corner 3, above the floor', '1000'],
     ['Corner 4, from the right', '700'],
-    ['Corner 4, from the middle', '100'],
+    ['Corner 4, from the middle of the height', '100'],
   ])('show "%s" in a table as a person who faces the wall sees it', (name, value) => {
     renderOutline(CORNERS)
 
     const table = within(screen.getByRole('table'))
 
     expect(table.getByRole('textbox', { name })).toHaveValue(value)
+  })
+
+  it('name the two middles of one corner apart, for its lengths and for their choices', () => {
+    renderOutline(withCorner(0, corner(['center', -500], ['center', 100])))
+
+    expect(distanceField('Corner 1, from the middle')).toHaveValue('-500')
+    expect(distanceField('Corner 1, from the middle of the height')).toHaveValue('100')
+    expect(originChoice('Corner 1, from the middle')).toHaveValue('center')
+    expect(originChoice('Corner 1, from the middle of the height')).toHaveValue('center')
   })
 
   it('read the start of a wall on the left for its right side', () => {

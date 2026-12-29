@@ -11,6 +11,7 @@ import {
   EAST,
   LOST,
   NORTH,
+  SOUTH,
   WALLS,
   areaOf,
   bandOf,
@@ -53,6 +54,28 @@ const PARTLY_DRAWN = withALostWall(
   1,
 )
 const NOT_DRAWN = withALostWall(areaOf('panel', 'Panel', ON_A_LOST_WALL), 0)
+
+const NICHE = areaOf('niche', 'Niche', {
+  kind: 'outline',
+  ...SOUTH,
+  corners: startingShapes('room-walls')
+    .filter(({ id }) => id === 'custom-shape')
+    .flatMap((shape) => shape.parts({ faces: WALLS }))
+    .flatMap((part) => (part.kind === 'outline' ? part.corners : [])),
+})
+
+/** A window in the south wall of the parlor, and a plinth along the foot of it. */
+const BEHIND_THE_NICHE = {
+  openings: [{ fromMm: 2600, toMm: 3400, bottomMm: 900, topMm: 2100 }],
+  others: [
+    [
+      { x: 0, y: 0 },
+      { x: 4000, y: 0 },
+      { x: 4000, y: 300 },
+      { x: 0, y: 300 },
+    ],
+  ],
+}
 
 /** Mounts the story in a session, which the height fields need. */
 function inSession(): Decorator {
@@ -143,5 +166,24 @@ export const PartsOnALostWall: Story = {
     await expect(screen.getByRole('button', { name: /^Dado and rail/ })).not.toHaveTextContent(
       'not drawn',
     )
+  },
+}
+
+export const CustomShapeWithItsDiagram: Story = {
+  args: {
+    areas: [{ ...NICHE, backdropOf: () => BEHIND_THE_NICHE }],
+    activeAreaId: 'niche',
+    scopeHeightMm: 2400,
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+
+    const diagram = screen.getByRole('application', { name: 'Diagram of the wall face' })
+
+    await expect(diagram).toBeVisible()
+    await expect(within(diagram).getAllByRole('button', { name: /^Corner \d of 4,/ })).toHaveLength(
+      4,
+    )
+    await expect(screen.getByRole('table')).toBeVisible()
   },
 }
