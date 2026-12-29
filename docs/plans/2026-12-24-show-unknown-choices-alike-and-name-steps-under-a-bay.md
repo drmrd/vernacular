@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, Vitest, React. No engine change, no schema change, no new dependency.
 
-**Design:** ADR-0328 decision 10, ADR-0304 decision 7, and ADR-0302 decision 11 for the wording. ADR-0333 decision 9 for the message. Section 3.4 of `docs/specs/2026-12-11-porch-views.md` already describes the result.
+**Design:** ADR-0328 decision 10, ADR-0304 decision 7, and ADR-0302 decision 11 for the wording. ADR-0333 decision 9 for the message. Section 3.4 of `docs/specs/2026-12-11-porch-views.md` and section 9 of `docs/specs/2026-12-18-command-layer.md` (`fromHistory`) already describe the result, so no cycle changes a document.
 
 ## Global Constraints
 
@@ -31,7 +31,7 @@
 | "Drawn as wood" under a porch material                   | Stays. It says what is drawn, not what is stored.                                                                                                                     |
 | Words of the message                                     | "The porch steps now run into a bay window.", with `HOUSE_SOLID_NAMES` ("a bay window", "a wall of the house", "a chimney"), the names that the porch inspector uses. |
 | Which edits count                                        | Every edit that starts a meeting, also a new grade or porch outline. One rule needs no list of commands.                                                              |
-| New steps, or a new or pasted porch, in the way          | No message. The steps did not stand there before, and the step rules and the inspector handle them.                                                                   |
+| New steps, or a new porch, in the way                    | No message. The steps did not stand there before, and the step rules and the inspector handle them.                                                                   |
 | What "starts" means                                      | A flight meets a solid (by id) that it did not meet before. A second bay in the same steps gives the message again.                                                   |
 | Several meetings from one edit                           | One message: a bay before a chimney before a wall, as `solidToName` orders them.                                                                                      |
 | Kind of toast                                            | `warning`, with the usual 4 seconds and one id, so a newer one replaces the older. The lasting sentence is in the porch inspector.                                    |
@@ -45,6 +45,7 @@ A prototype of Cycles 2 and 3 was built, run, and taken out again. It passed the
 - `recordRunStep` (`editor/plan/key-run.ts`), behind the arrow keys on handles and R on a chimney, calls `session.undo()` and commits the whole run again on each press. A listener that compares after every notification would repeat the message on each press. Comparing once in a microtask sees only the state before and after the press.
 - A command replaces whole top-level slices, so `committedSnapshot` (`session/editor-session/committed-snapshot.ts`) keeps the project as it was. The live `Project` object may not be kept or used as a memo key.
 - `solidMetByFlight` returns only the one solid to name. Called with one solid in the context, it answers for that solid.
+- A paste sends one command, `pasteEntities(floorId, entities)` (`floor/paste-entities`, sent from `editor/plan/selection-key-actions.ts`). It carries the copied walls and the bays on them together, all under new ids. The clipboard holds walls, openings, dimensions, and bays, so a porch cannot be pasted. No production code in `editor/` or `app/` calls `session.transact`.
 - `setBay`, `moveBay`, and `setBayType` keep the id of the bay. No wall command splits a stored wall.
 - One comparison takes about 1 ms on the test house, with cold caches.
 - The toasts of the shell are drawn by `ToastRegion`. The precedent for the layer is `RemovedFloorFollower` in `editor/shell/shell-providers.tsx`.
@@ -54,7 +55,8 @@ A prototype of Cycles 2 and 3 was built, run, and taken out again. It passed the
 1. A run of key presses that keeps a meeting gives one message, not one for each press (Cycle 3).
 2. After an undo the comparison starts from the project after the undo, so the same edit made again gives the message again (Cycle 3).
 3. Steps that already meet a bay and now also meet a chimney give the message for the chimney (Cycle 2).
-4. A stored `unknown` period still reads "Not set" and not "Unknown (unknown)" (Cycle 1).
+4. An undo or a redo that is the first change after the shell mounts gives no message (Cycle 3).
+5. A stored `unknown` period still reads "Not set" and not "Unknown (unknown)" (Cycle 1).
 
 ---
 
@@ -141,7 +143,7 @@ A prototype of Cycles 2 and 3 was built, run, and taken out again. It passed the
 
   ```ts
   // session/editor-session/session-change.ts: SessionChange gains
-  /** Present when an undo, a redo, or a revert made the change, and absent for a new step. */
+  /** Present when an undo, a redo, or a revert made the change, and absent otherwise. */
   readonly fromHistory?: true
 
   // session/index.ts gains the export of what exists
@@ -164,10 +166,11 @@ A prototype of Cycles 2 and 3 was built, run, and taken out again. It passed the
 - **Fixtures:** those of Cycle 2 with `createEditorSession` from `session/testing`. `onMet` is called in a microtask, so each step of a test ends with `await act(async () => {})` or `await Promise.resolve()`, also before an assertion that nothing was said. The two session tests compare a whole `SessionChange`: the undo and the revert there gain `fromHistory: true`. The other tests that build or compare one need no change, because the field is optional.
 - **RED cases, session:** an undo, a redo, and a revert give `fromHistory: true`. A dispatch, a `transact`, a step in an open transaction, and its commit have no such key (`not.toHaveProperty('fromHistory')`).
 - **RED cases, `followStepsInTheWay`** (porch and steps as in Cycle 2, bay id from `southBay().id`):
-  - each way to change a bay, as a table: `addBay`; `addBay` inside `session.transact`, as a paste sends it; `moveBay` from 6000 to 4000; `setBay` that takes the brackets off (`{ support: null }`); each calls `onMet` once with the bay. `setBayType` on a bay that already meets the steps calls it no more;
+  - each way to change a bay, as a table: `addBay`; `pasteEntities('ground', ...)` with what a paste holds, a copied host wall `houseWall('copy', (300, 300), (8300, 300))` and on it `southBay({ id: 'bay-copy', hostWallId: 'copy', position: 3000 })`; `addBay` with a second command inside `session.transact`, two commands in one step; `moveBay` from 6000 to 4000; `setBay` that takes the brackets off (`{ support: null }`). Each calls `onMet` once with the bay, and the paste names `bay-copy`. `setBayType` on a bay that already meets the steps calls it no more;
   - `addChimney(EAST_STACK)` and `moveWallEndpoint` of the fence give the chimney and the wall;
   - a session on a project whose steps already meet the bay: no call, not at the start and not after `setBay` with a width of 2600;
   - add the bay, undo, redo: one call in all;
+  - history as the first change that the follower hears. In a session where the bay meets the steps, send `moveBay` to 6000 before `followStepsInTheWay` starts, then `undo`: no call. Send `addBay` and `undo` before the start, then `redo`: no call. Both bring the bay back into the steps, so only `fromHistory` keeps the follower quiet;
   - add the bay, move it to 6000, move it back to 4000: two calls. Move it there, undo, and move it there again: two calls;
   - a drag: `beginTransaction`, two `replace` calls that bring a stack from (5000, -380) to (2800, -380): no call, and after `commit` one. A spy on `session.getCommittedProject` counts no read during the steps of the drag. A `discard` gives no call;
   - a run of keys: `recordRunStep` with one `KeyRun` and `setChimney` to x 4000, 3000, 2900, 2800, 2700, with a wait after each: one call. An undo of the run gives none;
@@ -176,7 +179,7 @@ A prototype of Cycles 2 and 3 was built, run, and taken out again. It passed the
 - **RED case, shell:** `renderEditorShell()` with the grade at -900, `addPorch('g', porchOf(BESIDE, [SIDE_STEPS]))`, and then `addChimney({ ...EAST_STACK, baseFloorId: 'g' })`: the status regions hold "The porch steps now run into a chimney." only after the last command. The test support draws a second `ToastRegion`, so the text is there twice: use a text of all regions, as `editor-shell-active-floor-removed.test.tsx` does.
 - **GREEN approach:**
   - Session: `type ChangeOrigin = Pick<SessionChange, 'fromHistory'>` and `const FROM_HISTORY: ChangeOrigin = { fromHistory: true }` above `createEditorSession`. `announced(outcome, origin: ChangeOrigin = {})` spreads `origin` into the notification, `afterCommit(write, origin?)` passes it on, and undo, redo, and revert give `FROM_HISTORY`. The function stays at 40 lines this way.
-  - Follower: keep `before = committedSnapshot(session)` and `hasNewStep = false`. On a change with `committed !== null`, set `hasNewStep` when `fromHistory` is absent, and queue the comparison with `queueMicrotask`. The comparison takes the snapshot now, asks `houseSolidNewlyMetBySteps` only when there is a new step and the follower is not stopped, makes the snapshot the next `before`, and clears `hasNewStep`. A second comparison in the same turn finds no new step, so no guard against it is needed. A comment says why it waits for the end of the turn: `recordRunStep` takes its last step back and records it again.
+  - Follower: keep `before = committedSnapshot(session)` and `hasNewStep = false`, which stays false until the follower hears a step that is not from the history. On a change with `committed !== null`, set `hasNewStep` when `fromHistory` is absent, and queue the comparison with `queueMicrotask`. The comparison takes the snapshot now, asks `houseSolidNewlyMetBySteps` only when there is a new step and the follower is not stopped, makes the snapshot the next `before`, and clears `hasNewStep`. A second comparison in the same turn finds no new step, so no guard against it is needed. A comment says why it waits for the end of the turn: `recordRunStep` takes its last step back and records it again.
   - Hook: an effect over `[session, warning]` returns the stop function. `warning(text, { id: 'steps-in-the-way' })`.
   - Shell: a render-nothing layer `StepsInTheWaySayer` beside `RemovedFloorFollower`. As a function inside `shell-providers.tsx` it needs no story and no entry in the story coverage list.
 - **Commits:** `test: expect a message when an edit makes the house run into porch steps` / `feat: say at once when an edit makes the house run into porch steps`
@@ -191,7 +194,7 @@ For the coordinator:
 - **Story pictures.** No committed picture changes. Three stories change what they show and have no baseline on this branch yet, so their first baselines must come from the new text: `Editor/PeriodField` "Unknown Period" (was "Not Listed"), `Editor/Elements/PorchMaterialField` "Unknown Material", and `Editor/Elements/PorchDeckFields` "Unknown Deck Material". The stories of the chimney inspector all have a real base floor.
 - **Scene pictures.** None should move, because no geometry changes.
 - **Journey.** One browser journey: draw a porch with side steps, place a bay window beside it with the Bay window tool, read the message, undo, and place the bay again. A drag of the bay along its wall that shows the message only at the release can be the second half.
-- Compare ADR-0333 decision 9 and section 3.4 of the porch views spec with the result, and add the three new files to the `sourceFiles` of ADR-0333.
+- Compare ADR-0333 decision 9, section 3.4 of the porch views spec, and section 9 of the command layer spec with the result, and add the three new files to the `sourceFiles` of ADR-0333.
 
 ## Left out
 
