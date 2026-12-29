@@ -122,6 +122,23 @@ describe('a save with no edit while the copy is written, with room for one save'
     expect(result).toEqual(REFUSED_RESTORE)
     expect(await storedName(ports.workspace, PROJECT_ID)).toBe(STORED_NAME)
     expect(await recoveredCopies(ports)).toEqual(recovered)
+    expect(await namesIn(ports.root, AUTOSAVE_PATH)).toEqual(recovered.map(({ name }) => name))
+  })
+})
+
+describe('a save with no edit while the copy is written, with room for the copy and a save', () => {
+  it('does not stop the restore, and the restored project goes on saving', async () => {
+    const { ports, handle, stored } = await openWithRoomFor(TWO_AND_A_HALF_PLAN_FILES)
+    onEachCopyWrite(ports, async (write) => {
+      if (write === 1) await handle.save()
+    })
+
+    const restored = handleOf(await restoreSnapshot(handle))
+
+    expect(await storedName(ports.workspace, PROJECT_ID)).toBe(READABLE_NAME)
+    expect(restored.saveStatus()).toBe('saved')
+    expect(await keptCopies(ports)).toEqual([await copyOf(stored)])
+    expect(await renameAndSave(restored, LATER_NAME)).toEqual({ ok: true })
   })
 })
 
