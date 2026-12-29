@@ -10,12 +10,15 @@ import {
 import { Field, Segmented } from '../design-system'
 import { seenEnds, spanWithSeenEnds, type SeenAlong } from './face-side-words'
 import { MeasureField } from './measure-field'
+import { measuredFrom } from './measured-from'
 import { oneWallSpans, type OneWallSpans } from './one-wall-spans'
 import type { LiveEntryEdit } from './use-live-entry'
 
 /** A wall side of the scope and those beside it, with the name it has on screen. */
 export interface NamedWall extends ScopeFace {
   name: string
+  /** The length of the face that a person sees. */
+  lengthMm: number
 }
 
 function coversWall(run: FaceRun, face: WallFaceId): boolean {
@@ -136,7 +139,8 @@ const SPAN_ENDS = [
 
 interface SpanFieldsProps {
   span: FaceSpan
-  name: string
+  /** The wall that the span is on. */
+  wall: NamedWall
   preferences: UnitPreferences
   edit: LiveEntryEdit
   onType: (span: FaceSpan) => void
@@ -144,7 +148,13 @@ interface SpanFieldsProps {
 }
 
 /** Where a span starts and ends along its wall. */
-function SpanFields({ span, name, onType, onChange, ...field }: SpanFieldsProps) {
+function SpanFields({
+  span,
+  wall: { name, lengthMm },
+  onType,
+  onChange,
+  ...field
+}: SpanFieldsProps) {
   const ends = seenEnds(span)
   return SPAN_ENDS.map(({ end, word, wallEnd }) => {
     const measure: SeenAlong = ends[end] ?? wallEnd
@@ -158,14 +168,14 @@ function SpanFields({ span, name, onType, onChange, ...field }: SpanFieldsProps)
         measure={measure}
         origins={ALONG_ORIGINS}
         onType={(typed) => onType(spanWith(typed))}
-        remeasured={(from, { mm }) => ({ from, mm })}
+        remeasured={(from, before) => measuredFrom(from, before, { nearEnd: 'left', lengthMm })}
         onChange={(chosen) => onChange(spanWith(chosen))}
       />
     )
   })
 }
 
-interface ChosenSpansProps extends Omit<SpanFieldsProps, 'span' | 'name' | 'onType' | 'onChange'> {
+interface ChosenSpansProps extends Omit<SpanFieldsProps, 'span' | 'wall' | 'onType' | 'onChange'> {
   spans: readonly FaceSpan[]
   walls: readonly NamedWall[]
   onType: (run: FaceRun) => void
@@ -178,15 +188,15 @@ function ChosenSpans({ spans, walls, onType, onChange, ...field }: ChosenSpansPr
     kind: 'faces',
     spans: spans.map((other) => (other === span ? next : other)),
   })
-  return walls.flatMap(({ face, name }) =>
+  return walls.flatMap((wall) =>
     spans
-      .filter((span) => isSameFace(span, face))
+      .filter((span) => isSameFace(span, wall.face))
       .map((span, index) => (
         <SpanFields
           {...field}
-          key={`${faceKey(face)} ${index}`}
+          key={`${faceKey(wall.face)} ${index}`}
           span={span}
-          name={name}
+          wall={wall}
           onType={(next) => onType(runWith(span, next))}
           onChange={(next) => onChange(runWith(span, next))}
         />

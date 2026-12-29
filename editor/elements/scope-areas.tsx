@@ -56,11 +56,16 @@ function wallFaceRef(face: WallFaceId): SurfaceRef {
   return { kind: 'wall-face', ...face }
 }
 
+interface ScopeOfSides {
+  kind: FinishRegionScope['kind']
+  northBearing: number | undefined
+}
+
 /** The compass side that a wall face is on: of its room, or of its house for one outdoors. */
 function sideOfFace(
   { side }: WallFaceId,
   { start, end }: WallPath,
-  { kind, northBearing }: { kind: FinishRegionScope['kind']; northBearing: number | undefined },
+  { kind, northBearing }: ScopeOfSides,
 ): CompassPoint {
   // Along this direction the room or the house is on the left, so the outside of the edge faces
   // away from it.
@@ -72,21 +77,27 @@ function sideOfFace(
   return outlineEdgeFacing(edge, 'wall', northBearing) ?? 'north'
 }
 
-/** The walls with their names, by the side that each is on. */
+interface NamedScope extends ScopeOfSides {
+  extentOf: (face: WallFaceId) => ReturnType<typeof faceExtent>
+}
+
+/** The walls with their lengths, and their names by the side that each is on. */
 function namedWalls(
   faces: readonly ScopeFace[],
   { network }: FloorPlanGeometry,
-  scope: Parameters<typeof sideOfFace>[2],
+  { extentOf, ...scope }: NamedScope,
 ): NamedWall[] {
   const pathOf = new Map(network.walls.map(({ id, path }) => [id, path]))
   const sides = faces.flatMap((scopeFace) => {
     const { face } = scopeFace
     const path = pathOf.get(face.wallId)
-    if (path === undefined) return []
-    return [{ id: surfaceKey(wallFaceRef(face)), scopeFace, side: sideOfFace(face, path, scope) }]
+    const extent = extentOf(face)
+    if (path === undefined || extent === undefined) return []
+    const wall = { ...scopeFace, lengthMm: extent.toMm - extent.fromMm }
+    return [{ id: surfaceKey(wallFaceRef(face)), wall, side: sideOfFace(face, path, scope) }]
   })
   const names = namesBySide(sides, 'wall')
-  return sides.map(({ id, scopeFace }) => ({ ...scopeFace, name: names.get(id) ?? '' }))
+  return sides.map(({ id, wall }) => ({ ...wall, name: names.get(id) ?? '' }))
 }
 
 /** The scope of the areas of a room, or of the outside of the story when there is none. A room with no
@@ -121,10 +132,11 @@ function useAreasOnPlan({ target, project, graph, geometry }: ScopeAreasProps) {
     const input = { geometry: planWithScope(geometry, room), wallTopMm, regions, paint }
     const faces = scopeFaces(input, scope)
     const problems = finishRegionProblems(input)
+    const extentOf = (face: WallFaceId) => faceExtent(input, scope, face)
     return {
       faces,
-      walls: namedWalls(faces, geometry, { kind: scope.kind, northBearing }),
-      scopeHeightMm: faces[0] && faceExtent(input, scope, faces[0].face)?.topMm,
+      walls: namedWalls(faces, geometry, { kind: scope.kind, northBearing, extentOf }),
+      scopeHeightMm: faces[0] && extentOf(faces[0].face)?.topMm,
       problemsOf: ({ id }: FinishRegion) => problems.filter(({ regionId }) => regionId === id),
     }
   }, [geometry, floorId, room, wallTopMm, regions, paint, northBearing])
