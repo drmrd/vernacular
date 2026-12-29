@@ -11,14 +11,14 @@ import { junctionOf } from './wall-cut'
 import type { PlanarGraph } from './wall-graph'
 import {
   assignCorner,
+  buildSpokes,
   type FanContext,
   isPointFootprint,
+  longestMiter,
   type Spoke,
   squareFootprint,
   wallFootprints,
   type WallFootprint,
-  type Wedge,
-  wedgesAt,
 } from './wall-footprint'
 
 /** A wall over less of the ground beside a face than this only touches the face. */
@@ -26,11 +26,21 @@ const LEAST_COVER_MM = 5
 
 /** The lookups of a fan whose lines run `distanceMm` out from the faces of its walls. */
 interface OffsetContext extends FanContext {
+  /** The corners of the lines, which this module writes. */
+  result: WallFootprint[]
   /** The footprints of the walls themselves. */
   footprints: readonly WallFootprint[]
   /** The rings that the plan paints between the walls of the junction at hand. */
   cores: readonly Point[][]
   distanceMm: number
+}
+
+/** A wall and its counterclockwise neighbor at a junction, with the `fan` of all walls there. */
+interface NeighborPair {
+  vertex: Point
+  fan: readonly Spoke[]
+  spoke: Spoke
+  neighbor: Spoke
 }
 
 /** The lines on one side of a wall, as they leave a junction. */
@@ -78,16 +88,19 @@ export function wallFaceOffsets(
       : squareFootprint(graph, edge, (thicknessByEdge[index] as number) + 2 * distanceMm),
   )
   const halves = thicknessByEdge.map((thickness) => thickness / 2)
-  const coresAt = coresByJunction(
-    graph,
-    junctionFills(graph, thicknessByEdge, { fans, footprints }),
-  )
-  const shared = { graph, fans, halves, result, footprints, distanceMm }
+  const reaches = thicknessByEdge.map((thickness) => longestMiter(thickness))
+  const coresAt = coresByJunction(graph, junctionFills(graph, thicknessByEdge, { fans }))
+  const shared = { graph, fans, halves, reaches, result, footprints, distanceMm }
   for (const junction of fans.keys()) {
     const context: OffsetContext = { ...shared, cores: coresAt.get(junction) ?? [] }
     const members = standingFan(context, junction, isBuried)
     if (members.length < 2) continue
-    for (const wedge of wedgesAt(context, junction, members)) startLinesInWedge(context, wedge)
+    const vertex = graph.vertices[junction] as Point
+    const fan = buildSpokes(context, junction, members)
+    fan.forEach((spoke, index) => {
+      const neighbor = fan[(index + 1) % fan.length] as Spoke
+      startLinesBetween(context, { vertex, fan, spoke, neighbor })
+    })
   }
   return result
 }
@@ -105,8 +118,11 @@ function coresByJunction(
   return cores
 }
 
-/** Starts the line of each of a wedge's two walls on the side of the wedge. */
-function startLinesInWedge(context: OffsetContext, { vertex, fan, spoke, neighbor }: Wedge): void {
+/** Starts the line of each of two neighbors on the side that faces the other. */
+function startLinesBetween(
+  context: OffsetContext,
+  { vertex, fan, spoke, neighbor }: NeighborPair,
+): void {
   const startLine = (own: Spoke, facing: Spoke, sideDir: Point): void => {
     const rest = fan.filter((wall) => wall !== own && wall !== facing)
     const side: WedgeSide = { vertex, own, sideDir, others: [facing, ...rest] }
