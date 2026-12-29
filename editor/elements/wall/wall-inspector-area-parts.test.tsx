@@ -173,6 +173,18 @@ describe('"Remove this part"', () => {
   })
 })
 
+describe('a shape of one wall added to an area that names no wall', () => {
+  it('starts on the wall that is open', async () => {
+    const { session } = openArea(wainscotParts(), LEFT_POINT, NORTH_WALL)
+    expect(screen.getAllByRole('checkbox')[0]).not.toHaveAccessibleName('North wall')
+
+    await addPart('Accent panel')
+
+    const onTheOpenWall = { kind: 'faces', spans: [{ wallId: NORTH_WALL, side: 'left' }] }
+    expect(partsOf(session)).toMatchObject([WAINSCOT, { run: onTheOpenWall }])
+  })
+})
+
 /** A band of full height on these walls, each on the side that is its left. */
 function bandOnWalls(...spans: Omit<FaceSpan, 'side'>[]): FinishRegionPart {
   const onTheLeft = spans.map((span) => ({ ...span, side: 'left' as const }))
@@ -235,5 +247,19 @@ describe('the line of a part that names a wall which its scope does not have', (
 
     expect(screen.queryByText(lost.line)).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: lost.chosen })).toBeChecked()
+  })
+})
+
+describe('"All walls" for a part whose walls are all lost', () => {
+  it('covers every wall of the room', async () => {
+    const lost = bandOnWalls({ wallId: EAST_WALL })
+    const { session } = openArea([lost], LEFT_POINT, PARTITION_WALL_ID)
+
+    await click(screen.getByRole('button', { name: 'All walls' }))
+
+    expect(partsOf(session)).toEqual([{ kind: 'band', run: { kind: 'all' }, ...FULL_HEIGHT }])
+    const boxes = screen.getAllByRole('checkbox')
+    expect(boxes).toHaveLength(4)
+    boxes.forEach((box) => expect(box).toBeChecked())
   })
 })

@@ -3,7 +3,14 @@ import { screen, within } from '@testing-library/react'
 import type { FinishRegionPart, FinishRegionProblem, FinishRegionScope } from '../../core'
 import { startingShapes, type StartingShapeId } from '../paint/finish-area-shapes'
 import { typeAndPause } from '../elements/live-inspector-test-support'
-import { areaOf, bandOf, EAST, NORTH, WALLS } from './finish-areas-section-fixtures-test-support'
+import {
+  areaOf,
+  bandOf,
+  EAST,
+  LOST,
+  NORTH,
+  WALLS,
+} from './finish-areas-section-fixtures-test-support'
 import { areaRow, renderAreas } from './finish-areas-section-test-support'
 import { installFakeClock, typingUser } from './live-field-test-support'
 import { button } from './room-finish-section-test-support'
@@ -19,6 +26,8 @@ const MIDDLE_PANEL = {
 
 const panelOn = (wall: typeof NORTH) =>
   bandOf({ run: { kind: 'faces', spans: [{ ...wall, ...MIDDLE_PANEL }] } })
+
+const onWalls = (...spans: (typeof NORTH)[]) => bandOf({ run: { kind: 'faces', spans } })
 
 /** An area with these parts, and a wall that is not in the scope for each part that is named. */
 function areaWith(
@@ -142,6 +151,16 @@ describe('"Add a part"', () => {
     const added = shapeParts('accent-panel', NORTH)
     expect(onUpdate).toHaveBeenLastCalledWith('dado', { parts: [...parts, ...added] })
   })
+
+  it('passes over a wall of the first part that is not there', async () => {
+    const parts = [onWalls(LOST, NORTH)]
+    const { onUpdate } = renderAreas({ areas: [areaWith(parts, { notDrawn: [0] })] })
+
+    await addPart('Accent panel')
+
+    const added = shapeParts('accent-panel', NORTH)
+    expect(onUpdate).toHaveBeenLastCalledWith('dado', { parts: [...parts, ...added] })
+  })
 })
 
 const IN_A_ROOM: FinishRegionScope = { kind: 'room', roomRecordId: 'parlor' }
@@ -180,12 +199,18 @@ describe('a part that names a wall which its scope does not have', () => {
 
 describe('the row of an area', () => {
   it('reads "not drawn" beside the name when no part of the area is drawn', () => {
-    const lost = areaWith([LOWER, UPPER], { notDrawn: [0, 1] })
-    const partly = areaWith([LOWER, UPPER], { id: 'rail', name: 'Rail', notDrawn: [1] })
+    const lost = areaWith([onWalls(LOST), onWalls(LOST)], { notDrawn: [0, 1] })
+    const partly = areaWith([LOWER, onWalls(LOST)], { id: 'rail', name: 'Rail', notDrawn: [1] })
 
     renderAreas({ areas: [lost, partly] })
 
     expect(areaRow('Dado')).toHaveTextContent(/Dado.*not drawn/)
     expect(areaRow('Rail')).not.toHaveTextContent('not drawn')
+  })
+
+  it('does not read "not drawn" while one of its chosen walls still draws it', () => {
+    renderAreas({ areas: [areaWith([onWalls(LOST, NORTH)], { notDrawn: [0] })] })
+
+    expect(areaRow('Dado')).not.toHaveTextContent('not drawn')
   })
 })
