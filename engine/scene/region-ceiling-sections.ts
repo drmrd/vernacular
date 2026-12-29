@@ -1,27 +1,7 @@
-import {
-  cutTrianglesByCovers,
-  planToWorld,
-  worldToPlan,
-  type CeilingCovers,
-  type Point,
-  type Triangle,
-} from '../../core'
+import { planToWorld, worldToPlan, type CeilingCovers } from '../../core'
 
+import { cutSectionByCovers, firstVertexOf } from './cut-section-by-covers'
 import type { GeometrySection } from './geometry-utils'
-import { cornerTriplesOf, verticesOf } from './void-prism'
-
-function trianglesInPlan(positions: number[]): Triangle[] {
-  return cornerTriplesOf(positions).map(
-    ([a, b, c]) => [worldToPlan(a), worldToPlan(b), worldToPlan(c)] as const,
-  )
-}
-
-function positionsAt(height: number, triangles: readonly Triangle[]): number[] {
-  return triangles.flat().flatMap((point: Point) => {
-    const { x, y, z } = planToWorld(point, height)
-    return [x, y, z]
-  })
-}
 
 /**
  * The flat section of a ceiling cut by the covers on it: a section for each cover, and one for what
@@ -31,16 +11,11 @@ export function withCeilingRegions(
   section: GeometrySection,
   covers: CeilingCovers['covers'],
 ): GeometrySection[] {
-  const cells = cutTrianglesByCovers(
-    trianglesInPlan(section.positions),
-    covers.map(({ pieces }) => pieces),
+  const height = firstVertexOf(section).y
+  return cutSectionByCovers(section, covers, {
+    toPlane: worldToPlan,
+    toWorld: (point) => planToWorld(point, height),
+  }).map((cell) =>
+    cell.surface === undefined ? cell.section : { ...cell.section, ref: cell.surface },
   )
-  if (cells.every(({ cover }) => cover === undefined)) return [section]
-  const height = verticesOf(section.positions)[0]!.y
-  return cells.map(({ cover, triangles }) => {
-    const positions = positionsAt(height, triangles)
-    return cover === undefined
-      ? { ...section, positions }
-      : { ...section, positions, ref: covers[cover]!.surface }
-  })
 }
