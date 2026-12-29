@@ -82,7 +82,8 @@ ends, and a partition behind a thick wall showed as a bump on the outside.
    not close a door or a window, whatever the angle. If the wall of the opening ends at that
    junction and the opening starts inside another wall, that other wall stays whole. An opening of a
    wall that runs on through the junction is clear over the full depth of that wall. The 3D fill
-   leaves the same ground clear from the sill to the head.
+   leaves the same ground clear from the sill to the head. Where a roof cuts the walls, the fill over
+   an opening ends below the roof as they do (ADR-0297).
 9. **The export draws the same cut as the plan.** The walls of a floor are one filled path made of
    the rings of `cutWalls`. No stroke is involved, so no wall has a round end, and no seam can show
    between two walls. The path carries the id of the floor. A wall no longer has a shape of its own
