@@ -10,6 +10,7 @@ import {
   LOST,
   NORTH,
   WALLS,
+  WEST,
 } from './finish-areas-section-fixtures-test-support'
 import { areaRow, renderAreas } from './finish-areas-section-test-support'
 import { installFakeClock, typingUser } from './live-field-test-support'
@@ -144,7 +145,7 @@ describe('"Add a part"', () => {
 
   it('starts a shape of one wall on the wall of the first part', async () => {
     const parts = [panelOn(NORTH), panelOn(EAST)]
-    const { onUpdate } = renderAreas({ areas: [areaWith(parts)] })
+    const { onUpdate } = renderAreas({ areas: [areaWith(parts)], startFace: WEST })
 
     await addPart('Accent panel')
 
@@ -154,7 +155,8 @@ describe('"Add a part"', () => {
 
   it('passes over a wall of the first part that is not there', async () => {
     const parts = [onWalls(LOST, NORTH)]
-    const { onUpdate } = renderAreas({ areas: [areaWith(parts, { notDrawn: [0] })] })
+    const areas = [areaWith(parts, { notDrawn: [0] })]
+    const { onUpdate } = renderAreas({ areas, startFace: WEST })
 
     await addPart('Accent panel')
 
