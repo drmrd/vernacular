@@ -4,7 +4,8 @@ import { seenEnds, spanWithSeenEnds } from './face-side-words'
 
 /** Spans that belong to one wall, as those of an accent panel or of a wrap around the corners. */
 export interface OneWallSpans<Wall extends ScopeFace> {
-  wall: Wall
+  /** Absent when the one wall that the span is on is not in the list. */
+  wall: Wall | undefined
   /** The same spans on another wall, as a person who faces it sees them. */
   movedTo: (wall: ScopeFace) => FaceSpan[]
 }
@@ -48,7 +49,9 @@ export function oneWallSpans<Wall extends ScopeFace>(
     const wall = walls.find((candidate) => isWrapAround(candidate, spans))
     return wall && { wall, movedTo: (next) => wrapSpans(next, wrapWidths(wall, spans)) }
   }
-  const isWhole = first.from === undefined && first.to === undefined
-  const wall = walls.find(({ face }) => !isWhole && isSameFace(face, first))
-  return wall && { wall, movedTo: ({ face }) => [spanWithSeenEnds(face, seenEnds(first))] }
+  if (first.from === undefined && first.to === undefined) return undefined
+  return {
+    wall: walls.find(({ face }) => isSameFace(face, first)),
+    movedTo: ({ face }) => [spanWithSeenEnds(face, seenEnds(first))],
+  }
 }

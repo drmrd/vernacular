@@ -418,6 +418,18 @@ export const UNCOVERED_COMPONENTS: {
       'the name, the heights, and the walls of the chosen area, drawn only below the list of areas, so the stories of the finish areas section show them (see ADR-0111).',
   },
   {
+    component: 'FinishAreaParts',
+    file: 'editor/plan/finish-area-parts.tsx',
+    reason:
+      'the parts of the chosen area, drawn only among the fields of that area, so the stories of the finish areas section show them (see ADR-0111).',
+  },
+  {
+    component: 'AddShapeMenu',
+    file: 'editor/plan/add-shape-menu.tsx',
+    reason:
+      'the button that lists the shapes of a new area or a new part, drawn only in the finish areas section, so the stories of that section show it (see ADR-0111).',
+  },
+  {
     component: 'FinishAreaWalls',
     file: 'editor/plan/finish-area-walls.tsx',
     reason:

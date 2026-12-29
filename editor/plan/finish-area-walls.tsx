@@ -31,6 +31,13 @@ function allWallsExcept(except: readonly WallFaceId[]): FaceRun {
   return except.length === 0 ? { kind: 'all' } : { kind: 'all', except }
 }
 
+/** The run without the walls that are not in the list, so that the list shows all that it has. */
+function onListedWalls(run: FaceRun, walls: readonly NamedWall[]): FaceRun {
+  if (run.kind === 'all') return run
+  const spans = run.spans.filter((span) => walls.some(({ face }) => isSameFace(face, span)))
+  return { kind: 'faces', spans }
+}
+
 /** The run with a wall added to it or taken from it. A wall that is added is covered whole. */
 function withWall(run: FaceRun, face: WallFaceId, isCovered: boolean): FaceRun {
   if (run.kind === 'all') {
@@ -78,7 +85,7 @@ function WallChecklist({ run, walls, onChange, onPointAtWall }: WallChecklistPro
     const isCovered = coversWall(run, face)
     // A band on no wall would leave an area that nothing shows.
     if (isCovered && isOnlyWall) return
-    onChange(withWall(run, face, !isCovered))
+    onChange(withWall(onListedWalls(run, walls), face, !isCovered))
   }
   return walls.map(({ face, name }) => (
     <label
@@ -109,12 +116,17 @@ function OneWallField({ spans: { wall, movedTo }, walls, onChange }: OneWallFiel
       <select
         id={selectId}
         className="ds-field__control"
-        value={faceKey(wall.face)}
+        value={wall ? faceKey(wall.face) : ''}
         onChange={({ target }) => {
           const chosen = walls.filter(({ face }) => faceKey(face) === target.value)
           onChange({ kind: 'faces', spans: chosen.flatMap(movedTo) })
         }}
       >
+        {wall === undefined && (
+          <option value="" disabled>
+            Choose a wall
+          </option>
+        )}
         {walls.map(({ face, name }) => (
           <option key={faceKey(face)} value={faceKey(face)}>
             {name}

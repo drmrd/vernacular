@@ -1,0 +1,123 @@
+import type {
+  FinishRegion,
+  FinishRegionPart,
+  FinishRegionProblem,
+  FinishRegionScope,
+  WallFaceId,
+} from '../../core'
+import { Button } from '../design-system'
+import type { StartingShape } from '../paint/finish-area-shapes'
+import { AddShapeMenu } from './add-shape-menu'
+import type { NamedWall } from './finish-area-walls'
+import './finish-section.css'
+import './finish-areas-section.css'
+
+export interface FinishAreaPartsProps {
+  region: FinishRegion
+  /** The index of the part whose fields are shown. */
+  chosen: number
+  /** The parts of the area that are not drawn. */
+  problems: readonly FinishRegionProblem[]
+  /** The shapes that a new part can start as. */
+  shapes: readonly StartingShape[]
+  walls: readonly NamedWall[]
+  onChoose: (index: number) => void
+  onChange: (parts: readonly FinishRegionPart[]) => void
+  /** Gives the focus to the first of these controls that is there once the parts have changed. */
+  focusAfterChange: (controls: readonly string[]) => void
+}
+
+/* eslint-disable @typescript-eslint/naming-convention -- the keys are kinds of scope, which are data. */
+const LOST_WALL_LINES: Record<FinishRegionScope['kind'], string> = {
+  room: 'This part names a wall that is not in this room, so it is not drawn there.',
+  'story-exterior':
+    'This part names a wall that has no outside face on this story, so it is not drawn there.',
+}
+/* eslint-enable @typescript-eslint/naming-convention */
+
+const ADD_PART_CONTROL = 'add part'
+
+function partControl(index: number): string {
+  return `part ${index}`
+}
+
+/** The first wall that the first part of an area names. A band on all walls names none. */
+function firstWallOf([part]: readonly FinishRegionPart[]): WallFaceId | undefined {
+  return part?.kind === 'band' && part.run.kind === 'faces' ? part.run.spans[0] : undefined
+}
+
+function PartChoice({
+  region: { parts },
+  chosen,
+  onChoose,
+}: Pick<FinishAreaPartsProps, 'region' | 'chosen' | 'onChoose'>) {
+  return (
+    <fieldset>
+      <legend>Part</legend>
+      {parts.map(({ kind }, index) => (
+        <Button
+          key={index}
+          className="finish-areas__part"
+          aria-label={`Part ${index + 1}, ${kind}`}
+          aria-pressed={index === chosen}
+          data-area-control={partControl(index)}
+          onClick={() => onChoose(index)}
+        >
+          {index + 1}
+        </Button>
+      ))}
+    </fieldset>
+  )
+}
+
+type PartChangesInput = Pick<
+  FinishAreaPartsProps,
+  'region' | 'chosen' | 'walls' | 'onChoose' | 'onChange' | 'focusAfterChange'
+>
+
+/** The changes of the list of parts, each with the part that is chosen after it. */
+function partChanges(input: PartChangesInput) {
+  const { region, chosen, walls, onChoose, onChange, focusAfterChange } = input
+  const { parts } = region
+  function change(next: readonly FinishRegionPart[], nextChosen: number): void {
+    onChoose(nextChosen)
+    // An area of one part has no choice of a part, so the focus goes to the control beside it.
+    focusAfterChange([partControl(nextChosen), ADD_PART_CONTROL])
+    onChange(next)
+  }
+  return {
+    add(shape: StartingShape): void {
+      const face = firstWallOf(parts)
+      change([...parts, ...shape.parts({ faces: walls, ...(face && { face }) })], parts.length)
+    },
+    removeChosen(): void {
+      const next = parts.filter((_, index) => index !== chosen)
+      change(next, Math.max(chosen - 1, 0))
+    },
+  }
+}
+
+/** The choice of a part of an area, and the controls that add a part and remove the chosen one. */
+export function FinishAreaParts({ problems, shapes, ...props }: FinishAreaPartsProps) {
+  const { region, chosen, onChoose } = props
+  const { add, removeChosen } = partChanges(props)
+  const hasSeveral = region.parts.length > 1
+  const hasLostWall = problems.some(
+    ({ partIndex, problem }) => partIndex === chosen && problem === 'wall-not-in-scope',
+  )
+  return (
+    <>
+      {hasSeveral && <PartChoice {...{ region, chosen, onChoose }} />}
+      <div className="finish-areas__row">
+        <AddShapeMenu
+          label="Add a part"
+          areaControl={ADD_PART_CONTROL}
+          shapes={shapes}
+          onAdd={add}
+        />
+        {hasSeveral && <Button onClick={removeChosen}>Remove this part</Button>}
+      </div>
+      {hasLostWall && <p className="finish-section__hint">{LOST_WALL_LINES[region.scope.kind]}</p>}
+    </>
+  )
+}
