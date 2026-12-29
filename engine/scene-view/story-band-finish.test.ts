@@ -88,7 +88,7 @@ function acrossTheJoint(paint?: Project['paint']) {
 function bandMaterialName(x: number, paint?: Project['paint']): string {
   const graph = deriveSceneGraph(houseUnder(TWO_WALLS_IN_LINE))
   const room = upperRoomAt(graph, { x: 500, y: 500 })
-  const group = buildRoomShell(room, new RecordingProvider(), paint)
+  const group = buildRoomShell(room, new RecordingProvider(), { paint })
   group.updateMatrixWorld(true)
   return drawnAt(group, fromMinusY(x), BELOW_THE_FLOOR_MM).material.name
 }

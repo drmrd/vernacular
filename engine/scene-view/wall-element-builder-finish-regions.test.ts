@@ -20,7 +20,7 @@ function wainscotBuilder() {
       floor: graph.nodes.find(({ kind }) => kind === 'floor')!,
       paint: project.paint,
       planGeometry: graph.planGeometry![0],
-      nodesOf: nodesOfKinds({ opening: graph.openings }),
+      nodesOf: nodesOfKinds({ wall: graph.walls, opening: graph.openings }),
       finishRegions,
     }
     return context

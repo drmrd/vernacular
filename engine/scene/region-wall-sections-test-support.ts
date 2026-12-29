@@ -61,6 +61,21 @@ export function addRegion(project: Project, choice: RegionChoice = {}): SurfaceR
   return finishRegionRef(project.finishRegions!.at(-1)!)
 }
 
+export interface StoryRegionChoice {
+  id?: string
+  floorId?: string
+  part?: FinishRegionPart
+  treatment?: SurfaceTreatment
+}
+
+/** Adds a region to the outside of a story, by default a base of 900 mm on the first one. */
+export function addStoryRegion(project: Project, choice: StoryRegionChoice = {}): SurfaceRef {
+  const { id = 'base', floorId = project.floors[0]!.id, part = bandPart() } = choice
+  const region = { id, parts: [part], target: { kind: 'story-exterior' as const, floorId } }
+  dispatcherFor(project).dispatch(addFinishRegion(region, choice.treatment ?? SAGE))
+  return finishRegionRef(project.finishRegions!.at(-1)!)
+}
+
 /** The house divided down the middle. */
 export function dividedFloor(changes: Partial<Floor> = {}): Floor {
   return houseFloor([], { walls: [...houseWalls(), PARTITION], ...changes })

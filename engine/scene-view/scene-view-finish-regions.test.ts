@@ -9,11 +9,15 @@ import {
   type FinishRegion,
   type Project,
 } from '../../core'
+import { houseFloor, houseProject } from '../../core/bay/bay-house-test-support'
+import { boxRoof } from '../../core/commands/testing/box-roof'
 import { fromBottom, fromTop, bandPart } from '../../core/scene/finish-region-covers-test-support'
+import { finish } from '../scene/indoor-wall-faces-test-support'
 import { pickScene } from '../scene/pick-scene'
 import {
   PARTITION_OF_RIGHT_ROOM,
   SOUTH_OF_RIGHT_ROOM,
+  addStoryRegion,
   faceTriangles,
   type FaceWindow,
 } from '../scene/region-wall-sections-test-support'
@@ -24,7 +28,9 @@ import type { ElementBuilder } from './element-builder'
 import { createElementBuilderRegistry } from './element-builder-registry'
 import {
   BAND_HEX,
+  BAND_PAINT,
   WALL_HEX,
+  WALL_PAINT,
   addRoomRegion,
   twoStoryPartitionedHouse,
 } from './finish-regions-test-support'
@@ -181,6 +187,51 @@ describe('a finish region that changes in the 3D view', () => {
     show()
 
     expect(colorsAt([450])).toEqual([WALL_HEX])
+  })
+})
+
+// The south wall from outdoors, and a height in the edge of the floor structure under the upper story.
+const OUTSIDE_SOUTH: Sight = { from: { x: 1000, y: -2000 }, to: { x: 1000, y: 0 } }
+const ACROSS_THE_JOINT_MM = [2850, 3100]
+
+/** The clad upper story with a base region of 900 mm on its outside. */
+function upperBaseOnScreen() {
+  const project = twoStoryPartitionedHouse()
+  finish(project, { kind: 'story-exterior', floorId: 'upper' }, WALL_PAINT)
+  addStoryRegion(project, { floorId: 'upper', treatment: BAND_PAINT })
+  return { ...onScreen(project), region: project.finishRegions![0]! }
+}
+
+describe('an exterior finish region that changes in the 3D view', () => {
+  it('moves the edge between stories with the face above when the paint is the same object', () => {
+    const { region, show, colorsAt } = upperBaseOnScreen()
+    const drawn = () => colorsAt(ACROSS_THE_JOINT_MM, OUTSIDE_SOUTH)
+    show([region])
+    expect(drawn()).toEqual([BAND_HEX, BAND_HEX])
+
+    show([{ ...region, parts: [bandPart({ bottom: fromBottom(300) })] }])
+    expect(drawn()).toEqual([WALL_HEX, WALL_HEX])
+
+    show([region])
+    expect(drawn()).toEqual([BAND_HEX, BAND_HEX])
+  })
+
+  it('leaves a gable as it was under a band from the top of the walls', () => {
+    const roof = boxRoof('roof', { widthMm: 8000, depthMm: 6000, pitch: 0.5 })
+    const outline = roof.outline.map((edge) =>
+      edge.id === 'roof-west' ? { ...edge, kind: 'gable' as const } : edge,
+    )
+    const roofs = [{ ...roof, outline, plateHeight: 2700 }]
+    const project = houseProject(houseFloor([], { roofs }))
+    finish(project, { kind: 'story-exterior', floorId: 'ground' }, WALL_PAINT)
+    const part = bandPart({ bottom: fromTop(450), top: fromTop(0) })
+    addStoryRegion(project, { part, treatment: BAND_PAINT })
+    const { show, colorsAt } = onScreen(project)
+
+    show(project.finishRegions)
+
+    const west: Sight = { from: { x: -2000, y: 3000 }, to: { x: 0, y: 3000 } }
+    expect(colorsAt([2500, 3000], west)).toEqual([BAND_HEX, WALL_HEX])
   })
 })
 

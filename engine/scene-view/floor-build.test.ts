@@ -2,26 +2,23 @@ import { describe, expect, it } from 'vitest'
 
 import { FLOOR_NODE_PREFIX, deriveSceneGraph, finishRegionRef, surfaceKey } from '../../core'
 import type { SurfaceImages } from '../materials/surface-image'
+import { addStoryRegion } from '../scene/region-wall-sections-test-support'
 import { BUILTIN_ELEMENT_BUILDERS } from './builtin-builders'
-import {
-  addExteriorRegion,
-  addRoomRegion,
-  twoStoryPartitionedHouse,
-} from './finish-regions-test-support'
+import { addRoomRegion, twoStoryPartitionedHouse } from './finish-regions-test-support'
 import { floorRequestOf } from './floor-build'
 
 /** A two-story house with an image for a region of each story and of each scope. */
 function imagedRegions() {
   const project = twoStoryPartitionedHouse()
   const regions = {
-    groundRoom: addRoomRegion(project, 'ground-wainscot'),
-    groundOutside: addExteriorRegion(project, 'ground-base'),
-    upperRoom: addRoomRegion(project, 'upper-wainscot', { floorId: 'upper' }),
+    groundRoom: finishRegionRef(addRoomRegion(project, 'ground-wainscot')),
+    groundOutside: addStoryRegion(project, { id: 'ground-base' }),
+    upperRoom: finishRegionRef(addRoomRegion(project, 'upper-wainscot', { floorId: 'upper' })),
   }
   const keys = {
-    groundRoom: surfaceKey(finishRegionRef(regions.groundRoom)),
-    groundOutside: surfaceKey(finishRegionRef(regions.groundOutside)),
-    upperRoom: surfaceKey(finishRegionRef(regions.upperRoom)),
+    groundRoom: surfaceKey(regions.groundRoom),
+    groundOutside: surfaceKey(regions.groundOutside),
+    upperRoom: surfaceKey(regions.upperRoom),
   }
   const images: SurfaceImages = Object.fromEntries(
     Object.values(keys).map((key) => [key, { appearance: undefined as never, rotationDeg: 0 }]),

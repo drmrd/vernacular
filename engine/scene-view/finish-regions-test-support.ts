@@ -64,9 +64,3 @@ export function addRoomRegion(
   dispatcherFor(project).dispatch(addFinishRegion(region, treatment))
   return project.finishRegions!.at(-1)!
 }
-
-export function addExteriorRegion(project: Project, id: string): FinishRegion {
-  const target = { kind: 'story-exterior' as const, floorId: 'ground' }
-  dispatcherFor(project).dispatch(addFinishRegion({ id, parts: [bandPart()], target }, BAND_PAINT))
-  return project.finishRegions!.at(-1)!
-}
