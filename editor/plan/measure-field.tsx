@@ -4,7 +4,7 @@ import { CLADDING_FIELD_UNITS } from '../paint/cladding-field-units'
 import { LengthField } from './length-field'
 import type { LiveEntryEdit } from './use-live-entry'
 
-interface Measure<From extends string> {
+export interface Measure<From extends string> {
   from: From
   mm: number
 }

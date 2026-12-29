@@ -2,6 +2,7 @@ import type { FinishRegion, HeightRef, UnitPreferences, WallFaceId } from '../..
 import type { Band } from '../paint/finish-area-shapes'
 import { FinishAreaWalls, type NamedWall } from './finish-area-walls'
 import { MeasureField } from './measure-field'
+import { measuredFrom } from './measured-from'
 import { NameField } from './name-field'
 import type { LiveEntryEdit } from './use-live-entry'
 
@@ -21,24 +22,6 @@ export interface FinishAreaFieldsProps {
   onUpdate: (id: string, changes: Partial<Pick<FinishRegion, 'name' | 'parts'>>) => void
   /** The pointer or the focus is on a wall of the list, or has left it. */
   onPointAtWall: (face: WallFaceId | null) => void
-}
-
-/** The same place, measured from elsewhere. */
-function measuredFrom(
-  from: HeightRef['from'],
-  { from: measuredBefore, mm }: HeightRef,
-  scopeHeightMm: number | undefined,
-): HeightRef {
-  if (scopeHeightMm === undefined) return { from, mm }
-  const middleMm = scopeHeightMm / 2
-  const aboveBottom = { bottom: mm, top: scopeHeightMm - mm, center: middleMm + mm }
-  const aboveBottomMm = aboveBottom[measuredBefore]
-  const measured = {
-    bottom: aboveBottomMm,
-    top: scopeHeightMm - aboveBottomMm,
-    center: aboveBottomMm - middleMm,
-  }
-  return { from, mm: measured[from] }
 }
 
 interface HeightFieldProps extends Pick<
@@ -63,7 +46,11 @@ function HeightField({ height, words, scopeHeightMm, ...field }: HeightFieldProp
         { value: 'top', label: words.top },
         { value: 'center', label: 'from the middle' },
       ]}
-      remeasured={(from, measure) => measuredFrom(from, measure, scopeHeightMm)}
+      remeasured={(from, measure) =>
+        scopeHeightMm === undefined
+          ? { from, mm: measure.mm }
+          : measuredFrom(from, measure, { nearEnd: 'bottom', lengthMm: scopeHeightMm })
+      }
     />
   )
 }

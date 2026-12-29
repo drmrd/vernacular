@@ -41,15 +41,22 @@ export function seenEnds({ side, from, to }: FaceSpan): SeenEnds {
   return runsLeftToRight(side) ? { left: first, right: last } : { left: last, right: first }
 }
 
+function isAtWallEnd({ from, mm }: AlongRef, wallEnd: 'start' | 'end'): boolean {
+  return from === wallEnd && mm === 0
+}
+
+/** An end that is at its own end of the wall is left out, so that a whole wall has one form. */
 export function spanWithSeenEnds(
   { wallId, side }: WallFaceId,
   { left, right }: SeenEnds,
 ): FaceSpan {
   const [first, last] = runsLeftToRight(side) ? [left, right] : [right, left]
+  const from = first && storedAlong(side, first)
+  const to = last && storedAlong(side, last)
   return {
     wallId,
     side,
-    ...(first && { from: storedAlong(side, first) }),
-    ...(last && { to: storedAlong(side, last) }),
+    ...(from && !isAtWallEnd(from, 'start') && { from }),
+    ...(to && !isAtWallEnd(to, 'end') && { to }),
   }
 }

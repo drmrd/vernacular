@@ -11,7 +11,8 @@ import type { WallFaceOptions } from './wall-face-options'
 export interface AreaOnWall {
   /** The area that is the active surface, when a face of the wall is in its scope. */
   area: FinishRegion | undefined
-  /** The active surface, or for an area the walls of the room or the story that it lies on. */
+  /** The active surface, or for an area the walls of the room or the story that it lies on. An area
+   *  that is no longer on the wall has those that it was last on. */
   whole: SurfaceRef | null
   /** Whether the active surface is an area that is no longer in the project. */
   hasLostArea: boolean
@@ -33,7 +34,8 @@ function keyOf(surface: SurfaceRef | null): string | undefined {
   return surface ? surfaceKey(surface) : undefined
 }
 
-/** What an active area says about the wall. A lost area leaves the whole that it was last on. */
+/** What an active area says about the wall. An area that is lost, or that is no longer on the
+ *  wall, leaves the whole that it was last on. */
 export function useAreaOnWall(
   active: SurfaceRef | null,
   options: WallFaceOptions,
@@ -46,6 +48,7 @@ export function useAreaOnWall(
   const area = regions.find(({ id }) => id === active.regionId)
   if (area === undefined) return { area, whole: lastWhole, hasLostArea: true }
   const whole = wholeUnder(area, options)
+  if (whole === null) return { area: undefined, whole: lastWhole, hasLostArea: false }
   if (keyOf(whole) !== keyOf(lastWhole)) setLastWhole(whole)
-  return { area: whole ? area : undefined, whole, hasLostArea: false }
+  return { area, whole, hasLostArea: false }
 }
