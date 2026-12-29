@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { pointInPolygon, polygonArea } from '../geometry/polygon'
 import { finishRegionProblems, finishRegionRef, wallFaceCovers } from '../index'
 import type { FacePolygon, FinishRegionInput } from '../index'
 import type {
@@ -25,6 +24,7 @@ import {
   partitioned,
   side,
 } from './finish-region-covers-test-support'
+import { areaOf, holds, isConvex } from './finish-region-pieces-test-support'
 import { wall } from './outdoor-faces-test-support'
 
 const SOUTH_LEFT = side('south', 'left')
@@ -45,27 +45,11 @@ function piecesOn(input: FinishRegionInput, { wallId, side: which }: WallFaceId)
     .flatMap(({ covers }) => covers.flatMap(({ pieces }) => pieces))
 }
 
-const areaOf = (pieces: readonly FacePolygon[]) =>
-  Math.round(pieces.reduce((sum, piece) => sum + Math.abs(polygonArea(piece)), 0))
-
-const holds = (pieces: readonly FacePolygon[], x: number, y: number) =>
-  pieces.some((piece) => pointInPolygon({ x, y }, piece))
-
 const placeOf = ({ x, y }: Point) => `${Math.round(x)},${Math.round(y)}`
 
 /** Each corner of the pieces once, in a fixed order. */
 const cornersOf = (pieces: readonly FacePolygon[]) =>
   [...new Set(pieces.flatMap((piece) => piece.map(placeOf)))].sort()
-
-/** True when the outline turns one way only. */
-function isConvex(piece: FacePolygon): boolean {
-  const turns = piece.map((from, index) => {
-    const via = piece[(index + 1) % piece.length]!
-    const to = piece[(index + 2) % piece.length]!
-    return Math.sign((via.x - from.x) * (to.y - via.y) - (via.y - from.y) * (to.x - via.x))
-  })
-  return !(turns.includes(1) && turns.includes(-1))
-}
 
 const DIAGONAL = [
   corner(atStart(0), fromBottom(0)),
