@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { PerspectiveCamera, Raycaster } from '../../engine/testing'
 
 import {
   assignSurfacePaint,
@@ -7,6 +6,7 @@ import {
   createWall,
   deriveSceneGraph,
   exteriorRegionRef,
+  facetWallId,
   roomSurfaceRef,
   setRoomPurpose,
   solidTreatment,
@@ -18,35 +18,13 @@ import {
 import { houseFloor, houseProject, southBay } from '../../core/bay/bay-house-test-support'
 import {
   LEFT_POINT,
+  PARTITION_WALL_ID,
   RIGHT_POINT,
   roomNodeAt,
   twoRoomProject,
 } from '../../core/commands/testing/room-finish-fixtures'
 import { PARLOR_RECORD_ID, UPPER_FLOOR_ID } from '../../core/commands/testing/room-record-fixtures'
-import { createEditorSession } from '../../session/testing'
-import { createPerceivedColorStore } from '../perceived-color/perceived-color-store'
-import { createSelectionStore } from '../selection/selection-store'
-import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
-import { centerClick, stubCanvas } from './scene-pick-test-support'
-import { commitSelectionAt } from './scene-selection'
-
-interface Hit {
-  readonly wallId: string
-  readonly surface: SurfaceRef
-  readonly point: Point | null
-}
-
-const side = (wallId: string, of: 'left' | 'right' = 'left'): SurfaceRef => ({
-  kind: 'wall-face',
-  wallId,
-  side: of,
-})
-
-const hit = (wallId: string, point: Point, surface = side(wallId)): Hit => ({
-  wallId,
-  surface,
-  point,
-})
+import { clicksOn, hit, side } from './room-walls-click-test-support'
 
 const SOUTH_IN_LEFT = hit('g-south', { x: 1000, y: 100 })
 const SOUTH_IN_RIGHT = hit('g-south', { x: 3000, y: 100 })
@@ -60,28 +38,6 @@ const LEFT_WALLS = walls(twoRoomProject(), LEFT_POINT)
 const RIGHT_WALLS = walls(twoRoomProject(), RIGHT_POINT)
 
 const PAINT = solidTreatment(colorFromHex('#8a3b2e'), 'satin')
-
-function clicksOn(project: Project = twoRoomProject(), { read = true } = {}) {
-  const session = createEditorSession(project)
-  const selection = createSelectionStore()
-  const surfaceSelection = createSurfaceSelectionStore()
-  const perceivedColor = createPerceivedColorStore()
-  const readScene = () => ({ graph: session.getSceneGraph(), paint: session.getProject().paint })
-  const click = ({ wallId, surface, point }: Hit) => {
-    commitSelectionAt(centerClick(), {
-      domElement: stubCanvas(),
-      camera: new PerspectiveCamera(),
-      raycaster: new Raycaster(),
-      pick: () => ({ element: { kind: 'wall', id: wallId }, surface, point }),
-      selection,
-      surfaceSelection,
-      perceivedColor,
-      ...(read ? { readScene } : {}),
-    })
-    return surfaceSelection.getActiveSurface()
-  }
-  return { session, selection, surfaceSelection, perceivedColor, click }
-}
 
 describe('a first click on a wall in a room', () => {
   it.each([
@@ -170,6 +126,30 @@ describe('a click on a wall that is already the one selection', () => {
   })
 })
 
+describe('a click in a room on the selected wall while another surface is the target', () => {
+  const inLeftOfPartition = hit(PARTITION_WALL_ID, { x: 1950, y: 1500 })
+
+  it.each([
+    {
+      target: 'the outside of the story',
+      clicked: SOUTH_IN_LEFT,
+      active: { kind: 'story-exterior', floorId: 'g' } as const,
+    },
+    {
+      target: 'the other side of the partition',
+      clicked: inLeftOfPartition,
+      active: side(PARTITION_WALL_ID, 'right'),
+    },
+    { target: 'nothing', clicked: SOUTH_IN_LEFT, active: null },
+  ])('targets the walls of the room when the target is $target', ({ clicked, active }) => {
+    const house = clicksOn()
+    house.selection.select({ kind: 'wall', id: clicked.wallId })
+    if (active !== null) house.surfaceSelection.select(active)
+
+    expect(house.click(clicked)).toEqual(LEFT_WALLS)
+  })
+})
+
 function withStubWall(): Project {
   const project = twoRoomProject()
   const stub = createWall({ x: 500, y: 1000 }, { x: 500, y: 2000 }, { id: 'g-stub' })
@@ -198,6 +178,20 @@ describe('a click on a wall that stands free in a room, or above the head of a b
     )
 
     expect(target).toEqual(roomSurfaceRef('room-walls', room))
+  })
+})
+
+describe('a click on the inner side of a facet of a bay', () => {
+  it('keeps the whole side of the facet, for the bay does not own the walls of the room', () => {
+    const front = facetWallId('bay-1', 1)
+    const clicked = {
+      ...hit(front, { x: 4000, y: -525 }),
+      element: { kind: 'bay', id: 'bay-1' } as const,
+    }
+
+    const house = clicksOn(houseProject(houseFloor([southBay()])))
+
+    expect(house.click(clicked)).toEqual(side(front))
   })
 })
 
