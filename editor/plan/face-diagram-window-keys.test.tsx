@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   FOUR_CORNERS,
@@ -8,6 +8,7 @@ import {
   bandShape,
   cornerHandle,
   edgeAfterCorner,
+  focus,
   mountDiagram,
   pointer,
   pressOnHandle,
@@ -113,5 +114,40 @@ describe('the keys that a face diagram answers, with a wall selected', () => {
     await pressOnHandle(diagram, cornerHandle(2), '{Escape}')
 
     expect(diagram.selected()).toBe(0)
+  })
+})
+
+describe('a change of the shape from outside, which takes away the focused handle', () => {
+  it('leaves the focus on the last corner when an added corner is undone', async () => {
+    const diagram = mountBesideSelectedWall(THREE_CORNERS)
+    await edgeAfterCorner(diagram, 3)
+    await diagram.user.keyboard('{Enter}')
+    expect(cornerHandle(4)).toHaveFocus()
+
+    diagram.changeFromOutside(THREE_CORNERS)
+
+    expect(cornerHandle(3)).toHaveFocus()
+    await diagram.user.keyboard('{Delete}')
+    expect(diagram.walls()).toEqual(diagram.before)
+  })
+
+  it('leaves the focus on the last corner when the focused edge goes', async () => {
+    const diagram = mountBesideSelectedWall(FOUR_CORNERS)
+    await edgeAfterCorner(diagram, 4)
+
+    diagram.changeFromOutside(THREE_CORNERS)
+
+    expect(cornerHandle(3)).toHaveFocus()
+  })
+
+  it('takes no focus when the handle had lost it before', () => {
+    const diagram = mountBesideSelectedWall(FOUR_CORNERS)
+    const handle = cornerHandle(4)
+    focus(handle)
+    act(() => handle.blur())
+
+    diagram.changeFromOutside(THREE_CORNERS)
+
+    expect(document.body).toHaveFocus()
   })
 })

@@ -1,10 +1,11 @@
 // The diagram of a face on an invented wall 4000 mm wide and 2400 mm high, with the handles and the
 // pointer of its tests. jsdom has no layout, so `stubDrawingBox` gives every element the box of the
 // face at 10 mm to a pixel: the view box of the drawing is the face, and its box on screen is too.
+// A handle, which is placed by `left` and `bottom` in percent, has its own box of 24 px there.
 
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createElement, useState } from 'react'
+import { createElement, useEffect, useState } from 'react'
 import { vi } from 'vitest'
 import { DEFAULT_METRIC_PREFERENCES, type Point } from '../../core'
 import { FaceDiagram, type FaceDiagramProps } from './face-diagram'
@@ -28,14 +29,22 @@ export const FOUR_CORNERS = outlineShape(FIRST, SECOND, THIRD, FOURTH)
 
 type DiagramProps = Omit<FaceDiagramProps, 'shape' | 'onChange'>
 
+interface Outside {
+  change?: (shape: Shape) => void
+}
+
 interface HeldProps extends DiagramProps {
   initial: Shape
   onChange: (shape: Shape) => void
+  outside: Outside
 }
 
 /** Holds the shape as the fields around the diagram do, so it follows each change. */
-function HeldDiagram({ initial, onChange, ...props }: HeldProps) {
+function HeldDiagram({ initial, onChange, outside, ...props }: HeldProps) {
   const [shape, setShape] = useState(initial)
+  useEffect(() => {
+    outside.change = setShape
+  }, [outside])
   const change = (next: Shape): void => {
     onChange(next)
     setShape(next)
@@ -52,8 +61,11 @@ export function mountDiagram(initial: Shape, changes: Partial<DiagramProps> = {}
     preferences: DEFAULT_METRIC_PREFERENCES,
     ...changes,
   }
-  render(createElement(HeldDiagram, { ...props, initial, onChange }))
-  return { user: userEvent.setup(), onChange }
+  const outside: Outside = {}
+  render(createElement(HeldDiagram, { ...props, initial, onChange, outside }))
+  /** Gives the diagram another shape, as an undo does, without a change of its own. */
+  const changeFromOutside = (shape: Shape): void => act(() => outside.change?.(shape))
+  return { user: userEvent.setup(), onChange, changeFromOutside }
 }
 
 export type Diagram = ReturnType<typeof mountDiagram>
@@ -87,9 +99,22 @@ const CAPTURE_METHODS = {
   hasPointerCapture: (): boolean => true,
 }
 
+const HANDLE_PX = 24
+const PERCENT = 100
+
+function boxOf(element: Element): DOMRect {
+  const face = new DOMRect(0, 0, FACE.widthMm / MM_PER_PX, FACE.heightMm / MM_PER_PX)
+  const { left, bottom } = (element as HTMLElement).style
+  if (!left.endsWith('%') || !bottom.endsWith('%')) return face
+  const x = (parseFloat(left) / PERCENT) * face.width
+  const y = (1 - parseFloat(bottom) / PERCENT) * face.height
+  return new DOMRect(x - HANDLE_PX / 2, y - HANDLE_PX / 2, HANDLE_PX, HANDLE_PX)
+}
+
 export function stubDrawingBox(): void {
-  const box = new DOMRect(0, 0, FACE.widthMm / MM_PER_PX, FACE.heightMm / MM_PER_PX)
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(box)
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return boxOf(this)
+  })
   Object.assign(Element.prototype, CAPTURE_METHODS)
 }
 
@@ -98,14 +123,18 @@ export function restoreDrawingBox(): void {
   Object.keys(CAPTURE_METHODS).forEach((name) => Reflect.deleteProperty(Element.prototype, name))
 }
 
-/** The button of an event and, for one that is still held, its bit of `buttons`. */
+/** The pointer of an event, its button and, while that is held, the bit of it in `buttons`. */
 interface Press {
   button: number
   buttons: number
+  pointerId: number
 }
 
-const PRIMARY: Press = { button: 0, buttons: 1 }
-export const SECONDARY: Press = { button: 2, buttons: 2 }
+const PRIMARY: Press = { button: 0, buttons: 1, pointerId: 1 }
+export const SECONDARY: Press = { button: 2, buttons: 2, pointerId: 1 }
+export const SECOND_FINGER: Press = { button: 0, buttons: 1, pointerId: 2 }
+/** The first pointer as it moves with no button down. */
+export const HOVER: Press = { button: 0, buttons: 0, pointerId: 1 }
 
 /** A pointer event at a place on the face, in face millimeters. */
 function send(type: string, handle: HTMLElement, { x, y, ...press }: Point & Press): void {
@@ -117,7 +146,10 @@ function send(type: string, handle: HTMLElement, { x, y, ...press }: Point & Pre
     button: press.button,
     buttons: type === 'pointerup' ? 0 : press.buttons,
   }
-  fireEvent(handle, new MouseEvent(type, init))
+  const event = new MouseEvent(type, init)
+  Object.defineProperty(event, 'pointerId', { value: press.pointerId })
+  Object.defineProperty(event, 'isPrimary', { value: press.pointerId === PRIMARY.pointerId })
+  fireEvent(handle, event)
 }
 
 export const pointer = {
@@ -127,6 +159,11 @@ export const pointer = {
     send('pointermove', handle, { ...at, ...press }),
   up: (handle: HTMLElement, at: Point, press = PRIMARY): void =>
     send('pointerup', handle, { ...at, ...press }),
+  /** The system takes the pointer away. */
+  cancel: (handle: HTMLElement, press = PRIMARY): void =>
+    send('pointercancel', handle, { x: 0, y: 0, ...press }),
+  loseCapture: (handle: HTMLElement, press = PRIMARY): void =>
+    send('lostpointercapture', handle, { x: 0, y: 0, ...press }),
 }
 
 /** A press on a handle at its place, a move to each of the places, and the release at the last. */
