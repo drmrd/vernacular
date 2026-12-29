@@ -9,6 +9,7 @@ const BAY = sampleBoxBay({ position: 4000, side: 'negative' })
 const INSIDE_THE_FACETS = [
   { x: 4000, y: -300 },
   { x: 3200, y: -200 },
+  { x: 4800, y: -200 },
 ]
 
 const LEFT_RETURN = houseWall('left', { x: 3100, y: 0 }, { x: 3100, y: -4000 })
