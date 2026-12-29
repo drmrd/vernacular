@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { deriveSceneGraph, type SurfaceRef } from '../../core'
+import { deriveSceneGraph, type Point, type SurfaceRef } from '../../core'
 import {
   houseFloor,
   houseProject,
@@ -13,15 +13,17 @@ import type { Bay } from '../../core/model/bay'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { finish, finishRoomWalls } from './indoor-wall-faces-test-support'
 import { STORY } from './outdoor-wall-faces-test-support'
-import { materialNameOf } from './recording-provider-test-support'
+import { RecordingProvider, materialNameOf } from './recording-provider-test-support'
 import {
   PAPER,
   addRegion,
   addStoryRegion,
   drawnOn,
+  drawnWith,
   wallsWithRegions,
   type FaceWindow,
 } from './region-wall-sections-test-support'
+import { wallFaceUvs } from './surface-uvs'
 import { buildFloorWalls } from './wall-builder'
 import { meshesOf, SOLID_MASONRY_BRICK_TOTAL } from './wall-test-support'
 import { isOverOpenStretch } from './wall-span'
@@ -167,9 +169,17 @@ const FRIEZE_BOTTOM_MM = 1950
 
 /** The room face of the host wall over the open stretch, and its face toward the bay. */
 const BAND_FACES = [
-  { role: 'interiorFace', face: { axis: 'y', at: 75, from: 2600, to: 5400 } },
-  { role: 'exteriorFace', face: { axis: 'y', at: -75, from: 2600, to: 5400 } },
-] as const satisfies readonly { role: string; face: FaceWindow }[]
+  {
+    role: 'interiorFace',
+    face: { axis: 'y', at: 75, from: 2600, to: 5400 },
+    normal: { x: 0, y: 1 },
+  },
+  {
+    role: 'exteriorFace',
+    face: { axis: 'y', at: -75, from: 2600, to: 5400 },
+    normal: { x: 0, y: -1 },
+  },
+] as const satisfies readonly { role: string; face: FaceWindow; normal: Point }[]
 
 /** A room 2400 high with a bay: a paper, a frieze of 450 mm, and a region on all the outside. */
 function friezeOverBay(headHeight: number) {
@@ -185,12 +195,17 @@ function friezeOverBay(headHeight: number) {
   return { project, room, frieze }
 }
 
-/** The lowest and highest point of each material on one face of the band. */
-function levelsOnBand(group: THREE.Group, face: FaceWindow) {
+/** The band alone, apart from the host pieces beside it. */
+function onlyBandOf(group: THREE.Group): THREE.Group {
   const only = new THREE.Group().add(bandOf(meshesOf(group)).clone())
   only.updateMatrixWorld(true)
+  return only
+}
+
+/** The lowest and highest point of each material on one face of the band. */
+function levelsOnBand(group: THREE.Group, face: FaceWindow) {
   return Object.fromEntries(
-    Object.entries(drawnOn(only, face)).map(([material, { bottom, top }]) => [
+    Object.entries(drawnOn(onlyBandOf(group), face)).map(([material, { bottom, top }]) => [
       material,
       { bottom, top },
     ]),
@@ -218,4 +233,27 @@ describe('a frieze on the band of host wall over the head of a bay', () => {
       }
     },
   )
+})
+
+/** A turned tile whose height does not divide the height of the head. */
+const TURNED_TILE = { tileSize: { width: 400, height: 250 }, rotationDeg: 30, floorElevation: 3000 }
+
+describe.each(BAND_FACES)('a pattern on the band over a bay, face at $face.at', (band) => {
+  it.each([
+    { what: 'a region', drawn: 'frieze' },
+    { what: 'the paper of the room', drawn: 'room' },
+  ] as const)('lies at its height above the floor, for $what', ({ drawn }) => {
+    const house = friezeOverBay(1800)
+    const materials = new RecordingProvider(() => TURNED_TILE)
+    const group = onlyBandOf(wallsWithRegions(house.project, { materials }))
+
+    const material = materials.material(band.role, house[drawn])
+    const { positions, uvs } = drawnWith(group, material, band.face)
+
+    const expected = wallFaceUvs(positions, band.normal, TURNED_TILE)
+    expect(uvs.length).toBeGreaterThan(0)
+    expect(uvs).toHaveLength(expected.length)
+    const gaps = uvs.map((value, index) => Math.abs(value - expected[index]!))
+    expect(Math.max(...gaps)).toBeLessThan(0.001)
+  })
 })
