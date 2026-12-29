@@ -41,7 +41,7 @@ export interface SettledFlight {
 }
 
 /** The position nearest to the one asked for. A tie goes to the one nearer the start of the edge. */
-function nearestTo(asked: number, positions: readonly number[]): number | undefined {
+export function nearestTo(asked: number, positions: readonly number[]): number | undefined {
   const gapTo = (position: number): number => Math.abs(position - asked)
   const least = Math.min(...positions.map(gapTo))
   return positions
