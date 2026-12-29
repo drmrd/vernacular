@@ -4,6 +4,7 @@ import {
   ceilingHeight as resolveCeilingHeight,
   indoorFaces,
   isDatedPeriod,
+  outdoorFacesOfStory,
   ownSurfacePaint,
   periodName,
   preferencesForUnits,
@@ -32,7 +33,6 @@ import { RoomPurposeEditor } from '../../plan/room-purpose-editor'
 import { RoomStyleEditor } from '../../plan/room-style-editor'
 import { RoomSubPurposeEditor } from '../../plan/room-sub-purpose-editor'
 import type { RoomFinishScope } from '../../plan/use-room-finish-target'
-import { useOutdoorFaces } from '../../plan/use-story-outdoor-faces'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 
@@ -133,7 +133,6 @@ function useOwnWallFaces({ roomNode, project, graph, dispatch }: RoomFinishProps
   const { id: roomId, floorId } = roomNode
   const geometry = graph.planGeometry?.find((candidate) => candidate.floorId === floorId)
   const stretches = useMemo(() => (geometry ? indoorFaces(geometry) : []), [geometry])
-  const outdoorFaces = useOutdoorFaces(graph, floorId)
   return {
     // A side has a stretch for each room along it, and it counts once.
     ownWallFaces(scope: RoomFinishScope): readonly SurfaceRef[] {
@@ -145,6 +144,7 @@ function useOwnWallFaces({ roomNode, project, graph, dispatch }: RoomFinishProps
     },
     resetWallFaces(faces: readonly SurfaceRef[]): void {
       const sides = faces.filter((face) => face.kind === 'wall-face')
+      const outdoorFaces = outdoorFacesOfStory(graph, floorId)
       const changes = withoutOwnFinish(sides, { paint: project.paint, floorId, outdoorFaces })
       dispatch(setSurfaceEntries(changes, 'Reset wall faces to the finish of their room'))
     },
