@@ -87,7 +87,7 @@ export function finishRegionRef(region: Pick<FinishRegion, 'id' | 'scope'>): Sur
 }
 
 export function finishRegionsOfRoom(
-  project: Pick<Project, 'finishRegions'>,
+  project: { finishRegions?: readonly FinishRegion[] | undefined },
   roomRecordId: string,
 ): FinishRegion[] {
   return (project.finishRegions ?? []).filter(
