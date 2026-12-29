@@ -8,6 +8,7 @@ import {
   storyExteriorOf,
   storyExteriorRef,
   storyHasCladding,
+  surfaceKey,
   type SurfaceRef,
   WALL_NODE_PREFIX,
   wholeSurfaceOf,
@@ -60,8 +61,9 @@ interface PointerSelectionDeps {
 
 type WallFaceRef = Extract<SurfaceRef, { kind: 'wall-face' }>
 
-// The first click on a roof paints the whole roof; a click on the already selected roof
-// keeps the picked plane.
+// The first click on a roof paints the whole roof. A click on the already selected roof keeps the
+// picked plane while the covering or a part of it is the target, or while nothing is, and paints the
+// whole roof otherwise. A gable side and the trim are whole surfaces, so any click on them keeps them.
 function paintTargetFor(
   surface: SurfaceRef,
   { element, point }: Pick<ScenePick, 'element' | 'point'>,
@@ -72,8 +74,16 @@ function paintTargetFor(
       ? outdoorFaceTarget(surface, element, deps)
       : wholeSideTarget(surface, { element, point }, deps)
   }
+  const whole = wholeSurfaceOf(surface)
   const alreadySelected = element !== null && deps.selection.isSelected(element)
-  return alreadySelected ? surface : wholeSurfaceOf(surface)
+  return alreadySelected && isTargetWithin(whole, deps.surfaceSelection.getActiveSurface())
+    ? surface
+    : whole
+}
+
+/** Whether the paint target is the whole surface or a part of it, or there is no target. */
+function isTargetWithin(whole: SurfaceRef, active: SurfaceRef | null): boolean {
+  return active === null || surfaceKey(wholeSurfaceOf(active)) === surfaceKey(whole)
 }
 
 function isOnlySelected(

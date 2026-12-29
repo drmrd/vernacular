@@ -15,6 +15,7 @@ import {
   type SurfaceRef,
   type WallSceneNode,
 } from '../../core'
+import { drawnGableWallOf, type GableWallRef } from '../elements/roof/roof-finish-options'
 import {
   indoorPaintTarget,
   isRoomWallsOfWalls,
@@ -43,15 +44,14 @@ export type PaintTargetChange =
  * targets the walls of the room on its left, or its left face when that has a finish of its own or
  * faces no room. One selected bay follows the same rule with the faces of its facets. One
  * selected room targets its own floor, or its own ceiling or walls when a ceiling or the room walls
- * of its story are already the target, one selected roof targets the whole roof unless a plane, the
- * deck, or the gutter lining of it is already the target, one selected chimney stack targets its one
- * surface, and any other single entity has no paintable face, so the target is cleared. An empty or
- * multiple selection clears the target too, because no inspector then shows it. A room that the scene
- * graph does not hold leaves the active surface as it is. A surface that already belongs to the
- * selected entity is kept, but a wall that is newly selected keeps the walls of a room that it faces
- * only when a side of it toward that room has no finish of its own. When each such side has one, the
- * wall targets the first of them. While a wall, a bay, or a room stays selected, a surface of its
- * whole story is kept too.
+ * of its story are already the target, one selected roof targets the whole roof unless a surface of
+ * it is already the target, one selected chimney stack targets its one surface, and any other single
+ * entity has no paintable face, so the target is cleared. An empty or multiple selection clears the
+ * target too, because no inspector then shows it. A room that the scene graph does not hold leaves
+ * the active surface as it is. A surface that already belongs to the selected entity is kept, but a
+ * wall that is newly selected keeps the walls of a room that it faces only when a side of it toward
+ * that room has no finish of its own. When each such side has one, the wall targets the first of
+ * them. While a wall, a bay, or a room stays selected, a surface of its whole story is kept too.
  */
 export function paintTargetForSelection(
   selectedIds: ReadonlySet<string>,
@@ -98,9 +98,7 @@ function keepOwnOrSelect(activeIsOwn: boolean, surface: SurfaceRef): PaintTarget
 }
 
 function roofPaintTarget(roofId: string, active: SurfaceRef | null): PaintTargetChange {
-  const isPartOfRoof =
-    active?.kind === 'roof-plane' || active?.kind === 'roof-deck' || active?.kind === 'roof-gutter'
-  const activeIsOwn = isPartOfRoof && active.roofId === roofId
+  const activeIsOwn = active !== null && 'roofId' in active && active.roofId === roofId
   return keepOwnOrSelect(activeIsOwn, { kind: 'roof-plane', roofId })
 }
 
@@ -227,18 +225,23 @@ function isSurfaceOfRoomOrItsStory(surface: SurfaceRef, room: RoomSceneNode): bo
   )
 }
 
+/** The graph that the surfaces of a selection are looked up in. Without `elements` no roof owns one. */
+type SurfaceOwnerGraph = Pick<SceneGraph, 'walls' | 'rooms' | 'planGeometry'> &
+  Partial<Pick<SceneGraph, 'elements'>>
+
 /**
- * Whether a surface belongs to the one selected wall, room, or bay (a room also has the floor and
+ * Whether a surface belongs to the one selected wall, room, bay, or roof (a room also has the floor and
  * the ceiling of its story, and the room walls of its story unless it is open to the sky, a bay owns
  * both faces of each of its facets, a wall also has the walls of each room that it faces, and a wall or
- * bay that stands outdoors also has the outside of its story). An empty or multiple selection, any
+ * bay that stands outdoors also has the outside of its story, and a roof owns the sides of the gable
+ * walls that it draws, but not its planes or its trim). An empty or multiple selection, any
  * other entity, a wall or room that the scene graph no longer holds, and a facet that the scene graph
  * does not hold (as for a bay that does not fit) own no surface.
  */
 export function isSurfaceOfSelection(
   surface: SurfaceRef,
   selectedIds: ReadonlySet<string>,
-  graph: Pick<SceneGraph, 'walls' | 'rooms' | 'planGeometry'>,
+  graph: SurfaceOwnerGraph,
 ): boolean {
   const [entityId] = selectedIds
   if (selectedIds.size !== 1 || entityId === undefined) {
@@ -251,12 +254,25 @@ export function isSurfaceOfSelection(
   if (entityId.startsWith(BAY_NODE_PREFIX)) {
     return isSurfaceOfBay(surface, entityId.slice(BAY_NODE_PREFIX.length), graph)
   }
+  if (surface.kind === 'gable-wall') {
+    return isGableSideOfRoof(surface, entityId, graph)
+  }
   const walls = graph.walls.filter((wall) => wall.id === entityId)
   return (
     (walls.length > 0 && isSurfaceOfEntity(surface, entityId)) ||
     isRoomWallsOfWalls(surface, walls, graph) ||
     isStoryExteriorOfWalls(surface, walls, graph)
   )
+}
+
+/** Whether the roof node `roofNodeId` draws the gable wall that `surface` is a side of. */
+function isGableSideOfRoof(
+  surface: GableWallRef,
+  roofNodeId: string,
+  { elements }: SurfaceOwnerGraph,
+): boolean {
+  const isOfRoof = roofNodeId === `${ROOF_NODE_PREFIX}${surface.roofId}`
+  return isOfRoof && elements !== undefined && !!drawnGableWallOf(surface, { elements })
 }
 
 function isSurfaceOfBay(

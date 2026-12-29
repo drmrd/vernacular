@@ -19,6 +19,7 @@ import {
   type SurfaceTreatment,
 } from '../../core'
 import type { TextureItem } from '../../session'
+import { drawnGableWallOf, shownGableTreatment } from '../elements/roof/roof-finish-options'
 import { isSurfaceOfSelection } from '../paint/entity-surface'
 import { shownIndoorTreatment } from '../paint/shown-indoor-treatment'
 import { shownOutdoorTreatment } from '../paint/shown-outdoor-treatment'
@@ -26,18 +27,22 @@ import { chooseTextureCommand, tiledTexture } from '../paint/texture-choice'
 
 export interface TextureApply {
   canApply: boolean
-  /** The image the active surface shows, its own or the one of its room or story, else null. */
+  /** The image the active surface shows, its own or the one it takes from another surface, else null. */
   activeTexture: AssetReference | null
   apply: (item: TextureItem) => void
 }
 
-/** What a surface shows, its own finish or the one of its room or story. */
+/** What a surface shows, its own finish or the one of its room, its story, or the wall under it. */
 function shownTreatment(
   surface: SurfaceRef,
   paint: Project['paint'],
   graph: SceneGraph,
 ): SurfaceTreatment | undefined {
   const treatmentFor = (ref: SurfaceRef) => paint?.[shownSurfaceKey(paint, ref)]
+  if (surface.kind === 'gable-wall') {
+    const fallbacks = drawnGableWallOf(surface, graph)?.outsideFallbacks ?? []
+    return shownGableTreatment(surface, fallbacks, treatmentFor)
+  }
   if (surface.kind !== 'wall-face') return treatmentFor(surface)
   const { wallId, side } = surface
   const wall = graph.walls.find((candidate) => candidate.id === `${WALL_NODE_PREFIX}${wallId}`)

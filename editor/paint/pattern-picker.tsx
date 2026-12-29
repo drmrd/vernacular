@@ -33,6 +33,7 @@ const PATTERN_LEGENDS = new Map<SurfaceRef['kind'], string>([
   ['room-walls', 'Wall covering'],
   ['story-walls', 'Wall covering'],
   ['wall-face', 'Wall covering'],
+  ['gable-wall', 'Wall covering'],
 ])
 
 function legendFor(surface: SurfaceRef): string | undefined {

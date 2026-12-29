@@ -1,6 +1,7 @@
 import {
   edgeKindsWithRidgeTurned,
   isRoofSceneNode,
+  preferencesForUnits,
   resolveSurfacePaint,
   resolvePeriod,
   roofFormsFor,
@@ -14,11 +15,13 @@ import {
   type Roof,
   type RoofForm,
   type RoofParameters,
+  type RoofSceneNode,
 } from '../../../core'
 import { Button, Stack } from '../../design-system'
 import type { ApplyCommand } from '../../plan/use-live-edit'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
+import type { RoofFinishParts } from './roof-finish-options'
 import { RoofFinishSection } from './roof-finish-section'
 import { RoofFormButtons } from './roof-form-buttons'
 import { RoofGableNotices } from './roof-gable-notices'
@@ -81,6 +84,18 @@ function RoofShapeControls({ roof, floorId, project, dispatch }: RoofShapeContro
   )
 }
 
+function finishPartsOf(
+  { gableWalls, soffits, fascias, eaveEnds }: RoofSceneNode,
+  project: ElementInspectorProps['project'],
+): RoofFinishParts {
+  return {
+    gableWalls,
+    hasTrim: [soffits, fascias, eaveEnds].some((pieces) => pieces.length > 0),
+    northBearing: project.site?.northBearing,
+    preferences: preferencesForUnits(project.meta.units),
+  }
+}
+
 export function RoofInspector(props: ElementInspectorProps) {
   const { project, dispatch } = props
   const hosted = hostedRoof(props)
@@ -115,6 +130,7 @@ export function RoofInspector(props: ElementInspectorProps) {
         treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
         recent={[]}
         dispatch={dispatch}
+        parts={isRoofSceneNode(node) ? finishPartsOf(node, project) : undefined}
       />
     </Stack>
   )
