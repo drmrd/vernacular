@@ -14,18 +14,21 @@ function openStretchCorners({ path, thickness, openStretches = [] }: NetworkWall
     .flatMap((end) => [shift(end, across, thickness / 2), shift(end, across, -thickness / 2)])
 }
 
-/** The corners of each piece and of each fill of a network, with the edges that it belongs to. */
-function builtParts({ footprints, fills }: WallNetwork): JunctionFill[] {
-  const pieces = footprints.map(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) => ({
+/** The corners of each mitered piece of a network, with the edge that it belongs to. */
+function wallPieces({ footprints }: WallNetwork): JunctionFill[] {
+  return footprints.map(({ aPlus, aMinus, bPlus, bMinus }, edgeIndex) => ({
     polygon: [aPlus, aMinus, bPlus, bMinus],
     edgeIndexes: [edgeIndex],
   }))
-  return [...pieces, ...fills]
 }
 
-function buildWallGrounds(network: WallNetwork): ReadonlyMap<string, readonly Point[]> {
+/** The convex outline of each wall around its open stretches and those of the `parts` it has. */
+function outlinesByWall(
+  network: WallNetwork,
+  parts: readonly JunctionFill[],
+): ReadonlyMap<string, readonly Point[]> {
   const cornersOf = new Map(network.walls.map((wall) => [wall.id, openStretchCorners(wall)]))
-  for (const { polygon, edgeIndexes } of builtParts(network)) {
+  for (const { polygon, edgeIndexes } of parts) {
     for (const edgeIndex of edgeIndexes) {
       const { wallId, covers } = network.edges[edgeIndex] as NetworkEdge
       for (const id of [wallId, ...covers]) (cornersOf.get(id) as Point[]).push(...polygon)
@@ -45,5 +48,21 @@ const groundsByNetwork = new WeakMap<WallNetwork, ReadonlyMap<string, readonly P
  * network.
  */
 export function wallGrounds(network: WallNetwork): ReadonlyMap<string, readonly Point[]> {
-  return getOrCreate(groundsByNetwork, network, () => buildWallGrounds(network))
+  return getOrCreate(groundsByNetwork, network, () =>
+    outlinesByWall(network, [...wallPieces(network), ...network.fills]),
+  )
+}
+
+const bodyOutlinesByNetwork = new WeakMap<WallNetwork, ReadonlyMap<string, readonly Point[]>>()
+
+/**
+ * The outline of each wall of a network without the fills at its junctions, by wall id. A fill has
+ * corners of the other walls there, so where walls of different thickness meet, `wallGrounds` can
+ * reach past the faces of the thinner one. This outline does not. It is empty for a wall that no
+ * piece is drawn for. Built once for each network.
+ */
+export function wallBodyOutlines(network: WallNetwork): ReadonlyMap<string, readonly Point[]> {
+  return getOrCreate(bodyOutlinesByNetwork, network, () =>
+    outlinesByWall(network, wallPieces(network)),
+  )
 }
