@@ -81,9 +81,9 @@ function useLastStretch(heldStretch: IndoorFace | undefined): IndoorFace | undef
 }
 
 /**
- * The last stretch while the walls of its room are active and it is on this wall. No option may hold
- * them any more, because a room gets another id when its record comes or goes, as with its first
- * finish.
+ * The last stretch while the walls of its room are the active surface and it is on this wall. The
+ * room itself can be gone, as after its partition was removed; a room that only gets another id is
+ * followed by the surface selection.
  */
 function stretchOfActiveRoom(
   wallId: string,
@@ -138,7 +138,7 @@ function shownStretch(
  * keeps to the side that was active or chosen last, or else to the side shown first. An active face
  * of this wall or an active story that has no option now, as after an undo that opened its room,
  * gives way to the shown one, because "Apply texture" writes to the active surface. The walls of a
- * room do too, and they stay the target when their room only got another id.
+ * room do too, and the room now along the same stretch takes their place.
  */
 export function useWallFaceOption(wallId: string, options: WallFaceOptions): ShownWallFace {
   const active = useActiveSurface()
