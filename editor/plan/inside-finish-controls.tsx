@@ -1,4 +1,3 @@
-import type { MouseEvent } from 'react'
 import {
   roomSurfaceRef,
   setSurfaceEntries,
@@ -23,11 +22,9 @@ import { InstalledTexturePicker } from '../paint/texture-picker'
 import { withoutOwnFinish } from '../paint/without-own-finish'
 import { AREA_OPTION, type FaceAreas } from './face-areas'
 import type { IndoorWall } from './indoor-wall'
+import { SCOPE_LABEL, type TakeOff } from './use-take-off'
 import { indoorAppliesToOptions } from './wall-applies-to'
 import './finish-section.css'
-
-const APPLIES_TO_LABEL = 'Applies to'
-const FIRST_SCOPE_SELECTOR = `[aria-label="${APPLIES_TO_LABEL}"] button`
 
 export interface InsideFinishControlsProps {
   face: Pick<DrawnIndoorFace, 'wallId' | 'side'>
@@ -47,6 +44,7 @@ export interface InsideFinishControlsProps {
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
   recent: Color[]
   dispatch: (command: ProjectCommand) => void
+  takeOff: TakeOff
 }
 
 interface AppliesToSwitchProps {
@@ -62,7 +60,7 @@ function AppliesToSwitch({ stretch, areas, surface, onSelect }: AppliesToSwitchP
   const shown = options.find((option) => surfaceKey(option.surface) === surfaceKey(surface))
   return (
     <Segmented
-      label={APPLIES_TO_LABEL}
+      label={SCOPE_LABEL}
       wrap
       options={areas ? [...choices, AREA_OPTION] : choices}
       value={areas?.isShown ? AREA_OPTION.value : (shown?.id ?? '')}
@@ -145,6 +143,7 @@ function SideFinishControls({
   onSelectSurface,
   treatmentFor,
   dispatch,
+  takeOff,
   ...pickers
 }: Omit<InsideFinishControlsProps, 'areas'>) {
   const isWholeSide = surface.kind === 'wall-face'
@@ -166,7 +165,7 @@ function SideFinishControls({
         {...pickers}
       />
       {indoor && stretch && hasOwnFinish && (
-        <SameAsRoomButton {...{ indoor, stretch, onSelectSurface, dispatch }} />
+        <SameAsRoomButton {...{ indoor, stretch, onSelectSurface, dispatch, takeOff }} />
       )}
     </>
   )
@@ -192,19 +191,22 @@ export function InsideFinishControls({ areas, ...controls }: InsideFinishControl
   )
 }
 
-type SameAsRoomButtonProps = Pick<InsideFinishControlsProps, 'onSelectSurface' | 'dispatch'> & {
+type SameAsRoomButtonProps = Pick<
+  InsideFinishControlsProps,
+  'onSelectSurface' | 'dispatch' | 'takeOff'
+> & {
   indoor: IndoorWall
   stretch: IndoorFace
 }
 
-/** Takes the own finish off the side. The button leaves the inspector with that finish, so the focus
- *  moves to the option for all walls of the room, which is then the pressed one. */
-function SameAsRoomButton({ indoor, stretch, onSelectSurface, dispatch }: SameAsRoomButtonProps) {
-  function takeOwnFinishOff({ currentTarget }: MouseEvent<HTMLButtonElement>): void {
+/** Takes the own finish off the side. The side goes back to all walls of its room, so that option of
+ *  "Applies to" is then the pressed one. */
+function SameAsRoomButton(props: SameAsRoomButtonProps) {
+  const { indoor, stretch, onSelectSurface, dispatch, takeOff } = props
+  function takeOwnFinishOff(): void {
     const changes = withoutOwnFinish([stretch], indoor.story)
     dispatch(setSurfaceEntries(changes, 'Reset wall face to the finish of its room'))
     onSelectSurface(roomSurfaceRef('room-walls', stretch.room))
-    currentTarget.closest('section')?.querySelector<HTMLElement>(FIRST_SCOPE_SELECTOR)?.focus()
   }
-  return <Button onClick={takeOwnFinishOff}>Same as the room</Button>
+  return <Button onClick={() => takeOff(takeOwnFinishOff)}>Same as the room</Button>
 }
