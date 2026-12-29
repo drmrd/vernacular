@@ -188,7 +188,7 @@ function HandleButton(props: HandleButtonProps): ReactElement {
       onPointerMove={drag.move}
       onPointerUp={drag.release}
       onPointerCancel={drag.cancelBy}
-      onLostPointerCapture={drag.cancelBy}
+      onLostPointerCapture={drag.loseCapture}
     />
   )
 }

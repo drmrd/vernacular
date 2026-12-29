@@ -18,6 +18,8 @@ type HandlePointerEvent = PointerEvent<HTMLButtonElement>
 interface HeldHandle {
   readonly handle: FaceHandle
   readonly pointerId: number
+  /** The button that has the pointer capture. */
+  readonly button: HTMLButtonElement
   readonly press: ScreenPoint
   /** Where the drag has the handle, or null before the press became a drag. */
   readonly place: Point | null
@@ -70,7 +72,12 @@ function useHeldHandle() {
     if (heldBy(event) !== null) cancel()
   }
 
-  return { held, draft, setDraft, heldBy, cancel, cancelBy }
+  /** A capture that moves to another button is lost by the old one after the new drag began. */
+  const loseCapture = (event: HandlePointerEvent): void => {
+    if (heldBy(event)?.button === event.currentTarget) cancel()
+  }
+
+  return { held, draft, setDraft, heldBy, cancel, cancelBy, loseCapture }
 }
 
 interface HandleDragOptions {
@@ -86,7 +93,8 @@ interface HandleDragOptions {
  * release.
  */
 export function useHandleDrag({ drawing, handles, targets, onChange }: HandleDragOptions) {
-  const { held, draft, setDraft, heldBy, cancel, cancelBy } = useHeldHandle()
+  const { held, setDraft, heldBy, ...rest } = useHeldHandle()
+  const { cancel } = rest
 
   const press = (event: HandlePointerEvent): void => {
     if (held.current !== null && heldBy(event) === null) return
@@ -100,7 +108,7 @@ export function useHandleDrag({ drawing, handles, targets, onChange }: HandleDra
     event.preventDefault()
     button.focus()
     button.setPointerCapture(pointerId)
-    held.current = { handle, pointerId, press: { x: clientX, y: clientY }, place: null }
+    held.current = { handle, pointerId, button, press: { x: clientX, y: clientY }, place: null }
   }
 
   const move = (event: HandlePointerEvent): void => {
@@ -122,7 +130,7 @@ export function useHandleDrag({ drawing, handles, targets, onChange }: HandleDra
     if (place !== null && !isSamePlace(place, handle.at)) onChange(handle.shapeAt(place))
   }
 
-  return { draft, isHeld: () => held.current !== null, press, move, release, cancel, cancelBy }
+  return { ...rest, isHeld: () => held.current !== null, press, move, release }
 }
 
 export type HandleDrag = ReturnType<typeof useHandleDrag>
