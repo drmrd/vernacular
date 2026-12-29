@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, screen, within } from '@testing-library/react'
 import {
+  removeElements,
   roomSurfaceKey,
   surfaceKey,
   type PatternFinish,
@@ -16,6 +17,7 @@ import {
 } from '../../../core/bay/bay-house-test-support'
 import {
   LEFT_POINT,
+  PARTITION_WALL_ID,
   RIGHT_POINT,
   roomNodeAt,
   roomSurfaceAt,
@@ -25,6 +27,7 @@ import { GROUND_FLOOR_ID } from '../../../core/commands/testing/room-record-fixt
 import { DISTINCT_COLORS } from '../../paint/cladding-values-fixtures-test-support'
 import {
   ALL_WALLS,
+  COVERING_NAMES,
   ROOMS_DIFFER,
   RUNS_ALONG_TWO_ROOMS,
   THIS_WALL,
@@ -84,6 +87,49 @@ describe('a wall side that runs along two rooms', () => {
 
     expect(chosenCoverings()).toEqual([])
     expect(statusLine(ROOMS_DIFFER)).not.toBeNull()
+  })
+})
+
+describe('a room that gets its first record while its walls are active', () => {
+  it('stays the target, also as the second room along the side', async () => {
+    const { session, surfaces, paint } = inspect('g-south', twoRoomProject(), GROUND_FLOOR_ID)
+    const rightWalls = () => roomSurfaceAt(session.getProject(), RIGHT_POINT, 'room-walls')
+    const before = rightWalls()
+    act(() => surfaces.select(before))
+
+    await typingUser().click(coveringOption('Subway tile'))
+
+    const recordId = roomNodeAt(session.getProject(), RIGHT_POINT).recordId ?? ''
+    expect(paint()).toEqual({
+      [roomSurfaceKey('room-walls', recordId)]: coveringOf('subway-tile'),
+    })
+    expect(rightWalls()).not.toEqual(before)
+    expect(surfaces.getActiveSurface()).toEqual(rightWalls())
+    expect(pressedScope()).toEqual([ALL_WALLS])
+    expect(coveringOption('Subway tile')).toBeChecked()
+
+    act(() => {
+      session.undo()
+    })
+
+    expect(surfaces.getActiveSurface()).toEqual(before)
+  })
+})
+
+describe('a room that is gone while its walls are active', () => {
+  it('gives way to the walls of the room that is now along the same stretch', () => {
+    const { session, surfaces } = inspect('g-south', twoRoomProject(), GROUND_FLOOR_ID)
+    const walls = () => roomSurfaceAt(session.getProject(), RIGHT_POINT, 'room-walls')
+    const before = walls()
+    act(() => surfaces.select(before))
+
+    act(() => {
+      session.dispatch(removeElements([{ kind: 'wall', id: PARTITION_WALL_ID }]))
+    })
+
+    expect(walls()).not.toEqual(before)
+    expect(surfaces.getActiveSurface()).toEqual(walls())
+    expect(pressedScope()).toEqual([ALL_WALLS])
   })
 })
 
@@ -161,6 +207,23 @@ describe('a wall that stands free in a room', () => {
     act(() => surfaces.select(roomWalls))
 
     expect(pressedNames()).toEqual(['A'])
+    expect(pressedScope()).toEqual([ALL_WALLS])
+  })
+
+  it('keeps B pressed when its room gets its first covering from that letter', async () => {
+    const { session, surfaces, roomWalls } = inspectIsland()
+    await typingUser().click(option('B'))
+
+    await typingUser().click(coveringOption(COVERING_NAMES[1]!))
+
+    const newWalls = roomWallsBeside(
+      session.getSceneGraph(),
+      { wallId: 'island', side: 'left' },
+      HOUSE_FLOOR_ID,
+    )
+    expect(newWalls).not.toEqual(roomWalls)
+    expect(surfaces.getActiveSurface()).toEqual(newWalls)
+    expect(pressedNames()).toEqual(['B'])
     expect(pressedScope()).toEqual([ALL_WALLS])
   })
 
