@@ -156,14 +156,14 @@ export function snappedPlace(
   )
 }
 
-function bandHandles(band: BandShape, face: FaceSize): FaceHandle[] {
+function bandHandles(band: BandShape, { widthMm, heightMm }: FaceSize): FaceHandle[] {
   const { fromMm, toMm, bottomMm, topMm } = band
   const middle = midpoint({ x: fromMm, y: bottomMm }, { x: toMm, y: topMm })
   const edges = [
-    { id: 'Bottom', axis: 'y', field: 'bottomMm', minMm: 0, maxMm: topMm },
-    { id: 'Top', axis: 'y', field: 'topMm', minMm: bottomMm, maxMm: face.heightMm },
-    { id: 'Left', axis: 'x', field: 'fromMm', minMm: 0, maxMm: toMm },
-    { id: 'Right', axis: 'x', field: 'toMm', minMm: fromMm, maxMm: face.widthMm },
+    { id: 'Bottom', axis: 'y', field: 'bottomMm', minMm: 0, maxMm: Math.min(topMm, heightMm) },
+    { id: 'Top', axis: 'y', field: 'topMm', minMm: Math.max(bottomMm, 0), maxMm: heightMm },
+    { id: 'Left', axis: 'x', field: 'fromMm', minMm: 0, maxMm: Math.min(toMm, widthMm) },
+    { id: 'Right', axis: 'x', field: 'toMm', minMm: Math.max(fromMm, 0), maxMm: widthMm },
   ] as const
   return edges.map(({ id, axis, field, ...limits }) => {
     const [minMm, maxMm] = limitsAround(band[field], limits.minMm, limits.maxMm)
