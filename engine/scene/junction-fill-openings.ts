@@ -1,7 +1,6 @@
 import type * as THREE from 'three'
 
 import {
-  WALL_BOUNDARY_MATCH_MM,
   clipConvexPolygon,
   clipToHalfPlanes,
   dot,
@@ -22,6 +21,7 @@ import {
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
+import { omitEdgesAlong, triangleEdges } from './cut-top-edges'
 import {
   fanPositions,
   quadPositions,
@@ -35,13 +35,14 @@ import {
   junctionFillMesh,
   type CutJunctionFill,
 } from './junction-fill-builder'
+import {
+  isStanding,
+  partsUnderRoof,
+  type HeightBand,
+  type Solid,
+  type SolidCorner,
+} from './solid-under-a-roof'
 import { voidHoleLoop } from './wall-opening-outline'
-
-/** A range of heights above the floor. */
-interface HeightBand {
-  readonly bottom: number
-  readonly top: number
-}
 
 /**
  * The void of an opening along one edge of the graph, with the stretch of the edge that it spans.
@@ -69,14 +70,6 @@ interface GroundPiece {
   readonly ground: Point[]
   readonly voids: readonly EdgeVoid[]
 }
-
-/** A corner of the ground with the heights between which the solid stands there. */
-interface SolidCorner extends HeightBand {
-  readonly plan: Point
-}
-
-/** A solid with upright sides on a convex, counterclockwise piece of the ground. */
-type Solid = readonly SolidCorner[]
 
 /** What stands of a fill within a band of heights. */
 interface BandOfFill {
@@ -114,6 +107,7 @@ export function voidsByEdge(
  * Builds the mesh of one junction fill up to `height`. Over the ground of an opening beside the
  * junction it stands only below the sill and above the head (ADR-0331, decision 8). The walls beside
  * an opening differ by height, so each band between two sills, heads, or wall tops is built alone.
+ * Where a roof cuts the walls that meet there, it ends at the cut as they do (ADR-0297).
  */
 export function buildJunctionFillBesideOpenings(
   input: JunctionFillInput,
@@ -128,7 +122,12 @@ export function buildJunctionFillBesideOpenings(
     ...pieces.flatMap((piece) => solidsOver(piece, band)),
     ...held,
   ])
-  return junctionFillMesh(fill, solidSections(solids), materials)
+  const parts = solids.flatMap((solid) => partsUnderRoof(solid, height, fill.topCut ?? []))
+  const sections = solidSections(parts.map(({ solid }) => solid))
+  const mesh = junctionFillMesh(fill, sections, materials)
+  const atRoof = parts.filter(({ endsAtRoof }) => endsAtRoof).map(({ solid }) => solid)
+  omitEdgesAlong(mesh, sections, triangleEdges([topSection(atRoof)]))
+  return mesh
 }
 
 function isWhole({ voids }: GroundPiece): boolean {
@@ -283,10 +282,6 @@ function outsideVoid(solid: Solid, opening: EdgeVoid): Solid[] {
   return [below, above].filter((part) => part.some(isStanding))
 }
 
-function isStanding({ bottom, top }: HeightBand): boolean {
-  return top - bottom > WALL_BOUNDARY_MATCH_MM
-}
-
 function heightWithin({ bottom, top }: HeightBand, height: number): number {
   return Math.min(Math.max(height, bottom), top)
 }
@@ -326,15 +321,21 @@ function voidHeights(
   return { sills: stations.map(sill), heads: stations.map(head) }
 }
 
+function facingUp(solid: Solid, level: 'bottom' | 'top'): number[] {
+  return fanPositions(solid.map((corner) => ({ ...corner.plan, height: corner[level] })))
+}
+
+function topSection(solids: readonly Solid[]): GeometrySection {
+  return { role: 'top', positions: solids.flatMap((solid) => facingUp(solid, 'top')) }
+}
+
 /** The faces of the solids, in the order of the sections of a plain fill. */
 function solidSections(solids: readonly Solid[]): GeometrySection[] {
-  const facingUp = (level: 'bottom' | 'top') => (solid: Solid) =>
-    fanPositions(solid.map((corner) => ({ ...corner.plan, height: corner[level] })))
   return [
-    { role: 'top', positions: solids.flatMap(facingUp('top')) },
+    topSection(solids),
     {
       role: 'base',
-      positions: solids.flatMap((solid) => reversedVertexOrder(facingUp('bottom')(solid))),
+      positions: solids.flatMap((solid) => reversedVertexOrder(facingUp(solid, 'bottom'))),
     },
     { role: 'junction', positions: solids.flatMap(sidePositions) },
   ]
