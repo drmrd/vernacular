@@ -15,6 +15,7 @@ import { finishIdOf } from '../../paint/finish-id'
 import { FinishPicker } from '../../paint/finish-picker'
 import { PatternPicker } from '../../paint/pattern-picker'
 import '../../plan/finish-section.css'
+import { useTakeOff } from '../../plan/use-take-off'
 import {
   finishChoices,
   finishFallback,
@@ -93,9 +94,10 @@ function shownTreatment(
 type ChosenFinishProps = Pick<
   PorchFinishSectionProps,
   'node' | 'treatmentFor' | 'recent' | 'dispatch'
-> & { surface: PorchSurfaceRef }
+> & { surface: PorchSurfaceRef; takeOff: ReturnType<typeof useTakeOff>['takeOff'] }
 
-function ChosenFinish({ surface, node, treatmentFor, recent, dispatch }: ChosenFinishProps) {
+function ChosenFinish(props: ChosenFinishProps) {
+  const { surface, node, treatmentFor, recent, dispatch, takeOff } = props
   const fallback = finishFallback(surface, node)
   return (
     <>
@@ -106,7 +108,9 @@ function ChosenFinish({ surface, node, treatmentFor, recent, dispatch }: ChosenF
         dispatch={dispatch}
       />
       {fallback !== undefined && treatmentFor(surface) !== undefined && (
-        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>{fallback.clearLabel}</Button>
+        <Button onClick={() => takeOff(() => dispatch(clearSurfacePaint(surface)))}>
+          {fallback.clearLabel}
+        </Button>
       )}
     </>
   )
@@ -123,11 +127,12 @@ export function PorchFinishSection({
   const activeSurface = useActiveSurface()
   const hasFinish = (ref: SurfaceRef) => treatmentFor(ref) !== undefined
   const choices = finishChoices({ porch, node, northBearing, activeSurface, hasFinish })
+  const { sectionRef, takeOff } = useTakeOff(choices?.piece?.label)
   if (choices === undefined) return null
   const { part, piece } = choices
   const { chosen } = piece ?? part
   return (
-    <section className="finish-section">
+    <section className="finish-section" ref={sectionRef}>
       <SectionLabel>Finish</SectionLabel>
       <SurfaceChoice {...part} />
       {piece !== undefined && <SurfaceChoice {...piece} />}
@@ -142,6 +147,7 @@ export function PorchFinishSection({
           treatmentFor={treatmentFor}
           recent={recent}
           dispatch={dispatch}
+          takeOff={takeOff}
         />
       )}
     </section>
