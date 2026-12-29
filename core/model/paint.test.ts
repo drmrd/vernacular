@@ -148,6 +148,14 @@ describe('surfaceKey', () => {
   })
 })
 
+describe('surfaceKey of a wall face toward a room', () => {
+  it('is the key of the same face without the room', () => {
+    const towardRoom: SurfaceRef = { ...leftFace, towardRoom: 'room:record:b' }
+
+    expect(surfaceKey(towardRoom)).toBe(surfaceKey(leftFace))
+  })
+})
+
 describe('the paint keys of the surfaces of an outdoor face', () => {
   it.each<readonly [string, SurfaceRef, string]>([
     ['the cladding of a story', { kind: 'story-exterior', floorId: 'f1' }, 'story-exterior:f1'],
