@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react'
 import type { FinishRegionPart, FinishRegionProblem, FinishRegionScope } from '../../core'
 import { startingShapes, type StartingShapeId } from '../paint/finish-area-shapes'
 import { typeAndPause } from '../elements/live-inspector-test-support'
+import { corner, outlineOn } from './finish-area-fields-outline-test-support'
 import {
   areaOf,
   bandOf,
@@ -29,6 +30,12 @@ const panelOn = (wall: typeof NORTH) =>
   bandOf({ run: { kind: 'faces', spans: [{ ...wall, ...MIDDLE_PANEL }] } })
 
 const onWalls = (...spans: (typeof NORTH)[]) => bandOf({ run: { kind: 'faces', spans } })
+
+const TRIANGLE = [
+  corner(['start', 0], ['bottom', 0]),
+  corner(['end', 0], ['bottom', 0]),
+  corner(['start', 0], ['top', 0]),
+]
 
 /** An area with these parts, and a wall that is not in the scope for each part that is named. */
 function areaWith(
@@ -150,6 +157,31 @@ describe('"Add a part"', () => {
     await addPart('Accent panel')
 
     const added = shapeParts('accent-panel', NORTH)
+    expect(onUpdate).toHaveBeenLastCalledWith('dado', { parts: [...parts, ...added] })
+  })
+
+  it.each<[string, StartingShapeId]>([
+    ['Diagonal', 'diagonal'],
+    ['Custom shape', 'custom-shape'],
+    ['Accent panel', 'accent-panel'],
+  ])('starts "%s" on the wall of a first part that is an outline', async (label, id) => {
+    const parts = [outlineOn(NORTH, TRIANGLE)]
+    const { onUpdate } = renderAreas({ areas: [areaWith(parts)], startFace: WEST })
+
+    await addPart(label)
+
+    const added = shapeParts(id, NORTH)
+    expect(onUpdate).toHaveBeenLastCalledWith('dado', { parts: [...parts, ...added] })
+  })
+
+  it('passes over the wall of an outline that is not there', async () => {
+    const parts = [outlineOn(LOST, TRIANGLE)]
+    const areas = [areaWith(parts, { notDrawn: [0] })]
+    const { onUpdate } = renderAreas({ areas, startFace: WEST })
+
+    await addPart('Accent panel')
+
+    const added = shapeParts('accent-panel', WEST)
     expect(onUpdate).toHaveBeenLastCalledWith('dado', { parts: [...parts, ...added] })
   })
 
