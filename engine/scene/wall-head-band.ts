@@ -26,7 +26,7 @@ import {
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
-import { raiseWithOverlay } from './edge-overlay'
+import { COMPONENTS_PER_VERTEX, type GeometrySection } from './geometry-utils'
 import { withIndoorFaces } from './indoor-wall-sections'
 import { withFinishRegions } from './region-wall-sections'
 import { markOpenStretchSpan } from './wall-span'
@@ -93,11 +93,11 @@ function headBand(wall: WallSceneNode, stretch: HeadedStretch, input: HeadBandIn
   const footprint = bandFootprint(wall, band, input)
   const cornersMm = Object.values(footprint).map((corner) => distanceAlongWall(wall, corner))
   const piece = { host: wall, path: band.path }
-  const finished = withIndoorFaces(wallPrismSections(band, footprint), piece, input.indoor)
+  const standing = raisedSections(wallPrismSections(band, footprint), headHeight)
+  const finished = withIndoorFaces(standing, piece, input.indoor)
   const covers = coversOnBand(input.regions ?? [], stretch, cornersMm)
   const sections = withFinishRegions(finished, piece, covers)
-  const mesh = buildWallSectionMesh(band, sections, input.materials)
-  raiseWithOverlay(mesh, headHeight)
+  const mesh = buildWallSectionMesh(wall, sections, input.materials)
   markOpenStretchSpan(mesh, pathStart(wall.path), {
     start: pathStart(band.path),
     end: pathEnd(band.path),
@@ -105,20 +105,30 @@ function headBand(wall: WallSceneNode, stretch: HeadedStretch, input: HeadBandIn
   return mesh
 }
 
+/** The sections moved up by `rise`, before any finish: a pattern takes its place from the height. */
+function raisedSections(sections: readonly GeometrySection[], rise: number): GeometrySection[] {
+  return sections.map((section) => ({
+    ...section,
+    positions: section.positions.map((value, index) =>
+      index % COMPONENTS_PER_VERTEX === 1 ? value + rise : value,
+    ),
+  }))
+}
+
 /**
- * The covers as the band meets them, with heights from its head. Toward the bay its face runs past
- * the ends of its stretch into the facets, so a cover that ends there goes on to its corners.
+ * The covers as the band meets them. Toward the bay its face runs past the ends of its stretch into
+ * the facets, so a cover that ends there goes on to its corners.
  */
 function coversOnBand(
   regions: readonly WallFaceCovers[],
-  { from, to, headHeight }: HeadedStretch,
+  { from, to }: HeadedStretch,
   cornersMm: readonly number[],
 ): WallFaceCovers[] {
   const alongBand = (alongMm: number): number => {
     if (Math.abs(alongMm - from) <= LENGTH_TOLERANCE_MM) return Math.min(...cornersMm)
     return Math.abs(alongMm - to) <= LENGTH_TOLERANCE_MM ? Math.max(...cornersMm) : alongMm
   }
-  const onBand = ({ x, y }: Point): Point => ({ x: alongBand(x), y: y - headHeight })
+  const onBand = ({ x, y }: Point): Point => ({ x: alongBand(x), y })
   return regions.map((face) => ({
     ...face,
     covers: face.covers.map(({ surface, pieces }) => ({
