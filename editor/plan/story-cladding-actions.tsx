@@ -34,10 +34,6 @@ function resetWalls(surfaces: readonly SurfaceRef[]): ProjectCommand {
   )
 }
 
-function ownCladdingsLine(count: number): string {
-  return count === 1 ? '1 wall has its own cladding.' : `${count} walls have their own cladding.`
-}
-
 /** The actions that take the cladding of a story back, or spread it. */
 export function StoryCladdingActions({
   surface,
@@ -63,14 +59,9 @@ export function StoryCladdingActions({
         </Button>
       )}
       {ownCladdings > 0 && (
-        <>
-          <p className="finish-section__hint">{ownCladdingsLine(ownCladdings)}</p>
-          <Button onClick={() => takeOff(() => dispatch(resetWalls(ownCladdingRefs)))}>
-            {treatment
-              ? "Reset the walls to the story's cladding"
-              : "Remove the walls' own cladding"}
-          </Button>
-        </>
+        <Button onClick={() => takeOff(() => dispatch(resetWalls(ownCladdingRefs)))}>
+          {treatment ? "Reset the walls to the story's cladding" : "Remove the walls' own cladding"}
+        </Button>
       )}
     </>
   )

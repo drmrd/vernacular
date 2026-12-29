@@ -15,3 +15,9 @@
 .finish-section__hint--two-lines {
   min-height: 2lh;
 }
+
+/* An empty status line leaves the column, so it takes no gap. It is not hidden, because a screen
+   reader reads a change of its text only while it is on the page. */
+.finish-section__status:empty {
+  position: absolute;
+}

@@ -364,6 +364,12 @@ export const UNCOVERED_COMPONENTS: {
 
   // --- editor/plan (inspectors, editors, overlays) ------------------------
   {
+    component: 'FinishStatus',
+    file: 'editor/plan/finish-status.tsx',
+    reason:
+      'the one status line of a Finish section; the StoryWithWallsOfTheirOwn and WallThatFollowsItsRoom stories of Editor/WallFinishSection and the WallsWithFacesOfTheirOwn story of Editor/RoomFinishSection show it, so a story of its own would show the same picture twice (permanent allowlist candidate, see ADR-0111).',
+  },
+  {
     component: 'ActiveToolPointerHost',
     file: 'editor/plan/active-tool-pointer-host.tsx',
     reason:
