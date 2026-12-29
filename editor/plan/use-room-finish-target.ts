@@ -50,8 +50,8 @@ function useAreasShown(area: FinishRegion | undefined, isOnWallsOfRoom: boolean)
 /**
  * What the Finish section of a room edits. The scope and the kind are read from the active surface.
  * An active area that the room no longer shows gives way to a surface of the room, because "Apply
- * texture" writes to the active surface. For the same reason a press on the option that is pressed
- * already changes nothing: it would take the chosen area away.
+ * texture" writes to the active surface. A press on the option that is pressed already keeps a chosen
+ * area.
  */
 export function useRoomFinishTarget(
   room: Pick<RoomSceneNode, 'id' | 'floorId' | 'recordId' | 'openToSky'>,
@@ -83,12 +83,12 @@ export function useRoomFinishTarget(
     area,
     surface,
     selectScope: (next) => {
-      if (next === scope) return
+      if (area !== undefined && next === scope) return
       setAreasChosen(next === 'area')
       surfaceSelection.select(surfaceFor(next === 'story' ? 'story' : 'room', kind))
     },
     selectKind: (next) => {
-      if (next === kind) return
+      if (area !== undefined && next === kind) return
       surfaceSelection.select(surfaceFor(ownScope, next))
     },
   }
