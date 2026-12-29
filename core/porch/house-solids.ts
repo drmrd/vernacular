@@ -58,16 +58,24 @@ function wallSolids(floor: Floor, { base, top }: StoryHeights): HouseSolid[] {
   }))
 }
 
-/** The bays that are drawn, each with the space inside its facets. */
+/**
+ * The bays that are drawn, each with the space inside its facets. A facet under a drawn wall has no
+ * outline of its own, so the ends of its center line keep the space inside it.
+ */
 function baySolids(floor: Floor, { underside, base, top }: StoryHeights): HouseSolid[] {
   const outlines = wallBodyOutlines(floorNetworkFor(floor))
   const { placed, walls } = expandBays(floor)
   return placed.map(({ bay }) => {
     const facets = walls.filter(({ bayId }) => bayId === bay.id)
+    const corners = facets.flatMap(({ id, start, end }) => [
+      start,
+      end,
+      ...(outlines.get(id) as readonly Point[]),
+    ])
     return {
       kind: 'bay',
       id: bay.id,
-      footprint: convexHull(facets.flatMap(({ id }) => outlines.get(id) as readonly Point[])),
+      footprint: convexHull(corners),
       bottom: bay.support === 'bracket' ? underside : base,
       top,
     }
@@ -98,7 +106,7 @@ function chimneySolids({ floors, site, chimneys = [] }: House): HouseSolid[] {
 /**
  * The walls, bays, and chimney stacks of all floors, with their heights. What stands on the ground
  * is solid down to the grade, also where the 3D view draws no foundation. An opening does not make
- * a way through a wall. A wall or bay that nothing is built for gives no solid.
+ * a way through a wall. A wall that nothing is built for gives no solid.
  */
 export function houseSolids(house: House): readonly HouseSolid[] {
   const onFloors = house.floors.flatMap((floor) => {
