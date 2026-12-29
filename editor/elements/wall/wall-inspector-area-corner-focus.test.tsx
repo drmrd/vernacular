@@ -19,7 +19,7 @@ const press = (name: string) => click(screen.getByRole('button', { name }))
 
 // Three corners have no Remove button, so a removal from four leaves "Add a corner".
 const CHANGES_OF_FOUR_CORNERS = [
-  ['Add a corner', 'Remove corner 5'],
+  ['Add a corner', 'Add a corner'],
   ['Remove corner 2', 'Add a corner'],
   ['Remove corner 1', 'Add a corner'],
 ] as const
@@ -41,15 +41,30 @@ describe('a change of the corners in their table, with the plan keys mounted', (
     },
   )
 
-  it.each(CHANGES_OF_FOUR_CORNERS)('takes "%s" back with Ctrl+Z', async (name) => {
+  it.each(CHANGES_OF_FOUR_CORNERS)(
+    'takes "%s" back with Ctrl+Z and still keeps an arrow key from the plan',
+    async (name) => {
+      const { session, walls } = await customShapeUnderPlanKeys()
+      const before = onlyPart(session)
+      const wallsBefore = walls()
+
+      await press(name)
+      expect(onlyPart(session)).not.toEqual(before)
+      await typingUser().keyboard('{Control>}z{/Control}')
+      expect(onlyPart(session)).toEqual(before)
+      await typingUser().keyboard('{ArrowRight}')
+
+      expect(walls()).toEqual(wallsBefore)
+    },
+  )
+
+  it('adds a second corner on Enter after "Add a corner"', async () => {
     const { session } = await customShapeUnderPlanKeys()
-    const before = onlyPart(session)
 
-    await press(name)
-    expect(onlyPart(session)).not.toEqual(before)
-    await typingUser().keyboard('{Control>}z{/Control}')
+    await press('Add a corner')
+    await typingUser().keyboard('{Enter}')
 
-    expect(onlyPart(session)).toEqual(before)
+    expect(onlyPart(session)).toHaveProperty('corners.length', 6)
   })
 
   it.each([
