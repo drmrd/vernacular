@@ -53,7 +53,8 @@ interface PointerSelectionDeps {
   selection: ReturnType<typeof useSelection>
   surfaceSelection: ReturnType<typeof useSurfaceSelection>
   perceivedColor?: PerceivedColorStore | null
-  /** The scene and the paint at the click. Without it every story counts as clad. */
+  /** The scene and the paint at the click. Without it every story counts as clad, and a click on a
+   * wall in a room targets the side that was hit. */
   readScene?: () => { graph: SceneGraph; paint: Project['paint'] }
 }
 
