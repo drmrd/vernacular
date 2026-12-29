@@ -187,8 +187,8 @@ describe('Inspector periods that are stored but not offered', () => {
   it('shows unlisted periods as they are stored, without writing the project', () => {
     const { session, before } = renderHouse({ period: 'modern', groundPeriod: 'stone-age' })
 
-    expect(selectedText(projectSelect())).toBe('modern (not listed)')
-    expect(selectedText(floorSelect())).toBe('stone-age (not listed)')
+    expect(selectedText(projectSelect())).toBe('Unknown (modern)')
+    expect(selectedText(floorSelect())).toBe('Unknown (stone-age)')
     expect(session.getProject()).toEqual(before)
     expect(session.canUndo()).toBe(false)
   })
@@ -196,7 +196,7 @@ describe('Inspector periods that are stored but not offered', () => {
   it('drops the unlisted project period after a pick, and undo brings it back', async () => {
     const { undo } = renderHouse({ period: 'modern' })
     const unlisted = () =>
-      within(projectSelect()).queryByRole('option', { name: 'modern (not listed)' })
+      within(projectSelect()).queryByRole('option', { name: 'Unknown (modern)' })
 
     await choose(projectSelect(), 'Victorian, c. 1837-1901')
     expect(unlisted()).toBeNull()

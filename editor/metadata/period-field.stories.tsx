@@ -35,13 +35,13 @@ export const Registered: Story = {
   },
 }
 
-export const NotListed: Story = {
+export const UnknownPeriod: Story = {
   args: { period: 'modern' },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
     await expect(screen.getByRole('combobox', { name: LABEL })).toHaveValue('modern')
     await expect(screen.getByRole('option', { selected: true })).toHaveTextContent(
-      'modern (not listed)',
+      'Unknown (modern)',
     )
     await expectPanelNotToScrollSideways(canvasElement)
   },

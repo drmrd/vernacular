@@ -83,8 +83,8 @@ describe('PeriodField choices', () => {
       render(field(period, onPick))
 
       expect(periodSelect()).toHaveValue(period)
-      expect(selectedText()).toBe(`${period} (not listed)`)
-      expect(optionTexts()).toEqual([...OFFERED_OPTIONS, `${period} (not listed)`])
+      expect(selectedText()).toBe(`Unknown (${period})`)
+      expect(optionTexts()).toEqual([...OFFERED_OPTIONS, `Unknown (${period})`])
       expect(onPick).not.toHaveBeenCalled()
     },
   )
@@ -179,8 +179,8 @@ describe('PeriodOverrideField with a period of its own', () => {
   it('keeps an unlisted period selected as a last choice', () => {
     render(overrideField('modern'))
 
-    expect(selectedText()).toBe('modern (not listed)')
-    expect(optionTexts()).toEqual([INHERIT_VICTORIAN, ...DATED_OPTIONS, 'modern (not listed)'])
+    expect(selectedText()).toBe('Unknown (modern)')
+    expect(optionTexts()).toEqual([INHERIT_VICTORIAN, ...DATED_OPTIONS, 'Unknown (modern)'])
   })
 
   it('keeps a stored unset period selected as a last Not set choice without writing it', () => {
