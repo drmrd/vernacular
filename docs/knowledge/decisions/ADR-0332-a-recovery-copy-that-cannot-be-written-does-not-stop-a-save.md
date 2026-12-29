@@ -50,8 +50,10 @@ below were made without an owner decision and are open to change.
 
 Changed on 2026-12-29 with the plan `docs/plans/2026-12-24-save-when-storage-is-nearly-full.md`. The
 review of the branch found three cases in which a project still did not save, or in which newer
-work could be lost. Point 2 has a new rule, and points 7 and 8 are new. The code follows in the
-cycles of that plan.
+work could be lost. Point 2 has a new rule, and points 7 and 8 are new. A review of the plan then
+showed that a project which point 7 had freed was stuck again after its next start, and that the
+copy of point 8 could take the room of the save after it or miss an edit. Both points now say how
+that is prevented. The code follows in the cycles of that plan.
 
 ## Context
 
@@ -137,18 +139,29 @@ save or the save fails. A blocked save protects that edit even less.
    `session-start.json` and every rolling snapshot except two. One is the snapshot with the highest
    time in its name, which is the one that the next start offers. The other is the last snapshot
    that this open project wrote, which holds its newest work. The two are the same file unless the
-   clock was set back or a snapshot came from elsewhere, for example through a synced folder. A
-   handle that leaves its snapshots removes only `session-start.json`. It leaves them because one
+   clock was set back or a snapshot came from elsewhere, for example through a synced folder.
+
+   A rolling snapshot is also spare, even when it has the highest time in its name, when a recovered
+   copy with the same time and the same bytes is there. The recovered copy stays, and it is the one
+   that a start offers and a Restore reads. The last snapshot that this open project wrote is still
+   kept. Such a pair comes from a start after a crash, which copies the newest snapshot to a
+   recovered copy with the same time and leaves the snapshot where it is
+   ([[ADR-0240-the-recovered-copy-is-set-aside-until-the-recovery-prompt-is-answered]]). The app
+   compares the bytes of the two files, because a recovered copy of an earlier crash can carry the
+   same time and other work. When it cannot read one of them, the snapshot stays.
+
+   A handle that leaves its snapshots removes only `session-start.json`. It leaves them because one
    of the rolling snapshots is a copy that must outlive its saves: a crash copy that could not be
    set aside, or a copy that does not decode and could not be moved to the backups.
 
    The files that go protect nothing that a Restore can bring back, with one exception. No Restore
    and no start reads `session-start.json`. It is only listed, with the other kept copies, for a
-   project that did not open. Of the rolling snapshots, a start offers the one with the highest
-   time in its name. The exception is a newest snapshot that cannot be read: the open moves it to
-   the backups, and the next older one is offered. Removing the older ones gives that fallback up.
-   A save that works removes them as well (point 2), so the fallback never lasted beyond the next
-   save. Every recovered copy and every backup stays.
+   project that did not open. Of the rolling snapshots, a start offers the one with the highest time
+   in its name, and it offers a recovered copy before any of them. So nothing reads a snapshot that
+   a recovered copy repeats. The exception is a newest snapshot that cannot be read: the open moves
+   it to the backups, and the next older one is offered. Removing the older ones gives that fallback
+   up. A save that works removes them as well (point 2), so the fallback never lasted beyond the
+   next save. Every recovered copy and every backup stays.
 
    When the second save works, the write goes on as after any other save: point 2 removes the
    snapshots, and point 4 applies when the write made no snapshot of its own. When it fails too,
@@ -165,11 +178,17 @@ save or the save fails. A blocked save protects that edit even less.
    snapshots. Without this rule each of its saves would fail, and neither answer to the recovery
    prompt would free any room.
 
-   The newest rolling snapshot is never removed to make room. It can be the only copy of the
-   newest work, and for a project whose first save was interrupted it is the only copy of the
-   project
+   The start after that finds room again and sets the snapshot aside, so the snapshot and its
+   recovered copy hold the same bytes and the room for one plan file is gone once more. This is what
+   the rule for such a pair is for. Without it the snapshot would stay as the newest one, nothing
+   else would be spare, and every save would fail until the user deleted the recovered copy.
+
+   The newest rolling snapshot is not removed to make room unless a recovered copy repeats it. It
+   can be the only copy of the newest work, and for a project whose first save was interrupted it is
+   the only copy of the project
    ([[ADR-0318-stored-projects-stay-reachable-when-a-store-or-a-write-fails]], decision 10). The app
-   would have to remove it before it knows that the save then fits.
+   would have to remove it before it knows that the save then fits. Where a recovered copy holds the
+   same bytes, that copy is the readable one of decision 10, and it stays.
 
 8. **A Restore keeps the stored project first.** Before the restored document replaces the stored
    plan file, the app copies that plan file, byte for byte, to the project's backups as
@@ -177,13 +196,25 @@ save or the save fails. A blocked save protects that edit even less.
    ([[ADR-0182-migration-backups-in-their-own-directory]]). The copy is the last step of the open
    project before it ends. The open project writes what is unsaved, the plan file is copied, and
    the open project ends and hands its lock over with no wait in between. If an edit arrives while
-   the copy is written, the open project writes that edit and copies the plan file again. Then the
-   restored document is saved. So the copy holds the bytes that the Restore replaces. When the plan
-   file was written by a newer build, the file that is copied is this build's own second plan
-   file, because that is the file its saves replace.
+   the copy is written, the open project writes it, unless the timer or a Save did so already, and
+   copies the plan file again. It knows of the edit by the change itself and not by whether work is
+   left to write, because an edit that was stored during the copy leaves none. Then the restored
+   document is saved. So the copy holds the bytes that the Restore replaces. When the plan file was
+   written by a newer build, the file that is copied is this build's own second plan file, because
+   that is the file its saves replace.
 
-   When the copy cannot be written, the Restore stops there and the open project stays open. It
-   keeps its lock and goes on saving. The stored project and the recovered copy stay as they were,
+   A Restore goes on only when both the copy and the save after it have room. The copy takes the
+   room of one plan file. In a project with nothing spare to give up, that can be the room that the
+   restored document needs. So before the copy the app makes sure that `session-start.json` is
+   there, and writes the restored document under that name when it is not. The file holds the room
+   of the save: when the save of the restored document lacks room, point 7 removes the file and the
+   save runs once more. When the copy fails, the app removes the `session-start.json` that this
+   Restore wrote. A project that is not stored yet has no plan file to copy, so it gets no such file
+   either.
+
+   When the copy or that file cannot be written, the Restore stops there and the open project stays
+   open. It keeps its lock and goes on saving. The stored project and the recovered copy stay as
+   they were,
    the prompt stays, and the user reads: "Restore failed: The saved project could not be copied to
    its backups first, so nothing was replaced. The storage may be full." The error of the store
    goes to the console. A project with no plan file, or with an empty one, has nothing to keep, so
@@ -200,18 +231,20 @@ save or the save fails. A blocked save protects that edit even less.
 
 Why the order of points 7 and 8 is safe, store by store:
 
-| Store                                         | Removal of spare recovery files, then the second save (point 7)                                                                                                                                                                                             | Copy of the plan file before a Restore (point 8)                                                                                        |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Browser storage, origin private file system   | Each removal takes one whole file under `.house-autosave/` and no other file. The second save replaces the plan file as the first would have: the old file stays whole until `close`.                                                                       | The copy is a new file. A write that stops halfway leaves it empty or gone, and an empty file is no backup. The plan file is only read. |
-| Browser storage, IndexedDB                    | Each removal is one delete in one transaction. The second save is one `put` in one transaction, and the old record stays if it is dropped.                                                                                                                  | One `put` in one transaction. It is whole or absent.                                                                                    |
-| A folder on disk                              | The same as for the origin private file system. The app removes only files under `.house-autosave/` that carry the names of its own snapshot store, as a save that worked does. A file with another name stays, and so does every file outside that folder. | The same as for the origin private file system. The copy holds the bytes that are in the plan file at that moment, whoever wrote them.  |
-| A `.building` archive                         | There is no snapshot and no save in place, so nothing is removed and nothing is tried again.                                                                                                                                                                | No recovery copy exists, so no Restore is offered.                                                                                      |
-| In memory, when the browser keeps no projects | The same steps run on bytes that do not outlive the tab.                                                                                                                                                                                                    | The same steps run on bytes that do not outlive the tab.                                                                                |
+| Store                                         | Removal of spare recovery files, then the second save (point 7)                                                                                                                                                                                             | Copy of the plan file before a Restore (point 8)                                                                                                                                                                                                                                        |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser storage, origin private file system   | Each removal takes one whole file under `.house-autosave/` and no other file. The second save replaces the plan file as the first would have: the old file stays whole until `close`.                                                                       | The copy is a new file. A write that stops halfway leaves it empty or gone, and an empty file is no backup. The plan file is only read. The file that holds the room of the save is a new file under `.house-autosave/`, written before the copy and removed whole when the copy fails. |
+| Browser storage, IndexedDB                    | Each removal is one delete in one transaction. The second save is one `put` in one transaction, and the old record stays if it is dropped.                                                                                                                  | One `put` in one transaction for the copy, and one before it for the file that holds the room. Each is whole or absent.                                                                                                                                                                 |
+| A folder on disk                              | The same as for the origin private file system. The app removes only files under `.house-autosave/` that carry the names of its own snapshot store, as a save that worked does. A file with another name stays, and so does every file outside that folder. | The same as for the origin private file system. The copy holds the bytes that are in the plan file at that moment, whoever wrote them.                                                                                                                                                  |
+| A `.building` archive                         | There is no snapshot and no save in place, so nothing is removed and nothing is tried again.                                                                                                                                                                | No recovery copy exists, so no Restore is offered.                                                                                                                                                                                                                                      |
+| In memory, when the browser keeps no projects | The same steps run on bytes that do not outlive the tab.                                                                                                                                                                                                    | The same steps run on bytes that do not outlive the tab.                                                                                                                                                                                                                                |
 
-In every store the last good copy of the project is the stored plan file, or the newest rolling
-snapshot when there is no plan file yet. Point 7 removes neither, and it removes nothing at all
-unless the store itself said that it lacks room. Point 8 replaces the plan file only after its copy
-is whole, and a copy that fails leaves every file as it was.
+In every store the last good copy of the project is the stored plan file. When there is no plan file
+yet, it is the newest rolling snapshot, or the recovered copy that repeats it. Point 7 never removes
+the plan file or a recovered copy, and it removes that snapshot only when the recovered copy holds
+the same bytes. It removes nothing at all unless the store itself said that it lacks room. Point 8
+replaces the plan file only after its copy is whole and the room of the next save is held. A Restore
+that is refused leaves the plan file, the recovered copy and the snapshots as they were.
 
 The other steps around a save already let it pass. A failed removal of snapshots goes to the
 console, as does a failure to list or remove old ones once the new one is written. A failure to list
@@ -235,20 +268,30 @@ writes a thumbnail file.
 - A snapshot that does fit can take the room that the save needs. With room for two to three plan
   files, each write stores `session-start.json` and the snapshot, fails the save once, removes
   `session-start.json`, and saves at the second try. The user sees a saved project.
-- One narrow case stays stuck. When the plan file still does not fit after the removal, the save
-  fails, and the kept snapshots keep their room. This needs a plan file that grew since the
-  snapshot, or room that something else took in between. The user sees "Save failed" with the
-  error of the store, and the changes are in the snapshot.
+- A project that point 7 freed keeps saving after its next start. That start sets the remaining
+  snapshot aside, and the next save that lacks room removes the snapshot and keeps the recovered
+  copy.
+- Two cases stay stuck, because the plan file still does not fit after the removal. One is a handle
+  that leaves its snapshots and has no `session-start.json` to give up. The other is a store in
+  which the plan file and a recovered copy leave less room than one more plan file. The user sees
+  "Save failed" with the error of the store, and the edits are in a snapshot only when that write
+  still fit. The project saves again once the user frees room, or, in the second case, deletes the
+  recovered copy.
 - A `session-start.json` that 0.5.1 left behind can hold edits of that session that never reached
   the plan file. No start ever offered it for a project that opens, and the first save that lacks
   room removes it. The project cannot save again while that file holds the room, and the app never
   had a way to bring those edits back for a project that opens.
 - When a save lacks room, the older rolling snapshots go. If the newest one then turns out to be
   unreadable at the next start, no older one is left to offer.
-- A Restore needs room for one more copy of the plan file. In a store that is nearly full it is
-  refused until the user frees room or deletes the recovered copy.
-- Each Restore adds one backup, and backups are never removed. In a folder on disk the user finds
-  the file under `.house-backups/`. In browser storage the user reaches it only through the dialog
+- A Restore needs room for the copy and for the save after it, about two plan files. With less it is
+  refused, where it used to run with room for one, and the open project goes on saving. The user
+  frees room and tries again, or deletes the recovered copy.
+- After a Restore from a handle that leaves its snapshots, the `session-start.json` that held the
+  room can stay when the save did not need it. It goes with the next save that lacks room, or with a
+  save of a later session.
+- Each Restore adds one backup, and one more for each edit that arrived while the copy was written.
+  Backups are never removed, so a Restore that is refused after such an edit leaves the earlier copy
+  behind. In a folder on disk the user finds the file under `.house-backups/`. In browser storage the user reaches it only through the dialog
   of a project that did not open, until the app has a control that restores a file from a project's
   backups (#1186).
 - A program that writes the plan file in the moment between the copy and the save of the restored
@@ -268,13 +311,20 @@ writes a thumbnail file.
   and holds room.
 - **Remove snapshots before the save, to make room.** If the save then fails for another reason,
   the newest work on disk is gone. Point 7 removes files only after a save has failed for lack of
-  room, and never the newest snapshot.
+  room, and the newest snapshot only when a recovered copy holds the same bytes.
 - **Take back the snapshot of the same write when the save lacks room.** It frees the most room.
   But it removes the only copy on disk of the newest work before the app knows that the save then
   fits, and for a project with no plan file it removes the only copy of the project.
 - **Keep only the rolling snapshot with the highest time in its name when a save lacks room.**
   After the clock was set back, the snapshot that the open project wrote last has a lower time than
   an older one, and it would go although it holds the newest work on disk.
+- **Keep the newest rolling snapshot in every case.** This was the first form of point 7. A start
+  after a crash leaves that snapshot beside a recovered copy with the same bytes. In a store with
+  room for less than one plan file beside them, the snapshot is the newest one, nothing else is
+  spare, and no save works.
+- **Tell such a snapshot by the name of the recovered copy alone.** A recovered copy that is there
+  already is not written again, so a copy of an earlier crash with the same time can hold other work
+  than the snapshot. The bytes are compared.
 - **Let a handle that leaves its snapshots remove nothing.** A project that 0.5.1 left with a
   rolling snapshot beside `session-start.json` opens as such a handle and would stay stuck.
 - **Ask the browser how much room is free before the snapshot.** The number is an estimate for the
@@ -283,6 +333,13 @@ writes a thumbnail file.
   can arrive between the copy and the end. A second copy after the hand-over can fail when the
   open project has already ended, and the user is then left with a closed project and an error.
   With the copy as the last step of the open project, a copy that fails always leaves it open.
+- **Write the copy, and take it back when the save of the restored document lacks room.** By then
+  the open project has ended, so the user would be left with a restored project that cannot save and
+  a backup that the app removed against its own rule. With the room held before the copy, a Restore
+  that cannot finish is refused while the open project is still open.
+- **Copy again only when work is left to write.** An edit that the timer or a Save stores while the
+  copy is written leaves no work, so the copy would hold the bytes before that edit and the Restore
+  would replace the edit without a copy.
 - **Compare the time of the snapshot with the time of the plan file, and offer only a newer one.**
   A clock that was set back, or a plan file that a synced folder wrote, makes either time wrong.
   Hiding a copy by a wrong time loses real unsaved work.
