@@ -1,6 +1,6 @@
 import type { Bay, Point, Porch } from '../../../core'
 import { sampleBoxBay } from '../../../core/bay/bay-test-support'
-import { porchAgainstTheFrontWall } from './porch-steps-test-support'
+import { normalizedSides, porchAgainstTheFrontWall } from './porch-steps-test-support'
 import { FRONT_FACE_MM } from './porch-tool-test-support'
 
 const PORCH_WEST_MM = 1000
@@ -13,13 +13,16 @@ const SHALLOW_BAY_DEPTH_MM = 600
 const DEEP_BAY_DEPTH_MM = 1500
 const JUST_OUTSIDE_MM = 20
 
-/** On the front wall of the invented story, east of the porch, its front 700 mm from the wall line. */
+/** On the front wall of the invented story, east of the porch. */
 function bayEastOfThePorch(depth: number): Bay {
   const onTheFrontWall = { hostWallId: 'wall-0', side: 'negative' as const }
   return sampleBoxBay({ ...onTheFrontWall, position: BAY_POSITION_MM, depth })
 }
 
-/** Leaves the places 600 to 1200 of the east side free, measured from its south end. */
+/**
+ * Its front is 700 mm from the wall line. It leaves the places 600 to 1200 of the east side free,
+ * measured from the south end of that side.
+ */
 export const SHALLOW_BAY = bayEastOfThePorch(SHALLOW_BAY_DEPTH_MM)
 
 /** Leaves no place on the east side. */
@@ -71,6 +74,9 @@ export const WEST_SIDE: readonly [Point, Point] = [
   { x: PORCH_WEST_MM, y: PORCH_SOUTH_MM },
   { x: PORCH_WEST_MM, y: FRONT_FACE_MM },
 ]
+
+/** The marks of the porch west of the bay when its east side has no room. */
+export const SIDES_BUT_THE_EAST = normalizedSides([SOUTH_SIDE, WEST_SIDE])
 
 /** The id of the side of the porch that runs along the line x = `x`. */
 function sideAlong(porch: Porch, x: number): string {

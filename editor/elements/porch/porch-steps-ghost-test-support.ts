@@ -14,7 +14,6 @@ import {
   type PorchSteps,
 } from '../../../core'
 import { screenToWorld, type Viewport } from '../../plan/viewport'
-import { GROUND_FLOOR_ID } from '../roof/roof-tool-test-support'
 import {
   activeToolName,
   addStepsButton,
@@ -107,7 +106,7 @@ export function ghostReaders(mounted: MountedPorch) {
   const viewport = (): Viewport => viewportBehind(mounted.clientOf)
   const context = (): PorchContext => {
     const project = mounted.session.getProject()
-    const floor = project.floors.find(({ id }) => id === GROUND_FLOOR_ID)!
+    const floor = project.floors.find(({ id }) => id === mounted.porchFloorId)!
     return porchContextOf(project, floor)
   }
   const current = (): Porch => mounted.storedPorch() ?? mounted.porch
