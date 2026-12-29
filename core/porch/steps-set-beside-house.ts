@@ -12,9 +12,9 @@ function flightInTheWay(
   flightId: string,
   context: PorchContext,
 ): PorchSteps | undefined {
-  const before = stored.steps.find(({ id }) => id === flightId)
-  if (before === undefined) return undefined
-  return solidMetByFlight(stored, before, context) === undefined ? undefined : before
+  const flight = stored.steps.find(({ id }) => id === flightId)
+  if (flight === undefined) return undefined
+  return solidMetByFlight(stored, flight, context) === undefined ? undefined : flight
 }
 
 function hasSamePlaceAndSize(flight: PorchSteps, before: PorchSteps): boolean {
@@ -42,13 +42,14 @@ function isNoLargerOnSameEdge(flight: PorchSteps, before: PorchSteps): boolean {
 function flightBesideHouse(
   porch: Porch,
   flight: PorchSteps,
-  { context, before }: { context: PorchContext; before: PorchSteps | undefined },
+  { context, stoodInTheWay }: { context: PorchContext; stoodInTheWay: PorchSteps | undefined },
 ): PorchSteps {
-  if (before !== undefined && hasSamePlaceAndSize(flight, before)) return flight
+  if (stoodInTheWay !== undefined && hasSamePlaceAndSize(flight, stoodInTheWay)) return flight
   const { flight: settled, met } = settledFlight(porch, flight, context)
   if (met === undefined) return flight
   requireRule(
-    settled !== undefined || (before !== undefined && isNoLargerOnSameEdge(flight, before)),
+    settled !== undefined ||
+      (stoodInTheWay !== undefined && isNoLargerOnSameEdge(flight, stoodInTheWay)),
     'porch/steps-in-the-way',
     stepsInTheWaySentence(met.kind),
   )
@@ -68,8 +69,8 @@ export function porchWithStepsBesideHouse(
   const stored = woundStoredPorch(porch)
   const settled = steps.reduce<Porch>(
     (current, flight) => {
-      const before = flightInTheWay(stored, flight.id, context)
-      const placed = flightBesideHouse(current, flight, { context, before })
+      const stoodInTheWay = flightInTheWay(stored, flight.id, context)
+      const placed = flightBesideHouse(current, flight, { context, stoodInTheWay })
       return {
         ...current,
         steps: current.steps.map((other) => (other.id === flight.id ? placed : other)),
