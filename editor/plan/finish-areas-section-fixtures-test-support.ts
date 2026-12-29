@@ -1,5 +1,6 @@
 // Test-only data for the finish areas section suites.
-import type { FinishRegion, FinishRegionPart, HeightRef, WallFaceId } from '../../core'
+import type { FinishRegion, FinishRegionPart, HeightRef, Point, WallFaceId } from '../../core'
+import type { CeilingPlan } from '../paint/ceiling-plan'
 
 const faceOf = (wallId: string): WallFaceId => ({ wallId, side: 'left' })
 
@@ -18,6 +19,24 @@ export const WALLS = [
   { face: NORTH, name: 'North wall', lengthMm: FACE_LENGTH_MM },
   { face: WEST, name: 'West wall', lengthMm: FACE_LENGTH_MM },
 ]
+
+const cornerAt = (x: number, y: number): Point => ({ x, y })
+const SOUTH_WEST = cornerAt(0, 0)
+const SOUTH_EAST = cornerAt(FACE_LENGTH_MM, 0)
+const NORTH_EAST = cornerAt(FACE_LENGTH_MM, FACE_LENGTH_MM)
+const NORTH_WEST = cornerAt(0, FACE_LENGTH_MM)
+const CORNERS = [SOUTH_WEST, SOUTH_EAST, NORTH_EAST, NORTH_WEST]
+
+/** The square ceiling over the four walls, each of which starts at the corner of its index. */
+export const CEILING: CeilingPlan = {
+  outline: CORNERS,
+  holes: [],
+  walls: WALLS.map((wall, index) => ({
+    ...wall,
+    from: CORNERS[index]!,
+    to: CORNERS[(index + 1) % CORNERS.length]!,
+  })),
+}
 
 export const FLOOR_LEVEL: HeightRef = { from: 'bottom', mm: 0 }
 export const DADO_HEIGHT: HeightRef = { from: 'bottom', mm: 900 }

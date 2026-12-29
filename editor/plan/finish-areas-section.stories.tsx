@@ -1,12 +1,13 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
 import { EditorSessionProvider } from '../../bridge'
-import { DEFAULT_METRIC_PREFERENCES, createEmptyProject } from '../../core'
+import { DEFAULT_METRIC_PREFERENCES, createEmptyProject, type Point } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import { atInspectorContentWidth } from '../elements/inspector-panel-width-story-support'
 import { startingShapes } from '../paint/finish-area-shapes'
 import { FinishAreasSection } from './finish-areas-section'
 import {
+  CEILING,
   DADO_HEIGHT,
   EAST,
   LOST,
@@ -72,6 +73,40 @@ const BEHIND_THE_NICHE = {
     ],
   ],
 }
+
+const CEILING_SHAPES = startingShapes('room-ceiling')
+
+/** A new area of the ceiling shape, with these pieces drawn in its diagram. */
+function onTheCeiling(label: string, pieces: readonly (readonly Point[])[]) {
+  const [part] = CEILING_SHAPES.filter((shape) => shape.label === label).flatMap((shape) =>
+    shape.parts({ faces: WALLS, ceiling: CEILING }),
+  )
+  const ceilingBackdrop = { piecesOf: () => pieces, others: [] }
+  return { ...areaOf('ceiling', label, part), ceilingBackdrop }
+}
+
+const ring = (...corners: [number, number][]): Point[] => corners.map(([x, y]) => ({ x, y }))
+
+// The border is 450 deep, and the panel lies 600 in from the walls of the 4000 mm square.
+const BORDER = onTheCeiling('Border', [
+  ring([0, 0], [4000, 0], [3550, 450], [450, 450]),
+  ring([4000, 0], [4000, 4000], [3550, 3550], [3550, 450]),
+  ring([4000, 4000], [0, 4000], [450, 3550], [3550, 3550]),
+  ring([0, 4000], [0, 0], [450, 450], [450, 3550]),
+])
+const DIVISION = onTheCeiling('Divide the ceiling', [
+  ring([0, 0], [2000, 0], [2000, 4000], [0, 4000]),
+])
+const PANEL = onTheCeiling('Panel', [ring([600, 600], [3400, 600], [3400, 3400], [600, 3400])])
+
+/** The section over the ceiling of the parlor, with one area of it chosen. */
+function overTheCeiling(area: ReturnType<typeof onTheCeiling>) {
+  const areas = [area]
+  return { on: 'ceiling' as const, ceiling: CEILING, shapes: CEILING_SHAPES, areas }
+}
+
+const diagramOfTheCeiling = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole('application', { name: /ceiling/i })
 
 /** Mounts the story in a session, which the height fields need. */
 function inSession(): Decorator {
@@ -181,5 +216,37 @@ export const CustomShapeWithItsDiagram: Story = {
       4,
     )
     await expect(screen.getByRole('table')).toBeVisible()
+  },
+}
+
+export const BorderOnACeiling: Story = {
+  args: { ...overTheCeiling(BORDER), activeAreaId: 'ceiling' },
+  play: async ({ canvasElement }) => {
+    const diagram = within(diagramOfTheCeiling(canvasElement))
+
+    await expect(diagram.getAllByRole('slider')).toHaveLength(WALLS.length)
+    await expect(within(canvasElement).getByRole('textbox', { name: /depth/i })).toHaveValue('450')
+  },
+}
+
+export const DivisionOfACeiling: Story = {
+  args: { ...overTheCeiling(DIVISION), activeAreaId: 'ceiling' },
+  play: async ({ canvasElement }) => {
+    const diagram = within(diagramOfTheCeiling(canvasElement))
+
+    await expect(diagram.getAllByRole('button', { name: /end of the line/i })).toHaveLength(2)
+    await expect(
+      within(canvasElement).getByRole('button', { name: 'Other side' }),
+    ).toBeInTheDocument()
+  },
+}
+
+export const PanelOnACeiling: Story = {
+  args: { ...overTheCeiling(PANEL), activeAreaId: 'ceiling' },
+  play: async ({ canvasElement }) => {
+    const diagram = within(diagramOfTheCeiling(canvasElement))
+
+    await expect(diagram.getAllByRole('button', { name: /^Corner \d of 4,/ })).toHaveLength(4)
+    await expect(within(canvasElement).getByRole('table')).toBeVisible()
   },
 }

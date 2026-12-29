@@ -31,6 +31,7 @@ import {
   houseInput,
   side,
 } from './finish-region-covers-test-support'
+import { finishRegionCeiling } from './finish-region-ceiling-covers'
 import { HOUSE_WALLS } from './outdoor-faces-test-support'
 import { turned } from './scope-faces-test-support'
 
@@ -85,6 +86,23 @@ describe('ceilingCovers of a border', () => {
 
 const SOUTH_MIDDLE = pointOn(SOUTH, atCenter(0))
 const NORTH_MIDDLE = pointOn(NORTH, atCenter(0))
+
+describe('finishRegionCeiling', () => {
+  const stripAlongTheSouthWall = ceiling(border(450, alongSpans(SOUTH)))
+  const westHalf = {
+    ...ceiling({ kind: 'ceiling-side', lines: [{ from: SOUTH_MIDDLE, to: NORTH_MIDDLE }] }),
+    id: 'medallion',
+  }
+
+  it.each([
+    ['cornice', rect([50, 5950], [50, 500])],
+    ['medallion', rect([50, 3000], [50, 3950])],
+  ])('gives only the pieces of the region %s of two on one ceiling', (regionId, shape) => {
+    const input = roomInput([stripAlongTheSouthWall, westHalf])
+
+    expectFilled(finishRegionCeiling(input, regionId), shape)
+  })
+})
 
 describe('ceilingCovers of a side of a line', () => {
   it.each([

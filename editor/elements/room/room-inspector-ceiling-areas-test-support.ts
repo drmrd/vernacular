@@ -12,6 +12,7 @@ import { houseFloor, houseProject } from '../../../core/bay/bay-house-test-suppo
 import { GROUND_FLOOR_ID } from '../../../core/commands/testing/room-record-fixtures'
 import { L_WALLS, loopWalls } from '../../../core/scene/finish-region-ceiling-covers-test-support'
 import { cornersOnCeiling } from '../../../core/scene/finish-region-ceiling-covers'
+import { turned } from '../../../core/scene/scope-faces-test-support'
 import type { EditorSession } from '../../../session'
 import { button } from '../../plan/room-finish-section-test-support'
 import { click, onlyRegion } from './room-inspector-areas-test-support'
@@ -40,16 +41,24 @@ export const plainRoom = (): Project => rectangleTo({ x: 5000, y: 4000 })
 /** 1500 mm across both ways between the faces. */
 export const narrowRoom = (): Project => rectangleTo({ x: 1600, y: 1600 })
 export const ellRoom = (): Project => roomOf(L_WALLS)
-export const fiveWallRoom = (): Project =>
-  roomOf(
-    loopWalls({
-      south: { x: 0, y: 0 },
-      east: { x: 4000, y: 0 },
-      northeast: { x: 4000, y: 2000 },
-      north: { x: 2500, y: 3500 },
-      west: { x: 0, y: 3000 },
-    }),
-  )
+const FIVE_WALLS = loopWalls({
+  south: { x: 0, y: 0 },
+  east: { x: 4000, y: 0 },
+  northeast: { x: 4000, y: 2000 },
+  north: { x: 2500, y: 3500 },
+  west: { x: 0, y: 3000 },
+})
+export const fiveWallRoom = (): Project => roomOf(FIVE_WALLS)
+
+const FIVE_WALLS_CLOCKWISE = FIVE_WALLS.reduce<Wall[]>(
+  (walls, { id }) => turned(walls, id),
+  [...FIVE_WALLS],
+)
+/** The five wall room with every wall drawn clockwise, so that the room is on its right. */
+export const clockwiseRoom = (): Project => roomOf(FIVE_WALLS_CLOCKWISE)
+/** The clockwise room with its west wall drawn back, so that the room is on the left of that one. */
+export const clockwiseRoomButTheWestWall = (): Project =>
+  roomOf(turned(FIVE_WALLS_CLOCKWISE, 'west'))
 export const threeWallRoom = (): Project =>
   roomOf(
     loopWalls({

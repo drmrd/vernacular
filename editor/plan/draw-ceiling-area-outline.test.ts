@@ -48,6 +48,16 @@ function placesOfTheOutline(plan: AreaPlan) {
 
 const dashedCorners = (plan: AreaPlan) => cornersOf(plan.dashedLines().flat())
 
+/** The dashed segments that run neither east to west nor north to south. */
+const slantedSegments = (plan: AreaPlan) =>
+  plan.dashedLines().flatMap((line) =>
+    line.slice(1).flatMap((to, index) => {
+      const from = line[index]!
+      const isSlanted = Math.abs(to.x - from.x) > 1 && Math.abs(to.y - from.y) > 1
+      return isSlanted ? [[from, to]] : []
+    }),
+  )
+
 const roomOf = (plan: AreaPlan) => roomNodeAt(plan.session.getProject(), WEST_POINT, 'ground')
 
 function planWithArea(part: FinishRegionPart, treatment?: SurfaceTreatment) {
@@ -60,12 +70,13 @@ describe('the outline of an active area of a ceiling on the plan', () => {
   it.each([
     ['with a finish', FINISHES.stone],
     ['with no finish yet', undefined],
-  ])('is dashed around the pieces of a border %s', (_, treatment) => {
+  ])('is dashed around a border %s, with no seam between its strips', (_, treatment) => {
     const { plan, area } = planWithArea(BORDER, treatment)
 
     plan.activateSurface(area.ref)
 
     expect(dashedCorners(plan)).toEqual(cornersOf(BORDER_CORNERS))
+    expect(slantedSegments(plan)).toEqual([])
   })
 
   it('is dashed through the corners of an outline', () => {
