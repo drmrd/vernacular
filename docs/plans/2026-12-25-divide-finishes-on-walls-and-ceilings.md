@@ -459,7 +459,7 @@ After Part B a file with a wainscot or a brick base draws it.
 
 - **Behavior:** decisions 6 and 7 outdoors.
 - **Kind:** red-green-blue. Standard (the cut exists).
-- **Test files:** `engine/scene/region-wall-sections-outdoor.test.ts` (new), `engine/scene/room-slab-band.test.ts`, `engine/scene/wall-head-band.test.ts`.
+- **Test files:** `engine/scene/region-wall-sections-outdoor.test.ts` (new), `engine/scene/room-slab-band.test.ts`, `engine/scene/wall-head-band.test.ts`, `engine/scene-view/scene-view-finish-regions.test.ts`.
 - **RED cases:**
   1. A house with shingles on its story and a base region of brick to 900 mm: every outdoor face has a section with the region's ref below 900 and one with the story cladding above. A wall with a cladding of its own shows it above the base.
   2. Two regions that overlap on one face: the later one in the project draws the overlap.
@@ -468,8 +468,10 @@ After Part B a file with a wainscot or a brick base draws it.
   5. A gable wall over a story with an upper band of shingles draws what it drew before.
   6. A base with the run `faces` on the front wall and 600 mm of each side wall: the front is covered over its length to both miters, each side wall for 600 mm from the visible corner, and the back not at all.
   7. At an outer corner and at a tee, no triangle of the story cladding lies below 900 mm on a face that the base covers.
-- **Implementer may touch:** `engine/scene/region-wall-sections.ts`, `engine/scene/room-slab-band.ts`, `engine/scene/wall-head-band.ts`, `engine/scene/wall-builder.ts`.
+  8. On one `SceneView`, an exterior region changes while the graph and the paint object stay the same: the edge of the floor structure follows the face above it.
+- **Implementer may touch:** `engine/scene/region-wall-sections.ts`, `engine/scene/room-slab-band.ts`, `engine/scene/wall-head-band.ts`, `engine/scene/wall-builder.ts`, `engine/scene/room-builder.ts`, `engine/scene-view/room-element-builder.ts`, `engine/scene-view/wall-element-builder.ts`, `engine/scene-view/finish-region-covers.ts` (new).
 - **GREEN approach:** the outdoor faces need no new cutting code, only the covers of the scope `story-exterior`. The edge between stories asks the covers of the face above it at height 0 and at the middle of its own piece. The head band is a piece of the host wall and goes through `withFinishRegions` with the face coordinates of the host. Its prism is built from height 0 and moved up by `headHeight` afterwards, so its heights need `headHeight` added before the cut and taken off after it; pass that offset in the piece.
+- **Covers in the view:** the room builder makes the edge between stories, and it has no `stamp`, so it keeps a room while its node and the materials are the same. A region change with the same paint object would move the band on the wall and leave the old edge below it. Find the covers once per build context and share them between the wall builder and the room builder, as `statesByContext` does in `engine/scene-view/opening-element-builder.ts`. Give the room builder a `stamp` of the exterior covers by value, so that a change of an indoor region still keeps the rooms (RED case 2 of cycle 5b).
 - **Commits:** `test: draw finish regions on outdoor faces, on a bay, and between stories`, `feat: cut outdoor wall faces by the finish regions of their story`.
 - [ ] RED, GREEN, BLUE
 
