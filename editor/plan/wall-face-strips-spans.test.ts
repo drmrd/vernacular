@@ -49,6 +49,24 @@ describe('the strips of a wall with an opening', () => {
     expect(ringsOfAll(stripsOf([lone], [{ wallId: 'a', from: 300, to: 700 }]))).toEqual(STUBS)
   })
 
+  it('are also cut beside the sides where the caller asks, with nothing in the clear span', () => {
+    const wanted = Object.assign(() => true, { cutsBeside: () => [500, 200] })
+    const walls = stripWallsOf([lone], [{ wallId: 'a', from: 300, to: 700 }])
+
+    const strips = wallFaceStrips(walls, { fromMm: 0, toMm: 50 }, wanted)
+
+    expect(ringsOfAll(strips)).toEqual(
+      sorted([
+        ring([0, 57], [200, 57], [200, 107], [0, 107]),
+        ring([200, 57], [300, 57], [300, 107], [200, 107]),
+        ring([700, 57], [1000, 57], [1000, 107], [700, 107]),
+        ring([0, -57], [200, -57], [200, -107], [0, -107]),
+        ring([200, -57], [300, -57], [300, -107], [200, -107]),
+        ring([700, -57], [1000, -57], [1000, -107], [700, -107]),
+      ]),
+    )
+  })
+
   it('leave an open stretch of the wall empty in the same way', () => {
     const opened: WallSceneNode = { ...lone, openStretches: [{ from: 300, to: 700 }] }
 

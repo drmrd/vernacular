@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PLAN_FINISH_HEIGHT_MM, faceCoverAt } from '../index'
+import { PLAN_FINISH_HEIGHT_MM, crossingsAtHeight, faceCoverAt } from '../index'
 import type { FaceCover, FacePolygon, SurfaceRef, WallFaceCovers } from '../index'
 
 const regionSurface = (regionId: string): SurfaceRef => ({
@@ -67,6 +67,16 @@ describe('the height that the plan shows the finish of a wall at', () => {
   })
 })
 
+describe('crossingsAtHeight', () => {
+  it('gives only the upper of two pieces that meet at the height', () => {
+    const lower = rect([1000, 2000], [0, 1200])
+    const upper = rect([1000, 2000], [1200, 2400])
+
+    expect(crossingsAtHeight(lower, 1200)).toEqual([])
+    expect(crossingsAtHeight(upper, 1200).sort()).toEqual([1000, 2000])
+  })
+})
+
 describe('faceCoverAt', () => {
   it.each([
     ['the topmost cover where two hold the place', onSouth(1500, 1200), PANEL],
@@ -74,6 +84,8 @@ describe('faceCoverAt', () => {
     ['a cover by its second piece', onSouth(3750, 1200), DADO],
     ['the topmost cover above the one below', onSouth(1500, 2000), PANEL],
     ['a cover under its slanted edge', onNorth(1500, 500), DIAGONAL],
+    ['a cover at the start of its piece', onSouth(1000, 1200), PANEL],
+    ['a cover at the end of its piece', onSouth(2000, 1200), PANEL],
   ])('gives %s', (_, place, cover) => {
     expect(faceCoverAt(COVERS, place)).toEqual(cover)
   })
