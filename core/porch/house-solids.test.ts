@@ -15,7 +15,7 @@ import { chimneyExtent, NO_ROOF_OVER } from '../chimney/chimney-extent'
 import { chimneyFootprintCorners } from '../chimney/chimney-footprint'
 import { pointInPolygon, polygonArea } from '../geometry/polygon'
 import type { Bay } from '../model/bay'
-import { createChimney, createOpening } from '../model/factories'
+import { createChimney, createOpening, createWall } from '../model/factories'
 import type { Floor, Point, Project, Wall } from '../model/types'
 import { houseSolids, type HouseSolid, type HouseSolidKind } from './house-solids'
 
@@ -25,6 +25,27 @@ const HALF_WALL_MM = 75
 const LOWEST_FLOOR_UNDERSIDE_MM = -250
 const CELLAR_ELEVATION_MM = -2688
 const CELLAR_CEILING_MM = 2438
+
+const THICK_WALL_MM = 300
+
+function thickWall(id: string, start: Point, end: Point): Wall {
+  return createWall(start, end, { id, thickness: THICK_WALL_MM })
+}
+
+/** Where a wall of 300 and two walls of 150 meet at one point. */
+const THREE_WAY_WALLS = [
+  thickWall('mainS', { x: 0, y: 0 }, { x: 8000, y: 0 }),
+  houseWall('thin', { x: 8000, y: 0 }, { x: 12000, y: 0 }),
+  houseWall('wing', { x: 8000, y: 0 }, { x: 8000, y: -4000 }),
+]
+
+/** A house with walls of 300, and an addition with walls of 150 that starts at its corner. */
+const ADDITION_WALLS = [
+  ...houseWalls().map((wall) => ({ ...wall, thickness: THICK_WALL_MM })),
+  houseWall('addS', { x: 8000, y: 0 }, { x: 12000, y: 0 }),
+  houseWall('addE', { x: 12000, y: 0 }, { x: 12000, y: 4000 }),
+  houseWall('addN', { x: 12000, y: 4000 }, { x: 8000, y: 4000 }),
+]
 
 const STACK = createChimney({
   id: 'stack',
@@ -89,6 +110,18 @@ describe('the walls among the solids of a house', () => {
 
   it('cover the thickness of the wall in plan', () => {
     const across = solidOf(house(), 'south').footprint.map(({ y }) => y)
+
+    expect(Math.min(...across)).toBeCloseTo(-HALF_WALL_MM, 3)
+    expect(Math.max(...across)).toBeCloseTo(HALF_WALL_MM, 3)
+  })
+
+  it.each([
+    { label: 'two thinner walls meet a thick one', walls: THREE_WAY_WALLS, id: 'thin' },
+    { label: 'a thinner addition starts at a corner', walls: ADDITION_WALLS, id: 'addS' },
+  ])('stay within the faces of a wall where $label', ({ walls, id }) => {
+    const project = onGrade(houseProject(houseFloor([], { walls })))
+
+    const across = solidOf(project, id).footprint.map(({ y }) => y)
 
     expect(Math.min(...across)).toBeCloseTo(-HALF_WALL_MM, 3)
     expect(Math.max(...across)).toBeCloseTo(HALF_WALL_MM, 3)
