@@ -1,18 +1,25 @@
+import type { ReactNode } from 'react'
 import {
+  roomSurfaceRef,
+  storyExteriorRef,
   surfaceKey,
   type Color,
+  type FinishRegion,
+  type NewFinishRegion,
   type ProjectCommand,
   type SurfaceRef,
   type SurfaceTreatment,
+  type WallFaceId,
 } from '../../core'
 import { useHighlightedSurface } from '../../bridge'
 import { SectionLabel, Segmented } from '../design-system'
+import type { FaceAreas } from './face-areas'
 import { useWallFaceHighlight } from './use-wall-face-highlight'
 import type { IndoorWall } from './indoor-wall'
 import { InsideFinishControls } from './inside-finish-controls'
 import type { OutdoorWall } from './outdoor-wall'
 import { OutsideFinishControls } from './outside-finish-controls'
-import { useWallFaceOption } from './use-wall-face-option'
+import { useWallFaceOption, type ShownWallFace } from './use-wall-face-option'
 import {
   wallFaceHint,
   wallFaceOptions,
@@ -20,6 +27,19 @@ import {
   type WallFaceOptions,
 } from './wall-face-options'
 import './finish-section.css'
+
+/** The areas that a face of a wall shows: those of a room, or of the outside of its story. */
+export interface ShownWallAreas {
+  target: NewFinishRegion['target']
+  startFace: WallFaceId
+  chosen: FinishRegion | undefined
+}
+
+export interface WallAreas {
+  /** Every area of the project. */
+  regions: readonly FinishRegion[]
+  list: (shown: ShownWallAreas) => ReactNode
+}
 
 interface WallFinishSectionProps {
   wallId: string
@@ -30,6 +50,8 @@ interface WallFinishSectionProps {
   outdoor?: OutdoorWall | undefined
   /** Absent for a wall with no stretch toward a room. */
   indoor?: IndoorWall | undefined
+  /** Absent, the wall offers no areas. */
+  areas?: WallAreas | undefined
 }
 
 interface WallFaceSwitchProps {
@@ -64,15 +86,50 @@ function WallFaceSwitch({ options, shown, onSelect }: WallFaceSwitchProps) {
   )
 }
 
+/** What the areas of the shown face belong to, and none for a side that faces no room. */
+function areasTargetOf({
+  option: { outdoor },
+  stretch,
+}: ShownWallFace): ShownWallAreas['target'] | undefined {
+  if (outdoor !== undefined) return { kind: 'story-exterior', floorId: outdoor.floorId }
+  return stretch && { kind: 'room', room: stretch.room }
+}
+
+function faceAreasOf(
+  wallId: string,
+  shown: ShownWallFace,
+  areas: WallAreas | undefined,
+): FaceAreas | undefined {
+  const target = areasTargetOf(shown)
+  if (areas === undefined || target === undefined) return undefined
+  const { area: chosen, areasShown, selectAreas } = shown
+  const { side } = shown.option
+  const whole =
+    target.kind === 'room'
+      ? roomSurfaceRef('room-walls', target.room)
+      : storyExteriorRef(target.floorId)
+  return {
+    isShown: areasShown,
+    chosen,
+    list: areas.list({ target, startFace: { wallId, side }, chosen }),
+    onShow: () => {
+      if (chosen === undefined) selectAreas(whole, side)
+    },
+  }
+}
+
 export function WallFinishSection({
   wallId,
   outdoor,
   indoor,
+  areas,
   ...controls
 }: WallFinishSectionProps) {
   const options = wallFaceOptions(wallId, outdoor, indoor)
-  const { option: shown, surface, stretch, select } = useWallFaceOption(wallId, options)
+  const shownFace = useWallFaceOption(wallId, options, areas?.regions ?? [])
+  const { option: shown, surface, stretch, select } = shownFace
   const target = {
+    areas: faceAreasOf(wallId, shownFace, areas),
     face: { wallId, side: shown.side },
     surface,
     onSelectSurface: (chosen: SurfaceRef) => select(chosen, shown.side),

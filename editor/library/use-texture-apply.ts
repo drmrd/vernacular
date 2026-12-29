@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react'
 import {
   useActiveSurface,
   useEditorSession,
+  useProjectFinishRegions,
   useProjectPaint,
   useSceneGraph,
   useSelectionIds,
@@ -58,8 +59,10 @@ export function useTextureApply(): TextureApply {
   const selectedIds = useSelectionIds()
   const sceneGraph = useSceneGraph()
   const session = useEditorSession()
+  const finishRegions = useProjectFinishRegions()
   const surface =
-    activeSurface !== null && isSurfaceOfSelection(activeSurface, selectedIds, sceneGraph)
+    activeSurface !== null &&
+    isSurfaceOfSelection(activeSurface, selectedIds, { ...sceneGraph, finishRegions })
       ? activeSurface
       : null
   const paint = useProjectPaint()

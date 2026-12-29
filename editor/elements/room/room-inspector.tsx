@@ -20,6 +20,7 @@ import {
   type RoomOverride,
   type RoomSceneNode,
   type RoomTarget,
+  type SceneGraph,
   type SurfaceRef,
 } from '../../../core'
 import { SectionLabel } from '../../design-system'
@@ -34,8 +35,15 @@ import { RoomStyleEditor } from '../../plan/room-style-editor'
 import { RoomSubPurposeEditor } from '../../plan/room-sub-purpose-editor'
 import type { RoomFinishScope } from '../../plan/use-room-finish-target'
 import type { ElementInspectorProps } from '../element-editor'
+import { ScopeAreas } from '../scope-areas'
 import { nodeForFloor } from '../selected-element'
-import { RoomAreas, type RoomFinishProps } from './room-areas'
+
+interface RoomFinishProps {
+  roomNode: RoomSceneNode
+  project: Readonly<Project>
+  graph: SceneGraph
+  dispatch: (command: ProjectCommand) => void
+}
 
 interface PeriodTagsProps {
   periodName: string | undefined
@@ -160,7 +168,12 @@ function RoomFinish(props: RoomFinishProps) {
       areas={
         geometry && {
           regions,
-          list: (chosen) => <RoomAreas {...props} {...{ geometry, regions, chosen }} />,
+          list: (chosen) => (
+            <ScopeAreas
+              target={{ kind: 'room', room: roomNode }}
+              {...{ chosen, project, graph, geometry, dispatch }}
+            />
+          ),
         }
       }
       recent={[]}

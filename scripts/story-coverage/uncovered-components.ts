@@ -418,6 +418,18 @@ export const UNCOVERED_COMPONENTS: {
       'the name, the heights, and the walls of the chosen area, drawn only below the list of areas, so the stories of the finish areas section show them (see ADR-0111).',
   },
   {
+    component: 'FinishAreaWalls',
+    file: 'editor/plan/finish-area-walls.tsx',
+    reason:
+      'the walls of the band of the chosen area, drawn only among the fields of that area, so the stories of the finish areas section show them (see ADR-0111).',
+  },
+  {
+    component: 'MeasureField',
+    file: 'editor/plan/measure-field.tsx',
+    reason:
+      'a length field with the place that it is measured from, drawn only among the fields of a chosen area, so the stories of the finish areas section show it (see ADR-0111).',
+  },
+  {
     component: 'InsideFinishControls',
     file: 'editor/plan/inside-finish-controls.tsx',
     reason:
@@ -484,10 +496,10 @@ export const UNCOVERED_COMPONENTS: {
       'the form buttons that the roof inspector and the porch inspector share; the stories of the roof inspector and of the porch roof form show them in both places (see ADR-0111).',
   },
   {
-    component: 'RoomAreas',
-    file: 'editor/elements/room/room-areas.tsx',
+    component: 'ScopeAreas',
+    file: 'editor/elements/scope-areas.tsx',
     reason:
-      'joins the list of areas to the project, the surface selection, and the plan of a selected room; the list itself has the stories of the finish areas section, so a story of its own would show the same picture twice (see ADR-0111).',
+      'joins the list of areas to the project, the surface selection, and the plan of a selected room or wall; the AreasOfTheRoomFromAWall and BaseUnderShingles stories of the wall inspector show it (see ADR-0111).',
   },
   {
     component: 'StairToolChip',

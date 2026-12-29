@@ -13,6 +13,7 @@ import { useOutdoorFaces } from '../../plan/use-story-outdoor-faces'
 import { WallFinishSection } from '../../plan/wall-finish-section'
 import { WallThicknessEditor } from '../../plan/wall-thickness-editor'
 import type { ElementInspectorProps } from '../element-editor'
+import { ScopeAreas } from '../scope-areas'
 import { nodeForFloor } from '../selected-element'
 
 interface WallFinishProps extends Pick<
@@ -43,6 +44,7 @@ function useIndoorWall(
 function WallFinish(props: WallFinishProps) {
   const { element, wallNode, project, graph, dispatch } = props
   const faces = useOutdoorFaces(graph, wallNode.floorId)
+  const geometry = graph.planGeometry?.find(({ floorId }) => floorId === wallNode.floorId)
   return (
     <WallFinishSection
       wallId={element.id}
@@ -51,6 +53,12 @@ function WallFinish(props: WallFinishProps) {
       dispatch={dispatch}
       outdoor={outdoorWallOf(wallNode, { project, graph, faces })}
       indoor={useIndoorWall(props, faces)}
+      areas={
+        geometry && {
+          regions: project.finishRegions ?? [],
+          list: (shown) => <ScopeAreas {...{ ...shown, project, graph, geometry, dispatch }} />,
+        }
+      }
     />
   )
 }
