@@ -1,6 +1,7 @@
 import {
   crossingsAtHeight,
   faceCoverAt,
+  isSameFace,
   outdoorFaceAt,
   outdoorFaceDrawList,
   PLAN_FINISH_HEIGHT_MM,
@@ -24,7 +25,7 @@ export interface StoryAreas {
 }
 
 /** The faces of the walls of one story, with the floor whose cladding the outdoor ones show. */
-export interface StoryOutdoorFaces {
+export interface StoryWallFaces {
   readonly floorId: string
   readonly faces: readonly OutdoorFace[]
   /** The stretches toward a room, each with the surface whose finish it draws. */
@@ -45,7 +46,7 @@ export interface WallFaceFinish {
 /** With no story faces, no distance, or no room along the stretch, the entry of the whole side. */
 export function wallFaceFinish(
   paint: Project['paint'],
-  outdoor: StoryOutdoorFaces | null,
+  outdoor: StoryWallFaces | null,
 ): WallFaceFinish {
   const covers = outdoor?.areas?.covers ?? []
   const treatmentAt: WallFaceFinish = (wallId, side, alongMm) => {
@@ -59,16 +60,16 @@ export function wallFaceFinish(
 }
 
 function cutsOfCovers(covers: readonly WallFaceCovers[]): CutsBeside {
-  return ({ wallId, side }) =>
+  return (side) =>
     covers
-      .filter((face) => face.wallId === wallId && face.side === side)
+      .filter((face) => isSameFace(face, side))
       .flatMap((face) => face.covers.flatMap(({ pieces }) => pieces))
       .flatMap((piece) => crossingsAtHeight(piece, PLAN_FINISH_HEIGHT_MM))
 }
 
 function surfaceDrawnAt(
   paint: Project['paint'],
-  { floorId, faces, indoor = [], areas }: StoryOutdoorFaces,
+  { floorId, faces, indoor = [], areas }: StoryWallFaces,
   place: FacePlace,
 ): SurfaceRef | undefined {
   const cover = faceCoverAt(areas?.covers ?? [], { ...place, heightMm: PLAN_FINISH_HEIGHT_MM })

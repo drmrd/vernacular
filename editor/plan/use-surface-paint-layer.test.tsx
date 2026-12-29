@@ -19,7 +19,7 @@ import { createEditorSession } from '../../session/testing'
 import { FINISHES } from './cladding-on-the-plan-test-support'
 import { useStoryOutdoorFaces } from './use-story-outdoor-faces'
 import { useSurfacePaintLayer } from './use-surface-paint-layer'
-import type { StoryOutdoorFaces } from './wall-face-finish'
+import type { StoryWallFaces as StoryOutdoorFaces } from './wall-face-finish'
 
 vi.mock('../../core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../core')>()

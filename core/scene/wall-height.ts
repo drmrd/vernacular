@@ -9,6 +9,11 @@ export function wallHeight(node: WallSceneNode): number {
   return node.height ?? DEFAULT_CEILING_HEIGHT_MM
 }
 
+/** The height of the walls of a story, before a roof cuts them: that of its highest wall. */
+export function storyWallTopMm(walls: readonly WallSceneNode[]): number {
+  return Math.max(...walls.map(wallHeight))
+}
+
 /** Top of the wall that hosts an opening, in millimeters above the floor. A hand-built node without
  *  `hostHeight` has no top to stop at. */
 export function wallTopOf(node: OpeningSceneNode): number {

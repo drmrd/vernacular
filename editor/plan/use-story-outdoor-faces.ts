@@ -2,19 +2,19 @@ import { useMemo } from 'react'
 import {
   drawnIndoorFaces,
   outdoorFaces,
+  storyWallTopMm,
   wallFaceCovers,
-  wallHeight,
   type FloorPlanGeometry,
   type OutdoorFace,
   type SceneGraph,
 } from '../../core'
 import { useEditorSession, useProjectFinishRegions } from '../../bridge'
-import type { StoryOutdoorFaces } from './wall-face-finish'
+import type { StoryWallFaces } from './wall-face-finish'
 
 /** The outdoor faces of the story of this geometry, kept while the geometry is the same object. */
 export function useStoryOutdoorFaces(
   planGeometry: FloorPlanGeometry | undefined,
-): StoryOutdoorFaces | null {
+): StoryWallFaces | null {
   return useMemo(
     () =>
       planGeometry ? { floorId: planGeometry.floorId, faces: outdoorFaces(planGeometry) } : null,
@@ -39,9 +39,9 @@ export function useOutdoorFaces(
  * regions over both under the current paint. A change of the paint or of the regions alone does not
  * look for the outdoor faces again.
  */
-export function useStoryWallFaces({ planGeometry, walls }: SceneGraph): StoryOutdoorFaces | null {
+export function useStoryWallFaces({ planGeometry, walls }: SceneGraph): StoryWallFaces | null {
   const geometry = planGeometry?.[0]
-  const wallTopMm = Math.max(...walls.map(wallHeight))
+  const wallTopMm = storyWallTopMm(walls)
   const regions = useProjectFinishRegions()
   const { paint } = useEditorSession().getProject()
   const outdoor = useStoryOutdoorFaces(geometry)

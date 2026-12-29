@@ -67,7 +67,7 @@ import { nodeIdsOfKeys } from './node-ids-of-keys'
 import { useElementPrimitives } from './use-element-primitives'
 import { useStoryWallFaces } from './use-story-outdoor-faces'
 import { useSurfacePaintLayer } from './use-surface-paint-layer'
-import type { StoryOutdoorFaces } from './wall-face-finish'
+import type { StoryWallFaces } from './wall-face-finish'
 import { useRoomFillColors } from './use-room-fill-colors'
 import { useSelectionKeyboard } from './use-selection-keyboard'
 import { usePlanAuthoring, type PlanAuthoringResult } from './use-plan-authoring'
@@ -116,7 +116,7 @@ interface PlanLayers {
   // The whole building's graph, which numbers each element's overlay label.
   buildingGraph: SceneGraph
   // From the same graph as the walls, so a face always belongs to a drawn wall.
-  outdoor: StoryOutdoorFaces | null
+  outdoor: StoryWallFaces | null
   tool: ToolId
   layer: EditLayer
   selectedIds: ReadonlySet<string>
