@@ -7,9 +7,11 @@ import type { Project } from '../model/types'
 import { settledFlight, solidMetByFlight } from './flight-beside-house'
 import {
   BESIDE,
+  block,
   boxBay,
   cheekWalls,
   contextOf,
+  contextWith,
   flight,
   house,
   houseOverCellar,
@@ -209,5 +211,15 @@ describe('a flight of porch steps that shares no room with the house', () => {
 
     expect(settled.flight).toBe(SIDE_STEPS)
     expect(settled.met).toBeUndefined()
+  })
+})
+
+describe('a flight on an edge that the porch no longer has', () => {
+  it('gets no place, with nothing named as being in the way', () => {
+    const context = contextWith(block([2500, 3000, -700, -500]))
+
+    const settled = settledFlight(porchOf(BESIDE), flight('gone', 400), context)
+
+    expect(settled).toStrictEqual({ flight: undefined })
   })
 })
