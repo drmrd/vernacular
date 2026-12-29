@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Wall } from '../model/types'
 import { LEFT, houseInput, partitioned } from './finish-region-covers-test-support'
 import { ringWalls, roomRecord, wall } from './outdoor-faces-test-support'
-import { AROUND_LEFT_ROOM, faceLines, lineOf, midway } from './scope-faces-test-support'
+import { AROUND_LEFT_ROOM, faceLines, BETWEEN_ITS_ENDS } from './scope-faces-test-support'
 
 function roomLines(walls: readonly Wall[], boundary: readonly string[]): string[] {
   const record = roomRecord(boundary, { id: 'left-room', anchor: { x: 500, y: 2000 } })
@@ -49,8 +49,8 @@ describe('scopeFaces of a room with more than one way around', () => {
       'ring-west right: ring-north right end | ring-south right start',
       'ring-north right: ring-east right end | ring-west right start',
       'ring-east right: ring-south right end | ring-north right start',
-      lineOf(`stub left: ${midway('south left')} | none`),
-      lineOf(`stub right: ${midway('south left')} | none`),
+      `stub left: south left ${BETWEEN_ITS_ENDS} | none`,
+      `stub right: south left ${BETWEEN_ITS_ENDS} | none`,
       'rail left: none | none',
       'rail right: none | none',
     ])

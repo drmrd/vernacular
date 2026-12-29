@@ -1,12 +1,15 @@
-import { expect } from 'vitest'
 import { scopeFaces } from '../index'
 import type { FinishRegionInput, ScopeFace } from '../index'
 import type { FinishRegionScope, WallFaceId } from '../model/finish-regions'
 
 export const nameOf = ({ wallId, side }: WallFaceId): string => `${wallId} ${side}`
 
+/** How a line names a neighbor that meets a face between its own two ends, so with no end. */
+export const BETWEEN_ITS_ENDS = 'between its ends'
+
 function neighborText(neighbor: ScopeFace['atStart']): string {
-  return neighbor === undefined ? 'none' : `${nameOf(neighbor.face)} ${neighbor.end}`
+  if (neighbor === undefined) return 'none'
+  return `${nameOf(neighbor.face)} ${neighbor.end ?? BETWEEN_ITS_ENDS}`
 }
 
 /** The faces in the order they come in: each side, then its neighbor at its start and at its end. */
@@ -16,12 +19,6 @@ export function faceLines(input: FinishRegionInput, scope: FinishRegionScope): s
       `${nameOf(face)}: ${neighborText(atStart)} | ${neighborText(atEnd)}`,
   )
 }
-
-/** A neighbor that meets a face between its own two ends, so either end may be named. */
-export const midway = (face: string): string => `${face} (start|end)`
-
-export const lineOf = (pattern: string): unknown =>
-  expect.stringMatching(new RegExp(`^${pattern.replace(' | ', ' \\| ')}$`))
 
 /** The walls around the left room of the partitioned house. */
 export const AROUND_LEFT_ROOM = [
