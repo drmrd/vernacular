@@ -1,6 +1,11 @@
 import { ruleBreaksOf } from '../../core'
 import type { DocumentStore, ProjectLockHold, ProjectSnapshots, SaveReport } from '../../storage'
-import { type Autosave, type AutosaveStatus, createAutosave } from '../autosave/create-autosave'
+import {
+  type Autosave,
+  type AutosaveStatus,
+  createAutosave,
+  type RecoveryCopyOutcome,
+} from '../autosave/create-autosave'
 import { createEditorSession, type EditorSession } from '../editor-session/editor-session'
 import { callGuarded } from '../guarded-call'
 import { registerHandle } from './handle-internals'
@@ -52,6 +57,8 @@ interface SaveStatusCell {
   get(): SaveStatus
   set(reported: AutosaveStatus): void
   noteFileWritten(isSecondFile: boolean): void
+  recoveryCopyMissing(): boolean
+  noteRecoveryCopy(outcome: RecoveryCopyOutcome): void
   subscribe(listener: () => void): () => void
 }
 
@@ -62,26 +69,16 @@ function savedStatus(durable: boolean, inSecondFile: boolean): SaveStatus {
   return inSecondFile ? 'second-file' : 'saved'
 }
 
-/**
- * The save status, which tells its listeners of each new value and of no repeated one. On a store
- * that does not outlive the tab, a write that the autosave reports as saved reads as tab-only; in
- * a durable store it reads as second-file while the file last read or written is the second file.
- */
-function createSaveStatusCell(durable: boolean, startsInSecondFile: boolean): SaveStatusCell {
-  let status: SaveStatus = 'idle'
-  let inSecondFile = startsInSecondFile
+interface ChangeListeners {
+  tell(): void
+  subscribe(listener: () => void): () => void
+}
+
+/** Listeners that hear of each change. One that throws goes to console.error. */
+function createChangeListeners(): ChangeListeners {
   const listeners = new Set<() => void>()
   return {
-    get: () => status,
-    noteFileWritten(isSecondFile) {
-      inSecondFile = isSecondFile
-    },
-    set(reported) {
-      const next = reported === 'saved' ? savedStatus(durable, inSecondFile) : reported
-      if (next === status) {
-        return
-      }
-      status = next
+    tell() {
       for (const listener of [...listeners]) {
         callGuarded(listener)
       }
@@ -95,10 +92,51 @@ function createSaveStatusCell(durable: boolean, startsInSecondFile: boolean): Sa
   }
 }
 
-/** What the autosave of a handle tells: each status, and what each store save found. */
+/**
+ * The save status and whether the recovery copy is missing. It tells its listeners of each new
+ * value of the two and of no repeated one. On a store that does not outlive the tab, a write that
+ * the autosave reports as saved reads as tab-only; in a durable store it reads as second-file while
+ * the file last read or written is the second file.
+ */
+function createSaveStatusCell(durable: boolean, startsInSecondFile: boolean): SaveStatusCell {
+  let status: SaveStatus = 'idle'
+  let inSecondFile = startsInSecondFile
+  let copyMissing = false
+  const listeners = createChangeListeners()
+  return {
+    get: () => status,
+    noteFileWritten(isSecondFile) {
+      inSecondFile = isSecondFile
+    },
+    set(reported) {
+      const next = reported === 'saved' ? savedStatus(durable, inSecondFile) : reported
+      if (next === status) {
+        return
+      }
+      status = next
+      listeners.tell()
+    },
+    recoveryCopyMissing: () => copyMissing,
+    noteRecoveryCopy(outcome) {
+      const next = outcome === 'missing'
+      if (next === copyMissing) {
+        return
+      }
+      copyMissing = next
+      listeners.tell()
+    },
+    subscribe: listeners.subscribe,
+  }
+}
+
+/**
+ * What the autosave of a handle tells: each status, what each store save found, and what became of
+ * each recovery copy.
+ */
 interface WriteListeners {
   onStatusChange(next: AutosaveStatus): void
   onReport(report: SaveReport): void
+  onRecoveryCopy(outcome: RecoveryCopyOutcome): void
 }
 
 /** What the listeners of the writes of a handle report to. */
@@ -127,6 +165,7 @@ function listenToWrites(parts: WriteListenerParts): WriteListeners {
       reportNotices(report)
       records.askToKeepStorage()
     },
+    onRecoveryCopy: status.noteRecoveryCopy,
     onStatusChange(next) {
       // The mark is taken before the status listeners run, so an edit that one of them makes
       // keeps the record from being made.
@@ -200,7 +239,6 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
   const storedFlag = createStoredFlag(parts.stored ?? false)
   const writes = listenToWrites({ session, status, notices, records, storedFlag })
   const autosave = createHandleAutosave(parts, session, writes)
-  const snapshots = snapshotsOfHandle(parts.snapshots, autosave)
   const savePath = createSavePath({ autosave, hold, records, session })
   refuseEditsAfterClose(session, savePath.isClosed, notices)
   const handle: DocumentHandle = {
@@ -208,9 +246,10 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
     location: request.location,
     durable: store.durable,
     session,
-    snapshots,
+    snapshots: snapshotsOfHandle(parts.snapshots, autosave),
     ruleBreaks,
     saveStatus: status.get,
+    recoveryCopyMissing: status.recoveryCopyMissing,
     subscribe: status.subscribe,
     onNotice: notices.onNotice,
     save: savePath.save,

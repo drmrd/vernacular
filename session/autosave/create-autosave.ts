@@ -35,6 +35,9 @@ export interface AutosaveOptions {
   onStatusChange?: (status: AutosaveStatus) => void
 }
 
+/** What became of the recovery copy of a write. */
+export type RecoveryCopyOutcome = 'written' | 'missing'
+
 export interface AutosaveConfig extends AutosaveOptions {
   session: EditorSession
   store: ProjectStore
@@ -42,6 +45,12 @@ export interface AutosaveConfig extends AutosaveOptions {
   snapshots?: SnapshotWriter & SnapshotPruner
   /** Called each time a store save resolves, with what the save found. */
   onReport?: (report: SaveReport) => void
+  /**
+   * Called with 'written' as soon as a snapshot is written, and with 'missing' when a store save
+   * resolves whose snapshot could not be written. Not called when both fail, and never by an
+   * autosave without snapshots or one that leaves them.
+   */
+  onRecoveryCopy?: (outcome: RecoveryCopyOutcome) => void
 }
 
 /** A write stores the project also when its recovery snapshot cannot be written. */

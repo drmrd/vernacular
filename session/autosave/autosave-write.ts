@@ -1,7 +1,12 @@
 import type { Project } from '../../core'
 import { committedSnapshot } from '../editor-session/committed-snapshot'
 import { callGuarded, callGuardedAsync } from '../guarded-call'
-import type { AutosaveConfig, AutosaveStatus, SnapshotWriter } from './create-autosave'
+import type {
+  AutosaveConfig,
+  AutosaveStatus,
+  RecoveryCopyOutcome,
+  SnapshotWriter,
+} from './create-autosave'
 import type { TrackedWriteQueue } from './tracked-write-queue'
 
 const noop = (): void => {}
@@ -91,6 +96,12 @@ async function writeAhead(snapshots: SnapshotWriter, project: Project): Promise<
   }
 }
 
+/** Gives the outcome of the recovery copy to its callback, guarded. */
+function reportRecoveryCopy(config: AutosaveConfig, outcome: RecoveryCopyOutcome): void {
+  const { onRecoveryCopy } = config
+  callGuarded(() => onRecoveryCopy?.(outcome))
+}
+
 /**
  * Writes ahead to a snapshot when snapshots are set and not left, saves, then prunes. The save runs
  * also when the snapshot cannot be written. The prune is skipped then, so an older snapshot stays
@@ -98,6 +109,7 @@ async function writeAhead(snapshots: SnapshotWriter, project: Project): Promise<
  * handle left its snapshots while the write ran, so a write that started before the leave cannot
  * remove a recovery copy that was kept. A prune that rejects goes to console.error and does not
  * fail the write, because the project is stored by then; the next write that prunes tries again.
+ * It reports a written snapshot before the save, and a missing one only once the save resolved.
  */
 async function storeProject(
   config: AutosaveConfig,
@@ -112,8 +124,15 @@ async function storeProject(
   // A crash during the save still finds the edit in the snapshot that was written. The prune runs
   // only after the save resolved, so a failed save leaves the snapshot.
   const written = await writeAhead(snapshots, project)
+  if (written) {
+    reportRecoveryCopy(config, 'written')
+  }
   await saveAndReport(config, project)
-  if (!written || progress.leavesSnapshots) {
+  if (progress.leavesSnapshots) {
+    return
+  }
+  if (!written) {
+    reportRecoveryCopy(config, 'missing')
     return
   }
   await callGuardedAsync(() => snapshots.prune())

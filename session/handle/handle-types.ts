@@ -52,7 +52,11 @@ export interface DocumentHandle {
   readonly ruleBreaks: readonly RuleBreak[]
   /** The present save status. */
   saveStatus(): SaveStatus
-  /** Calls the listener each time the save status changes. Returns a function that removes it. */
+  /** True while the last save that worked has no recovery copy behind it: its snapshot could not be
+   *  written, and no snapshot has been written since. */
+  recoveryCopyMissing(): boolean
+  /** Calls the listener each time the save status or `recoveryCopyMissing()` changes. Returns a
+   *  function that removes it. */
   subscribe(listener: () => void): () => void
   /** Delivers each notice once. Returns a function that removes the listener. */
   onNotice(listener: (notice: HandleNotice) => void): () => void
