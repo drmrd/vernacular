@@ -15,11 +15,14 @@ import {
 // A storage that fails for a while loses nothing. A start on which the origin private file system
 // does not open says so on the cards of the projects there, and the next start opens them. While
 // the storage is full, a delete of another project frees it, and the open project is then saved.
+// When only the recovery copy finds no room, the project is saved without one and a banner says so.
 
 const FIRST_NAME = 'Hubbard House'
 const SECOND_NAME = 'Untitled project'
 const DID_NOT_ANSWER = 'The storage of this project did not answer. Reload the page to try again.'
 const NOT_SAVED = 'Save failed'
+const NO_RECOVERY_COPY =
+  'The open project was saved, but its recovery copy could not be written. If the browser closes during a save or after a failed one, the changes in that save are lost. The storage may be full. Export the project to keep a copy elsewhere.'
 
 declare global {
   interface Window {
@@ -60,6 +63,17 @@ function letTheStorageFillUp(): void {
   FileSystemDirectoryHandle.prototype.removeEntry = async function (name, options) {
     await removeEntry.call(this, name, options)
     if (options?.recursive === true) full = false
+  }
+}
+
+// Gives the page a storage that has no room for the files of a recovery copy and takes every other
+// write.
+function refuseTheRecoveryCopies(): void {
+  const { createWritable } = FileSystemFileHandle.prototype
+  FileSystemFileHandle.prototype.createWritable = function (options) {
+    return /^(session-start|snapshot-.*)\.json$/.test(this.name)
+      ? Promise.reject(new DOMException('The storage is full.', 'QuotaExceededError'))
+      : createWritable.call(this, options)
   }
 }
 
@@ -170,4 +184,22 @@ test('saves the open project once a delete of another project frees a full stora
   await page.reload()
   await expect(selectors.planCanvas(page)).toBeVisible()
   await expectWallCount(page, 3)
+})
+
+test('saves the open project and says so when the storage has no room for its recovery copy', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit lacks main-thread OPFS createWritable')
+  await page.addInitScript(refuseTheRecoveryCopies)
+  await gotoEditor(page)
+  await drawWallAndWaitForSave(page)
+
+  const banner = page.getByRole('alert').filter({ hasText: NO_RECOVERY_COPY })
+  await expect(banner).toBeVisible()
+  await expect(page.getByText(NOT_SAVED, { exact: true })).toHaveCount(0)
+
+  await page.reload()
+  await expect(selectors.planCanvas(page)).toBeVisible()
+  await expectWallCount(page, 1)
 })
