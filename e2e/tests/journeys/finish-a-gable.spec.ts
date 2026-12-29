@@ -10,7 +10,14 @@ import {
 import { waitForLiveViewReady } from '../live-pane'
 import { configureGpuChromiumOnMac, guardLiveSceneSupport } from '../live-webgpu'
 import { storedFinishes } from './stored-finishes'
-import { boxOf, projectIdOfAddress, reloadByScript, selectors, webFontsSettled } from './support'
+import {
+  boxOf,
+  gotoEditor,
+  projectIdOfAddress,
+  reloadByScript,
+  selectors,
+  webFontsSettled,
+} from './support'
 
 // The owner makes a roof gabled, gives one of its gables shingles and the trim a color of its own,
 // takes both back with Undo and Redo, and finds them again after a reload. The second test reaches
@@ -127,8 +134,10 @@ test('gives a gable its own finish and the trim a color, and keeps both', async 
 
 test('shows a gable as chosen after a first click on it in the 3D view', async ({ page }) => {
   test.setTimeout(LIVE_PANE_TIMEOUT_MS)
-  await openTheRoofedRoom(page)
+  // Asked before the room is planted: headless WebKit has no adapter, and cannot store it either.
+  await gotoEditor(page)
   await guardLiveSceneSupport(page, 'the finish-a-gable journey')
+  await openTheRoofedRoom(page)
   await chooseDrafting(page)
   await makeTheRoofGabled(page)
 
