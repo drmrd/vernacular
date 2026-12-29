@@ -1,10 +1,61 @@
-import { preferencesForUnits, resolveSurfacePaint, type WallSceneNode } from '../../../core'
+import { useMemo } from 'react'
+import {
+  drawnIndoorFaces,
+  gableWallsOfStory,
+  preferencesForUnits,
+  resolveSurfacePaint,
+  type OutdoorFace,
+  type WallSceneNode,
+} from '../../../core'
+import type { IndoorWall } from '../../plan/indoor-wall'
 import { outdoorWallOf } from '../../plan/outdoor-wall'
 import { useOutdoorFaces } from '../../plan/use-story-outdoor-faces'
 import { WallFinishSection } from '../../plan/wall-finish-section'
 import { WallThicknessEditor } from '../../plan/wall-thickness-editor'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
+
+interface WallFinishProps extends Pick<
+  ElementInspectorProps,
+  'element' | 'project' | 'graph' | 'dispatch'
+> {
+  wallNode: WallSceneNode
+}
+
+/** What the sides of the wall show toward its rooms, or undefined when it faces no room. */
+function useIndoorWall(
+  { element: { id: wallId }, wallNode: { floorId }, project, graph }: WallFinishProps,
+  outdoorFaces: readonly OutdoorFace[],
+): IndoorWall | undefined {
+  const { paint } = project
+  const geometry = graph.planGeometry?.find((candidate) => candidate.floorId === floorId)
+  const faces = useMemo(
+    () =>
+      geometry ? drawnIndoorFaces(geometry, paint).filter((face) => face.wallId === wallId) : [],
+    [geometry, paint, wallId],
+  )
+  if (faces.length === 0) return undefined
+  return {
+    faces,
+    story: { floorId, outdoorFaces, gableWalls: gableWallsOfStory(graph, floorId), paint },
+    preferences: preferencesForUnits(project.meta.units),
+  }
+}
+
+function WallFinish(props: WallFinishProps) {
+  const { element, wallNode, project, graph, dispatch } = props
+  const faces = useOutdoorFaces(graph, wallNode.floorId)
+  return (
+    <WallFinishSection
+      wallId={element.id}
+      treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
+      recent={[]}
+      dispatch={dispatch}
+      outdoor={outdoorWallOf(wallNode, { project, graph, faces })}
+      indoor={useIndoorWall(props, faces)}
+    />
+  )
+}
 
 export function WallInspector({
   element,
@@ -15,9 +66,7 @@ export function WallInspector({
   dispatch,
 }: ElementInspectorProps) {
   const wallNode = nodeForFloor(nodes, activeFloorId) as WallSceneNode | undefined
-  const faces = useOutdoorFaces(graph, wallNode?.floorId)
   if (wallNode === undefined) return null
-  const preferences = preferencesForUnits(project.meta.units)
   return (
     <>
       {/* The key names the wall and not its thickness: the field follows that, and a remount
@@ -28,15 +77,9 @@ export function WallInspector({
         wallId={element.id}
         thickness={wallNode.thickness}
         dispatch={dispatch}
-        preferences={preferences}
+        preferences={preferencesForUnits(project.meta.units)}
       />
-      <WallFinishSection
-        wallId={element.id}
-        treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
-        recent={[]}
-        dispatch={dispatch}
-        outdoor={outdoorWallOf(wallNode, { project, graph, faces })}
-      />
+      <WallFinish {...{ element, wallNode, project, graph, dispatch }} />
     </>
   )
 }

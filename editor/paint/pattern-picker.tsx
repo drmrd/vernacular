@@ -19,6 +19,8 @@ export interface PatternPickerProps {
   surface: SurfaceRef
   /** The finish the surface shows now. */
   treatment: SurfaceTreatment | undefined
+  /** Whether the surface shows several finishes, so that no choice is the present one. */
+  showsSeveral?: boolean
   dispatch: (command: ProjectCommand) => void
 }
 
@@ -30,6 +32,7 @@ const PATTERN_LEGENDS = new Map<SurfaceRef['kind'], string>([
   ['chimney', 'Masonry'],
   ['room-walls', 'Wall covering'],
   ['story-walls', 'Wall covering'],
+  ['wall-face', 'Wall covering'],
 ])
 
 function legendFor(surface: SurfaceRef): string | undefined {
@@ -47,7 +50,12 @@ function swatchColors(pattern: SurfacePattern, finish: SurfaceTreatment): readon
 }
 
 /** Pick a plain color or a pattern from the family of the surface (floor patterns, roofing, claddings, masonry, wall coverings). */
-export function PatternPicker({ surface, treatment, dispatch }: PatternPickerProps) {
+export function PatternPicker({
+  surface,
+  treatment,
+  showsSeveral = false,
+  dispatch,
+}: PatternPickerProps) {
   const family = patternFamilyFor(surface)
   const legend = legendFor(surface)
   if (family === undefined || legend === undefined) return null
@@ -60,7 +68,7 @@ export function PatternPicker({ surface, treatment, dispatch }: PatternPickerPro
         <PlainColorChoice
           color={surfaceTint(treatment)}
           group={group}
-          checked={treatment === undefined || treatment.kind === 'solid'}
+          checked={!showsSeveral && (treatment === undefined || treatment.kind === 'solid')}
           onChoose={(color) => dispatch(assignSurfacePaint(surface, color))}
         />
         {Object.values(family.entries).map((pattern) => {

@@ -8,10 +8,8 @@ import {
 import { useHighlightedSurface } from '../../bridge'
 import { SectionLabel, Segmented } from '../design-system'
 import { useWallFaceHighlight } from './use-wall-face-highlight'
-import { ColorPicker } from '../paint/color-picker'
-import { finishIdOf } from '../paint/finish-id'
-import { InstalledTexturePicker } from '../paint/texture-picker'
-import { PerceivedColorAndFinish } from '../paint/perceived-color-and-finish'
+import type { IndoorWall } from './indoor-wall'
+import { InsideFinishControls } from './inside-finish-controls'
 import type { OutdoorWall } from './outdoor-wall'
 import { OutsideFinishControls } from './outside-finish-controls'
 import { useWallFaceOption } from './use-wall-face-option'
@@ -30,6 +28,8 @@ interface WallFinishSectionProps {
   dispatch: (command: ProjectCommand) => void
   /** Which sides stand outdoors; when absent, none does. */
   outdoor?: OutdoorWall | undefined
+  /** Absent for a wall with no stretch toward a room. */
+  indoor?: IndoorWall | undefined
 }
 
 interface WallFaceSwitchProps {
@@ -64,35 +64,16 @@ function WallFaceSwitch({ options, shown, onSelect }: WallFaceSwitchProps) {
   )
 }
 
-type FaceControlsProps = Pick<WallFinishSectionProps, 'treatmentFor' | 'recent' | 'dispatch'>
-
-/** The controls that finish a whole side of the wall. */
-function WholeSideControls({
-  surface,
-  treatmentFor,
-  recent,
-  dispatch,
-}: FaceControlsProps & { surface: SurfaceRef }) {
-  const treatment = treatmentFor(surface)
-  const finishId = finishIdOf(treatment)
-  return (
-    <>
-      <ColorPicker
-        surface={surface}
-        finishId={finishId}
-        treatment={treatment}
-        recent={recent}
-        dispatch={dispatch}
-      />
-      <PerceivedColorAndFinish surface={surface} treatment={treatment} dispatch={dispatch} />
-      <InstalledTexturePicker surface={surface} treatment={treatment} dispatch={dispatch} />
-    </>
-  )
-}
-
-export function WallFinishSection({ wallId, outdoor, ...controls }: WallFinishSectionProps) {
-  const options = wallFaceOptions(wallId, outdoor)
+export function WallFinishSection({
+  wallId,
+  outdoor,
+  indoor,
+  ...controls
+}: WallFinishSectionProps) {
+  const options = wallFaceOptions(wallId, outdoor, indoor)
   const { option: shown, surface, select } = useWallFaceOption(wallId, options)
+  const face = { wallId, side: shown.side }
+  const selectOnSide = (chosen: SurfaceRef) => select(chosen, shown.side)
   return (
     <section className="finish-section">
       <SectionLabel>Finish</SectionLabel>
@@ -103,13 +84,20 @@ export function WallFinishSection({ wallId, outdoor, ...controls }: WallFinishSe
         onSelect={(chosen) => select(chosen.surface, chosen.side)}
       />
       {shown.outdoor === undefined ? (
-        <WholeSideControls surface={surface} {...controls} />
+        <InsideFinishControls
+          face={face}
+          indoor={indoor}
+          preferences={(indoor ?? outdoor)?.preferences}
+          surface={surface}
+          onSelectSurface={selectOnSide}
+          {...controls}
+        />
       ) : (
         <OutsideFinishControls
-          face={{ wallId, side: shown.side }}
+          face={face}
           outdoor={shown.outdoor}
           surface={surface}
-          onSelectSurface={(chosen) => select(chosen, shown.side)}
+          onSelectSurface={selectOnSide}
           {...controls}
         />
       )}

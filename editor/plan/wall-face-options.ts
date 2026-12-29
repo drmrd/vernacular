@@ -1,4 +1,12 @@
-import { exteriorRegionRef, storyExteriorRef, surfaceKey, type SurfaceRef } from '../../core'
+import {
+  exteriorRegionRef,
+  indoorFaceStartSurface,
+  storyExteriorRef,
+  surfaceKey,
+  type DrawnIndoorFace,
+  type SurfaceRef,
+} from '../../core'
+import type { IndoorWall } from './indoor-wall'
 import type { OutdoorWall } from './outdoor-wall'
 
 /** One choice of the "Wall face" switch. */
@@ -9,10 +17,12 @@ export interface WallFaceOption {
   /** The part of the wall that the option stands for. The value is its key. */
   readonly face: SurfaceRef
   /** The surface that the option makes active: for Outside on a story with no cladding, that of the
-   *  story. */
+   *  story, and for a letter toward a room, the one that its first stretch starts on. */
   readonly surface: SurfaceRef
   /** Present on an Outside option alone. */
   readonly outdoor?: OutdoorWall
+  /** The stretches of the side toward rooms. Present on a letter alone. */
+  readonly stretches?: readonly DrawnIndoorFace[]
 }
 
 export type WallFaceOptions = readonly [WallFaceOption, ...WallFaceOption[]]
@@ -26,9 +36,16 @@ const SIDES = [
 
 type LetteredSide = (typeof SIDES)[number]
 
-function letterOption(wallId: string, { side, letter }: LetteredSide): WallFaceOption {
-  const surface: SurfaceRef = { kind: 'wall-face', wallId, side }
-  return { value: surfaceKey(surface), label: letter, side, face: surface, surface }
+function letterOption(
+  wallId: string,
+  { side, letter }: LetteredSide,
+  indoor: IndoorWall | undefined,
+): WallFaceOption {
+  const face: SurfaceRef = { kind: 'wall-face', wallId, side }
+  const stretches = indoor?.faces.filter((stretch) => stretch.side === side) ?? []
+  const [first] = stretches
+  const surface = first ? indoorFaceStartSurface(first, indoor?.story.paint) : face
+  return { value: surfaceKey(face), label: letter, side, face, surface, stretches }
 }
 
 function outsideOptions(wallId: string, outdoor: OutdoorWall | undefined): WallFaceOption[] {
@@ -45,12 +62,16 @@ function outsideOptions(wallId: string, outdoor: OutdoorWall | undefined): WallF
 }
 
 /** Outside for each side in the weather, then the letter of each side that is not all outdoors. */
-export function wallFaceOptions(wallId: string, outdoor: OutdoorWall | undefined): WallFaceOptions {
+export function wallFaceOptions(
+  wallId: string,
+  outdoor: OutdoorWall | undefined,
+  indoor?: IndoorWall,
+): WallFaceOptions {
   const letters = SIDES.filter(({ side }) => outdoor?.extents[side] !== 'whole')
   // A side that has no letter is all outdoors, so it has an Outside option.
   return [
     ...outsideOptions(wallId, outdoor),
-    ...letters.map((lettered) => letterOption(wallId, lettered)),
+    ...letters.map((lettered) => letterOption(wallId, lettered, indoor)),
   ] as [WallFaceOption, ...WallFaceOption[]]
 }
 

@@ -412,6 +412,12 @@ export const UNCOVERED_COMPONENTS: {
       'renders the plan canvas and reads eight editor contexts; it requires the full editor provider tree, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
+    component: 'InsideFinishControls',
+    file: 'editor/plan/inside-finish-controls.tsx',
+    reason:
+      'the controls that finish the walls of a room or one whole side of a wall, drawn only under a letter of the Finish section of a wall, so the WallThatStartsOnItsRoom story of that section shows them (see ADR-0111).',
+  },
+  {
     component: 'OwnWallFaces',
     file: 'editor/plan/own-wall-faces.tsx',
     reason:
