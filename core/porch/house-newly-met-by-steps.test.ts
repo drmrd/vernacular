@@ -1,20 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import {
-  houseFloor,
-  houseProject,
-  houseWall,
-  houseWalls,
-  southBay,
-} from '../bay/bay-house-test-support'
+import { southBay } from '../bay/bay-house-test-support'
 import { EAST_STACK, WEST_STACK } from '../commands/handlers/porch-steps-beside-house-test-support'
 import type { Bay } from '../model/bay'
 import type { Porch } from '../model/porch'
-import type { Chimney, Floor, Project, Wall } from '../model/types'
+import type { Floor, Project } from '../model/types'
 import {
   BESIDE,
   boxBay,
+  fence,
   flight,
   house,
+  houseWith,
   IN_FRONT,
   onGrade,
   porchOf,
@@ -31,24 +27,6 @@ const FRONT_STEPS = flight('south', 1000, { id: 'front-steps' })
 const SECOND_PORCH: Porch = { ...porchOf(BESIDE, [flight('west', 600)]), id: 'second-porch' }
 /** Its flight at 600 from the north end stands where `SIDE_STEPS` stand. */
 const CLOCKWISE_PORCH = clockwiseForm(porchOf(BESIDE, [flight('east', 600)]))
-
-interface Parts {
-  bays?: Bay[]
-  chimneys?: Chimney[]
-  walls?: Wall[]
-  porches?: Porch[]
-}
-
-/** The house with these parts, and on its ground floor the porch beside the bays unless said. */
-function houseWith({ bays = [], chimneys = [], walls = [], porches = [PORCH] }: Parts = {}) {
-  const ground = houseFloor(bays, { walls: [...houseWalls(), ...walls], porches })
-  return { ...onGrade(houseProject(ground)), chimneys }
-}
-
-/** A free wall east of the porch that runs north and ends at this y. */
-function fence(endY: number): Wall {
-  return houseWall('fence', { x: 2600, y: -3000 }, { x: 2600, y: endY })
-}
 
 const FENCE_CLEAR = fence(-2500)
 const FENCE_IN_THE_WAY = fence(-500)

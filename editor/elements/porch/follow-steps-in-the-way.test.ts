@@ -14,11 +14,12 @@ import {
 } from '../../../core'
 import { houseWall, southBay } from '../../../core/bay/bay-house-test-support'
 import { EAST_STACK } from '../../../core/commands/handlers/porch-steps-beside-house-test-support'
+import { fence, houseWith } from '../../../core/porch/flight-beside-house-test-support'
 import type { Bay } from '../../../core/model/bay'
 import { createEditorSession } from '../../../session/testing'
 import { recordRunStep, type KeyRun } from '../../plan/key-run'
 import { followStepsInTheWay } from './follow-steps-in-the-way'
-import { fence, stackAt, steppedHouse } from './steps-in-the-way-test-support'
+import { stackAt } from './steps-in-the-way-test-support'
 
 type Session = ReturnType<typeof createEditorSession>
 
@@ -109,13 +110,13 @@ const BAY_CHANGES: BayChange[] = [
 const OTHER_PARTS = [
   {
     label: 'a chimney is added',
-    project: steppedHouse(),
+    project: houseWith(),
     command: addChimney(EAST_STACK),
     met: THE_STACK,
   },
   {
     label: 'the end of a wall moves into them',
-    project: steppedHouse({ walls: [fence(-2500)] }),
+    project: houseWith({ walls: [fence(-2500)] }),
     command: moveWallEndpoint('ground', 'fence', 'end', { x: 2600, y: -500 }),
     met: 'wall:fence',
   },
@@ -123,7 +124,7 @@ const OTHER_PARTS = [
 
 describe('the follower of porch steps that an edit puts the house in the way of', () => {
   it.each(BAY_CHANGES)('names the bay window once when $label', async ({ bays, edit, met }) => {
-    const { session, told } = followed(steppedHouse({ bays }))
+    const { session, told } = followed(houseWith({ bays }))
 
     await turnOf(() => edit(session))
 
@@ -139,7 +140,7 @@ describe('the follower of porch steps that an edit puts the house in the way of'
   })
 
   it('says nothing when a bay window in the steps changes its type', async () => {
-    const { session, told } = followed(steppedHouse({ bays: [BAY] }))
+    const { session, told } = followed(houseWith({ bays: [BAY] }))
 
     await turnOf(() => session.dispatch(setBayType('ground', BAY.id, 'box-bay')))
 
@@ -148,7 +149,7 @@ describe('the follower of porch steps that an edit puts the house in the way of'
   })
 
   it('says nothing of a meeting that the project has already, at the start or after an edit', async () => {
-    const { session, told } = followed(steppedHouse({ bays: [BAY] }))
+    const { session, told } = followed(houseWith({ bays: [BAY] }))
     await turnOf()
 
     await turnOf(() => session.dispatch(setBay('ground', BAY.id, { width: 2600 })))
@@ -158,7 +159,7 @@ describe('the follower of porch steps that an edit puts the house in the way of'
   })
 
   it('says nothing more for an undo and a redo of the edit it named', async () => {
-    const { session, told } = followed(steppedHouse())
+    const { session, told } = followed(houseWith())
     await turnOf(() => session.dispatch(addBay('ground', BAY)))
 
     await turnOf(() => session.undo())
@@ -171,7 +172,7 @@ describe('the follower of porch steps that an edit puts the house in the way of'
 
 describe('the first changes that the follower of porch steps hears', () => {
   it('says nothing for an undo that puts a bay window back in the steps', async () => {
-    const session = createEditorSession(steppedHouse({ bays: [BAY] }))
+    const session = createEditorSession(houseWith({ bays: [BAY] }))
     session.dispatch(moveBayTo(CLEAR_PLACE_MM))
     const { told } = follow(session)
 
@@ -182,7 +183,7 @@ describe('the first changes that the follower of porch steps hears', () => {
   })
 
   it('says nothing for a redo that puts a bay window in the steps', async () => {
-    const session = createEditorSession(steppedHouse())
+    const session = createEditorSession(houseWith())
     session.dispatch(addBay('ground', BAY))
     session.undo()
     const { told } = follow(session)
@@ -196,7 +197,7 @@ describe('the first changes that the follower of porch steps hears', () => {
 
 describe('a meeting that starts again', () => {
   it('is named again after the bay window was moved clear', async () => {
-    const { session, told } = followed(steppedHouse())
+    const { session, told } = followed(houseWith())
     await turnOf(() => session.dispatch(addBay('ground', BAY)))
 
     await turnOf(() => session.dispatch(moveBayTo(CLEAR_PLACE_MM)))
@@ -206,7 +207,7 @@ describe('a meeting that starts again', () => {
   })
 
   it('is named again when the same edit is made after an undo of it', async () => {
-    const clear = steppedHouse({ bays: [southBay({ position: CLEAR_PLACE_MM })] })
+    const clear = houseWith({ bays: [southBay({ position: CLEAR_PLACE_MM })] })
     const { session, told } = followed(clear)
     await turnOf(() => session.dispatch(moveBayTo(MET_PLACE_MM)))
 
@@ -218,8 +219,7 @@ describe('a meeting that starts again', () => {
 })
 
 /** The follower of a house whose chimney stands clear of the steps. */
-const followedWithAClearStack = () =>
-  followed(steppedHouse({ chimneys: [stackAt(CLEAR_STACK_X_MM)] }))
+const followedWithAClearStack = () => followed(houseWith({ chimneys: [stackAt(CLEAR_STACK_X_MM)] }))
 
 describe('the follower of porch steps during a drag and a run of keys', () => {
   it('speaks at the release of a drag, and reads no saved project before it', async () => {
@@ -263,7 +263,7 @@ describe('the follower of porch steps during a drag and a run of keys', () => {
 
 describe('the follower of porch steps once it is stopped', () => {
   it('says nothing for a later edit', async () => {
-    const { session, told, stop } = followed(steppedHouse())
+    const { session, told, stop } = followed(houseWith())
     stop()
 
     await turnOf(() => session.dispatch(addBay('ground', BAY)))
@@ -272,7 +272,7 @@ describe('the follower of porch steps once it is stopped', () => {
   })
 
   it('says nothing for an edit whose turn has not ended', async () => {
-    const { session, told, stop } = followed(steppedHouse())
+    const { session, told, stop } = followed(houseWith())
 
     await turnOf(() => {
       session.dispatch(addBay('ground', BAY))

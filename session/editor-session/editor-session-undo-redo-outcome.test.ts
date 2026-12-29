@@ -71,6 +71,18 @@ describe('what a session reports for an undo and a redo', () => {
     expect(changes[0]).toHaveProperty('fromHistory', true)
   })
 
+  it('marks only the second change as from the history when an undo first commits a transaction', () => {
+    const session = createEditorSession(emptyProject())
+    session.beginTransaction('Add a floor').dispatch(addFloor('Ground'))
+    const changes = listen(session)
+
+    session.undo()
+
+    expect(changes).toHaveLength(2)
+    expect(changes[0]).not.toHaveProperty('fromHistory')
+    expect(changes[1]).toHaveProperty('fromHistory', true)
+  })
+
   it('marks no change of a dispatch, a transaction, or its steps and commit as from the history', () => {
     const session = createEditorSession(emptyProject())
     const changes = listen(session)
