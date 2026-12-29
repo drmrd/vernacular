@@ -2,7 +2,7 @@ import { scopeFaces } from '../index'
 import type { FinishRegionInput, ScopeFace } from '../index'
 import type { FinishRegionScope, WallFaceId } from '../model/finish-regions'
 
-export const nameOf = ({ wallId, side }: WallFaceId): string => `${wallId} ${side}`
+const nameOf = ({ wallId, side }: WallFaceId): string => `${wallId} ${side}`
 
 /** How a line names a neighbor that meets a face between its own two ends, so with no end. */
 export const BETWEEN_ITS_ENDS = 'between its ends'
