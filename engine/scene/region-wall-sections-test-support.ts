@@ -45,6 +45,7 @@ export const PAPER = treatmentForPattern(
 export const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 
 export interface RegionChoice {
+  id?: string
   /** A point in the room the region belongs to. */
   at?: Point
   part?: FinishRegionPart
@@ -53,10 +54,10 @@ export interface RegionChoice {
 
 /** Adds a region to the room at the point, by default a wainscot of 900 mm in the left room. */
 export function addRegion(project: Project, choice: RegionChoice = {}): SurfaceRef {
-  const { at = WEST_POINT, part = bandPart(), treatment = SAGE } = choice
+  const { id = 'wainscot', at = WEST_POINT, part = bandPart(), treatment = SAGE } = choice
   const floorId = project.floors[0]!.id
   const room = roomNodeAt(project, at, floorId)
-  const region = { id: 'wainscot', parts: [part], target: { kind: 'room' as const, room } }
+  const region = { id, parts: [part], target: { kind: 'room' as const, room } }
   dispatcherFor(project).dispatch(addFinishRegion(region, treatment))
   return finishRegionRef(project.finishRegions!.at(-1)!)
 }
