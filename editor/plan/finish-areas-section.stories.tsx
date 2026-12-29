@@ -55,14 +55,10 @@ const PARTLY_DRAWN = withALostWall(
 )
 const NOT_DRAWN = withALostWall(areaOf('panel', 'Panel', ON_A_LOST_WALL), 0)
 
-const NICHE = areaOf('niche', 'Niche', {
-  kind: 'outline',
-  ...SOUTH,
-  corners: startingShapes('room-walls')
-    .filter(({ id }) => id === 'custom-shape')
-    .flatMap((shape) => shape.parts({ faces: WALLS }))
-    .flatMap((part) => (part.kind === 'outline' ? part.corners : [])),
-})
+const [CUSTOM_SHAPE] = SHAPES.filter(({ id }) => id === 'custom-shape').flatMap((shape) =>
+  shape.parts({ faces: WALLS, face: SOUTH }),
+)
+const NICHE = areaOf('niche', 'Niche', CUSTOM_SHAPE)
 
 /** A window in the south wall of the parlor, and a plinth along the foot of it. */
 const BEHIND_THE_NICHE = {
