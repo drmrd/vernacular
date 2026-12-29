@@ -9,11 +9,13 @@ related:
     decisions/ADR-0276-the-porch-inspector-adds-and-removes-a-flight-with-its-own-commands-and-a-move-never-fails,
     decisions/ADR-0293-add-steps-previews-its-flight-at-the-pointer-and-the-keyboard-places-it-too,
     decisions/ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field,
+    decisions/ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing,
     decisions/ADR-0323-how-porch-arms-bay-windows-chimney-stacks-and-eave-boxes-behave-at-their-limits,
   ]
 sourceFiles:
   [
     docs/plans/2026-12-24-keep-porch-steps-out-of-a-bay.md,
+    docs/plans/2026-12-24-show-unknown-choices-alike-and-name-steps-under-a-bay.md,
     docs/specs/2026-12-11-porch-views.md,
     core/porch/porch-rules.ts,
     core/porch/new-porch-steps.ts,
@@ -22,6 +24,8 @@ sourceFiles:
     core/commands/handlers/porch-command-handlers.ts,
     editor/elements/porch/porch-steps-list.tsx,
     editor/elements/porch/use-place-porch-steps.ts,
+    editor/shell/shell-providers.tsx,
+    session/editor-session/session-change.ts,
   ]
 status: current
 updated: 2026-12-29
@@ -35,6 +39,11 @@ Current. Built with the plan `docs/plans/2026-12-24-keep-porch-steps-out-of-a-ba
 to the rules for steps in ADR-0259, which compare a flight only with its own porch, and to the
 placement of ADR-0293. It changes the outcome of the two commands of ADR-0276 that add and set
 steps. No stored field changes.
+
+The project owner has confirmed decision 2, that a bay with no brackets blocks the ground below it
+although the 3D view draws no foundation there. The owner also ruled on 29 December 2026 that the app
+says at once when the house runs into steps. Decision 9 holds that rule. Its plan is
+`docs/plans/2026-12-24-show-unknown-choices-alike-and-name-steps-under-a-bay.md`.
 
 ## Context
 
@@ -103,6 +112,27 @@ raised ground floor (ADR-0323), so the bay floats and the steps pass below it.
    when nothing is in their way any more, or when the person types a value that moves nothing. A
    press that does not move the steps, such as a new material, leaves the sentence there.
 
+9. **An edit that brings the house and standing steps together says so at once.** A short message
+   reads "The porch steps now run into a bay window." The other two names are those of decision 4.
+   The steps stay where they are and the edit stands, as decision 6 says.
+
+   One listener on the editor session compares the saved project before and after each edit. No tool
+   and no field calls it, so a bay that is placed, typed, given another type, pasted, or carried
+   along by its wall gives the same message. The grade and the outline of the porch count too. The
+   steps have to be there before the edit. New steps and a pasted porch give no message, because
+   decisions 4 and 7 and the inspector already deal with those.
+
+   The message comes when a flight meets a bay, a wall, or a chimney that it did not meet before.
+   A later edit that keeps the two together says nothing. A second bay in the same steps is a new
+   meeting. If one edit starts several, the message names one, in the order that the inspector uses:
+   a bay, then a chimney, then a wall. Opening a project, an undo, and a redo say nothing. A drag
+   says it at the release, and a field that applies its value while a person types says it when the
+   edit of that field ends.
+
+   A run of arrow keys on a handle, or of R on a chimney, is one undo step. Each press takes the step
+   back and records it again. The listener therefore compares after all changes of one turn of the
+   event loop, or each further press would repeat the message.
+
 ## Alternatives considered
 
 - **Test only what the 3D view draws.** The plain case would then never collide, and the steps would
@@ -116,6 +146,10 @@ raised ground floor (ADR-0323), so the bay floats and the steps pass below it.
 - **Refuse the bay.** Then the order of two edits would decide what a person can draw, and the person
   may intend to move the steps next.
 - **Warn and never move.** The owner ruled for the move.
+- **Call the check in each tool and field that changes a bay.** The next control that changes one
+  would have to remember the call, and paste and undo go through no control of the bay.
+- **Return the meeting from the command.** The outcome of a command says what changed. The command
+  layer would have to carry a warning for every caller, and a drag would report it at each step.
 
 ## Consequences
 
@@ -123,7 +157,9 @@ raised ground floor (ADR-0323), so the bay floats and the steps pass below it.
   drawn changes.
 - The result of `floor/add-porch-steps` and `floor/set-porch-steps` depends on the rest of the
   project, and the stored position can differ from the one sent.
-- The notice shows only in the inspector of the porch. A person who adds a bay beside steps sees the
-  overlap in the plan and gets the words when they select the porch.
+- The message of decision 9 goes away after a few seconds. The sentence in the inspector of the porch
+  stays as long as the overlap does.
+- Dragging a handle of a porch until its steps meet a bay shows both the message and the sentence.
+- `SessionChange` tells a subscriber when an undo, a redo, or a revert made the change.
 - When the foundation is drawn, decision 2 needs no change.
 - Two flights that meet at an inside corner of a porch are still not compared (#1678).

@@ -24,6 +24,7 @@ sourceFiles:
     editor/commands/editor-commands.ts,
     editor/commands/use-keybindings.ts,
     editor/design-system/held-key.ts,
+    editor/design-system/unknown-option.tsx,
     editor/design-system/use-focus-trap.ts,
     editor/design-system/use-menu-button.ts,
     editor/elements/pitch-entry.ts,
@@ -39,7 +40,7 @@ sourceFiles:
     editor/plan/underlay-menu.tsx,
   ]
 status: current
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # ADR-0328: A key does one thing, the focus has a place to go, and a field says what is in use
@@ -119,9 +120,13 @@ into three groups.
     here, such as a garden window on a bay facet, shows its own name. This adds to the rule for bay
     types, which showed the bare id.
 
-    Two lists keep the wording of an earlier record. A period reads "modern (not listed)", because any
-    text can be a period (ADR-0304). A porch material reads "Unknown material (slate)" and stands
-    before the known ones (ADR-0302). Both store nothing until the user picks another one.
+    All lists use this one wording. A stored period reads "Unknown (modern)" and a stored porch
+    material "Unknown (slate)", each after the known choices. ADR-0304 and ADR-0302 gave these two
+    lists a text of their own at first. The project owner ruled on 29 December 2026 that every list
+    says the same. The "Base floor" list of a chimney follows the rule too, when its stored floor is
+    not in the project. It used to read "Floor not found". The texture choices keep "Unavailable
+    image". They are radio buttons for picture files, the file is what is missing, and its stored id
+    is a long hash that tells the user nothing.
 
 11. **A chord goes to the editor unless a text field has the focus.** A chord is Cmd or Ctrl without
     Alt, with a key that is one printable character other than Space. In a list, a checkbox, a radio

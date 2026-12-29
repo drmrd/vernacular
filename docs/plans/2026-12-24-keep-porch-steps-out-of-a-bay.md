@@ -428,8 +428,8 @@ The coordinator does these.
 
 ## Open questions and their defaults
 
-1. Does a ground-floor bay without brackets block the ground under it, although the 3D view draws no foundation? Default: yes. If the owner says no, only `houseSolids` changes: the bottom of a bay or a wall becomes the underside of its floor.
-2. Should adding a bay beside stored steps say something at once, and not only in the inspector of the porch? Default: no.
+1. Does a ground-floor bay without brackets block the ground under it, although the 3D view draws no foundation? Default: yes. If the owner says no, only `houseSolids` changes: the bottom of a bay or a wall becomes the underside of its floor. Confirmed by the project owner.
+2. Should adding a bay beside stored steps say something at once, and not only in the inspector of the porch? Default: no. Ruled on 2026-12-29: yes. See `docs/plans/2026-12-24-show-unknown-choices-alike-and-name-steps-under-a-bay.md`.
 
 ## Left out
 
