@@ -121,7 +121,11 @@ describe('withFinishRegions', () => {
   })
 
   it('keeps the side of a face that draws no finish of its own beside the region', () => {
-    const plain = { ...roomFace(75, 3925), ref: SIDE, pickRef: undefined }
+    const plain: GeometrySection = {
+      role: 'interiorFace',
+      positions: faceQuad(75, 3925, FACE_Y_MM),
+      ref: SIDE,
+    }
 
     const cut = withFinishRegions([plain], LEFT_PIECE, [WAINSCOT])
 
