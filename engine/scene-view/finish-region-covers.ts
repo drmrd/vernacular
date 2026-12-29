@@ -1,7 +1,7 @@
 import {
   ceilingCovers,
+  storyWallTopMm,
   wallFaceCovers,
-  wallHeight,
   type CeilingCovers,
   type OutlineWallFace,
   type RoomSceneNode,
@@ -21,7 +21,7 @@ interface FloorCovers {
 function deriveCovers(context: FloorBuildContext): FloorCovers {
   const { planGeometry, finishRegions, paint } = context
   if (planGeometry === undefined) return { walls: [], ceilings: [] }
-  const wallTopMm = Math.max(...context.nodesOf<WallSceneNode>('wall').map(wallHeight))
+  const wallTopMm = storyWallTopMm(context.nodesOf<WallSceneNode>('wall'))
   const input = { geometry: planGeometry, wallTopMm, regions: finishRegions, paint }
   return { walls: wallFaceCovers(input), ceilings: ceilingCovers(input) }
 }

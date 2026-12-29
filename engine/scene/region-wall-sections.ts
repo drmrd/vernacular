@@ -1,5 +1,6 @@
 import {
   distanceAlongWall,
+  isSameFace,
   midpoint,
   pathEnd,
   pathStart,
@@ -48,9 +49,9 @@ function cutFaceSection(
 /** The covers on one side of a wall, topmost first. */
 function coversOnSide(
   covers: readonly WallFaceCovers[],
-  { wallId, side }: Pick<WallFaceCovers, 'wallId' | 'side'>,
+  side: Pick<WallFaceCovers, 'wallId' | 'side'>,
 ): readonly FaceCover[] | undefined {
-  return covers.find((face) => face.wallId === wallId && face.side === side)?.covers
+  return covers.find((face) => isSameFace(face, side))?.covers
 }
 
 /** The region that the middle of a stretch of a wall face draws at its lowest edge, if any. */

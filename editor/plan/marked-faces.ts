@@ -1,12 +1,13 @@
 import {
   finishRegionFaces,
+  isSameFace,
   outdoorFaceAt,
   wallFaceAt,
   type RoomSurfaceRef,
   type SurfaceRef,
   type WallFaceId,
 } from '../../core'
-import type { StoryOutdoorFaces } from './wall-face-finish'
+import type { StoryWallFaces } from './wall-face-finish'
 import type { FacePlace, StripChoice } from './wall-face-strips'
 
 /** Whether a mark runs along a place on a side of a wall, and where on the side it can end. */
@@ -29,7 +30,7 @@ export const MARKED_KINDS: ReadonlySet<SurfaceRef['kind']> = new Set([
  */
 export function markOf(
   surface: SurfaceRef | null | undefined,
-  outdoor: StoryOutdoorFaces | null,
+  outdoor: StoryWallFaces | null,
   role: 'active' | 'highlighted',
 ): FaceMark | null {
   switch (surface?.kind) {
@@ -49,11 +50,10 @@ export function markOf(
 
 function markOfSide(
   surface: Extract<SurfaceRef, { kind: 'wall-face' }>,
-  outdoor: StoryOutdoorFaces | null,
+  outdoor: StoryWallFaces | null,
   role: 'active' | 'highlighted',
 ): FaceMark | null {
-  const isOnSide: FaceMark = ({ wallId, side }) =>
-    wallId === surface.wallId && side === surface.side
+  const isOnSide: FaceMark = (place) => isSameFace(place, surface)
   if (surface.region !== undefined) {
     return outdoor && ((place) => isOnSide(place) && isOutdoors(outdoor, place))
   }
@@ -61,14 +61,14 @@ function markOfSide(
   return (place) => isOnSide(place) && !(outdoor && isOutdoors(outdoor, place))
 }
 
-function markOfStory(floorId: string, outdoor: StoryOutdoorFaces | null): FaceMark | null {
+function markOfStory(floorId: string, outdoor: StoryWallFaces | null): FaceMark | null {
   return outdoor?.floorId === floorId ? (place) => isOutdoors(outdoor, place) : null
 }
 
 /** The stretches toward one room, or toward every room of a story. */
 function markOfRoomWalls(
   surface: RoomSurfaceRef | Extract<SurfaceRef, { kind: 'story-walls' }>,
-  story: StoryOutdoorFaces | null,
+  story: StoryWallFaces | null,
 ): FaceMark | null {
   if (story?.floorId !== surface.floorId) return null
   const indoor = story.indoor ?? []
@@ -79,12 +79,12 @@ function markOfRoomWalls(
 }
 
 /** The stretches under the pieces of a finish region, at any height and with a finish or without. */
-function markOfRegion(regionId: string, outdoor: StoryOutdoorFaces | null): FaceMark | null {
-  if (outdoor?.areas === undefined) return null
-  const faces = finishRegionFaces(outdoor.areas.input, regionId)
-  const endsBeside = ({ wallId, side }: WallFaceId): [number, number][] =>
+function markOfRegion(regionId: string, story: StoryWallFaces | null): FaceMark | null {
+  if (story?.areas === undefined) return null
+  const faces = finishRegionFaces(story.areas.input, regionId)
+  const endsBeside = (side: WallFaceId): [number, number][] =>
     faces
-      .filter((face) => face.wallId === wallId && face.side === side)
+      .filter((face) => isSameFace(face, side))
       .flatMap(({ pieces }) => pieces.map((piece) => piece.map(({ x }) => x)))
       .map((alongs) => [Math.min(...alongs), Math.max(...alongs)])
   return Object.assign(
@@ -94,6 +94,6 @@ function markOfRegion(regionId: string, outdoor: StoryOutdoorFaces | null): Face
   )
 }
 
-function isOutdoors({ faces }: StoryOutdoorFaces, place: FacePlace): boolean {
+function isOutdoors({ faces }: StoryWallFaces, place: FacePlace): boolean {
   return outdoorFaceAt(faces, place) !== undefined
 }

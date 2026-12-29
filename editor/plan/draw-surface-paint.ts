@@ -13,7 +13,7 @@ import { markOf, type FaceMark } from './marked-faces'
 import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './plan-ink'
 import { strippedWallId } from './plan-wall-graph'
 import type { Viewport } from './viewport'
-import type { StoryOutdoorFaces, WallFaceFinish } from './wall-face-finish'
+import type { StoryWallFaces, WallFaceFinish } from './wall-face-finish'
 import {
   wallFaceStrips,
   type FacePlace,
@@ -46,10 +46,10 @@ export interface SurfacePaintLayer {
    */
   highlightedSurface?: SurfaceRef | null
   /**
-   * The faces of the story that the marks follow. Without them an exterior region, a room, or a
-   * story has no mark.
+   * The faces of the story that the marks follow. Without them an exterior region, a room, a
+   * story, or a finish region has no mark.
    */
-  outdoor?: StoryOutdoorFaces | null
+  outdoor?: StoryWallFaces | null
   viewport: Viewport
 }
 

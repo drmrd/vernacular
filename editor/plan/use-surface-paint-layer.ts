@@ -3,7 +3,7 @@ import type { SurfaceRef } from '../../core'
 import { useEditorSession, useHighlightedSurface, useSurfaceSelection } from '../../bridge'
 import type { DrawPlanOptions } from './draw-plan'
 import { MARKED_KINDS } from './marked-faces'
-import { wallFaceFinish, type StoryOutdoorFaces } from './wall-face-finish'
+import { wallFaceFinish, type StoryWallFaces } from './wall-face-finish'
 
 /**
  * The active surface when it is a wall face, the outside of a story, the walls of a room or of a
@@ -25,7 +25,7 @@ function useActiveWallSurface(): SurfaceRef | null {
  * own, so a hover makes no new lookup.
  */
 export function useSurfacePaintLayer(
-  outdoor: StoryOutdoorFaces | null,
+  outdoor: StoryWallFaces | null,
 ): NonNullable<DrawPlanOptions['surfacePaint']> {
   const { paint } = useEditorSession().getProject()
   const activeSurface = useActiveWallSurface()

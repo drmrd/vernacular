@@ -705,6 +705,7 @@ export {
   faceCoverAt,
   faceExtent,
   finishRegionFaces,
+  isSameFace,
   PLAN_FINISH_HEIGHT_MM,
   wallFaceCovers,
 } from './scene/finish-region-covers'
@@ -781,7 +782,7 @@ export type { CameraPreset } from './scene/camera-presets'
 export { cameraPresetPose, doorwayPose } from './scene/camera-presets'
 export { signedArea, loopWorldNormal, canonicalOuterLoop, canonicalHoleLoop } from './scene/winding'
 export { wallVerticalSpan, floorSlabVerticalSpan } from './scene/vertical-datum'
-export { wallHeight } from './scene/wall-height'
+export { storyWallTopMm, wallHeight } from './scene/wall-height'
 export { wallTopOver } from './scene/wall-top'
 export { raisedCover, type WallCover } from './roof/wall-cover'
 export { ceilingHeight } from './scene/ceiling-height'

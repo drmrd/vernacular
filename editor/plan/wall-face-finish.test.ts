@@ -8,7 +8,7 @@ import {
   tiledImageTreatment,
 } from '../../core'
 import type { AssetReference, SurfaceTreatment } from '../../core'
-import { wallFaceFinish, type StoryOutdoorFaces } from './wall-face-finish'
+import { wallFaceFinish, type StoryWallFaces as StoryOutdoorFaces } from './wall-face-finish'
 
 const solid = (hex: string): SurfaceTreatment => solidTreatment(colorFromHex(hex), 'matte')
 const OWN_CLADDING = solid('#8a4b32')

@@ -15,7 +15,7 @@ import {
   type SurfaceRef,
 } from '../../core'
 import { markOf } from './marked-faces'
-import type { StoryOutdoorFaces } from './wall-face-finish'
+import type { StoryWallFaces as StoryOutdoorFaces } from './wall-face-finish'
 import type { FacePlace } from './wall-face-strips'
 
 // The south wall runs 2000 mm past the corner of its room, and a garden wall stands alone.
