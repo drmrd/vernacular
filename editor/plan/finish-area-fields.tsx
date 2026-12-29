@@ -10,7 +10,7 @@ import type { LiveEntryEdit } from './use-live-entry'
 
 export interface FinishAreaFieldsProps extends Pick<
   FinishAreaPartsProps,
-  'problems' | 'shapes' | 'focusAfterChange'
+  'problems' | 'shapes' | 'startFace' | 'focusAfterChange'
 > {
   region: FinishRegion
   /** The walls of the scope in order. */
@@ -118,6 +118,7 @@ function PartFields({
   region,
   problems,
   shapes,
+  startFace,
   focusAfterChange,
   onType,
   onChange,
@@ -133,7 +134,7 @@ function PartFields({
   return (
     <>
       <FinishAreaParts
-        {...{ region, chosen, problems, shapes, focusAfterChange, onChange }}
+        {...{ region, chosen, problems, shapes, startFace, focusAfterChange, onChange }}
         walls={fields.walls}
         onChoose={setLastChosen}
       />

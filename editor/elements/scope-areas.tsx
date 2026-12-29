@@ -214,7 +214,7 @@ const SHAPES = {
 /** The areas of the walls of a room, or of the outside of a story. The last one stored lies over the
  *  others. */
 export function ScopeAreas(props: ScopeAreasProps) {
-  const { target, project, chosen } = props
+  const { target, startFace, project, chosen } = props
   const regions = regionsOf(project, target)
   const { faces, walls, scopeHeightMm, problemsOf } = useAreasOnPlan(props)
   const actions = useAreaActions(props, regions, faces)
@@ -229,6 +229,7 @@ export function ScopeAreas(props: ScopeAreasProps) {
       words={HEIGHT_WORDS[target.kind]}
       shapes={SHAPES[target.kind]}
       walls={walls}
+      startFace={startFace}
       scopeHeightMm={scopeHeightMm}
       onPointAtWall={(face) =>
         face

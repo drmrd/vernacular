@@ -48,12 +48,14 @@ function withWall(run: FaceRun, face: WallFaceId, isCovered: boolean): FaceRun {
   return { kind: 'faces', spans: isCovered ? [...spans, face] : spans }
 }
 
-/** The other kind of run over the walls that the run covers now. */
+/** The other kind of run over the walls that the run covers now, or over all when it covers none. */
 function inOtherKind(run: FaceRun, walls: readonly NamedWall[]): FaceRun {
   const faces = walls.map(({ face }) => face)
-  return run.kind === 'all'
-    ? { kind: 'faces', spans: faces.filter((face) => coversWall(run, face)) }
-    : allWallsExcept(faces.filter((face) => !coversWall(run, face)))
+  if (run.kind === 'all') {
+    return { kind: 'faces', spans: faces.filter((face) => coversWall(run, face)) }
+  }
+  const uncovered = faces.filter((face) => !coversWall(run, face))
+  return allWallsExcept(uncovered.length === faces.length ? [] : uncovered)
 }
 
 const RUN_OPTIONS = [

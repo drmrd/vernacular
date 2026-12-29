@@ -1,9 +1,15 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
-import type { FinishRegion, FinishRegionProblem } from '../../core'
+import {
+  isSameFace,
+  type FinishRegion,
+  type FinishRegionPart,
+  type FinishRegionProblem,
+} from '../../core'
 import { Button } from '../design-system'
 import { areaNameOf, type StartingShape } from '../paint/finish-area-shapes'
 import { AddShapeMenu } from './add-shape-menu'
 import { FinishAreaFields, type FinishAreaFieldsProps } from './finish-area-fields'
+import type { NamedWall } from './finish-area-walls'
 import './finish-section.css'
 import './finish-areas-section.css'
 
@@ -64,12 +70,27 @@ function useFocusAfterChange(
   }
 }
 
-/** Whether every part of an area has a problem. */
-function isNotDrawn({ region, problems }: ListedArea): boolean {
-  return region.parts.every((_, index) => problems.some(({ partIndex }) => partIndex === index))
+/** Whether a part names a wall of the list. A band that does is drawn there when another is lost. */
+function isOnNamedWall(part: FinishRegionPart, walls: readonly NamedWall[]): boolean {
+  return (
+    part.kind === 'band' &&
+    part.run.kind === 'faces' &&
+    part.run.spans.some((span) => walls.some(({ face }) => isSameFace(face, span)))
+  )
 }
 
-interface AreaRowProps extends Pick<FinishAreasSectionProps, 'onChoose' | 'onMove' | 'onRemove'> {
+/** Whether no part of an area is drawn. */
+function isNotDrawn({ region, problems }: ListedArea, walls: readonly NamedWall[]): boolean {
+  return region.parts.every(
+    (part, index) =>
+      problems.some(({ partIndex }) => partIndex === index) && !isOnNamedWall(part, walls),
+  )
+}
+
+interface AreaRowProps extends Pick<
+  FinishAreasSectionProps,
+  'walls' | 'onChoose' | 'onMove' | 'onRemove'
+> {
   area: ListedArea
   isChosen: boolean
   isUnfinished: boolean
@@ -77,7 +98,7 @@ interface AreaRowProps extends Pick<FinishAreasSectionProps, 'onChoose' | 'onMov
   isLast: boolean
 }
 
-function AreaRow({ area, isChosen, isUnfinished, isFirst, isLast, ...actions }: AreaRowProps) {
+function AreaRow({ area, isChosen, isUnfinished, isFirst, isLast, ...list }: AreaRowProps) {
   const { id } = area.region
   const name = areaNameOf(area.region)
   return (
@@ -86,17 +107,17 @@ function AreaRow({ area, isChosen, isUnfinished, isFirst, isLast, ...actions }: 
         className="finish-areas__name"
         aria-pressed={isChosen}
         data-area-control={`choose ${id}`}
-        onClick={() => actions.onChoose(id)}
+        onClick={() => list.onChoose(id)}
       >
         {name}
-        {isNotDrawn(area) && <span className="finish-section__hint"> not drawn</span>}
+        {isNotDrawn(area, list.walls) && <span className="finish-section__hint"> not drawn</span>}
       </Button>
       {isUnfinished && <span className="finish-section__hint">no finish yet</span>}
       {!isFirst && (
         <Button
           aria-label={`Move ${name} up`}
           data-area-control={`up ${id}`}
-          onClick={() => actions.onMove(id, 1)}
+          onClick={() => list.onMove(id, 1)}
         >
           Up
         </Button>
@@ -105,12 +126,12 @@ function AreaRow({ area, isChosen, isUnfinished, isFirst, isLast, ...actions }: 
         <Button
           aria-label={`Move ${name} down`}
           data-area-control={`down ${id}`}
-          onClick={() => actions.onMove(id, -1)}
+          onClick={() => list.onMove(id, -1)}
         >
           Down
         </Button>
       )}
-      <Button aria-label={`Remove ${name}`} onClick={() => actions.onRemove(id)}>
+      <Button aria-label={`Remove ${name}`} onClick={() => list.onRemove(id)}>
         Remove
       </Button>
     </li>
@@ -151,13 +172,13 @@ function useFocusedActions({
 
 interface AreaListProps extends Pick<
   FinishAreasSectionProps,
-  'areas' | 'onChoose' | 'onMove' | 'onRemove'
+  'areas' | 'walls' | 'onChoose' | 'onMove' | 'onRemove'
 > {
   chosen: ListedArea | undefined
   isUnfinished: (region: FinishRegion) => boolean
 }
 
-function AreaList({ areas, chosen, isUnfinished, ...actions }: AreaListProps) {
+function AreaList({ areas, chosen, isUnfinished, ...list }: AreaListProps) {
   if (areas.length === 0) {
     return (
       <p className="finish-section__hint">
@@ -176,7 +197,7 @@ function AreaList({ areas, chosen, isUnfinished, ...actions }: AreaListProps) {
           isUnfinished={isUnfinished(area.region)}
           isFirst={index === 0}
           isLast={index === areas.length - 1}
-          {...actions}
+          {...list}
         />
       ))}
     </ul>
@@ -216,7 +237,12 @@ export function FinishAreasSection({
   const chosen = areas.find(({ region }) => region.id === activeAreaId)
   return (
     <div ref={sectionRef} className="finish-areas" onKeyDown={keepRemovalKeys}>
-      <AreaList {...{ areas, chosen, isUnfinished, onChoose }} onMove={move} onRemove={remove} />
+      <AreaList
+        {...{ areas, chosen, isUnfinished, onChoose }}
+        walls={fields.walls}
+        onMove={move}
+        onRemove={remove}
+      />
       <AddShapeMenu label="Add an area" areaControl={ADD_CONTROL} shapes={shapes} onAdd={add} />
       {chosen !== undefined && (
         <ChosenArea
