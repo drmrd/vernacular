@@ -14,10 +14,12 @@ import {
   namesIn,
   openLeavingSnapshots,
   openProject,
+  portsAfterACrash,
   writeReadableCopy,
 } from '../handle/handle-refused-snapshots-test-kit'
 import {
   createTestPorts,
+  failSaves,
   handleOf,
   openOrThrow,
   placeDocument,
@@ -84,6 +86,15 @@ async function openWithRoomFor(planFiles: number) {
   return { ports, handle, recovered, stored }
 }
 
+/** A handle that leaves its snapshots, after a crash that left no session-start copy. */
+async function openLeavingWithoutSessionStart() {
+  const ports = await portsAfterACrash()
+  await ports.root.removeFile(`${AUTOSAVE_PATH}/${SESSION_START_FILE}`)
+  const handle = await openLeavingSnapshots(ports)
+  const before = await namesIn(ports.root, AUTOSAVE_PATH)
+  return { ports, handle, before }
+}
+
 describe('a restore with room for the copy and not for the save after it', () => {
   it('is refused, leaves no file of its own, and the project goes on saving', async () => {
     const { ports, handle, recovered } = await openWithRoomFor(ONE_AND_A_HALF_PLAN_FILES)
@@ -115,12 +126,7 @@ describe('a restore with room for the copy and for the save after it', () => {
 
 describe('a restore whose second copy fails', () => {
   it('removes the session-start copy that its first run wrote', async () => {
-    const ports = createTestPorts()
-    await placeDocument(ports, PROJECT_ID, currentBytes())
-    await writeReadableCopy(ports)
-    await ports.root.removeFile(`${AUTOSAVE_PATH}/${SESSION_START_FILE}`)
-    const handle = await openLeavingSnapshots(ports)
-    const before = await namesIn(ports.root, AUTOSAVE_PATH)
+    const { ports, handle, before } = await openLeavingWithoutSessionStart()
     const writes = onEachCopyWrite(ports, (write) => {
       if (write === 1) rename(handle, LATER_NAME)
       else throw new Error('the storage is full')
@@ -132,6 +138,51 @@ describe('a restore whose second copy fails', () => {
     expect(writes).toHaveLength(2)
     expect(before).not.toContain(SESSION_START_FILE)
     expect(await namesIn(ports.root, AUTOSAVE_PATH)).toEqual(before)
+  })
+})
+
+describe('a restore whose write after the first copy fails', () => {
+  it('gives flush-failed and removes the session-start copy that it wrote', async () => {
+    const { ports, handle, before } = await openLeavingWithoutSessionStart()
+    onEachCopyWrite(ports, () => {
+      rename(handle, LATER_NAME)
+      failSaves(ports.workspace)
+    })
+
+    const result = await restoreSnapshot(handle)
+
+    expect(result).toEqual({ ok: false, failure: { kind: 'flush-failed' } })
+    expect(before).not.toContain(SESSION_START_FILE)
+    expect(await namesIn(ports.root, AUTOSAVE_PATH)).toEqual(before)
+  })
+})
+
+describe('the session-start copy and a restore of a handle that leaves its snapshots', () => {
+  it('stays as it was when it was there before a restore that is refused', async () => {
+    const ports = await portsAfterACrash()
+    const handle = await openLeavingSnapshots(ports)
+    const path = `${AUTOSAVE_PATH}/${SESSION_START_FILE}`
+    const before = {
+      names: await namesIn(ports.root, AUTOSAVE_PATH),
+      bytes: await ports.root.readFile(path),
+    }
+    onEachCopyWrite(ports, () => Promise.reject(new Error('the storage is full')))
+
+    const result = await restoreSnapshot(handle)
+
+    expect(result).toEqual(REFUSED_RESTORE)
+    expect(before.names).toContain(SESSION_START_FILE)
+    expect(await namesIn(ports.root, AUTOSAVE_PATH)).toEqual(before.names)
+    expect(await ports.root.readFile(path)).toEqual(before.bytes)
+  })
+
+  it('stays after the restore that wrote it, when nothing else removes it', async () => {
+    const { ports, handle, before } = await openLeavingWithoutSessionStart()
+
+    handleOf(await restoreSnapshot(handle))
+
+    expect(before).not.toContain(SESSION_START_FILE)
+    expect(await namesIn(ports.root, AUTOSAVE_PATH)).toContain(SESSION_START_FILE)
   })
 })
 
