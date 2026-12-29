@@ -590,7 +590,7 @@ After Part C a user makes a wainscot, a frieze, a stripe, an accent panel, a wra
   2. "Add a part" offers the shapes of the list the area stands in. The new part joins the end of the list of parts, is chosen, and takes the wall of the first part when it is a shape of one wall. One undo takes it back, and the choice goes back to a part that exists.
   3. "Remove this part" removes one part in one undo step and keeps the finish. The part before it is chosen, and the focus goes to its button.
   4. A part with the problem `wall-not-in-scope` shows the line "This part names a wall that is not in this room, so it is not drawn there." For the outside it says "a wall that has no outside face on this story". The part keeps its fields, and choosing another wall in "Wall" or in the checklist removes the line.
-  5. An area whose every part has a problem reads "not drawn" in its row, beside its name.
+  5. An area with no drawn part reads "not drawn" in its row, beside its name. A part with a problem is not drawn, with one exception: `wall-not-in-scope` is reported for a band on chosen walls when any one of its walls is lost, and the band still draws on the others. Such a band counts as not drawn only when none of its walls is in the scope.
 - **Implementer may touch:** `editor/plan/finish-areas-section.tsx`, `editor/plan/finish-area-fields.tsx`, `editor/plan/finish-area-parts.tsx` (new), the two inspectors.
 - **GREEN approach:** the chosen part is state of the section, kept by index and held inside the list. The kind of a part, not a stored shape id, decides its fields and its name.
 - **Commits:** `test: give an area several parts and name those that are not drawn`, `feat: add and remove the parts of an area`.
