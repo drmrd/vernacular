@@ -10,22 +10,11 @@ import type { Project } from '../../model/types'
 /** The key under which the finish of one kind of surface is stored for an owner. It ends with the id. */
 export type PaintKeyOf = (ownerId: string) => string
 
-/** The kinds of surface that belong to a whole floor. Each room surface names its floor too. */
-type FloorSurfaceKind = Exclude<Extract<SurfaceRef, { floorId: string }>['kind'], RoomSurfaceKind>
-
 /** The kinds of surface that belong to a finish region. */
 type RegionSurfaceKind = Extract<SurfaceRef, { regionId: string }>['kind']
 
 // Each list has every kind of its owner, by type: a new kind has to follow a copied id as well.
 /* eslint-disable @typescript-eslint/naming-convention -- the keys are surface kinds, which are data. */
-/** The keys of the surfaces that belong to a whole floor. */
-export const FLOOR_PAINT_KEYS: readonly PaintKeyOf[] = Object.values({
-  floor: (floorId) => surfaceKey({ kind: 'floor', floorId }),
-  ceiling: (floorId) => surfaceKey({ kind: 'ceiling', floorId }),
-  'story-exterior': (floorId) => surfaceKey({ kind: 'story-exterior', floorId }),
-  'story-walls': (floorId) => surfaceKey({ kind: 'story-walls', floorId }),
-} satisfies Record<FloorSurfaceKind, PaintKeyOf>)
-
 /** The keys of the surfaces that belong to the room of a room record. */
 export const ROOM_PAINT_KEYS: readonly PaintKeyOf[] = Object.values({
   'room-floor': (recordId) => roomSurfaceKey('room-floor', recordId),

@@ -1,9 +1,9 @@
 import type { Project } from '../../model/types'
+import { FLOOR_PAINT_KEYS } from '../../paint/floor-paint-keys'
 import { finishRegionsOnEachFloor, type CopiedOwners } from './finish-regions-on-each-floor'
 import { floorIdsInUse } from './floor-ids-in-use'
 import { copiedIdsOf, separateRepeats } from './free-id'
 import {
-  FLOOR_PAINT_KEYS,
   REGION_PAINT_KEYS,
   ROOM_PAINT_KEYS,
   paintedIds,
