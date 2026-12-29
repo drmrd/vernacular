@@ -43,13 +43,13 @@ describe('the two faces of an outer wall in the wall inspector', () => {
     const user = userEvent.setup()
     inspect('west', storyProject())
 
-    expect(scopeNames()).toEqual(['This story', THIS_WALL])
+    expect(scopeNames()).toEqual(['This story', THIS_WALL, 'An area'])
     expect(screen.getByRole('group', { name: 'Cladding' })).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: 'Striped wallpaper' })).not.toBeInTheDocument()
 
     await user.click(option('A'))
 
-    expect(scopeNames()).toEqual([ALL_WALLS, THIS_WALL])
+    expect(scopeNames()).toEqual([ALL_WALLS, THIS_WALL, 'An area'])
     expect(coveringOption('Striped wallpaper')).toBeInTheDocument()
     for (const name of CLADDINGS_ONLY) {
       expect(screen.queryByRole('radio', { name })).not.toBeInTheDocument()
