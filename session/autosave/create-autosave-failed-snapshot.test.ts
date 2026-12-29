@@ -98,7 +98,7 @@ afterEach(() => {
 
 describe('a write of createAutosave whose snapshot cannot be written', () => {
   it.each(FAILURES)(
-    'saves, reports once, and prunes nothing when the snapshot write %s',
+    'saves, reports once, and prunes when the snapshot write %s',
     async (_name, fail) => {
       const { session, autosave, order, statuses, onReport } = setUp(fail)
       session.dispatch(addFloor('Ground'))
@@ -106,7 +106,7 @@ describe('a write of createAutosave whose snapshot cannot be written', () => {
       await autosave.save()
 
       expect({ order, statuses }).toEqual({
-        order: ['writeSnapshot', 'save'],
+        order: ['writeSnapshot', 'save', 'prune'],
         statuses: ['pending', 'saved'],
       })
       expect(onReport.mock.calls).toEqual([[NOTHING_TO_REPORT]])
@@ -118,7 +118,7 @@ describe('a write of createAutosave whose snapshot cannot be written', () => {
 /** What a write does, in order, for each way its snapshot can end. */
 const TOLD: [string, (error: Error) => Promise<void>, string[]][] = [
   ['is written', WORKS, ['writeSnapshot', 'written', 'save', 'prune']],
-  ['cannot be written', REJECTS, ['writeSnapshot', 'save', 'missing']],
+  ['cannot be written', REJECTS, ['writeSnapshot', 'save', 'missing', 'prune']],
 ]
 
 describe('what createAutosave tells of the recovery copy of a write', () => {
@@ -180,7 +180,7 @@ describe('what createAutosave tells of the recovery copy of a write', () => {
 
   it('tells nothing of a snapshot that fails after it left the snapshots during the write', async () => {
     const onRecoveryCopy = vi.fn()
-    const { session, autosave, save } = setUp(
+    const { session, autosave, save, order } = setUp(
       (error) => {
         autosave.leaveSnapshots()
         return Promise.reject(error)
@@ -192,7 +192,30 @@ describe('what createAutosave tells of the recovery copy of a write', () => {
     await autosave.save()
 
     expect(save).toHaveBeenCalledTimes(1)
+    expect(order).toEqual(['writeSnapshot', 'save'])
     expect(onRecoveryCopy).not.toHaveBeenCalled()
+    autosave.dispose()
+  })
+
+  it('removes nothing when the snapshot and the save both fail', async () => {
+    const { session, autosave, save, order } = setUp(REJECTS)
+    save.mockRejectedValue(new Error('disk full'))
+    session.dispatch(addFloor('Ground'))
+
+    await expect(autosave.save()).rejects.toThrow('disk full')
+
+    expect(order).toEqual(['writeSnapshot'])
+    autosave.dispose()
+  })
+
+  it('never prunes once it leaves the snapshots', async () => {
+    const { session, autosave, order } = setUp(WORKS)
+    autosave.leaveSnapshots()
+    session.dispatch(addFloor('Ground'))
+
+    await autosave.save()
+
+    expect(order).toEqual(['save'])
     autosave.dispose()
   })
 

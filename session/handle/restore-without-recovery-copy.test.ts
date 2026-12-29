@@ -51,7 +51,7 @@ describe('a restore while recovery snapshots cannot be written', () => {
     expect(await reload.workspace.snapshots(PROJECT_ID).isRecoverable()).toBe(false)
   })
 
-  it('keeps a snapshot that is newer than the copy it answered', async () => {
+  it('also removes a snapshot that is newer than the copy it answered', async () => {
     const { ports, crash, handle } = await openAfterACrash()
     if (crash.bytes === undefined) throw new Error('Expected the bytes of the crash copy')
     await ports.root.writeFile(`${AUTOSAVE_PATH}/${NEWEST_COPY_NAME}`, crash.bytes)
@@ -60,7 +60,7 @@ describe('a restore while recovery snapshots cannot be written', () => {
     handleOf(await restoreSnapshot(handle))
 
     expect(await autosaveNames(ports, RECOVERED_PREFIX)).toEqual([])
-    expect(await autosaveNames(ports, ROLLING_PREFIX)).toEqual([NEWEST_COPY_NAME])
+    expect(await autosaveNames(ports, ROLLING_PREFIX)).toEqual([])
   })
 
   it('keeps both copies of the crash when its save fails too', async () => {
