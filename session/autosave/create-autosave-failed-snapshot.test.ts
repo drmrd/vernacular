@@ -172,6 +172,24 @@ describe('what createAutosave tells of the recovery copy of a write', () => {
     autosave.dispose()
   })
 
+  it('tells nothing of a snapshot that fails after it left the snapshots during the write', async () => {
+    const onRecoveryCopy = vi.fn()
+    const { session, autosave, save } = setUp(
+      (error) => {
+        autosave.leaveSnapshots()
+        return Promise.reject(error)
+      },
+      { onRecoveryCopy },
+    )
+    session.dispatch(addFloor('Ground'))
+
+    await autosave.save()
+
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(onRecoveryCopy).not.toHaveBeenCalled()
+    autosave.dispose()
+  })
+
   it('tells nothing without snapshots', async () => {
     const onRecoveryCopy = vi.fn()
     const session = createEditorSession(emptyProject())
