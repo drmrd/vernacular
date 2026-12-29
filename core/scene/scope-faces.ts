@@ -1,6 +1,13 @@
+import { midpoint } from '../geometry/point'
 import { polygonArea } from '../geometry/polygon'
+import { projectOntoPath, type WallPath } from '../geometry/wall-path'
 import type { FinishRegionScope, WallFaceId } from '../model/finish-regions'
-import type { FloorPlanGeometry, NetworkEdge, WallNetwork } from '../topology/floor-plan-geometry'
+import type {
+  FloorPlanGeometry,
+  NetworkEdge,
+  NetworkWall,
+  WallNetwork,
+} from '../topology/floor-plan-geometry'
 import { edgesByWallId } from '../topology/wall-face-records'
 import {
   isScopeOnStory,
@@ -11,10 +18,14 @@ import {
 import { visibleStretches } from './visible-wall-stretches'
 import { roofedRoomBeside, roofedRoomFinder, wallPieces } from './wall-pieces'
 
-/** The wall side that a person comes to next, and the end of it that meets the side before it. */
+/** The wall side that a person comes to next. */
 interface FaceNeighbor {
   face: WallFaceId
-  end: 'start' | 'end'
+  /**
+   * The end of the neighbor that meets this side. Absent when the neighbor is met between its own
+   * ends, as where a stub or a garden wall joins it, or a bay opens from it.
+   */
+  end?: 'start' | 'end'
 }
 
 /** One wall side of a scope, with the side that a person comes to next at each of its ends. */
@@ -22,7 +33,7 @@ export interface ScopeFace {
   face: WallFaceId
   /** At the start of the wall. Absent at a free end, and where no face of the scope meets it. */
   atStart?: FaceNeighbor
-  /** At the end of the wall. `end` is the end of the neighbor that meets this one. */
+  /** At the end of the wall. */
   atEnd?: FaceNeighbor
 }
 
@@ -34,6 +45,12 @@ interface Passage {
 
 /** The passages of one way around, the last one followed by the first. */
 type Contour = readonly Passage[]
+
+/** What a person passes in a scope: only the passages that are visible and face it. */
+interface ScopeWalk {
+  contours: readonly Contour[]
+  passagesAlong: (face: WallFaceId) => readonly Passage[]
+}
 
 const SIDES = ['left', 'right'] as const
 
@@ -70,6 +87,37 @@ function passagesOfScope(geometry: FloorPlanGeometry, scope: FinishRegionScope):
     })
   })
   return visibleStretches(geometry, stretches)
+}
+
+/**
+ * The passages along a face in the order of the walk. Those of the facets of a bay stand in for the
+ * stretch that the bay opens, so a face reaches its ends also where the bay does.
+ */
+function passagesAlongFace(
+  { walls }: WallNetwork,
+  passages: readonly Passage[],
+  { wallId, side }: WallFaceId,
+): Passage[] {
+  const { path: wallPath } = walls.find(({ id }) => id === wallId) as NetworkWall
+  const placed = ({ start, end }: WallPath, passage: Passage) => ({
+    passage,
+    alongMm: projectOntoPath(wallPath, midpoint(start, end)).along,
+  })
+  const own = passages
+    .filter((passage) => isOnFace(passage, { wallId, side }))
+    .map((passage) => placed(passage.edge.path, passage))
+  // The edges of one facet share its place, because a facet square to the wall has no length along it.
+  const ofFacets = walls
+    .filter(({ hostWallId }) => hostWallId === wallId)
+    .flatMap(({ id, path }) =>
+      passages
+        .filter((passage) => isOnFace(passage, { wallId: id, side }))
+        .map((passage) => placed(path, passage)),
+    )
+  const direction = side === 'left' ? 1 : -1
+  return [...own, ...ofFacets]
+    .sort((one, other) => direction * (one.alongMm - other.alongMm))
+    .map(({ passage }) => passage)
 }
 
 /** The passage that follows at the junction ahead, among the edges that `isWalked` lets through. */
@@ -141,29 +189,28 @@ function loopsOfScope(
 
 /** The face one step along the contour. None at a free end, where the same edge follows. */
 function neighborOf(
-  contours: readonly Contour[],
+  { contours, passagesAlong }: ScopeWalk,
   passage: Passage,
   step: 1 | -1,
 ): FaceNeighbor | undefined {
   const isHere = (other: Passage): boolean => isSamePassage(other, passage)
   const contour = contours.find((candidate) => candidate.some(isHere)) as Contour
-  const { edge, side } = contour.at((contour.findIndex(isHere) + step) % contour.length) as Passage
-  if (edge === passage.edge) return undefined
-  const meetsAtStart = (side === 'left') === (step === 1)
-  return { face: { wallId: edge.wallId, side }, end: meetsAtStart ? 'start' : 'end' }
+  const next = contour.at((contour.findIndex(isHere) + step) % contour.length) as Passage
+  if (next.edge === passage.edge) return undefined
+  const face = { wallId: next.edge.wallId, side: next.side }
+  const outermost = passagesAlong(face).at(step === 1 ? 0 : -1) as Passage
+  if (!isSamePassage(next, outermost)) return { face }
+  const meetsAtStart = (next.side === 'left') === (step === 1)
+  return { face, end: meetsAtStart ? 'start' : 'end' }
 }
 
-function withNeighbors(
-  face: WallFaceId,
-  passages: readonly Passage[],
-  contours: readonly Contour[],
-): ScopeFace {
-  const onFace = passages.filter((passage) => isOnFace(passage, face))
-  const [first, last] = [onFace.at(0), onFace.at(-1)]
-  // A side along an open stretch of a bay has no edge.
+function withNeighbors(walk: ScopeWalk, face: WallFaceId): ScopeFace {
+  const along = walk.passagesAlong(face)
+  const [first, last] = [along.at(0), along.at(-1)]
+  // The side of a wall toward its own bay has no edge.
   if (first === undefined || last === undefined) return { face }
-  const before = neighborOf(contours, first, -1)
-  const after = neighborOf(contours, last, 1)
+  const before = neighborOf(walk, first, -1)
+  const after = neighborOf(walk, last, 1)
   const [atStart, atEnd] = face.side === 'left' ? [before, after] : [after, before]
   return { face, ...(atStart && { atStart }), ...(atEnd && { atEnd }) }
 }
@@ -176,14 +223,24 @@ export function scopeFaces(input: FinishRegionInput, scope: FinishRegionScope): 
   const passages = passagesOfScope(geometry, scope)
   const contours = contoursThrough(network, passages, () => true)
   const visible = new Set(passages.map(passageKey))
-  const visibleContours = contours.map((contour) =>
-    contour.filter((passage) => visible.has(passageKey(passage))),
-  )
+  const walk: ScopeWalk = {
+    contours: contours.map((contour) =>
+      contour.filter((passage) => visible.has(passageKey(passage))),
+    ),
+    passagesAlong: (face) => passagesAlongFace(network, passages, face),
+  }
   const faces = sidesOfScope(input, scope).map(({ wallId, side }) =>
-    withNeighbors({ wallId, side }, passages, visibleContours),
+    withNeighbors(walk, { wallId, side }),
   )
+  const placedFaces = faces.map((face) => ({
+    face,
+    keysAlong: new Set(walk.passagesAlong(face.face).map(passageKey)),
+  }))
   const facesAlong = (walked: readonly Contour[]): ScopeFace[] =>
-    walked.flat().flatMap((passage) => faces.filter(({ face }) => isOnFace(passage, face)))
+    walked.flat().flatMap((passage) => {
+      const key = passageKey(passage)
+      return placedFaces.filter(({ keysAlong }) => keysAlong.has(key)).map(({ face }) => face)
+    })
   const joined = facesAlong(contours).filter(({ atStart, atEnd }) => atStart ?? atEnd)
   // A set keeps the first place of each face, so the faces with no neighbor come last.
   return [
