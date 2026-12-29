@@ -49,8 +49,10 @@ Accepted with the plan `docs/plans/2026-12-24-save-without-a-recovery-copy.md`. 
 before it. It extends
 [[ADR-0240-the-recovered-copy-is-set-aside-until-the-recovery-prompt-is-answered]] in one point: a
 Restore removes the same files as "Delete recovered copy". It also explains the changes to points 8
-and 10 of section 5.4 in `docs/specs/2026-11-15-session-layer-and-document-identity.md`. The choices
-below were made without an owner decision and are open to change.
+and 10 of section 5.4 in `docs/specs/2026-11-15-session-layer-and-document-identity.md`. The project
+owner has confirmed that a Restore is refused when there is no room for the copy of the stored
+project (point 8). The other choices below were made without an owner decision and are open to
+change.
 
 Changed on 2026-12-29 with the plan `docs/plans/2026-12-24-save-when-storage-is-nearly-full.md`. The
 review of the branch found three cases in which a project still did not save, or in which newer

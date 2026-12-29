@@ -17,6 +17,8 @@ armed placement does while a measure is typed (section 8). After the owner's bro
 day it also explains why a new porch has no steps (section 9.2 and decision 4), and the sentences,
 the legend, and the visible flight names (sections 3.4 and 8). Revised 2026-12-28: ADR-0333 explains
 why steps keep clear of the bays, walls, and chimneys of the house (sections 3.4, 8, and 9.4).
+Revised 2026-12-29: ADR-0302 and ADR-0328 explain the text for a material that the build does not
+know, and ADR-0333 the message when the house runs into steps (section 3.4).
 
 ## 1. Purpose
 
@@ -170,9 +172,9 @@ A selected porch shows:
   finished (ADR-0301).
 
 The two material fields are "Deck material" and, on each flight, "Material". A choice is one undo
-step. A file can hold a material that the build does not know. The select then shows it first, as
-"Unknown material (made-up)" for a stored `made-up`, over the hint "Drawn as wood", and the file
-keeps it until the user chooses another (ADR-0302).
+step. A file can hold a material that the build does not know. The select then shows it after the
+known ones, as "Unknown (made-up)" for a stored `made-up`, over the hint "Drawn as wood", and the
+file keeps it until the user chooses another (ADR-0302, ADR-0328).
 
 Cheek walls start sloped, 200 mm high and 200 mm thick. The height is measured from the front edges
 of the treads, which for a level wall means from the top tread. A stored size can be larger than
@@ -203,7 +205,9 @@ position, and a sentence under the fields says "Moved to the nearest place clear
 When the edge has no free position the field shows the refusal: "The steps would run into a bay
 window, and this edge has no other place for them". No later change of the house or of the porch
 outline moves steps. If they then run into something, the sentence under their fields is "These steps
-run into a bay window. Move or remove them." (ADR-0333).
+run into a bay window. Move or remove them." The edit that brings the two together also gives a short
+message at once, wherever the user is working: "The porch steps now run into a bay window."
+(ADR-0333).
 
 ### 3.5 Moving and resizing
 
