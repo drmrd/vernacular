@@ -7,7 +7,7 @@ import { resolveGradeElevation } from '../model/site'
 import { standsOverStory } from '../model/story-below'
 import type { Floor, Point, Project } from '../model/types'
 import { floorStructureDepthOverFloorBelow } from '../scene/floor-slab'
-import { wallGrounds } from '../topology/wall-ground'
+import { wallBodyOutlines } from '../topology/wall-ground'
 import { floorNetworkFor } from '../topology/wall-network-memo'
 
 export type HouseSolidKind = 'bay' | 'wall' | 'chimney'
@@ -48,11 +48,11 @@ function storyHeights({ floors, site }: House, floor: Floor): StoryHeights {
 }
 
 function wallSolids(floor: Floor, { base, top }: StoryHeights): HouseSolid[] {
-  const grounds = wallGrounds(floorNetworkFor(floor))
+  const outlines = wallBodyOutlines(floorNetworkFor(floor))
   return floor.walls.map(({ id }) => ({
     kind: 'wall',
     id,
-    footprint: grounds.get(id) as readonly Point[],
+    footprint: outlines.get(id) as readonly Point[],
     bottom: base,
     top,
   }))
@@ -60,14 +60,14 @@ function wallSolids(floor: Floor, { base, top }: StoryHeights): HouseSolid[] {
 
 /** The bays that are drawn, each with the space inside its facets. */
 function baySolids(floor: Floor, { underside, base, top }: StoryHeights): HouseSolid[] {
-  const grounds = wallGrounds(floorNetworkFor(floor))
+  const outlines = wallBodyOutlines(floorNetworkFor(floor))
   const { placed, walls } = expandBays(floor)
   return placed.map(({ bay }) => {
     const facets = walls.filter(({ bayId }) => bayId === bay.id)
     return {
       kind: 'bay',
       id: bay.id,
-      footprint: convexHull(facets.flatMap(({ id }) => grounds.get(id) as readonly Point[])),
+      footprint: convexHull(facets.flatMap(({ id }) => outlines.get(id) as readonly Point[])),
       bottom: bay.support === 'bracket' ? underside : base,
       top,
     }
