@@ -288,6 +288,17 @@ export class SnapshotStore {
     })
   }
 
+  /**
+   * Writes the session-start snapshot when no such file with bytes is there, and resolves with
+   * whether this call wrote it. Touches no other file.
+   */
+  async reserveSessionStart(project: Project): Promise<boolean> {
+    const bytes = encodeForWrite(project, undefined, this.codec)
+    if (await this.directory.byteLengthOf(SESSION_START_PATH)) return false
+    await this.directory.writeFile(SESSION_START_PATH, bytes)
+    return true
+  }
+
   /** Removes the session-start snapshot and nothing else. */
   async releaseSessionStart(): Promise<void> {
     await this.directory.removeFile(SESSION_START_PATH)

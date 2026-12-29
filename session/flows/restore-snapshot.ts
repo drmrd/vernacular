@@ -8,6 +8,7 @@ import { setAsideRefusedCopies } from '../handle/set-aside-refused-copies'
 import type { OpenedProject } from '../handle/read-for-open'
 import { storageUnavailable } from '../handle/thrown-failures'
 import { type FlowResult, flushFailed } from './flow-result'
+import { handOverWithStoredKept } from './keep-stored-before-restore'
 
 /** Why a recovered copy did not replace the open project, besides a failed flush or storage. */
 export type RestoreRefusal =
@@ -70,8 +71,10 @@ async function prepareRestore(current: DocumentHandle): Promise<Prepared> {
 
 /**
  * Replaces the open project with its recovered copy, or else its newest recovery snapshot. The
- * current handle writes what is unsaved and ends, and its lock passes to a new handle on the same
- * id, location, and store, so the lock is held at every moment and two handles never write at once.
+ * current handle writes what is unsaved, copies the stored project to the backups, and ends, and its
+ * lock passes to a new handle on the same id, location, and store, so the lock is held at every
+ * moment and two handles never write at once. When the storage lacks room for that copy or for the
+ * save of the restored document, nothing is replaced and the failure says so.
  * The restored document is saved at once; the result holds the new handle whatever that save's
  * outcome. Only a save that succeeds removes the recovered copy and the snapshots that are not newer
  * than it, so the next start does not offer them again, also when that save could write no snapshot
@@ -87,9 +90,9 @@ export async function restoreSnapshot(current: DocumentHandle): Promise<RestoreR
     return prepared
   }
   const { opened, session, internals } = prepared
-  const handedOver = await internals.handOver()
+  const handedOver = await handOverWithStoredKept(current, opened.project)
   if (!handedOver.ok) {
-    return flushFailed()
+    return 'failure' in handedOver ? handedOver : flushFailed()
   }
   const { request, store, build, records } = internals
   let handle: DocumentHandle
