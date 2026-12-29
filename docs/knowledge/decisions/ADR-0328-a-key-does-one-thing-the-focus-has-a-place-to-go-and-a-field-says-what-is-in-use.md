@@ -119,6 +119,10 @@ into three groups.
     here, such as a garden window on a bay facet, shows its own name. This adds to the rule for bay
     types, which showed the bare id.
 
+    Two lists keep the wording of an earlier record. A period reads "modern (not listed)", because any
+    text can be a period (ADR-0304). A porch material reads "Unknown material (slate)" and stands
+    before the known ones (ADR-0302). Both store nothing until the user picks another one.
+
 11. **A chord goes to the editor unless a text field has the focus.** A chord is Cmd or Ctrl without
     Alt, with a key that is one printable character other than Space. In a list, a checkbox, a radio
     button, or a slider it undoes, redoes, saves, copies, and opens the palette. Backspace, Delete,

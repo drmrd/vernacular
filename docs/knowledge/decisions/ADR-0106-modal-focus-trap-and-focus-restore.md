@@ -395,7 +395,10 @@ dialog too, and none of them runs a command.
 - `useKeybindings` cancels the browser default of a bound chord.
 - `useClaimBackspaceWhile` marks a Backspace as taken by the armed tool, so that the shortcut for
   deleting stands down.
+- `useFurnitureKeyboard` and `useChimneyToolKeys` mark R as taken while the tool can place something,
+  so that a walk beside the plan leaves the key alone (ADR-0330, decision 8). The turn itself runs in
+  a bubble-phase listener, which the trap holds back.
 - `useTransactionDrag` listens only during a drag. Escape cancels the drag and goes no further.
 
-A stop of propagation does not reach the other listeners on `window` itself, so these three also see
+A stop of propagation does not reach the other listeners on `window` itself, so all of these also see
 the repeats that the trap holds back.
