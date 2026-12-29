@@ -113,7 +113,7 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
   )) {
     group.add(mesh)
   }
-  addHeadBands(group, { ...input, footprints })
+  addHeadBands(group, { ...input, footprints: endFootprints })
   return group
 }
 
