@@ -247,7 +247,7 @@ function useActiveFloorGraph(): SceneGraph {
 function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers {
   const session = useEditorSession()
   const graph = useActiveFloorGraph()
-  const outdoor = useStoryWallFaces(graph.planGeometry?.[0])
+  const outdoor = useStoryWallFaces(graph)
   const buildingGraph = useSceneGraph()
   const activeFloorId = useActiveFloorId()
   const selection = useSelection()

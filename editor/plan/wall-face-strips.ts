@@ -16,6 +16,7 @@ import {
   type PlanarGraph,
   type Point,
   type WallFaceGap,
+  type WallFaceId,
   type WallFootprint,
   type WallSceneNode,
 } from '../../core'
@@ -43,7 +44,7 @@ export interface FacePlace {
   /** The raw wall id, without the scene-node prefix. */
   readonly wallId: string
   readonly side: 'left' | 'right'
-  /** The middle of the edge, measured from the start of the authored wall. */
+  /** The middle of the edge, or of its part between two cuts, from the start of the authored wall. */
   readonly alongMm: number
 }
 
@@ -52,35 +53,46 @@ export interface FaceStrip extends FacePlace {
   readonly ring: readonly Point[]
 }
 
+/** The distances from the start of an authored wall at which the strips of one of its sides end. */
+export type CutsBeside = (face: WallFaceId) => readonly number[]
+
+/** Which places have a strip. Without cuts, a place stands for its whole edge. */
+export interface StripChoice {
+  (place: FacePlace): boolean
+  readonly cutsBeside?: CutsBeside | undefined
+}
+
 /** The two ends of a graph edge. */
 interface EdgeRun {
   start: Point
   end: Point
 }
 
-/** One side of a graph edge, with what its strips are cut from. */
+/** One side of a graph edge between two cuts, with what its strips are cut from. */
 interface EdgeSide {
   place: FacePlace
   edgeIndex: number
   run: EdgeRun
+  /** Distances from the start of the edge. */
+  between: WallFaceGap
 }
 
 type FaceLine = readonly [Point, Point]
 
 const FACE_SIDES = ['left', 'right'] as const
 
-/** One strip for each standing stretch of each wanted side. */
+/** One strip for each standing stretch of each wanted side, or of its part between two cuts. */
 export function wallFaceStrips(
   walls: StripWalls,
   reach: StripReach,
-  wanted: (place: FacePlace) => boolean,
+  wanted: StripChoice,
 ): FaceStrip[] {
-  const sides = edgeSides(walls).filter(({ place }) => wanted(place))
+  const sides = edgeSides(walls, wanted.cutsBeside).filter(({ place }) => wanted(place))
   if (sides.length === 0) return []
   const thicknessByEdge = [...walls.thicknessByEdge]
   const inner = wallFaceOffsets(walls.graph, thicknessByEdge, reach.fromMm)
   const outer = wallFaceOffsets(walls.graph, thicknessByEdge, reach.toMm)
-  return sides.flatMap(({ place, edgeIndex, run }) => {
+  return sides.flatMap(({ place, edgeIndex, run, between }) => {
     const ring = ringBetween(
       lineOnSide(inner[edgeIndex] as WallFootprint, place.side),
       lineOnSide(outer[edgeIndex] as WallFootprint, place.side),
@@ -88,6 +100,10 @@ export function wallFaceStrips(
     )
     const gaps = walls.gapsByEdge[edgeIndex] as readonly WallFaceGap[]
     return solidSpans(distance(run.start, run.end), gaps)
+      .map(({ from, to }) => ({
+        from: Math.max(from, between.from),
+        to: Math.min(to, between.to),
+      }))
       .map((span) => ringOnSpan(ring, run, span))
       .filter((piece) => piece.length > 0)
       .map((piece) => ({ ...place, ring: piece }))
@@ -95,19 +111,29 @@ export function wallFaceStrips(
 }
 
 /** Both sides of every edge, in edge order. An edge runs the way its wall is drawn. */
-function edgeSides({ graph, walls }: StripWalls): EdgeSide[] {
+function edgeSides({ graph, walls }: StripWalls, cutsBeside: CutsBeside = () => []): EdgeSide[] {
   const wallById = new Map(walls.map((wall) => [strippedWallId(wall), wall]))
   return graph.edges.flatMap(({ a, b, wallId }, edgeIndex) => {
     const run = { start: graph.vertices[a] as Point, end: graph.vertices[b] as Point }
-    const alongMm = middleAlongWall(wallById.get(wallId) as WallSceneNode, run)
-    return FACE_SIDES.map((side) => ({ place: { wallId, side, alongMm }, edgeIndex, run }))
+    const { path } = wallById.get(wallId) as WallSceneNode
+    const startMm = projectPointOntoWall(pathStart(path), pathEnd(path), run.start)
+    return FACE_SIDES.flatMap((side) => {
+      const cuts = cutsBeside({ wallId, side }).map((cutMm) => cutMm - startMm)
+      return partsBetween(cuts, distance(run.start, run.end)).map((between) => ({
+        place: { wallId, side, alongMm: startMm + (between.from + between.to) / 2 },
+        edgeIndex,
+        run,
+        between,
+      }))
+    })
   })
 }
 
-/** How far the middle of an edge is from the start of its authored wall. */
-function middleAlongWall({ path }: WallSceneNode, { start, end }: EdgeRun): number {
-  const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }
-  return projectPointOntoWall(pathStart(path), pathEnd(path), middle)
+/** The parts of an edge between the cuts on it, or the whole edge. */
+function partsBetween(cuts: readonly number[], lengthMm: number): WallFaceGap[] {
+  const onEdge = cuts.filter((cutMm) => cutMm > 0 && cutMm < lengthMm).sort((a, b) => a - b)
+  const starts = [0, ...onEdge]
+  return starts.map((from, index) => ({ from, to: starts[index + 1] ?? lengthMm }))
 }
 
 function lineOnSide(corners: WallFootprint, side: FacePlace['side']): FaceLine {

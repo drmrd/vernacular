@@ -2,11 +2,13 @@ import { useMemo } from 'react'
 import {
   drawnIndoorFaces,
   outdoorFaces,
+  wallFaceCovers,
+  wallHeight,
   type FloorPlanGeometry,
   type OutdoorFace,
   type SceneGraph,
 } from '../../core'
-import { useEditorSession } from '../../bridge'
+import { useEditorSession, useProjectFinishRegions } from '../../bridge'
 import type { StoryOutdoorFaces } from './wall-face-finish'
 
 /** The outdoor faces of the story of this geometry, kept while the geometry is the same object. */
@@ -33,19 +35,23 @@ export function useOutdoorFaces(
 }
 
 /**
- * The outdoor faces of the story, with the stretches toward its rooms under the current paint. A
- * change of the paint alone does not look for the outdoor faces again.
+ * The outdoor faces of the story of this graph, with the stretches toward its rooms and the finish
+ * regions over both under the current paint. A change of the paint or of the regions alone does not
+ * look for the outdoor faces again.
  */
-export function useStoryWallFaces(
-  planGeometry: FloorPlanGeometry | undefined,
-): StoryOutdoorFaces | null {
+export function useStoryWallFaces({ planGeometry, walls }: SceneGraph): StoryOutdoorFaces | null {
+  const geometry = planGeometry?.[0]
+  const wallTopMm = Math.max(...walls.map(wallHeight))
+  const regions = useProjectFinishRegions()
   const { paint } = useEditorSession().getProject()
-  const outdoor = useStoryOutdoorFaces(planGeometry)
-  return useMemo(
-    () =>
-      planGeometry && outdoor
-        ? { ...outdoor, indoor: drawnIndoorFaces(planGeometry, paint) }
-        : null,
-    [planGeometry, outdoor, paint],
-  )
+  const outdoor = useStoryOutdoorFaces(geometry)
+  return useMemo(() => {
+    if (geometry === undefined || outdoor === null) return null
+    const input = { geometry, wallTopMm, regions, paint }
+    return {
+      ...outdoor,
+      indoor: drawnIndoorFaces(geometry, paint),
+      areas: { input, covers: wallFaceCovers(input) },
+    }
+  }, [geometry, outdoor, wallTopMm, regions, paint])
 }

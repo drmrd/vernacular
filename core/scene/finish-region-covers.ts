@@ -1,5 +1,6 @@
 import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
 import { withoutCornersOnSides } from '../geometry/convex-hull'
+import { nextOf } from '../geometry/convex-loop-rules'
 import { convexParts } from '../geometry/convex-parts'
 import { crossesItself } from '../geometry/ring-edges'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
@@ -62,6 +63,9 @@ interface StoryStretches {
   indoor: readonly IndoorFace[]
   outdoor: readonly OutdoorFace[]
 }
+
+/** The height above the floor at which the plan shows the finish of a wall face. */
+export const PLAN_FINISH_HEIGHT_MM = 1200
 
 const stretchesByGeometry = new WeakMap<FloorPlanGeometry, StoryStretches>()
 
@@ -253,4 +257,31 @@ export function wallFaceCovers(input: FinishRegionInput): WallFaceCovers[] {
       ),
     }))
     .filter(({ covers }) => covers.length > 0)
+}
+
+/**
+ * The two distances along the wall at which the outline of a convex piece passes a height, or none
+ * when it does not reach it. A piece reaches the height of its lowest edge but not of its highest,
+ * so of two pieces that meet at a height only the upper one reaches it.
+ */
+export function crossingsAtHeight(piece: FacePolygon, heightMm: number): number[] {
+  return piece.flatMap((from, index) => {
+    const to = nextOf(piece, index, from)
+    if (from.y <= heightMm === to.y <= heightMm) return []
+    return [from.x + ((heightMm - from.y) / (to.y - from.y)) * (to.x - from.x)]
+  })
+}
+
+/** The topmost cover that holds a place on a wall side, or undefined. */
+export function faceCoverAt(
+  covers: readonly WallFaceCovers[],
+  place: WallFaceId & { alongMm: number; heightMm: number },
+): FaceCover | undefined {
+  const holdsPlace = (piece: FacePolygon): boolean => {
+    const crossings = crossingsAtHeight(piece, place.heightMm)
+    return Math.min(...crossings) <= place.alongMm && place.alongMm <= Math.max(...crossings)
+  }
+  return covers
+    .find((face) => isSameFace(face, place))
+    ?.covers.find(({ pieces }) => pieces.some(holdsPlace))
 }
