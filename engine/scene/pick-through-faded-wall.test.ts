@@ -22,7 +22,7 @@ import { pickSceneAt } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { sceneOnce } from '../testing'
-import { pickedNames } from './pick-names-test-support'
+import { namesOf, pickedNames } from './pick-names-test-support'
 
 // A click goes through a wall that is past halfway down its fade toward about 10 percent
 // opacity, drawn that faint so the user can see into the room: neither the selection nor
@@ -300,7 +300,7 @@ const clickFarWallOnRamp = (standoff: number, drawnOpacity: number) => {
 
   room.root.updateMatrixWorld(true)
   const ndc = { x: 0, y: 0 }
-  return pickSceneAt({ raycaster: new THREE.Raycaster(), camera, root: room.root, ndc })
+  return namesOf(pickSceneAt({ raycaster: new THREE.Raycaster(), camera, root: room.root, ndc }))
 }
 
 describe('a click at a near wall part way along the distance ramp', () => {
