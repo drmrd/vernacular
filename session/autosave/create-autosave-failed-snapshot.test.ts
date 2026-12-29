@@ -197,6 +197,21 @@ describe('what createAutosave tells of the recovery copy of a write', () => {
     autosave.dispose()
   })
 
+  it('tells nothing without snapshots', async () => {
+    const onRecoveryCopy = vi.fn()
+    const session = createEditorSession(emptyProject())
+    const store = new InMemoryProjectStore()
+    const autosave = createAutosave({ session, store, projectId: PROJECT_ID, onRecoveryCopy })
+    session.dispatch(addFloor('Ground'))
+
+    await autosave.save()
+
+    expect(onRecoveryCopy).not.toHaveBeenCalled()
+    autosave.dispose()
+  })
+})
+
+describe('what a write of createAutosave removes', () => {
   it('removes nothing when the snapshot and the save both fail', async () => {
     const { session, autosave, save, order } = setUp(REJECTS)
     save.mockRejectedValue(new Error('disk full'))
@@ -219,16 +234,14 @@ describe('what createAutosave tells of the recovery copy of a write', () => {
     autosave.dispose()
   })
 
-  it('tells nothing without snapshots', async () => {
-    const onRecoveryCopy = vi.fn()
-    const session = createEditorSession(emptyProject())
-    const store = new InMemoryProjectStore()
-    const autosave = createAutosave({ session, store, projectId: PROJECT_ID, onRecoveryCopy })
+  it('frees room and saves again, then removes, when no snapshot fits and the save lacks room', async () => {
+    const { session, autosave, save, order } = setUpListening(REJECTS)
+    save.mockRejectedValueOnce(new DOMException('the storage is full', 'QuotaExceededError'))
     session.dispatch(addFloor('Ground'))
 
     await autosave.save()
 
-    expect(onRecoveryCopy).not.toHaveBeenCalled()
+    expect(order).toEqual(['writeSnapshot', 'releaseSpareCopies', 'save', 'missing', 'prune'])
     autosave.dispose()
   })
 })

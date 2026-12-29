@@ -6,13 +6,13 @@ import {
   createTestPorts,
   openOrThrow,
   placeDocument,
-  rename,
   storedName,
   workspaceRequest,
 } from './handle-test-kit'
 import type { TestPorts } from './handle-test-kit'
 import type { DocumentHandle } from './handle-types'
 import { limitRoom } from './limited-room-test-kit'
+import { renameAndSave } from './recovery-copy-test-kit'
 
 const NAME_BEFORE = 'Saved with room to spare'
 const FIRST_EDIT = 'The first edit with little room'
@@ -22,12 +22,6 @@ const SECOND_EDIT = 'The second edit with little room'
 const HALF_A_PLAN_FILE = 0.5
 const ONE_AND_A_HALF_PLAN_FILES = 1.5
 const THREE_AND_A_HALF_PLAN_FILES = 3.5
-
-/** Renames the project and saves it; gives the outcome of the save. */
-function renameAndSave(handle: DocumentHandle, name: string) {
-  rename(handle, name)
-  return handle.save()
-}
 
 /** The number of bytes of the stored plan file of the project `a`. */
 async function planFileLength(ports: TestPorts): Promise<number> {
