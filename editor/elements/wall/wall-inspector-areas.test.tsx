@@ -239,6 +239,21 @@ function openedOnTheEastWall() {
   return rendered
 }
 
+/** Draws three walls that make a second room of the ground floor, on the far side of its east wall. */
+function closeARoomEastOfTheEastWall(session: ReturnType<typeof renderWalls>['session']): void {
+  const corners = [
+    { x: 4000, y: 0 },
+    { x: 7000, y: 0 },
+    { x: 7000, y: 3000 },
+    { x: 4000, y: 3000 },
+  ]
+  corners.slice(1).forEach((end, index) => {
+    act(() => {
+      session.dispatch(addWall(GROUND_FLOOR_ID, corners[index]!, end))
+    })
+  })
+}
+
 describe('a chosen area that leaves the wall', () => {
   it('gives way to the walls of the room that is now along the wall', () => {
     const { session, surfaceSelection } = openedOnTheEastWall()
@@ -255,5 +270,21 @@ describe('a chosen area that leaves the wall', () => {
     const room = roomNodeAt(session.getProject(), { x: 3500, y: 1500 })
     expect(surfaceSelection.getActiveSurface()).toEqual(roomSurfaceRef('room-walls', room))
     expect(pressedNames()).toEqual(['A'])
+    expect(pressedScope()).toEqual([ALL_WALLS])
+  })
+
+  it('gives way to the room that closes against its outdoor side, and keeps that side', () => {
+    const { session, selectWall, surfaceSelection } = renderWalls(twoLoopsWithoutRecords())
+    seedArea(session, 'Sill band', 'outside')
+    const region = seededRegion(session, 'Sill band')
+    selectWall(`${GROUND_FLOOR_ID}-east`, finishRegionRef(region))
+    expect(pressedNames()).toEqual(['Outside'])
+
+    closeARoomEastOfTheEastWall(session)
+
+    const room = roomNodeAt(session.getProject(), { x: 5500, y: 1500 })
+    expect(surfaceSelection.getActiveSurface()).toEqual(roomSurfaceRef('room-walls', room))
+    expect(pressedNames()).toEqual(['B'])
+    expect(pressedScope()).toEqual([ALL_WALLS])
   })
 })
