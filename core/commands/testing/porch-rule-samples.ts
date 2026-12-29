@@ -185,6 +185,7 @@ export const PORCH_RULE_SAMPLES = [
   entry('porch/steps-id-taken', () =>
     addPorchSteps(FLOOR, PORCH, { ...flightOnMainPorch(), id: MAIN_FLIGHT }),
   ),
+  entry('porch/steps-in-the-way', () => addPorchSteps(FLOOR, PORCH, flightOnMainPorch())),
   entry('porch/no-such-steps', () => removePorchSteps(FLOOR, PORCH, NO_SUCH_STEPS)),
   entry('porch/roof-gutters-empty', () => setPorchRoofGutters(FLOOR, PORCH, {})),
   entry('porch/no-such-roof-side', () =>

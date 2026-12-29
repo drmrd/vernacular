@@ -70,6 +70,10 @@ const CANNOT_BE_STORED = new Map<RuleName, string>([
   ['porch/no-such-roof-side', 'judges the roof side that a command names'],
   ['porch/steps-id-taken', 'judges an added flight; a stored pair breaks porch/steps-unique-ids'],
   ['porch/steps-position', 'only a position that is no number breaks it, which the schema refuses'],
+  [
+    'porch/steps-in-the-way',
+    'judges the steps that a command places or changes; a stored project opens as it is',
+  ],
   ['bay/not-on-floor', 'judges the bay that a command names'],
   ['bay/no-such-facet', 'judges the facet that a command names'],
   ['bay/facet-named-once', 'judges the facets that a command lists'],
