@@ -37,7 +37,7 @@ sourceFiles:
     tests/architecture/app-reaches-stores-through-flows.test.ts,
   ]
 status: current
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # ADR-0318: Stored projects stay reachable when a store or a write fails
@@ -52,6 +52,8 @@ This record does not say what happens when a recovery snapshot cannot be written
 [[ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save]] does: the save runs without
 it. A first save can therefore run with no snapshot behind it. If the tab ends during that save, it
 leaves the empty plan file with no readable snapshot of decision 10, and the project does not open.
+When a save lacks room, that record lets it remove `session-start.json` and older rolling
+snapshots, but never the newest snapshot, so the readable snapshot of decision 10 stays.
 
 ## Context
 

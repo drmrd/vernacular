@@ -27,7 +27,7 @@ sourceFiles:
     app/use-project-actions.ts,
   ]
 status: current
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # ADR-0119: Write-ahead crash recovery
@@ -60,8 +60,13 @@ updated: 2026-12-28
 > Amended by [[ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save]] on
 > 2026-12-28. The order of the three steps stays, but the save no longer depends on the snapshot. As
 > first built, a snapshot that could not be written ended the write before the save. The save now
-> runs, no snapshot is removed in that write, and the app says that the recovery copy is missing. A
-> failed save still keeps its snapshot.
+> runs, and the app says that the recovery copy is missing. A failed save still keeps its snapshot.
+
+> Amended again by that record on 2026-12-29. A save that worked removes the snapshots whether or
+> not it wrote one of its own. A save that fails for lack of room removes `session-start.json` and
+> the rolling snapshots that are neither the newest by name nor the last one the open project
+> wrote, and runs once more. A handle that leaves its snapshots removes only `session-start.json`
+> then. The newest snapshot is never removed before a save has worked.
 
 Accepted, landed. Autosave now writes a recovery snapshot, saves the canonical project, then prunes the
 snapshot, in that order. A plain reload restores the latest edit silently from the canonical store. A
