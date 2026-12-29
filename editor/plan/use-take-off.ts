@@ -2,21 +2,21 @@ import { useRef } from 'react'
 import { flushSync } from 'react-dom'
 
 export const SCOPE_LABEL = 'Applies to'
-const CHOSEN_SCOPE_SELECTOR = `[aria-label="${SCOPE_LABEL}"] [aria-pressed="true"]`
 
 /** Runs what takes a finish off, and then moves the focus. */
 export type TakeOff = (clearFinish: () => void) => void
 
 /**
  * A button that takes a finish off leaves the inspector with it, so the focus moves to the chosen
- * option of "Applies to".
+ * option of the group with the label.
  */
-export function useTakeOff() {
+export function useTakeOff(groupLabel: string = SCOPE_LABEL) {
   const sectionRef = useRef<HTMLElement>(null)
   const takeOff: TakeOff = (clearFinish) => {
     // The chosen option can change with the finish, so the change has to be on screen first.
     flushSync(clearFinish)
-    sectionRef.current?.querySelector<HTMLElement>(CHOSEN_SCOPE_SELECTOR)?.focus()
+    const chosenOption = `[aria-label="${groupLabel}"] [aria-pressed="true"]`
+    sectionRef.current?.querySelector<HTMLElement>(chosenOption)?.focus()
   }
   return { sectionRef, takeOff }
 }
