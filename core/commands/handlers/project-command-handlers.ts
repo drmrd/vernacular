@@ -7,10 +7,10 @@ import {
   requireStoryHeightOf,
 } from '../../model/floor-rules'
 import { requireName } from '../../model/name-rules'
-import { withoutPaintEntry } from '../../model/paint'
 import { floorsWithStoryShifted } from '../../model/story-height'
 import type { Floor, PeriodId, Project, ProjectMeta, StyleTag } from '../../model/types'
-import { storyExteriorKey, withCladdingOfNeighbor } from '../../paint/story-paint'
+import { isFloorPaintKey } from '../../paint/floor-paint-keys'
+import { withCladdingOfNeighbor } from '../../paint/story-paint'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
@@ -44,6 +44,7 @@ import {
   type SetProjectPeriodParams,
   type SetProjectStyleParams,
 } from './floor-and-project-command-types'
+import { removePaintKeys } from './remove-paint-keys'
 import { replacePaint } from './replace-paint'
 import { requireFloor } from './require-floor'
 
@@ -96,7 +97,7 @@ const removeFloorHandler: CommandHandler<Project, RemoveFloorParams> = {
       )
     }
     state.floors = state.floors.filter((floor) => floor.id !== params.floorId)
-    replacePaint(state, withoutPaintEntry(state.paint, storyExteriorKey(params.floorId)))
+    removePaintKeys(state, (key) => isFloorPaintKey(key, params.floorId))
     removeFinishRegionsOfFloor(state, params.floorId)
   },
 }
