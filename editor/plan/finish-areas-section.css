@@ -42,7 +42,8 @@
 }
 
 /* The ring that the chosen pattern swatch has. */
-.finish-areas__name[aria-pressed='true'] {
+.finish-areas__name[aria-pressed='true'],
+.finish-areas__part[aria-pressed='true'] {
   border-color: var(--color-indicator);
   box-shadow: 0 0 0 1px var(--color-indicator);
 }

@@ -1,12 +1,17 @@
+import { useState } from 'react'
 import type { FinishRegion, HeightRef, UnitPreferences, WallFaceId } from '../../core'
 import type { Band } from '../paint/finish-area-shapes'
+import { FinishAreaParts, type FinishAreaPartsProps } from './finish-area-parts'
 import { FinishAreaWalls, type NamedWall } from './finish-area-walls'
 import { MeasureField } from './measure-field'
 import { measuredFrom } from './measured-from'
 import { NameField } from './name-field'
 import type { LiveEntryEdit } from './use-live-entry'
 
-export interface FinishAreaFieldsProps {
+export interface FinishAreaFieldsProps extends Pick<
+  FinishAreaPartsProps,
+  'problems' | 'shapes' | 'focusAfterChange'
+> {
   region: FinishRegion
   /** The walls of the scope in order. */
   walls: readonly NamedWall[]
@@ -65,7 +70,10 @@ const BAND_EDGES = [
   { edge: 'top', label: 'To' },
 ] as const
 
-interface BandFieldsProps extends Omit<FinishAreaFieldsProps, 'region' | 'edit' | 'onUpdate'> {
+interface BandFieldsProps extends Pick<
+  FinishAreaFieldsProps,
+  'walls' | 'preferences' | 'words' | 'scopeHeightMm' | 'onPointAtWall'
+> {
   band: Band
   edit: LiveEntryEdit
   onType: (changes: Partial<Band>) => void
@@ -98,17 +106,58 @@ function BandFields({ band, walls, onType, onChange, onPointAtWall, ...heights }
   )
 }
 
-/** The name of an area, and the heights and the walls of its band. */
+interface PartFieldsProps extends Omit<FinishAreaFieldsProps, 'edit' | 'onUpdate'> {
+  edit: LiveEntryEdit
+  /** Takes the parts while a length of one is typed. */
+  onType: (parts: FinishRegion['parts']) => void
+  onChange: (parts: FinishRegion['parts']) => void
+}
+
+/** The parts of an area, and the heights and the walls of the chosen one. */
+function PartFields({
+  region,
+  problems,
+  shapes,
+  focusAfterChange,
+  onType,
+  onChange,
+  ...fields
+}: PartFieldsProps) {
+  const { parts } = region
+  const [lastChosen, setLastChosen] = useState(0)
+  // An undo can take the chosen part away.
+  const chosen = Math.min(lastChosen, parts.length - 1)
+  const part = parts[chosen]
+  const withBand = (band: Band): FinishRegion['parts'] =>
+    parts.map((other) => (other === part ? band : other))
+  return (
+    <>
+      <FinishAreaParts
+        {...{ region, chosen, problems, shapes, focusAfterChange, onChange }}
+        walls={fields.walls}
+        onChoose={setLastChosen}
+      />
+      {part?.kind === 'band' && (
+        <BandFields
+          {...fields}
+          key={chosen}
+          band={part}
+          onType={(changes) => onType(withBand({ ...part, ...changes }))}
+          onChange={(changes) => onChange(withBand({ ...part, ...changes }))}
+        />
+      )}
+    </>
+  )
+}
+
+/** The name of an area and the fields of its parts. */
 export function FinishAreaFields({
-  region: { id, name = '', parts },
+  region,
   edit = ENDS_NOTHING,
   onUpdate,
   ...fields
 }: FinishAreaFieldsProps) {
-  const band = parts.find((part): part is Band => part.kind === 'band')
-  const withBand = (changes: Partial<Band>): Pick<FinishRegion, 'parts'> => ({
-    parts: parts.map((part) => (part === band ? { ...band, ...changes } : part)),
-  })
+  const { id, name = '' } = region
   const update = (changes: Parameters<typeof onUpdate>[1]): void => {
     onUpdate(id, changes)
     edit.commit()
@@ -120,15 +169,11 @@ export function FinishAreaFields({
         name={name}
         onCommit={(typed) => update({ name: typed })}
       />
-      {band !== undefined && (
-        <BandFields
-          {...fields}
-          band={band}
-          edit={edit}
-          onType={(changes) => onUpdate(id, withBand(changes))}
-          onChange={(changes) => update(withBand(changes))}
-        />
-      )}
+      <PartFields
+        {...{ ...fields, region, edit }}
+        onType={(parts) => onUpdate(id, { parts })}
+        onChange={(parts) => update({ parts })}
+      />
     </>
   )
 }

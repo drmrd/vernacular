@@ -1,15 +1,23 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
 import type { FinishRegion, FinishRegionProblem } from '../../core'
-import { Button, useMenuButton } from '../design-system'
-import '../design-system/menu-surface.css'
+import { Button } from '../design-system'
 import { areaNameOf, type StartingShape } from '../paint/finish-area-shapes'
+import { AddShapeMenu } from './add-shape-menu'
 import { FinishAreaFields, type FinishAreaFieldsProps } from './finish-area-fields'
 import './finish-section.css'
 import './finish-areas-section.css'
 
-export interface FinishAreasSectionProps extends Omit<FinishAreaFieldsProps, 'region'> {
+interface ListedArea {
+  region: FinishRegion
+  problems: readonly FinishRegionProblem[]
+}
+
+export interface FinishAreasSectionProps extends Omit<
+  FinishAreaFieldsProps,
+  'region' | 'problems' | 'focusAfterChange'
+> {
   /** The areas with a part on the chosen surface, topmost first, each with its problems. */
-  areas: readonly { region: FinishRegion; problems: readonly FinishRegionProblem[] }[]
+  areas: readonly ListedArea[]
   activeAreaId: string | undefined
   shapes: readonly StartingShape[]
   /** Whether an area has a finish. Without it, no area reads as unfinished. */
@@ -57,52 +65,22 @@ function useFocusAfterChange(
   }
 }
 
-function AddArea({ shapes, onAdd }: Pick<FinishAreasSectionProps, 'shapes' | 'onAdd'>) {
-  const menu = useMenuButton<HTMLDivElement>()
-  function answerKey(event: KeyboardEvent): void {
-    menu.menuProps.onKeyDown(event)
-    // Escape closes the list and does not also clear the selection of the plan.
-    if (event.key === 'Escape') event.stopPropagation()
-  }
-  return (
-    <div ref={menu.containerRef}>
-      <Button data-area-control={ADD_CONTROL} {...menu.triggerProps}>
-        Add an area
-      </Button>
-      {menu.open && (
-        <ul className="ds-menu-surface" {...menu.menuProps} onKeyDown={answerKey}>
-          {shapes.map((shape) => (
-            <li key={shape.id} role="none">
-              <Button
-                role="menuitem"
-                className="ds-menu-surface__row finish-areas__shape"
-                onClick={() => {
-                  onAdd(shape)
-                  menu.close()
-                }}
-              >
-                <span>{shape.label}</span>
-                <span className="finish-section__hint">{shape.description}</span>
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
+/** Whether every part of an area has a problem. */
+function isNotDrawn({ region, problems }: ListedArea): boolean {
+  return region.parts.every((_, index) => problems.some(({ partIndex }) => partIndex === index))
 }
 
 interface AreaRowProps extends Pick<FinishAreasSectionProps, 'onChoose' | 'onMove' | 'onRemove'> {
-  region: FinishRegion
+  area: ListedArea
   isChosen: boolean
   isUnfinished: boolean
   isFirst: boolean
   isLast: boolean
 }
 
-function AreaRow({ region, isChosen, isUnfinished, isFirst, isLast, ...actions }: AreaRowProps) {
-  const { id } = region
-  const name = areaNameOf(region)
+function AreaRow({ area, isChosen, isUnfinished, isFirst, isLast, ...actions }: AreaRowProps) {
+  const { id } = area.region
+  const name = areaNameOf(area.region)
   return (
     <li className="finish-areas__row">
       <Button
@@ -112,6 +90,7 @@ function AreaRow({ region, isChosen, isUnfinished, isFirst, isLast, ...actions }
         onClick={() => actions.onChoose(id)}
       >
         {name}
+        {isNotDrawn(area) && <span className="finish-section__hint"> not drawn</span>}
       </Button>
       {isUnfinished && <span className="finish-section__hint">no finish yet</span>}
       {!isFirst && (
@@ -151,6 +130,7 @@ function useFocusedActions({
   const ids = areas.map(({ region }) => region.id)
   return {
     sectionRef,
+    focusAfterChange,
     add(shape: StartingShape): void {
       focusAfterChange((next) => next.filter((id) => !ids.includes(id)).map((id) => `choose ${id}`))
       onAdd(shape)
@@ -174,7 +154,7 @@ interface AreaListProps extends Pick<
   FinishAreasSectionProps,
   'areas' | 'onChoose' | 'onMove' | 'onRemove'
 > {
-  chosen: FinishRegion | undefined
+  chosen: ListedArea | undefined
   isUnfinished: (region: FinishRegion) => boolean
 }
 
@@ -189,18 +169,33 @@ function AreaList({ areas, chosen, isUnfinished, ...actions }: AreaListProps) {
   }
   return (
     <ul className="finish-areas__list" aria-label="Areas">
-      {areas.map(({ region }, index) => (
+      {areas.map((area, index) => (
         <AreaRow
-          key={region.id}
-          region={region}
-          isChosen={region === chosen}
-          isUnfinished={isUnfinished(region)}
+          key={area.region.id}
+          area={area}
+          isChosen={area === chosen}
+          isUnfinished={isUnfinished(area.region)}
           isFirst={index === 0}
           isLast={index === areas.length - 1}
           {...actions}
         />
       ))}
     </ul>
+  )
+}
+
+interface ChosenAreaProps extends FinishAreaFieldsProps {
+  isUnfinished: boolean
+}
+
+function ChosenArea({ isUnfinished, ...fields }: ChosenAreaProps) {
+  return (
+    <>
+      <FinishAreaFields {...fields} />
+      {isUnfinished && (
+        <p className="finish-section__hint">Choose a color or a covering for this area.</p>
+      )}
+    </>
   )
 }
 
@@ -216,16 +211,23 @@ export function FinishAreasSection({
   onRemove,
   ...fields
 }: FinishAreasSectionProps) {
-  const { sectionRef, add, move, remove } = useFocusedActions({ areas, onAdd, onMove, onRemove })
+  const actions = useFocusedActions({ areas, onAdd, onMove, onRemove })
+  const { sectionRef, focusAfterChange, add, move, remove } = actions
   const isUnfinished = (region: FinishRegion): boolean => isFinished?.(region) === false
-  const chosen = areas.find(({ region }) => region.id === activeAreaId)?.region
+  const chosen = areas.find(({ region }) => region.id === activeAreaId)
   return (
     <div ref={sectionRef} className="finish-areas" onKeyDown={keepRemovalKeys}>
       <AreaList {...{ areas, chosen, isUnfinished, onChoose }} onMove={move} onRemove={remove} />
-      <AddArea shapes={shapes} onAdd={add} />
-      {chosen !== undefined && <FinishAreaFields {...fields} key={chosen.id} region={chosen} />}
-      {chosen !== undefined && isUnfinished(chosen) && (
-        <p className="finish-section__hint">Choose a color or a covering for this area.</p>
+      <AddShapeMenu label="Add an area" areaControl={ADD_CONTROL} shapes={shapes} onAdd={add} />
+      {chosen !== undefined && (
+        <ChosenArea
+          {...fields}
+          {...chosen}
+          key={chosen.region.id}
+          shapes={shapes}
+          isUnfinished={isUnfinished(chosen.region)}
+          focusAfterChange={(controls) => focusAfterChange(() => controls)}
+        />
       )}
     </div>
   )
