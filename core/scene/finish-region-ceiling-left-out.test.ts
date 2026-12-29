@@ -1,8 +1,10 @@
 // What the covers of a ceiling leave out: pieces, strips, parts, regions, and rooms with nothing.
 
 import { describe, expect, it } from 'vitest'
+import { rotatePoint } from '../geometry/point'
 import { ceilingCovers, finishRegionRef } from '../index'
 import type { FinishRegionPart } from '../model/finish-regions'
+import type { Point } from '../model/types'
 import {
   border,
   ceiling,
@@ -29,6 +31,9 @@ import { HOUSE_WALLS, wall } from './outdoor-faces-test-support'
 
 const SOUTH = side('south', 'left')
 const NORTH = side('north', 'left')
+
+const HOUSE_ANGLE = (33 * Math.PI) / 180
+const turn = (point: Point) => rotatePoint(point, { x: 0, y: 0 }, HOUSE_ANGLE)
 
 describe('ceilingCovers', () => {
   it('has no empty piece for a part of the room that an outline does not reach', () => {
@@ -75,6 +80,21 @@ describe('ceilingCovers', () => {
     const part: FinishRegionPart = { kind: 'ceiling-outline', corners }
 
     expect(ceilingCovers(roomInput([ceiling(part)]))).toEqual([])
+  })
+
+  it('has no cover for a line between two names of one corner in a house that stands at an angle', () => {
+    const walls = HOUSE_WALLS.map((each) => ({
+      ...each,
+      start: turn(each.start),
+      end: turn(each.end),
+    }))
+    const line = {
+      from: pointOn(SOUTH, atEnd(0)),
+      to: pointOn(side('east', 'left'), atStart(0)),
+    }
+    const part: FinishRegionPart = { kind: 'ceiling-side', lines: [line] }
+
+    expect(ceilingPieces(roomInput([ceiling(part)], walls))).toEqual([])
   })
 
   it('leaves out a region with nothing on the ceiling, and a room with no cover', () => {
