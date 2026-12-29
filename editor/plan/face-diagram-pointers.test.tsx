@@ -126,6 +126,8 @@ describe('a drag in a face diagram whose pointer goes away', () => {
     pointer.move(top, { x: 1700, y: 1800 })
 
     pointer.down(left, { x: 400, y: 1500 })
+    // A browser then takes the capture from the first handle, which jsdom does not do by itself.
+    pointer.loseCapture(top)
     expect(top).toHaveAttribute('aria-valuenow', '2100')
     pointer.move(left, { x: 800, y: 1500 })
     pointer.up(left, { x: 800, y: 1500 })
