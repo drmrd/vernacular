@@ -5,6 +5,7 @@ import { press, textField, typeAndPause } from '../elements/live-inspector-test-
 import {
   areaOf,
   bandOf,
+  DADO_HEIGHT,
   EAST,
   NORTH,
   SOUTH,
@@ -72,13 +73,18 @@ describe('the heights of a band', () => {
   it.each([
     ['below the ceiling', 'top'],
     ['from the middle', 'center'],
-  ])('measures a height %s when that is chosen', async (choice, from) => {
-    const { onUpdate } = renderAreas()
+  ])(
+    'measures a height %s and keeps its number in a scope with no known height',
+    async (choice, from) => {
+      const { onUpdate } = renderAreas()
 
-    await typingUser().selectOptions(reference('To'), choice)
+      await typingUser().selectOptions(reference('To'), choice)
 
-    expect(onUpdate.mock.calls.at(-1)?.[1].parts?.[0]).toMatchObject({ top: { from } })
-  })
+      expect(onUpdate.mock.calls.at(-1)?.[1].parts?.[0]).toMatchObject({
+        top: { from, mm: DADO_HEIGHT.mm },
+      })
+    },
+  )
 
   it.each<[string, HeightRef, HeightRef]>([
     ['from the middle', { from: 'bottom', mm: 900 }, { from: 'center', mm: -300 }],

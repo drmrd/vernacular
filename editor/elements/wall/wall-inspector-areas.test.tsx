@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { act, screen } from '@testing-library/react'
 import {
+  addWall,
   createWall,
   finishRegionRef,
   roomSurfaceRef,
@@ -15,7 +16,10 @@ import {
   roomNodeAt,
   twoRoomProject,
 } from '../../../core/commands/testing/room-finish-fixtures'
-import { GROUND_FLOOR_ID } from '../../../core/commands/testing/room-record-fixtures'
+import {
+  GROUND_FLOOR_ID,
+  twoLoopsWithoutRecords,
+} from '../../../core/commands/testing/room-record-fixtures'
 import { ALL_WALLS, THIS_WALL } from '../../plan/indoor-wall-test-support'
 import { installFakeClock } from '../../plan/live-field-test-support'
 import {
@@ -223,5 +227,33 @@ describe('the undo of the adding of the chosen area of a wall', () => {
 
     expectListWithNoneChosen()
     expect(rendered.surfaceSelection.getActiveSurface()).toEqual(storyExteriorRef(GROUND_FLOOR_ID))
+  })
+})
+
+/** A house of one room with a wainscot, its east wall opened on that area. */
+function openedOnTheEastWall() {
+  const rendered = renderWalls(twoLoopsWithoutRecords())
+  seedArea(rendered.session, 'Dado', { x: 2000, y: 1500 })
+  const region = seededRegion(rendered.session, 'Dado')
+  rendered.selectWall(`${GROUND_FLOOR_ID}-east`, finishRegionRef(region))
+  return rendered
+}
+
+describe('a chosen area that leaves the wall', () => {
+  it('gives way to the walls of the room that is now along the wall', () => {
+    const { session, surfaceSelection } = openedOnTheEastWall()
+    expect(pressedNames()).toEqual(['A'])
+
+    act(() => {
+      session.dispatch(addWall(GROUND_FLOOR_ID, { x: 3000, y: 0 }, { x: 3000, y: 3000 }))
+    })
+
+    // The record of the room stays with the west part, which the east wall does not face.
+    const { scope } = seededRegion(session, 'Dado')
+    const westRoom = roomNodeAt(session.getProject(), { x: 1500, y: 1500 })
+    expect(scope).toEqual({ kind: 'room', roomRecordId: westRoom.recordId })
+    const room = roomNodeAt(session.getProject(), { x: 3500, y: 1500 })
+    expect(surfaceSelection.getActiveSurface()).toEqual(roomSurfaceRef('room-walls', room))
+    expect(pressedNames()).toEqual(['A'])
   })
 })
