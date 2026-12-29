@@ -3,6 +3,7 @@ import { act, screen } from '@testing-library/react'
 import {
   addFinishRegion,
   finishRegionRef,
+  type FaceRun,
   type FinishRegion,
   type FinishRegionPart,
   type Project,
@@ -25,7 +26,8 @@ import { renderWithRoomSelected } from './room-inspector-walls-test-support'
 
 installFakeClock()
 
-const SOUTH_RUN = alongSpans({ wallId: `${GROUND_FLOOR_ID}-south`, side: 'left' })
+const SOUTH_SPANS = [{ wallId: `${GROUND_FLOOR_ID}-south`, side: 'left' as const }]
+const SOUTH_RUN = alongSpans(...SOUTH_SPANS)
 const borderPart: FinishRegionPart = { kind: 'ceiling-band', run: { kind: 'all' }, depthMm: 450 }
 
 /** A wrap has a part on the south wall and then one on the ceiling along it. */
@@ -49,6 +51,28 @@ function regionNamed(project: Project, name: string): FinishRegion {
   return project.finishRegions!.find((region) => region.name === name)!
 }
 
+const storedNames = (project: Project) => project.finishRegions!.map(({ name }) => name)
+
+/** The areas as the list shows them, the topmost first, read from their remove buttons. */
+function listed(): string[] {
+  return screen
+    .getAllByRole('button', { name: /^Remove / })
+    .map((one) => (one.getAttribute('aria-label') ?? one.textContent ?? '').slice('Remove '.length))
+}
+
+/** Strips of ceiling on chosen walls, of which the attic wall is not a wall of the room. */
+const ATTIC = { wallId: 'attic', side: 'left' as const }
+const stripAlong = (run: FaceRun): FinishRegionPart => ({ kind: 'ceiling-band', run, depthMm: 300 })
+const HALF_LOST = stripAlong({ kind: 'faces', spans: [...SOUTH_SPANS, ATTIC] })
+const LOST = stripAlong({ kind: 'faces', spans: [ATTIC] })
+
+function addArea(session: EditorSession, name: string, part: FinishRegionPart): void {
+  const target = { kind: 'room' as const, room: roomNodeAt(session.getProject(), LEFT_POINT) }
+  act(() => {
+    session.dispatch(addFinishRegion({ id: name.toLowerCase(), name, parts: [part], target }))
+  })
+}
+
 /** The inspector with the left room selected, which has an area of each kind. */
 function renderWithAreas() {
   const rendered = renderWithRoomSelected(twoRoomProject())
@@ -68,6 +92,45 @@ describe('the areas that "An area" lists for a surface of a room', () => {
 
     for (const name of listed) expect(areaRow(name)).toBeInTheDocument()
     expect(areaRowIfAny(absent)).not.toBeInTheDocument()
+  })
+})
+
+describe('a move of an area in the list of the walls', () => {
+  // The room stores Dado, Cornice, and Wrap in this order, and Cornice is on the ceiling only.
+  it.each([
+    { move: 'Move Dado up', stored: ['Cornice', 'Wrap', 'Dado'] },
+    { move: 'Move Wrap down', stored: ['Wrap', 'Dado', 'Cornice'] },
+  ])(
+    'goes past the next area that the list shows with one press of $move, in one undo step',
+    async ({ move, stored }) => {
+      const { session, current } = renderWithAreas()
+      await click(button('Walls'))
+      await click(button('An area'))
+      expect(listed()).toEqual(['Wrap', 'Dado'])
+
+      await click(button(move))
+
+      expect(listed()).toEqual(['Dado', 'Wrap'])
+      expect(storedNames(current())).toEqual(stored)
+      act(() => {
+        session.undo()
+      })
+      expect(storedNames(current())).toEqual(['Dado', 'Cornice', 'Wrap'])
+    },
+  )
+})
+
+describe('the row of a strip of ceiling on chosen walls', () => {
+  it('reads "not drawn" only when none of its walls is a wall of the room', async () => {
+    const { session } = renderWithRoomSelected(twoRoomProject())
+    addArea(session, 'Soffit', HALF_LOST)
+    addArea(session, 'Cove', LOST)
+
+    await click(button('Ceiling'))
+    await click(button('An area'))
+
+    expect(areaRow('Soffit')).not.toHaveTextContent('not drawn')
+    expect(areaRow('Cove')).toHaveTextContent(/Cove.*not drawn/)
   })
 })
 

@@ -1,13 +1,19 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import type { FinishRegionPart } from '../../../core'
 import { regionKey } from '../../../core/commands/testing/finish-region-fixture'
 import type { EditorSession } from '../../../session'
+import {
+  cornerHandle,
+  restoreDrawingBox,
+  stubDrawingBox,
+} from '../../plan/face-diagram-test-support'
 import { installFakeClock } from '../../plan/live-field-test-support'
 import { PALETTE_COLOR } from '../../plan/room-finish-section-fixtures-test-support'
 import { button } from '../../plan/room-finish-section-test-support'
 import { typeAndPause } from '../live-inspector-test-support'
 import { click, onlyRegion } from '../room/room-inspector-areas-test-support'
+import { keyOn } from './wall-inspector-area-diagram-test-support'
 import {
   addShape,
   chooseAnArea,
@@ -69,6 +75,48 @@ describe('"Wrap onto the ceiling" on a wall', () => {
     const { wall, ceiling } = wallAndCeiling(session)
     expect(wall).toEqual(panel)
     expect(ceiling).toEqual({ kind: 'ceiling-band', run: wall.run, depthMm: 600 })
+  })
+})
+
+describe('a custom shape on a wall with a strip of the ceiling added', () => {
+  beforeEach(stubDrawingBox)
+  afterEach(restoreDrawingBox)
+
+  /** The two parts of the only area: the outline on the wall, and then the strip of ceiling. */
+  function outlineAndCeiling(session: EditorSession) {
+    const [outline, ceiling, ...others] = onlyRegion(session.getProject()).parts
+    if (outline?.kind !== 'outline' || ceiling?.kind !== 'ceiling-band' || others.length > 0) {
+      throw new Error('expected an outline and then one strip of ceiling')
+    }
+    return { outline, ceiling }
+  }
+
+  async function withBothParts() {
+    const rendered = await onTheSouthWall()
+    await addShape('Custom shape')
+    await addPart('Wrap onto the ceiling')
+    return rendered
+  }
+
+  it('has the strip 600 deep along the whole wall of the shape', async () => {
+    const { session } = await withBothParts()
+
+    const run = { kind: 'faces', spans: [{ wallId: 'south', side: 'left' }] }
+    expect(outlineAndCeiling(session).ceiling).toEqual({ kind: 'ceiling-band', run, depthMm: 600 })
+  })
+
+  it('keeps the diagram of the shape, where a key still moves a corner', async () => {
+    const { session } = await withBothParts()
+    const before = outlineAndCeiling(session)
+    await click(button('Part 1, outline'))
+
+    await keyOn(cornerHandle(1), '{ArrowRight}')
+
+    const { outline, ceiling } = outlineAndCeiling(session)
+    const [first, ...others] = before.outline.corners
+    expect(first?.along).toEqual({ from: 'start', mm: 600 })
+    expect(outline.corners).toEqual([{ ...first, along: { from: 'start', mm: 590 } }, ...others])
+    expect(ceiling).toEqual(before.ceiling)
   })
 })
 
