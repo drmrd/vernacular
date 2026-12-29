@@ -226,15 +226,15 @@ describe('wallFaceLines where a stub inside a thick wall ends on the start of it
     expect(tooShort).toEqual([])
   })
 
-  it('gives a chimney beside the start of the face a finite pose', () => {
+  it('stands a chimney beside the start of the face flush on the face that is left', () => {
     const pose = chimneyPoseAgainstWall(at(-60, THICK_HALF_MM), {
       faces,
       toleranceMm: SNAP_RADIUS_MM,
     })!
 
-    expect([pose.position.x, pose.position.y, pose.rotation].filter(Number.isFinite)).toHaveLength(
-      3,
-    )
+    expect(pose.position.x).toBeCloseTo(-THICK_HALF_MM)
+    expect(pose.position.y).toBeCloseTo(THICK_HALF_MM)
+    expect(pose.rotation).toBeCloseTo(Math.PI / 2)
   })
 })
 
