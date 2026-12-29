@@ -1,8 +1,10 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { roomSurfaceRef, surfaceKey, type SurfaceRef } from '../../core'
+import { roomSurfaceRef, surfaceKey, worldToPlan, type SurfaceRef } from '../../core'
 import { HOUSE_CEILING_HEIGHT_MM } from '../../core/bay/bay-house-test-support'
+import { border } from '../../core/scene/finish-region-ceiling-covers-test-support'
+import { WIDE_ROOM, WIDE_ROOM_CENTER, stackAt } from '../../core/scene/room-cut-test-support'
 import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
 import { structureOf } from '../scene-view/element-builder-test-support'
 import { materialGroups, readPositions } from '../testing'
@@ -19,8 +21,10 @@ import {
 } from './ceiling-regions-test-support'
 import { addEdgeOverlay } from './edge-overlay'
 import { RecordingProvider, materialNameOf } from './recording-provider-test-support'
-import { wainscotHouse } from './region-wall-sections-test-support'
+import { partitionedHouse } from './indoor-wall-faces-test-support'
+import { addRegion, wainscotHouse } from './region-wall-sections-test-support'
 import { buildRoomShell } from './room-builder'
+import { roomWith } from './room-cut-test-support'
 import { planSurfaceUvs } from './surface-uvs'
 
 /** The left room of the house with a border, as built and as its story has it. */
@@ -56,6 +60,91 @@ describe('the ceiling of a room with a border region', () => {
 
     const ceiling = materialNameOf('base', roomSurfaceRef('room-ceiling', right))
     expect(ceilingAreas(beside)).toEqual({ [ceiling]: LEFT_CEILING_CM2 })
+  })
+})
+
+describe('the ceiling of a room that a region covers whole', () => {
+  it('is one mesh with one material that draws and names the region', () => {
+    const project = partitionedHouse()
+    const region = addRegion(project, { id: 'whole', part: border(3000) })
+
+    const room = builtRoom(project, roomsOf(project).left, { materials: new RecordingProvider() })
+
+    expect(ceilingAreas(room)).toEqual({ [materialNameOf('base', region)]: LEFT_CEILING_CM2 })
+    const mesh = ceilingMeshOf(room)
+    expect(Array.isArray(mesh.material)).toBe(false)
+    expect(mesh.userData.surface).toEqual(region)
+  })
+})
+
+/** The left ceiling inside a border of 450 mm, and on the border of 200 mm along its edge. */
+const INSIDE_BORDER_CM2 = 146_025
+const NARROW_BORDER_CM2 = 37_200
+
+describe('the ceiling of a room with two regions that overlap', () => {
+  it('draws the later region on top of the earlier one', () => {
+    const { project, region: cornice } = borderHouse()
+    const inner = addRegion(project, { id: 'inner', part: border(200) })
+    const { left } = roomsOf(project)
+
+    const room = builtRoom(project, left, { materials: new RecordingProvider() })
+
+    expect(ceilingAreas(room)).toEqual({
+      [materialNameOf('base', inner)]: NARROW_BORDER_CM2,
+      [materialNameOf('base', cornice)]: BORDER_CM2 - NARROW_BORDER_CM2,
+      [materialNameOf('base', roomSurfaceRef('room-ceiling', left))]: INSIDE_BORDER_CM2,
+    })
+  })
+
+  it('draws nothing of an earlier region that the later one hides', () => {
+    const project = partitionedHouse()
+    addRegion(project, { id: 'inner', part: border(200) })
+    const cornice = addRegion(project, { id: 'cornice', part: border() })
+    const { left } = roomsOf(project)
+
+    const room = builtRoom(project, left, { materials: new RecordingProvider() })
+
+    expect(ceilingAreas(room)).toEqual({
+      [materialNameOf('base', cornice)]: BORDER_CM2,
+      [materialNameOf('base', roomSurfaceRef('room-ceiling', left))]: INSIDE_BORDER_CM2,
+    })
+  })
+})
+
+/** Half of the clear room of 5886 by 3886 mm less the stack of 610 by 610 mm in its middle. */
+const HALF_CUT_CEILING_CM2 = 112_504
+const STACK = { west: 2695, east: 3305, south: 1695, north: 2305 }
+
+describe('the ceiling of a room that a chimney stack cuts, under a cover that reaches the stack', () => {
+  it('leaves the ceiling open at the stack in the cover and beside it', () => {
+    const node = roomWith(WIDE_ROOM, [stackAt(WIDE_ROOM_CENTER)])
+    const region: SurfaceRef = { kind: 'finish-region', regionId: 'half', scope: 'room' }
+    const west = [
+      { x: 0, y: 0 },
+      { x: WIDE_ROOM_CENTER.x, y: 0 },
+      { x: WIDE_ROOM_CENTER.x, y: 9000 },
+      { x: 0, y: 9000 },
+    ]
+
+    const room = buildRoomShell(node, new RecordingProvider(), {
+      ceilingCovers: [{ surface: region, pieces: [west] }],
+    })
+
+    expect(ceilingAreas(room)).toEqual({
+      [materialNameOf('base', region)]: HALF_CUT_CEILING_CM2,
+      [materialNameOf('base', roomSurfaceRef('room-ceiling', node))]: HALF_CUT_CEILING_CM2,
+    })
+    const centers = ceilingTriangles(room).map(({ corners }) =>
+      worldToPlan(
+        corners
+          .reduce((sum, corner) => sum.add(corner), new THREE.Vector3())
+          .divideScalar(corners.length),
+      ),
+    )
+    const inStack = centers.filter(
+      ({ x, y }) => x > STACK.west && x < STACK.east && y > STACK.south && y < STACK.north,
+    )
+    expect(inStack).toEqual([])
   })
 })
 
