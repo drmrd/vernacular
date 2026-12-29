@@ -6,6 +6,7 @@ import {
   assignSurfaceTreatment,
   builtinCladdingPatterns,
   builtinFloorPatterns,
+  builtinInteriorWallCoverings,
   builtinRoofingPatterns,
   exteriorRegionRef,
   getEntry,
@@ -29,6 +30,7 @@ const DECK_REF: SurfaceRef = { kind: 'roof-deck', roofId: 'roof-1' }
 const WALL_REF: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
 const ROOM_FLOOR_REF = roomSurfaceAt(twoRoomProject(), LEFT_POINT)
 const ROOM_CEILING_REF = roomSurfaceAt(twoRoomProject(), LEFT_POINT, 'room-ceiling')
+const ROOM_WALLS_REF = roomSurfaceAt(twoRoomProject(), LEFT_POINT, 'room-walls')
 const OUTDOOR_FACE_REF = exteriorRegionRef('wall-1', 'left')
 const STORY_EXTERIOR_REF: SurfaceRef = { kind: 'story-exterior', floorId: 'floor-1' }
 const GABLE_OUTSIDE_REF: SurfaceRef = {
@@ -171,15 +173,32 @@ describe('PatternPicker', () => {
     expect(sent.params.key).toBe(roomSurfaceKey('room-floor', sent.params.room?.recordId ?? ''))
   })
 
-  it.each([
-    ['a wall face', WALL_REF],
-    ['the ceiling of one room', ROOM_CEILING_REF],
-  ])('renders nothing for %s, which has no pattern family', (_, surface) => {
-    const { container } = render(
-      <PatternPicker surface={surface} treatment={undefined} dispatch={vi.fn()} />,
-    )
+  it.each([['the ceiling of one room', ROOM_CEILING_REF]])(
+    'renders nothing for %s, which has no pattern family',
+    (_, surface) => {
+      const { container } = render(
+        <PatternPicker surface={surface} treatment={undefined} dispatch={vi.fn()} />,
+      )
 
-    expect(container).toBeEmptyDOMElement()
+      expect(container).toBeEmptyDOMElement()
+    },
+  )
+})
+
+describe('PatternPicker wall coverings', () => {
+  it.each([
+    ['a whole wall side', WALL_REF],
+    ['the walls of one room', ROOM_WALLS_REF],
+  ])('lists every wall covering for %s under the Wall covering legend', (_, surface) => {
+    render(<PatternPicker surface={surface} treatment={undefined} dispatch={vi.fn()} />)
+
+    const group = screen.getByRole('group', { name: 'Wall covering' })
+    const coverings = Object.values(builtinInteriorWallCoverings.entries)
+    const names = ['Plain color', ...coverings.map((covering) => covering.name)]
+    expect(within(group).getAllByRole('radio')).toHaveLength(names.length)
+    for (const name of names) {
+      expect(within(group).getByRole('radio', { name })).toBeInTheDocument()
+    }
   })
 })
 

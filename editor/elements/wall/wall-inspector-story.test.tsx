@@ -31,6 +31,7 @@ import {
 } from '../../plan/wall-finish-section-outside-fixtures-test-support'
 import { textField, typeAndPause } from '../live-inspector-test-support'
 import { inspect, storyProject, whole } from './wall-inspector-live-test-support'
+import { roomWallsBeside } from '../../plan/indoor-wall-test-support'
 
 afterEach(cleanup)
 
@@ -220,7 +221,10 @@ describe('the wall inspector under "This story" when a room comes and goes outsi
 
     expect(optionNames()).toEqual(['A', 'B'])
     expect(pressedNames()).toEqual(['B'])
-    expect(surfaces.getActiveSurface()).toEqual(whole('south', 'right'))
+    const graph = session.getSceneGraph()
+    expect(surfaces.getActiveSurface()).toEqual(
+      roomWallsBeside(graph, { wallId: 'south', side: 'right' }, HOUSE_FLOOR_ID),
+    )
 
     act(() => {
       session.undo()

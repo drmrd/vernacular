@@ -9,11 +9,20 @@ import {
   colorFromHex,
   createEmptyProject,
   exteriorRegionRef,
+  ownSurfacePaint,
   patternTreatment,
+  solidTreatment,
   surfaceKey,
+  type SurfaceTreatment,
 } from '../../core'
+import {
+  LEFT_POINT,
+  PARTITION_WALL_ID,
+  twoRoomProject,
+} from '../../core/commands/testing/room-finish-fixtures'
 import { createEditorSession } from '../../session/testing'
 import { claddingOf } from '../paint/cladding-values-fixtures-test-support'
+import { coveringOf, indoorWallOf, painted, wallsOfRoomAt } from './indoor-wall-test-support'
 import { outdoorWall } from './outdoor-wall-test-support'
 import { WallFinishSection } from './wall-finish-section'
 
@@ -228,5 +237,51 @@ export const StoryWithWallsOfTheirOwn: Story = {
       await userEvent.click(screen.getByRole('button', { name }))
     }
     await expect(args.dispatch).toHaveBeenCalledTimes(3)
+  },
+}
+
+/** The partition of a house of two rooms, whose left room holds the finish. */
+function partitionBeside(finish: SurfaceTreatment): NonNullable<Story['args']> {
+  const project = painted(twoRoomProject(), [wallsOfRoomAt(LEFT_POINT), finish])
+  return {
+    wallId: PARTITION_WALL_ID,
+    treatmentFor: (ref) => ownSurfacePaint(project, ref),
+    recent: [],
+    dispatch: fn(),
+    indoor: indoorWallOf(project, PARTITION_WALL_ID),
+  }
+}
+
+export const WallThatStartsOnItsRoom: Story = {
+  args: partitionBeside(coveringOf('beadboard')),
+  decorators: withSession,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('button', { name: 'All walls of the room' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(screen.getByRole('group', { name: 'Wall covering' })).toBeInTheDocument()
+  },
+}
+
+export const PaperedWall: Story = {
+  args: partitionBeside(coveringOf('striped-wallpaper')),
+  decorators: withSession,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('radio', { name: 'Striped wallpaper' })).toBeChecked()
+    await expect(screen.getByRole('group', { name: 'Pattern color' })).toBeInTheDocument()
+    await expect(screen.getByRole('textbox', { name: 'Repeat' })).toBeInTheDocument()
+  },
+}
+
+export const WallThatFollowsItsRoom: Story = {
+  args: partitionBeside(solidTreatment(colorFromHex('#9a948a'), 'matte')),
+  decorators: withSession,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await userEvent.click(screen.getByRole('button', { name: 'This wall' }))
+    await expect(screen.getByText('This wall shows the finish of its room.')).toBeInTheDocument()
   },
 }

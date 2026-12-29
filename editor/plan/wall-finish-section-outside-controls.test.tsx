@@ -85,6 +85,7 @@ describe('the controls under Outside', () => {
 
     expect(screen.queryByRole('group', { name: 'Cladding' })).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Exposure' })).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Wall covering' })).toBeInTheDocument()
     expectInOrder([colorChip(), screen.getByText(SAMPLE.srgbHex), textures()])
   })
 })

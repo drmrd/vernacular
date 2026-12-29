@@ -24,6 +24,7 @@ import {
   optionNames,
   pressedNames,
 } from '../../plan/wall-finish-section-outside-fixtures-test-support'
+import { roomWallsBeside } from '../../plan/indoor-wall-test-support'
 import { inspect, storyProject, whole } from './wall-inspector-live-test-support'
 
 afterEach(cleanup)
@@ -133,6 +134,9 @@ describe('the wall inspector when the room beside the wall goes and comes back',
     })
 
     expect(pressedNames()).toEqual(['A'])
-    expect(surfaces.getActiveSurface()).toEqual(whole('south', 'left'))
+    const graph = session.getSceneGraph()
+    expect(surfaces.getActiveSurface()).toEqual(
+      roomWallsBeside(graph, { wallId: 'south', side: 'left' }, HOUSE_FLOOR_ID),
+    )
   })
 })
