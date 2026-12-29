@@ -166,3 +166,20 @@ export function contextWith(...solids: HouseSolid[]): PorchContext {
     solids,
   }
 }
+
+const DEEP_PORCH_WEST_MM = 800
+/** Beside the bays, with a front edge 1200 long and side edges 2000 long. */
+export const NARROW_BESIDE: PorchSides = [
+  DEEP_PORCH_WEST_MM,
+  PORCH_EAST_MM,
+  PORCH_SOUTH_MM,
+  SOUTH_FACE_MM,
+]
+
+/** The porch with these edges against the house, so flights cannot leave them. */
+export function attachedAlong(porch: Porch, ...edgeIds: string[]): Porch {
+  const outline = porch.outline.map((edge) =>
+    edgeIds.includes(edge.id) ? { ...edge, kind: 'attached' as const } : edge,
+  )
+  return { ...porch, outline }
+}
