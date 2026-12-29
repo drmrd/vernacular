@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../../color/color'
-import { solidTreatment } from '../../model/paint'
+import { solidTreatment, surfaceKey } from '../../model/paint'
 import type { Project } from '../../model/types'
 import { exteriorScope, regionKey, roomScope, storedRegion } from '../testing/finish-region-fixture'
 import { PARTITION_WALL_ID, twoRoomProject } from '../testing/room-finish-fixtures'
@@ -23,12 +23,15 @@ function regionsOf(floorId: string): string[] {
   return [`${floorId}-room`, `${floorId}-outside`]
 }
 
+/** The key of a surface that no story owns. */
+const OF_NO_STORY = surfaceKey({ kind: 'chimney', chimneyId: 'stack' })
+
 /** A region with no room record, so it is of no story. */
 const ORPHAN = 'orphan'
 
 function paintOf(ids: readonly string[]): Project['paint'] {
   const entries = ids.map((id) => [regionKey(id), SAGE])
-  return { ...Object.fromEntries(entries), [`floor:${GROUND_FLOOR_ID}`]: SAGE }
+  return { ...Object.fromEntries(entries), [OF_NO_STORY]: SAGE }
 }
 
 /** Two stories, each with a painted region of its room and of its outside, and an orphan. */
