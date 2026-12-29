@@ -132,4 +132,10 @@ describe('the outline of a wall without the fills at its junctions', () => {
       { x: 0, y: 75 },
     ])
   })
+
+  it('is worked out once for each network', () => {
+    const network = wallNetworkFor(houseWalls())
+
+    expect(wallBodyOutlines(network)).toBe(wallBodyOutlines(network))
+  })
 })
