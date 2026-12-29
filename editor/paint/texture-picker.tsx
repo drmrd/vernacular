@@ -3,7 +3,7 @@ import {
   assignSurfacePaint,
   assignSurfaceTreatment,
   formatAssetReference,
-  surfaceTint,
+  storedTint,
   tiledImageTreatment,
   type AssetReference,
   type ProjectCommand,
@@ -124,7 +124,7 @@ export function TexturePicker({
   dispatch,
 }: TexturePickerProps): ReactElement {
   const image = chosenImage(treatment)
-  const tint = surfaceTint(treatment)
+  const tint = storedTint(treatment)
   const assignRotation = (texture: AssetReference, rotation: number): void =>
     dispatch(assignSurfaceTreatment(surface, tiledImageTreatment(texture, { tint, rotation })))
   return (

@@ -1263,6 +1263,7 @@ export {
   storySurfaceOf,
   surfaceKey,
   surfaceKeyOwnerId,
+  storedTint,
   surfaceTint,
   surfaceTintHex,
   tiledImageTreatment,
