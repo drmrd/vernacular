@@ -3,6 +3,7 @@ import {
   indoorFacesOfStory,
   indoorFaceStartSurface,
   rawWallId,
+  type IndoorFace,
   type SceneGraph,
   type SurfaceRef,
   type WallSceneNode,
@@ -24,22 +25,32 @@ export function indoorPaintTarget(
 }
 
 /**
+ * The stretches of these walls toward the room whose walls a surface is, and none for any other kind
+ * of surface. The room is compared by its id, because its record can be newer than the surface.
+ */
+function stretchesTowardRoom(
+  surface: SurfaceRef,
+  walls: readonly WallSceneNode[],
+  graph: Pick<SceneGraph, 'planGeometry'>,
+): readonly IndoorFace[] {
+  if (surface.kind !== 'room-walls') return []
+  const wallIds = walls.map(rawWallId)
+  return indoorFacesOfStory(graph, surface.floorId).filter(
+    (face) => face.room.id === surface.roomId && wallIds.includes(face.wallId),
+  )
+}
+
+/**
  * Whether a surface is the walls of a room that a stretch of the wall starts on. A side with a finish
- * of its own starts on itself. The room is compared by its id, because its record can be newer than
- * the surface.
+ * of its own starts on itself.
  */
 export function startsOnRoomWalls(
   surface: SurfaceRef,
   wall: WallSceneNode,
   { graph, paint }: PaintTargetScene,
 ): boolean {
-  if (surface.kind !== 'room-walls') return false
-  const wallId = rawWallId(wall)
-  return indoorFacesOfStory(graph, surface.floorId).some(
-    (face) =>
-      face.wallId === wallId &&
-      face.room.id === surface.roomId &&
-      indoorFaceStartSurface(face, paint).kind === 'room-walls',
+  return stretchesTowardRoom(surface, [wall], graph).some(
+    (face) => indoorFaceStartSurface(face, paint).kind === 'room-walls',
   )
 }
 
@@ -49,9 +60,5 @@ export function isRoomWallsOfWalls(
   walls: readonly WallSceneNode[],
   graph: Pick<SceneGraph, 'planGeometry'>,
 ): boolean {
-  if (surface.kind !== 'room-walls') return false
-  const wallIds = walls.map(rawWallId)
-  return indoorFacesOfStory(graph, surface.floorId).some(
-    (face) => face.room.id === surface.roomId && wallIds.includes(face.wallId),
-  )
+  return stretchesTowardRoom(surface, walls, graph).length > 0
 }
