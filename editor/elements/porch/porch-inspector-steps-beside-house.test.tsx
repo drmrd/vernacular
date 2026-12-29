@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import {
   BAY_KIND_ID,
@@ -6,95 +6,33 @@ import {
   setPorchSteps,
   settledFlight,
   stepsInTheWaySentence,
-  type Bay,
   type PorchSteps,
 } from '../../../core'
-import { houseWalls, southBay } from '../../../core/bay/bay-house-test-support'
+import { southBay } from '../../../core/bay/bay-house-test-support'
 import {
   BESIDE,
-  cheekWalls,
   contextOf,
   flight,
-  GRADE_MM,
   house,
   porchOf,
   SIDE_STEPS,
 } from '../../../core/porch/flight-beside-house-test-support'
 import { installFakeClock, typingUser } from '../../plan/live-field-test-support'
-import { pause, press, textField, typeAndPause } from '../live-inspector-test-support'
-import { PORCH_FLOOR_ID, PORCH_REF, renderPorch, storedPorch } from './porch-inspector-test-support'
+import { pause, press, typeAndPause } from '../live-inspector-test-support'
+import {
+  eastSteps,
+  field,
+  IN_THE_WAY,
+  MOVED,
+  NARROW,
+  renderBesideTheBay,
+  type Setup,
+  TYPED_FIELDS,
+  UNDER_A_HANGING_BAY,
+} from './porch-inspector-steps-beside-house-test-support'
+import { PORCH_FLOOR_ID, PORCH_REF } from './porch-inspector-test-support'
 
 installFakeClock()
-
-const MOVED = 'Moved to the nearest place clear of a bay window.'
-const IN_THE_WAY = 'These steps run into a bay window. Move or remove them.'
-
-interface Setup {
-  steps: PorchSteps
-  bay?: Bay
-  gradeElevation?: number
-  deckDrop?: number
-}
-
-/** A flight on the east side of a porch west of the canted bay, which is 2000 long. */
-function renderBesideTheBay({ steps, bay = southBay(), gradeElevation, deckDrop }: Setup) {
-  const porch = { ...porchOf(BESIDE, [steps], deckDrop), id: PORCH_REF.id }
-  const { session } = renderPorch(porch, {
-    gradeElevation: gradeElevation ?? GRADE_MM,
-    walls: houseWalls(),
-    bays: [bay],
-  })
-  const stored = () => storedPorch(session)!.steps[0]!
-  return { session, stored }
-}
-
-function eastSteps() {
-  const steps = screen.getByRole('group', { name: 'Steps' })
-  return within(within(steps).getByRole('group', { name: 'East steps' }))
-}
-
-const field = (label: string) => textField(label, eastSteps())
-
-/** 1000 wide, flush with the front of the bay. */
-const NARROW: Setup = { steps: flight('east', 900, { width: 1000 }) }
-
-/** Low level cheek walls, which pass under a bay on brackets until they are raised. */
-const UNDER_A_HANGING_BAY: Setup = {
-  steps: flight('east', 1400, { material: 'stone', cheekWalls: cheekWalls('level', 10) }),
-  bay: southBay({ support: 'bracket' }),
-  gradeElevation: -1500,
-  deckDrop: 100,
-}
-
-const TYPED_FIELDS = [
-  {
-    label: 'Width',
-    setup: NARROW,
-    first: '1.6',
-    atFirst: { width: 1600 },
-    moved: 849.93,
-    second: '1.2',
-    back: 900,
-  },
-  {
-    label: 'Tread depth',
-    setup: { steps: flight('east', 1400, { treadDepth: 180 }) },
-    first: '0.3',
-    atFirst: { treadDepth: 300 },
-    moved: 969.93,
-    second: '0.19',
-    back: 1400,
-  },
-  {
-    label: 'Cheek wall height',
-    setup: UNDER_A_HANGING_BAY,
-    first: '0.3',
-    atFirst: { cheekWalls: { height: 300 } },
-    moved: 800,
-    second: '0.02',
-    back: 1400,
-  },
-]
 
 describe('a typed value of the porch inspector that brings steps into a bay window', () => {
   it('moves a typed position, shows the place in the field, and says so', async () => {
@@ -223,11 +161,14 @@ describe('a typed edit of a porch flight that Enter or Escape ends', () => {
     },
   )
 
-  it('leaves no sentence after Escape on an edit that changed nothing', async () => {
+  it.each([
+    { values: 'one value', typed: ['1.4'] },
+    { values: 'two values', typed: ['1.4', '1.3'] },
+  ])('leaves no sentence after Escape on $values that changed nothing', async ({ typed }) => {
     const context = contextOf(house([southBay()]))
     const settled = settledFlight(porchOf(BESIDE), SIDE_STEPS, context).flight as PorchSteps
     const { session, stored } = renderBesideTheBay({ steps: settled })
-    await typeAndPause(field('Position'), '1.4')
+    for (const value of typed) await typeAndPause(field('Position'), value)
     expect(eastSteps().getByRole('status')).toHaveTextContent(MOVED)
 
     await press('{Escape}')
