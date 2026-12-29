@@ -43,7 +43,7 @@ sourceFiles:
     editor/paint/entity-surface.ts,
   ]
 status: current
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 # ADR-0314: A room gives its walls one finish, and a gable wall and the roof trim are parts of the roof's finish
@@ -166,6 +166,9 @@ on the inside face would be mirrored, and stripes would not meet those of the wa
   chosen later does not cover that side until the user gives it back to the story.
 - The document gets two new forms of paint key. No field is added and nothing is migrated. An older
   build keeps the entries and draws the walls neutral.
+- Deleting a story removes its `story-walls` entry in the same command, with the other entries that
+  are keyed by the story itself: `floor`, `ceiling`, and `story-exterior`. Undo restores them. The
+  room records of the story stay, and so do the finishes of its rooms, as in ADR-0298.
 - The plan draws a covering as its first color, in the band along the wall face. It draws no hatch
   and no pattern.
 
