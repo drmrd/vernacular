@@ -20,6 +20,7 @@ import {
   type OpeningSceneNode,
   type PlanarGraph,
   type Point,
+  type WallFaceCovers,
   type WallFootprint,
   type WallSceneNode,
 } from '../../core'
@@ -29,6 +30,7 @@ import { reverseTriangleWinding, type GeometrySection } from './geometry-utils'
 import { buildJunctionFill } from './junction-fill-builder'
 import { withIndoorFaces } from './indoor-wall-sections'
 import { withOutdoorFaces, type OutdoorWalls } from './outdoor-wall-sections'
+import { withFinishRegions } from './region-wall-sections'
 import { buildWallSectionMesh, wallFaceSection, wallPrismSections } from './wall-prism'
 import type { ElevationSegment } from './wall-aperture-union'
 import { standingEndSegments } from './wall-opening-clip'
@@ -60,6 +62,8 @@ export interface WallBuildInput {
   outdoor?: OutdoorWalls
   /** Without it, no face draws the finish of its room. */
   indoor?: readonly DrawnIndoorFace[]
+  /** Without it, no face draws a finish region. */
+  regions?: readonly WallFaceCovers[]
 }
 
 /**
@@ -93,7 +97,8 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
     const edgePath = node.path
     const piece = { host, path: edgePath }
     const clad = withOutdoorFaces(plain, piece, input.outdoor)
-    const sections = withIndoorFaces(clad, piece, input.indoor)
+    const finished = withIndoorFaces(clad, piece, input.indoor)
+    const sections = withFinishRegions(finished, piece, input.regions ?? [])
     const mesh = buildWallSectionMesh(node, sections, input.materials)
     markWallSpan(mesh, pathStart(host.path), {
       start: pathStart(edgePath),
@@ -111,7 +116,7 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
 /** A floor's walls, the openings on that floor, and the materials its walls draw with. */
 export interface FloorWallsInput extends Pick<
   WallBuildInput,
-  'walls' | 'materials' | 'outdoor' | 'indoor'
+  'walls' | 'materials' | 'outdoor' | 'indoor' | 'regions'
 > {
   openings: OpeningSceneNode[]
 }

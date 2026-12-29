@@ -136,6 +136,8 @@ export interface GeometrySection {
   ref?: SurfaceRef
   /** The surface a pick on this section resolves to, when it differs from the drawn `ref`. */
   pickRef?: SurfaceRef
+  /** The side of the wall the section lies on, when neither `pickRef` nor `ref` names it. */
+  face?: Extract<SurfaceRef, { kind: 'wall-face' }>
   /** Texture coordinates, two numbers (u, v) per vertex; absent when the section draws no image. */
   uvs?: number[]
 }
