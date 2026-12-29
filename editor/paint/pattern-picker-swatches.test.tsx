@@ -28,11 +28,9 @@ const SURFACES_WITH_PATTERNS: SurfaceRef[] = [
   { kind: 'roof-plane', roofId: 'roof-1' },
   { kind: 'roof-deck', roofId: 'roof-1' },
   { kind: 'chimney', chimneyId: 'chimney-1' },
-]
-const SURFACES_WITHOUT_PATTERNS: SurfaceRef[] = [
   { kind: 'wall-face', wallId: 'wall-1', side: 'left' },
-  { kind: 'ceiling', floorId: 'floor-1' },
 ]
+const SURFACES_WITHOUT_PATTERNS: SurfaceRef[] = [{ kind: 'ceiling', floorId: 'floor-1' }]
 const ROOF_REF: SurfaceRef = { kind: 'roof-plane', roofId: 'roof-1' }
 const STORED_COLORS = [colorFromHex('#8a3b2e'), colorFromHex('#2f5d50')]
 const LATER_COLORS = [colorFromHex('#d9c27a'), colorFromHex('#3b2f5d')]
