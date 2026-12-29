@@ -216,10 +216,21 @@ describe('a sharp corner of a thick and a thin wall that keeps the corners of ot
     expectPoints(cornersAtOrigin(walls, 'thin'), [across, { x: -across.x, y: -across.y }])
   })
 
-  it('shares the corners where a short thin wall with a free end cannot reach the near face', () => {
+  // The shared inner corner lies 312 mm along the thin wall, past its free end, so that face of the
+  // thin wall would run backward. Both of its corners lie where the free end crosses the joint.
+  it('cuts a short thin wall that cannot reach the near face back to its free end', () => {
     const corner = { thick: 300, thin: 200, degrees: 45 }
+    const length = 200
+    const walls = cornerOf(corner, length)
+    const [inner, outer] = sharedCorners(corner) as [Point, Point]
+    const along = polar(1, corner.degrees)
+    const share = length / (inner.x * along.x + inner.y * along.y)
 
-    expectSharedCorners(cornerOf(corner, 200), corner)
+    expectPoints(cornersAtOrigin(walls, 'thick'), [inner, outer])
+    expectPoints(cornersAtOrigin(walls, 'thin'), [
+      outer,
+      { x: inner.x * share, y: inner.y * share },
+    ])
   })
 })
 

@@ -87,15 +87,19 @@ describe('a short thin end at the corner of a thick wall', () => {
     expectPoints(cornersAtOrigin(walls, 'end'), joined)
   })
 
-  it('still joins a short end whose corner is within reach of its own thickness', () => {
+  // The joined corner at (-75, 100) lies 50 mm past the free end, so that face of the short end
+  // would run backward. Both of its corners lie where the free end crosses the joint.
+  it('joins a short end within reach of its own thickness, and cuts it back to its free end', () => {
     const walls = corner(200, { thickness: 150, length: 50 })
-    const joined = [
+
+    expectPoints(cornersAtOrigin(walls, 'run'), [
       { x: -75, y: 100 },
       { x: 75, y: -100 },
-    ]
-
-    expectPoints(cornersAtOrigin(walls, 'run'), joined)
-    expectPoints(cornersAtOrigin(walls, 'end'), joined)
+    ])
+    expectPoints(cornersAtOrigin(walls, 'end'), [
+      { x: -37.5, y: 50 },
+      { x: 75, y: -100 },
+    ])
   })
 })
 
@@ -252,11 +256,15 @@ describe('the shared corner of a wall that a thinner wall or its like continues'
 })
 
 describe('a thick wall at an acute partition that would be cut on a slant', () => {
-  it('takes the shared corner on a short stub, though that corner lies past its free end', () => {
+  // The stub is 100 mm long, and the shared corner lies 370 mm along it. That face of the stub would
+  // run backward, so both of its corners lie where the free end crosses the joint.
+  it('shares a corner past the free end of a short stub, and cuts the stub back to its end', () => {
     const walls = continued(450, 610, { partition: 450, degrees: 112.5, westLength: 100 })
     const [, pastFreeEnd] = onFaceAt(610 / 2, 450, 112.5)
+    const whereTheEndsCross = { x: -100, y: (610 * 100) / -pastFreeEnd.x - 610 / 2 }
 
-    expectPoints(cornersAtOrigin(walls, 'west'), [pastFreeEnd, { x: 0, y: -610 / 2 }])
+    expect(cornersAtOrigin(walls, 'partition')).toContainEqual(near(pastFreeEnd))
+    expectPoints(cornersAtOrigin(walls, 'west'), [whereTheEndsCross, { x: 0, y: -610 / 2 }])
   })
 
   it('shares its corners with a partition as thick as itself, beside a thinner wall', () => {
