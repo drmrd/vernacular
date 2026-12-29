@@ -42,6 +42,8 @@ const ARROWS: ReadonlyMap<string, Point> = new Map([
 ])
 
 const REMOVAL_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace'])
+/** The keys that act once however long they are held (ADR-0328). An arrow goes on moving. */
+const ONE_PRESS_KEYS: ReadonlySet<string> = new Set([...REMOVAL_KEYS, 'Enter', 'Escape'])
 
 const percentage = (part: number, whole: number): string => `${(part / whole) * 100}%`
 
@@ -173,6 +175,8 @@ function useDiagramKeys<Shape>({ drag, edit, onChange }: DiagramKeysOptions<Shap
     if (drag.isHeld()) {
       claim(event)
       if (event.key === 'Escape') drag.cancel()
+    } else if (event.repeat && ONE_PRESS_KEYS.has(event.key)) {
+      claim(event)
     } else if (!hasForeignModifier(event)) {
       answer(event, handle)
     }
