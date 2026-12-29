@@ -1,9 +1,16 @@
-import { outdoorFaceAt, wallFaceAt, type RoomSurfaceRef, type SurfaceRef } from '../../core'
+import {
+  finishRegionFaces,
+  outdoorFaceAt,
+  wallFaceAt,
+  type RoomSurfaceRef,
+  type SurfaceRef,
+  type WallFaceId,
+} from '../../core'
 import type { StoryOutdoorFaces } from './wall-face-finish'
-import type { FacePlace } from './wall-face-strips'
+import type { FacePlace, StripChoice } from './wall-face-strips'
 
-/** Whether a mark runs along a place on a side of a wall. */
-export type FaceMark = (place: FacePlace) => boolean
+/** Whether a mark runs along a place on a side of a wall, and where on the side it can end. */
+export type FaceMark = StripChoice
 
 /** The kinds of surface that {@link markOf} can mark while active. */
 export const MARKED_KINDS: ReadonlySet<SurfaceRef['kind']> = new Set([
@@ -11,13 +18,14 @@ export const MARKED_KINDS: ReadonlySet<SurfaceRef['kind']> = new Set([
   'story-exterior',
   'room-walls',
   'story-walls',
+  'finish-region',
 ])
 
 /**
  * The places that a brass mark runs along for a surface. Null when the surface marks no strip.
  *
- * An active whole side has the centerline of its wall in place of a strip. A highlighted story or
- * room marks nothing, because the heavy mark is for one face.
+ * An active whole side has the centerline of its wall in place of a strip. A highlighted story,
+ * room, or finish region marks nothing, because the heavy mark is for one face.
  */
 export function markOf(
   surface: SurfaceRef | null | undefined,
@@ -32,6 +40,8 @@ export function markOf(
     case 'room-walls':
     case 'story-walls':
       return role === 'active' ? markOfRoomWalls(surface, outdoor) : null
+    case 'finish-region':
+      return role === 'active' ? markOfRegion(surface.regionId, outdoor) : null
     default:
       return null
   }
@@ -66,6 +76,22 @@ function markOfRoomWalls(
     const room = wallFaceAt(indoor, place)?.room
     return 'roomId' in surface ? room?.id === surface.roomId : room !== undefined
   }
+}
+
+/** The stretches under the pieces of a finish region, at any height and with a finish or without. */
+function markOfRegion(regionId: string, outdoor: StoryOutdoorFaces | null): FaceMark | null {
+  if (outdoor?.areas === undefined) return null
+  const faces = finishRegionFaces(outdoor.areas.input, regionId)
+  const endsBeside = ({ wallId, side }: WallFaceId): [number, number][] =>
+    faces
+      .filter((face) => face.wallId === wallId && face.side === side)
+      .flatMap(({ pieces }) => pieces.map((piece) => piece.map(({ x }) => x)))
+      .map((alongs) => [Math.min(...alongs), Math.max(...alongs)])
+  return Object.assign(
+    (place: FacePlace) =>
+      endsBeside(place).some(([fromMm, toMm]) => fromMm <= place.alongMm && place.alongMm <= toMm),
+    { cutsBeside: (face: WallFaceId) => endsBeside(face).flat() },
+  )
 }
 
 function isOutdoors({ faces }: StoryOutdoorFaces, place: FacePlace): boolean {

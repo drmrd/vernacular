@@ -14,7 +14,12 @@ import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './pla
 import { strippedWallId } from './plan-wall-graph'
 import type { Viewport } from './viewport'
 import type { StoryOutdoorFaces, WallFaceFinish } from './wall-face-finish'
-import { wallFaceStrips, type StripReach, type StripWalls } from './wall-face-strips'
+import {
+  wallFaceStrips,
+  type FacePlace,
+  type StripReach,
+  type StripWalls,
+} from './wall-face-strips'
 
 // The brass accent of the active surface and the highlighted face. Distinct from any treatment color.
 const ACTIVE_HIGHLIGHT_COLOR = '#b5894a'
@@ -77,10 +82,12 @@ function reachInPlan({ viewport }: SurfacePainter, fromPx: number, toPx: number)
 /** Fill the strip of each face that has a treatment, from its face line outward. */
 function drawFinishes(painter: SurfacePainter, layer: SurfacePaintLayer): void {
   const { stripWalls, treatmentForFace } = layer
+  const isFinished = ({ wallId, side, alongMm }: FacePlace): boolean =>
+    treatmentForFace(wallId, side, alongMm) !== undefined
   const strips = wallFaceStrips(
     stripWalls,
     reachInPlan(painter, 0, FINISH_REACH_PX),
-    ({ wallId, side, alongMm }) => treatmentForFace(wallId, side, alongMm) !== undefined,
+    Object.assign(isFinished, { cutsBeside: treatmentForFace.cutsBeside }),
   )
   for (const { wallId, side, alongMm, ring } of strips) {
     const treatment = treatmentForFace(wallId, side, alongMm) as SurfaceTreatment

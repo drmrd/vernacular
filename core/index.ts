@@ -700,7 +700,14 @@ export type {
   FinishRegionInput,
   WallFaceCovers,
 } from './scene/finish-region-covers'
-export { faceExtent, finishRegionFaces, wallFaceCovers } from './scene/finish-region-covers'
+export {
+  crossingsAtHeight,
+  faceCoverAt,
+  faceExtent,
+  finishRegionFaces,
+  PLAN_FINISH_HEIGHT_MM,
+  wallFaceCovers,
+} from './scene/finish-region-covers'
 export type { CeilingCovers } from './scene/finish-region-ceiling-covers'
 export { ceilingCovers } from './scene/finish-region-ceiling-covers'
 export type { FinishRegionProblem } from './scene/finish-region-problems'

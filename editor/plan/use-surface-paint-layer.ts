@@ -6,9 +6,9 @@ import { MARKED_KINDS } from './marked-faces'
 import { wallFaceFinish, type StoryOutdoorFaces } from './wall-face-finish'
 
 /**
- * The active surface when it is a wall face, the outside of a story, or the walls of a room or of
- * a story, the only active surfaces the plan marks. Another kind of surface reads as none, so a
- * change to one does not draw the plan again.
+ * The active surface when it is a wall face, the outside of a story, the walls of a room or of a
+ * story, or a finish region, the only active surfaces the plan marks. Another kind of surface reads
+ * as none, so a change to one does not draw the plan again.
  */
 function useActiveWallSurface(): SurfaceRef | null {
   const { subscribe, getActiveSurface } = useSurfaceSelection()
