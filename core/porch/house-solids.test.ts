@@ -47,6 +47,12 @@ const ADDITION_WALLS = [
   houseWall('addN', { x: 12000, y: 4000 }, { x: 8000, y: 4000 }),
 ]
 
+/** A wall of 300, and then a wall of 150 along it that starts 1000 mm before its end. */
+const PARTLY_UNDER_WALLS = [
+  thickWall('thick', { x: 0, y: 0 }, { x: 5000, y: 0 }),
+  houseWall('thin', { x: 4000, y: 0 }, { x: 9000, y: 0 }),
+]
+
 const STACK = createChimney({
   id: 'stack',
   position: { x: 2800, y: -380 },
@@ -118,6 +124,11 @@ describe('the walls among the solids of a house', () => {
   it.each([
     { label: 'two thinner walls meet a thick one', walls: THREE_WAY_WALLS, id: 'thin' },
     { label: 'a thinner addition starts at a corner', walls: ADDITION_WALLS, id: 'addS' },
+    {
+      label: 'a thinner wall lies partly under a thick one',
+      walls: PARTLY_UNDER_WALLS,
+      id: 'thin',
+    },
   ])('stay within the faces of a wall where $label', ({ walls, id }) => {
     const project = onGrade(houseProject(houseFloor([], { walls })))
 
