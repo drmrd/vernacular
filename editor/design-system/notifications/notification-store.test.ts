@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { emptyNotificationState, notificationReducer } from './notification-store'
+import {
+  emptyNotificationState,
+  notificationReducer,
+  type NotificationState,
+} from './notification-store'
 import { MAX_VISIBLE_TOASTS, type Notification } from './notification'
 
 function toast(id: string): Notification {
@@ -62,5 +66,46 @@ describe('notificationReducer', () => {
     })
     const empty = notificationReducer(seeded, { type: 'dismiss', id: 'a' })
     expect(empty.notifications).toEqual([])
+  })
+})
+
+function stateWith(...ids: string[]): NotificationState {
+  return ids.reduce(
+    (state, id) => notificationReducer(state, { type: 'upsert', notification: toast(id) }),
+    emptyNotificationState,
+  )
+}
+
+function dismiss(state: NotificationState, id: string): NotificationState {
+  return notificationReducer(state, { type: 'dismiss', id })
+}
+
+const idsOf = ({ notifications }: NotificationState): string[] => notifications.map((n) => n.id)
+
+describe('notificationReducer dismissing a notification', () => {
+  it('keeps the same state for an id that no notification has', () => {
+    const state = stateWith('a', 'b')
+
+    expect(dismiss(state, 'unknown')).toBe(state)
+  })
+
+  it('keeps the empty state, which has nothing to dismiss', () => {
+    expect(dismiss(emptyNotificationState, 'a')).toBe(emptyNotificationState)
+  })
+
+  it('keeps the state of the first dismiss when the same id is dismissed again', () => {
+    const dismissed = dismiss(stateWith('a', 'b'), 'a')
+
+    expect(dismiss(dismissed, 'a')).toBe(dismissed)
+  })
+
+  it('gives a new state without a present id and leaves the old state as it was', () => {
+    const state = stateWith('a', 'b')
+
+    const dismissed = dismiss(state, 'a')
+
+    expect(dismissed).not.toBe(state)
+    expect(idsOf(dismissed)).toEqual(['b'])
+    expect(idsOf(state)).toEqual(['a', 'b'])
   })
 })
