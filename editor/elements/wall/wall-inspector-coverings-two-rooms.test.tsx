@@ -28,6 +28,7 @@ import {
   pressedScope,
   scopeOption,
 } from '../../plan/wall-finish-section-outside-fixtures-test-support'
+import { LEFT_SIDE, inspectPartition } from './wall-inspector-coverings-test-support'
 import { inspect, whole } from './wall-inspector-live-test-support'
 
 afterEach(cleanup)
@@ -82,6 +83,24 @@ describe('a visit to "This wall" on the second room along a side', () => {
     await user.click(scopeOption(ALL_WALLS))
 
     expect(surfaces.getActiveSurface()).toEqual(rightWalls())
+  })
+})
+
+describe('the room that is kept across "This wall"', () => {
+  it('belongs to the shown side, so A does not go to the room of B', async () => {
+    const project = painted(twoRoomProject(), [() => LEFT_SIDE, MAROON])
+    const user = userEvent.setup()
+    const { session, surfaces } = inspectPartition(project)
+    const wallsAt = (point: typeof LEFT_POINT) =>
+      roomSurfaceAt(session.getProject(), point, 'room-walls')
+    await user.click(option('B'))
+    expect(surfaces.getActiveSurface()).toEqual(wallsAt(RIGHT_POINT))
+    await user.click(option('A'))
+    expect(pressedScope()).toEqual([THIS_WALL])
+
+    await user.click(scopeOption(ALL_WALLS))
+
+    expect(surfaces.getActiveSurface()).toEqual(wallsAt(LEFT_POINT))
   })
 })
 
