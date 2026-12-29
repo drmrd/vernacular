@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { ceilingCovers, finishRegionRef, wallFaceCovers } from '../index'
-import type { FinishRegion, FinishRegionPart } from '../model/finish-regions'
+import type {
+  CeilingPoint,
+  FinishRegion,
+  FinishRegionPart,
+  WallFaceId,
+} from '../model/finish-regions'
 import type { Wall } from '../model/types'
 import {
   border,
@@ -110,15 +115,17 @@ describe('ceilingCovers of a side of a line', () => {
   })
 })
 
-/** A panel with a corner 600 along and 600 in from each end of the south and north walls. */
-function panel(south = SOUTH, inMm = 600, alongMm = 600): FinishRegionPart {
-  return {
-    kind: 'ceiling-outline',
-    corners: [south, NORTH].flatMap((face) => [
-      pointOn(face, atStart(alongMm), inMm),
-      pointOn(face, atEnd(alongMm), inMm),
-    ]),
-  }
+/** The corners 600 in from a wall and 600 from its ends, the one at the start of the wall first. */
+function insetEnds(face: WallFaceId): CeilingPoint[] {
+  return [pointOn(face, atStart(600), 600), pointOn(face, atEnd(600), 600)]
+}
+
+/**
+ * A panel 600 in from the walls, with its corners in the order around it: the two beside the
+ * south wall from west to east, and then the two beside the north wall from east to west.
+ */
+function panel(besideSouth: readonly CeilingPoint[]): FinishRegionPart {
+  return { kind: 'ceiling-outline', corners: [...besideSouth, ...insetEnds(NORTH)] }
 }
 
 /** The house of one room with its east wall 500 mm further out. */
@@ -141,15 +148,19 @@ const L_WALLS: Wall[] = loopWalls({
 
 describe('ceilingCovers of an outline', () => {
   it.each([
-    ['as it is', { walls: HOUSE_WALLS, south: SOUTH }, 5350],
+    ['as it is', { walls: HOUSE_WALLS, besideSouth: insetEnds(SOUTH) }, 5350],
     [
       'with a wall drawn the other way',
-      { walls: turned(HOUSE_WALLS, 'south'), south: side('south', 'right') },
+      {
+        walls: turned(HOUSE_WALLS, 'south'),
+        // The turned wall starts in the east, so the corner at its end is the western one.
+        besideSouth: insetEnds(side('south', 'right')).reverse(),
+      },
       5350,
     ],
-    ['after a wall moves out by 500', { walls: WIDER, south: SOUTH }, 5850],
-  ])('covers a rectangle 600 in from the corners of the room %s', (_, { walls, south }, east) => {
-    const pieces = ceilingPieces(roomInput([ceiling(panel(south))], walls))
+    ['after a wall moves out by 500', { walls: WIDER, besideSouth: insetEnds(SOUTH) }, 5850],
+  ])('covers a rectangle 600 in from the corners of the room %s', (_, row, east) => {
+    const pieces = ceilingPieces(roomInput([ceiling(panel(row.besideSouth))], row.walls))
 
     expectFilled(pieces, rect([650, east], [650, 3350]))
   })
