@@ -191,6 +191,24 @@ describe('an area of a room as the paint target', () => {
     expect(isSurfaceOfSelection(finishRegionRef(areaOfB), SELECTED_B, graph)).toBe(true)
   })
 
+  it('gives way to the floor of a selected room that is open to the sky', () => {
+    const area = storedRegion('dado-c', roomScope('c'))
+    const skyScene = { ...sceneWithCourtyard, finishRegions: [area] }
+
+    const change = paintTargetForSelection(SELECTED_COURTYARD, finishRegionRef(area), skyScene)
+
+    expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-floor', courtyard) })
+  })
+
+  it('is not among the surfaces of a selected room that is open to the sky', () => {
+    const area = storedRegion('dado-c', roomScope('c'))
+    const skyGraph = { walls: [], rooms: [courtyard], finishRegions: [area] }
+
+    const owned = isSurfaceOfSelection(finishRegionRef(area), SELECTED_COURTYARD, skyGraph)
+
+    expect(owned).toBe(false)
+  })
+
   it.each<[string, SurfaceRef]>([
     ['an area of another room', finishRegionRef(storedRegion('dado-d', roomScope('d')))],
     ['an area the project does not hold', finishRegionRef(storedRegion('gone', roomScope('b')))],
