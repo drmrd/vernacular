@@ -1,5 +1,6 @@
 import type { Porch } from '../model/porch'
 import type { Floor } from '../model/types'
+import type { HouseSolid } from './house-solids'
 import { PORCH_DECK_THICKNESS_MM, porchPlateHeight } from './porch-dimensions'
 
 export interface PorchContext {
@@ -8,6 +9,8 @@ export interface PorchContext {
   gradeElevation: number
   /** Whether the host floor stands over another story. Left out means no. */
   overStory?: boolean
+  /** What stands around the porch. Left out: nothing does. */
+  solids?: readonly HouseSolid[]
 }
 
 /** Heights above the finished floor of the host floor. */
