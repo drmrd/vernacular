@@ -77,6 +77,10 @@ interface BandStretch {
 /** Deep enough into the room to tell the pieces that touch a stretch from those that do not. */
 const TOUCHING_DEPTH_MM = 1
 
+export function isOnCeiling({ kind }: FinishRegionPart): boolean {
+  return kind === 'ceiling-band' || kind === 'ceiling-side' || kind === 'ceiling-outline'
+}
+
 function clearParts({ clearPolygon, holes = [] }: PlanRoom): Point[][] {
   const holeParts = holes.flatMap(convexParts)
   return convexParts(clearPolygon).flatMap((part) => subtractConvexPolygons(part, holeParts))
@@ -260,12 +264,14 @@ function piecesOnCeiling(
   room: PlanRoom,
   { scope, parts }: FinishRegion,
 ): Point[][] {
+  const ceilingParts = parts.filter(isOnCeiling)
+  if (ceilingParts.length === 0) return []
   const ceiling: RegionCeiling = {
     ...sidesOfCeiling(input, scope),
     stretches: stretchesInWalk(input.geometry, scope),
     roomParts: clearParts(room),
   }
-  return parts.flatMap((part) => piecesOfPart(ceiling, part))
+  return ceilingParts.flatMap((part) => piecesOfPart(ceiling, part))
 }
 
 /** What the painted regions cover of the ceiling of each room. A room with no cover is left out. */

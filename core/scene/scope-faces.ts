@@ -235,7 +235,7 @@ export function stretchesInWalk(
   )
 }
 
-/** The face one step along the contour. None at a free end, where the same edge follows. */
+/** The face one step along the contour. */
 function neighborOf(
   { contours, passagesAlong }: ScopeWalk,
   passage: Passage,
@@ -243,8 +243,8 @@ function neighborOf(
 ): FaceNeighbor | undefined {
   const isHere = (other: Passage): boolean => isSamePassage(other, passage)
   const contour = contours.find((candidate) => candidate.some(isHere)) as Contour
-  const next = contour.at((contour.findIndex(isHere) + step) % contour.length) as Passage
-  if (next.edge === passage.edge) return undefined
+  const next = passageBeside(contour, contour.findIndex(isHere), step)
+  if (next === undefined) return undefined
   const face = { wallId: next.edge.wallId, side: next.side }
   const outermost = passagesAlong(face).at(step === 1 ? 0 : -1) as Passage
   if (!isSamePassage(next, outermost)) return { face }

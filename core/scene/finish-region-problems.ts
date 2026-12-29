@@ -1,5 +1,5 @@
 import type { FinishRegion, FinishRegionPart, WallFaceId } from '../model/finish-regions'
-import { cornersOnCeiling } from './finish-region-ceiling-covers'
+import { cornersOnCeiling, isOnCeiling } from './finish-region-ceiling-covers'
 import {
   cornersOnFace,
   faceExtent,
@@ -12,10 +12,6 @@ export interface FinishRegionProblem {
   regionId: string
   partIndex: number
   problem: 'wall-not-in-scope' | 'outline-crosses-itself' | 'too-few-corners' | 'no-ceiling-outside'
-}
-
-function isOnCeiling({ kind }: FinishRegionPart): boolean {
-  return kind === 'ceiling-band' || kind === 'ceiling-side' || kind === 'ceiling-outline'
 }
 
 /** The wall sides that a part is measured from. The run `all` names none. */
