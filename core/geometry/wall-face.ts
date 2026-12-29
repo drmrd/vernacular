@@ -193,8 +193,10 @@ function cutBetweenJambs({ plus, minus }: RunFaces, span: SolidSpan): Point[] {
  * the plus and minus cuts of one gap sit at the same distance and the cut reads as
  * square to the wall. A mitred face line is still parallel to the centerline at the
  * half-thickness offset (mitring slides its corners along it without tilting it),
- * so the crossing is exact and no half-thickness has to be recovered here. Distances
- * at either end return the incoming corner itself, keeping mitred joints closed.
+ * so the crossing is exact and no half-thickness has to be recovered here. A face cut
+ * to one point, at the tip of a short piece's triangle, lies off that line, and every
+ * distance along it gives that point. Distances at either end return the incoming
+ * corner itself, keeping mitred joints closed.
  *
  * In between, the distance is held inside this face's own extent rather than inside
  * the run's length. A miter pulls one face's corner back along the axis and pushes

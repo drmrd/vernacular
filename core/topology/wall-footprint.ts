@@ -80,7 +80,8 @@ export interface FanContext extends FanGraph {
  * one can end on the faces of the others and leave their corner whole (ADR-0331). An end
  * that is buried in the other walls at a junction draws nothing and cuts nothing (ADR-0320,
  * rule 9). With `options.fans`, each junction's order comes from the map; without it the fans
- * are computed here.
+ * are computed here. No face of the result runs backward: a piece too short for its two ends is a
+ * triangle or one point (ADR-0331, decision 5).
  */
 export function wallFootprints(
   graph: PlanarGraph,
@@ -124,7 +125,11 @@ export function resolveWallEnds(
   return { footprints: result, endsAt }
 }
 
-/** True when the four corners are one point: the edge is buried or runs from a junction to itself. */
+/**
+ * True when the four corners are one point: the edge is buried, runs from a junction to itself, or is
+ * a short piece that draws nothing. Only `endFootprints` of `wallJunctions` tells a buried edge from
+ * a short piece.
+ */
 export function isPointFootprint({ aPlus, aMinus, bPlus, bMinus }: WallFootprint): boolean {
   return [aMinus, bPlus, bMinus].every((corner) => pointsCoincide(aPlus, corner))
 }

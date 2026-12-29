@@ -72,8 +72,9 @@ export interface WallBuildInput {
  * yields one mesh per edge, all carrying the wall node's entity id. An edge with
  * no openings takes the solid prism path; an edge that hosts one or more openings
  * takes the profile path, cutting each opening's void out of the long faces. An edge
- * that is buried in other walls has a footprint of one point and takes the solid path,
- * because the profile path would draw it at the full thickness of its wall.
+ * that is buried in other walls, or a short piece that draws nothing, has a footprint of one
+ * point and takes the solid path, because the profile path would draw it at the full thickness
+ * of its wall.
  */
 export function buildWalls(input: WallBuildInput): THREE.Group {
   const group = new THREE.Group()
@@ -226,7 +227,8 @@ function footprintCorner(footprint: WallFootprint, atA: boolean, plusSide: boole
  * mitered footprint corners (interior/`+normal` -> `aPlus` and `bPlus`,
  * exterior/`-normal` -> `aMinus` and `bMinus`). A point on an end of the edge goes to
  * the mitered corner of that end; every other point keeps its `u`, up to those corners.
- * The mitered corner sits on the same face line, so only the along distance shifts.
+ * A mitered corner sits on the same face line, so only the along distance shifts. The tip of a
+ * short piece's triangle lies off that line, and only its along distance is taken.
  *
  * A miter can cut the face back past the points of a curved head next to the end. They
  * stop at the corner, because a point left outside it would fold the face over.
