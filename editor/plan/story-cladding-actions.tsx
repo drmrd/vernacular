@@ -8,6 +8,7 @@ import {
 } from '../../core'
 import { Button } from '../design-system'
 import type { StoryCladding } from './outdoor-wall'
+import type { TakeOff } from './use-take-off'
 
 export interface StoryCladdingActionsProps {
   /** The outside of the story. */
@@ -16,6 +17,7 @@ export interface StoryCladdingActionsProps {
   treatment: SurfaceTreatment | undefined
   story: StoryCladding
   dispatch: (command: ProjectCommand) => void
+  takeOff: TakeOff
 }
 
 function applyToStories(floorIds: readonly string[], treatment: SurfaceTreatment): ProjectCommand {
@@ -42,12 +44,13 @@ export function StoryCladdingActions({
   treatment,
   story,
   dispatch,
+  takeOff,
 }: StoryCladdingActionsProps) {
   const { otherFloorIds, ownCladdings, ownCladdingRefs } = story
   return (
     <>
       {treatment && (
-        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>
+        <Button onClick={() => takeOff(() => dispatch(clearSurfacePaint(surface)))}>
           Remove the story&apos;s cladding
         </Button>
       )}
@@ -62,7 +65,7 @@ export function StoryCladdingActions({
       {ownCladdings > 0 && (
         <>
           <p className="finish-section__hint">{ownCladdingsLine(ownCladdings)}</p>
-          <Button onClick={() => dispatch(resetWalls(ownCladdingRefs))}>
+          <Button onClick={() => takeOff(() => dispatch(resetWalls(ownCladdingRefs)))}>
             {treatment
               ? "Reset the walls to the story's cladding"
               : "Remove the walls' own cladding"}

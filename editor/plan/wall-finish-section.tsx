@@ -19,6 +19,7 @@ import type { IndoorWall } from './indoor-wall'
 import { InsideFinishControls } from './inside-finish-controls'
 import type { OutdoorWall } from './outdoor-wall'
 import { OutsideFinishControls } from './outside-finish-controls'
+import { useTakeOff } from './use-take-off'
 import { useWallFaceOption, type ShownWallFace } from './use-wall-face-option'
 import {
   wallFaceHint,
@@ -118,13 +119,9 @@ function faceAreasOf(
   }
 }
 
-export function WallFinishSection({
-  wallId,
-  outdoor,
-  indoor,
-  areas,
-  ...controls
-}: WallFinishSectionProps) {
+export function WallFinishSection(props: WallFinishSectionProps) {
+  const { wallId, outdoor, indoor, areas, ...controls } = props
+  const { sectionRef, takeOff } = useTakeOff()
   const options = wallFaceOptions(wallId, outdoor, indoor)
   const shownFace = useWallFaceOption(wallId, options, areas?.regions ?? [])
   const { option: shown, surface, stretch, select } = shownFace
@@ -133,9 +130,10 @@ export function WallFinishSection({
     face: { wallId, side: shown.side },
     surface,
     onSelectSurface: (chosen: SurfaceRef) => select(chosen, shown.side),
+    takeOff,
   }
   return (
-    <section className="finish-section">
+    <section ref={sectionRef} className="finish-section">
       <SectionLabel>Finish</SectionLabel>
       <p className="finish-section__hint">{wallFaceHint(options)}</p>
       <WallFaceSwitch

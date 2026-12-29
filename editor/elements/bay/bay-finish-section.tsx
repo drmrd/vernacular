@@ -11,6 +11,7 @@ import { Button, SectionLabel, Segmented } from '../../design-system'
 import { outdoorWallOf } from '../../plan/outdoor-wall'
 import { OutsideFinishControls } from '../../plan/outside-finish-controls'
 import { useOutdoorFaces } from '../../plan/use-story-outdoor-faces'
+import { useTakeOff } from '../../plan/use-take-off'
 import { useWallFaceHighlight } from '../../plan/use-wall-face-highlight'
 import type { ElementInspectorProps } from '../element-editor'
 import {
@@ -91,13 +92,14 @@ export function BayFinishSection({
   const faces = useOutdoorFaces(graph, floorId)
   const facets = claddableFacets(bay, faces)
   const shown = useShownBayFacet({ bay, floorId, walls: graph.walls, faces }, facets)
+  const { sectionRef, takeOff } = useTakeOff()
   if (shown === undefined) return null
   const { facet, side, surface, selectSurface, selectFacet } = shown
   // The outdoor faces come from the walls of the graph, so the facet is one of them.
   const wall = graph.walls.find((node) => rawWallId(node) === facet.wallId) as WallSceneNode
   const outdoor = outdoorWallOf(wall, { project, graph, faces })
   return (
-    <section className="finish-section">
+    <section ref={sectionRef} className="finish-section">
       <SectionLabel>Finish</SectionLabel>
       <BayFacetSwitch
         facets={facets}
@@ -107,7 +109,7 @@ export function BayFinishSection({
       <OutsideFinishControls
         part="facet"
         face={{ wallId: facet.wallId, side }}
-        {...{ outdoor, surface, dispatch }}
+        {...{ outdoor, surface, dispatch, takeOff }}
         onSelectSurface={selectSurface}
         treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
         recent={[]}
