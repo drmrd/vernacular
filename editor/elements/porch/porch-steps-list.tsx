@@ -1,18 +1,28 @@
-import { useRef, type ReactElement, type RefObject } from 'react'
-import { preferencesForUnits, type Porch, type PorchSteps, type UnitSystem } from '../../../core'
+import { useRef, useState, type ReactElement, type RefObject } from 'react'
+import {
+  preferencesForUnits,
+  settledFlight,
+  type Porch,
+  type PorchContext,
+  type PorchSteps,
+  type UnitSystem,
+} from '../../../core'
 import { Button, Stack } from '../../design-system'
 import { LiveLengthField } from '../../plan/length-field'
 import { AddPorchPartButton } from './add-porch-part-button'
 import { PorchCheekWallFields } from './porch-cheek-wall-fields'
 import { porchFlightNames } from './porch-flight-names'
+import { porchFlightNotice, standsWhereSettled } from './porch-flight-notice'
 import { PorchMaterialField } from './porch-material-field'
-import type { CommitOutcome } from '../../plan/rejection-message'
+import { rejectionMessage, type CommitOutcome } from '../../plan/rejection-message'
 import type { ApplyCommand } from '../../plan/use-live-edit'
 
 export interface PorchStepsListProps {
   porch: Porch
   units: UnitSystem
   northBearing: number | undefined
+  /** What stands around the porch, which a flight can run into. */
+  context: PorchContext
   /**
    * The height of one riser, the same for every flight of a porch. Absent when the flights have
    * no tread and so draw no walls.
@@ -42,8 +52,7 @@ export interface PorchStepsListProps {
   placementArmed?: boolean | undefined
 }
 
-type FlightGroupProps = Pick<PorchStepsListProps, 'units' | 'riserHeight'> & {
-  porchId: string
+type FlightGroupProps = Pick<PorchStepsListProps, 'porch' | 'units' | 'riserHeight' | 'context'> & {
   flight: PorchSteps
   name: string
   onCommitFlight: (flight: PorchSteps, apply: ApplyCommand) => CommitOutcome
@@ -57,13 +66,13 @@ const FLIGHT_FIELDS = [
   { key: 'treadDepth', label: 'Tread depth' },
 ] as const
 
-function FlightLengthFields({ porchId, units, flight, onCommitFlight }: FlightGroupProps) {
+function FlightLengthFields({ porch, units, flight, onCommitFlight }: FlightGroupProps) {
   return (
     <>
       {FLIGHT_FIELDS.map(({ key, label }) => (
         <LiveLengthField
           key={key}
-          inputId={`porch-steps-${porchId}-${flight.id}-${key}`}
+          inputId={`porch-steps-${porch.id}-${flight.id}-${key}`}
           label={label}
           valueMm={flight[key]}
           preferences={preferencesForUnits(units)}
@@ -74,21 +83,47 @@ function FlightLengthFields({ porchId, units, flight, onCommitFlight }: FlightGr
   )
 }
 
+/**
+ * The commit of a field of the flight, and the flight that a field asked for last. While one field
+ * sends value after value, each starts from the place asked for before the house moved the flight,
+ * so a value on the way to another leaves nothing behind. A blur ends that for the next value.
+ */
+function useAskedFlight({ porch, flight, context, onCommitFlight }: FlightGroupProps) {
+  const [last, setLast] = useState<{ asked: PorchSteps; apply?: ApplyCommand | undefined }>()
+  const commit = (sent: PorchSteps, apply: ApplyCommand): CommitOutcome => {
+    const continues =
+      last?.apply === apply &&
+      // The Position field sends a position of its own.
+      sent.position === flight.position &&
+      standsWhereSettled(flight, settledFlight(porch, last.asked, context).flight)
+    const asked = continues ? { ...sent, position: last.asked.position } : sent
+    const outcome = onCommitFlight(asked, apply)
+    if (rejectionMessage(outcome) === null) setLast({ asked, apply })
+    return outcome
+  }
+  const endEdit = () => setLast((before) => before && { asked: before.asked })
+  return { asked: last?.asked, commit, endEdit }
+}
+
 function PorchFlightGroup(props: FlightGroupProps): ReactElement {
-  const { porchId, flight, name, onPressFlight, onRemove } = props
+  const { porch, context, flight, name, onPressFlight, onRemove } = props
+  const { asked, commit, endEdit } = useAskedFlight(props)
+  const fieldProps = { ...props, onCommitFlight: commit }
+  const notice = porchFlightNotice({ stored: flight, asked }, porch, context)
   return (
-    <div role="group" aria-label={name}>
+    <div role="group" aria-label={name} onBlur={endEdit}>
       <Stack gap="space-2">
         {/* Hidden from assistive tech: the flight group already has the same name. */}
         <span aria-hidden="true">{name}</span>
-        <FlightLengthFields {...props} />
+        <FlightLengthFields {...fieldProps} />
+        {notice !== undefined && <p role="status">{notice}</p>}
         <PorchMaterialField
-          selectId={`porch-steps-${porchId}-${flight.id}-material`}
+          selectId={`porch-steps-${porch.id}-${flight.id}-material`}
           label="Material"
           material={flight.material}
           onChange={(material) => onPressFlight({ ...flight, material })}
         />
-        <PorchCheekWallFields {...props} />
+        <PorchCheekWallFields {...fieldProps} porchId={porch.id} />
         <Button aria-label={`Remove ${name.toLowerCase()}`} onClick={onRemove}>
           Remove
         </Button>
@@ -136,6 +171,7 @@ export function PorchStepsList({
   units,
   northBearing,
   riserHeight,
+  context,
   onCommitSteps,
   onPressSteps,
   onRemove,
@@ -149,7 +185,8 @@ export function PorchStepsList({
         {porch.steps.map((flight) => (
           <PorchFlightGroup
             key={flight.id}
-            porchId={porch.id}
+            porch={porch}
+            context={context}
             units={units}
             riserHeight={riserHeight}
             flight={flight}
