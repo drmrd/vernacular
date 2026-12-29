@@ -109,10 +109,14 @@ describe('a typed value of the porch inspector that brings steps into a bay wind
     },
   )
 
-  it('keeps that place over a refused value typed in between', async () => {
+  it.each([
+    { entered: 'paused on', confirm: () => Promise.resolve() },
+    { entered: 'confirmed with Enter', confirm: () => press('{Enter}') },
+  ])('keeps that place over a refused value $entered in between', async ({ confirm }) => {
     const { stored } = renderBesideTheBay(NARROW)
     await typeAndPause(field('Width'), '1.6')
     await typeAndPause(field('Width'), '1.7')
+    await confirm()
     expect(field('Width')).toHaveAccessibleDescription(stepsInTheWaySentence('bay'))
 
     await typeAndPause(field('Width'), '1.2')
