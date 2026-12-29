@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../color/color'
 import { decodeDocument } from '../format/codec/decode-document'
 import { encodeDocument } from '../format/codec/encode-document'
-import { roomSurfaceKey, solidTreatment } from '../model/paint'
+import { roomSurfaceKey, solidTreatment, surfaceKey } from '../model/paint'
 import type { Point, Project } from '../model/types'
 import { resolveSurfacePaint } from '../paint/resolve-surface-paint'
 import { deriveSceneGraph } from '../scene/scene-graph'
@@ -54,6 +54,15 @@ function bothFinishedRooms() {
   const { project, dispatcher } = session
   dispatcher.dispatch(assignSurfaceTreatment(roomSurfaceAt(project, RIGHT_POINT), ROSE))
   return session
+}
+
+/** The stored finishes without those of the floor and the ceiling of the ground story. */
+function withoutGroundStoryFinishes({ recordIds, paint }: ReturnType<typeof storedFinishes>) {
+  const ofStory = (['floor', 'ceiling'] as const).map((kind) =>
+    surfaceKey({ kind, floorId: GROUND_FLOOR_ID }),
+  )
+  const kept = Object.entries(paint ?? {}).filter(([key]) => !ofStory.includes(key))
+  return { recordIds, paint: Object.fromEntries(kept) }
 }
 
 function storedFinishes({ roomRecords, paint }: Project) {
@@ -216,7 +225,7 @@ describe('removing the wall between the finished room and its neighbor', () => {
 })
 
 describe('removing the story of finished rooms', () => {
-  it('stores the finishes in a document that decodes, and one undo shows them again', () => {
+  it('stores the room finishes in a document that decodes, and one undo shows them again', () => {
     const { project, dispatcher } = bothFinishedRooms()
     const stored = storedFinishes(project)
     const [leftId = ''] = stored.recordIds ?? []
@@ -225,7 +234,7 @@ describe('removing the story of finished rooms', () => {
 
     expect(() => deriveSceneGraph(project)).not.toThrow()
     expect(groundRooms(project)).toEqual([])
-    expect(storedFinishes(project)).toEqual(stored)
+    expect(storedFinishes(project)).toEqual(withoutGroundStoryFinishes(stored))
     const decoded = decodeDocument(encodeDocument(project, undefined).bytes)
     if (!decoded.ok) throw new Error(`expected a decode: ${JSON.stringify(decoded.failure)}`)
     expect(decoded.value.project.paint?.[roomSurfaceKey('room-floor', leftId)]).toEqual(SAGE)
