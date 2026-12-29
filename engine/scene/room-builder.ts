@@ -9,6 +9,7 @@ import {
   roomSurfaceRef,
   splitEdgesAlong,
   splitEdgesAlongRing,
+  type CeilingCovers,
   type PlanRegion,
   type Point,
   type RoomSceneNode,
@@ -24,9 +25,11 @@ import {
   type GeometrySection,
   type Triangle,
 } from './geometry-utils'
+import { withCeilingRegions } from './region-ceiling-sections'
 import { buildBandMeshes, type StoryFinishes } from './room-slab-band'
 import { FLOOR_DATUM_Y, pushWorldPoint, slabSidePositions } from './room-slab-sides'
 import { withPlanUvs } from './surface-uvs'
+import { buildSectionMesh } from './wall-surface-table'
 
 /** The slab section that carries the floor surface: the only one that can draw an image. */
 const SLAB_IMAGED_ROLE: SurfaceRole = 'top'
@@ -217,29 +220,53 @@ function buildSlabMeshes(
   ]
 }
 
+/** What the surfaces of one room draw. */
+export interface RoomFinishes extends StoryFinishes {
+  /** What the finish regions cover of the ceiling, topmost first. Without it, none is drawn. */
+  readonly ceilingCovers?: CeilingCovers['covers'] | undefined
+}
+
+/** The sections of the ceiling with their texture coordinates: one, and one more for each region. */
+function ceilingSections(
+  node: RoomSceneNode,
+  materials: MaterialProvider,
+  { ceilingCovers = [] }: RoomFinishes,
+): GeometrySection[] {
+  // The ceiling bounds the clear interior, not the full slab footprint that reaches the wall outer faces.
+  const positions = ceilingCaps(node).flatMap((cap) =>
+    slabCapPositions(cap.points, reverseTriangleWinding(cap.triangles), ceilingHeight(node)),
+  )
+  if (positions.length === 0) return []
+  const whole: GeometrySection = {
+    role: 'base',
+    positions,
+    ref: roomSurfaceRef('room-ceiling', node),
+  }
+  return withCeilingRegions(whole, ceilingCovers).map((section) =>
+    withPlanUvs(section, 'down', materials.placement?.(section.role, section.ref)),
+  )
+}
+
 /**
  * Builds the ceiling as downward-facing caps at the room's ceiling height, one
  * per ceiling piece of a cut room. The axis map is orientation-preserving, so the slab's cap triangulation
  * faces world `+Y` in its natural order; the ceiling reverses that winding to face
- * world `-Y` (down into the room) and draws the `base` role.
+ * world `-Y` (down into the room) and draws the `base` role. A 3D pick from inside the room paints
+ * what the ceiling draws there: the one surface of the mesh, or the surface of the section hit
+ * where finish regions divide the ceiling.
  */
 function buildCeilingMesh(
   node: RoomSceneNode,
   materials: MaterialProvider,
+  finishes: RoomFinishes,
 ): THREE.Mesh | undefined {
-  // The ceiling bounds the clear interior, not the full slab footprint that reaches the wall outer faces.
-  const caps = ceilingCaps(node)
-  if (caps.length === 0) return undefined
-  const positions = caps.flatMap((cap) =>
-    slabCapPositions(cap.points, reverseTriangleWinding(cap.triangles), ceilingHeight(node)),
-  )
-  const surface = roomSurfaceRef('room-ceiling', node)
-  const placement = materials.placement?.('base', surface)
-  const ceiling = withPlanUvs({ role: 'base', positions }, 'down', placement)
-  const geometry = geometryFromSections([ceiling])
-  const mesh = new THREE.Mesh(geometry, materials.material('base', surface))
-  // The ceiling carries its own surface ref, so a 3D pick from inside the room paints it.
-  mesh.userData.surface = surface
+  const sections = ceilingSections(node, materials, finishes)
+  const [first, ...others] = sections
+  if (first === undefined) return undefined
+  if (others.length > 0) return buildSectionMesh(sections, materials)
+  const geometry = geometryFromSections([first])
+  const mesh = new THREE.Mesh(geometry, materials.material(first.role, first.ref))
+  mesh.userData.surface = first.ref
   return mesh
 }
 
@@ -248,18 +275,18 @@ function buildCeilingMesh(
  * room's id and carrying `userData.entityId`, so a raycaster walks up to the
  * room. The group holds the floor slab meshes and the ceiling above them. A
  * mesh of the band that stands under a wall names that wall or bay itself, so
- * a click there stops at the mesh. The `finishes` say what the band draws.
+ * a click there stops at the mesh. The `finishes` say what the band and the ceiling draw.
  */
 export function buildRoomShell(
   node: RoomSceneNode,
   materials: MaterialProvider,
-  finishes: StoryFinishes = {},
+  finishes: RoomFinishes = {},
 ): THREE.Group {
   const group = new THREE.Group()
   group.name = node.id
   group.userData.entityId = node.id
   for (const mesh of buildSlabMeshes(node, materials, finishes)) group.add(mesh)
-  const ceiling = node.openToSky === true ? undefined : buildCeilingMesh(node, materials)
+  const ceiling = node.openToSky === true ? undefined : buildCeilingMesh(node, materials, finishes)
   if (ceiling !== undefined) group.add(ceiling)
   return group
 }
