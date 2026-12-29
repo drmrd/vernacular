@@ -49,6 +49,7 @@ import { walled } from '../../core/porch/porch-cheek-walls-test-support'
 import { PORCH_GUTTER, withPorchGutters } from '../../core/porch/porch-gutter-samples-test-support'
 import { windowWith } from '../../core/scene/opening-stones-test-support'
 import { houseRoof } from '../../core/scene/walls-beside-porches-test-support'
+import { bytesOf, metaOf } from '../fixtures/projects/versions/fixture-documents'
 import { publishedSchema, valueOf, writtenDocument } from './schema-revision-test-support'
 
 const REVISION_WITH_THE_FINISHES = 12
@@ -152,6 +153,18 @@ describe('one file with every field of the finishes, the porches, and the bays',
     const result = createTolerantValidator(before)(writtenDocument(house()))
 
     expect(result).toMatchObject({ valid: true, errors: [] })
+  })
+
+  it('still opens when the build before the porch fields saved it with the finishes', () => {
+    const project = { ...house(), floors: [houseFloor()] }
+    const document = writtenDocument(project)
+    metaOf(document).schemaRevision = REVISION_WITH_THE_FINISHES
+
+    const decoded = valueOf(decodeDocument(bytesOf(document)))
+
+    expect(decoded.migratedFrom).toBeUndefined()
+    expect(decoded.savedByNewerBuild).toBe(false)
+    expect(decoded.project).toMatchObject({ ...project, meta: {} })
   })
 })
 
