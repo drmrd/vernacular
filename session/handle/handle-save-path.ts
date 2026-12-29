@@ -30,6 +30,61 @@ function hasWorkLeftOnceCommitted(parts: SavePathParts): boolean {
   return parts.autosave.hasWorkLeft()
 }
 
+/** What a hand-over runs after the last write and before the handle ends. */
+type LastStep = () => Promise<void>
+
+interface EndSteps {
+  readonly flush: () => Promise<SaveOutcome>
+  readonly beforeEnd: LastStep | undefined
+  /** Marks the handle closed and stops autosave, with no wait. */
+  readonly markClosed: () => void
+}
+
+/**
+ * Flushes while work is left, runs the last step, and marks the handle closed. It starts over when
+ * work is left after the step or when a committed change arrived during it, also one that is stored
+ * by then: the step saw the project before that change. Each check and what follows it run with no
+ * wait between them, because an edit in such a wait would be accepted and never written.
+ */
+async function writeThenRunLastStep(parts: SavePathParts, steps: EndSteps): Promise<SaveOutcome> {
+  const { flush, beforeEnd, markClosed } = steps
+  let committedChanges = 0
+  const unsubscribe = parts.session.subscribe((change) => {
+    if (change.committed !== null) committedChanges += 1
+  })
+  try {
+    let changesBeforeStep: number
+    parts.session.commitChangeInProgress()
+    do {
+      let outcome = await flush()
+      while (outcome.ok && hasWorkLeftOnceCommitted(parts)) {
+        outcome = await flush()
+      }
+      if (!outcome.ok) {
+        return outcome
+      }
+      changesBeforeStep = committedChanges
+      const stepped = await runLastStep(beforeEnd)
+      if (!stepped.ok) {
+        return stepped
+      }
+    } while (hasWorkLeftOnceCommitted(parts) || committedChanges !== changesBeforeStep)
+    markClosed()
+    return SAVED
+  } finally {
+    unsubscribe()
+  }
+}
+
+async function runLastStep(step: LastStep | undefined): Promise<SaveOutcome> {
+  try {
+    await step?.()
+    return SAVED
+  } catch (error) {
+    return failedWith(error)
+  }
+}
+
 /** What a handle saves, flushes, and closes with. */
 export interface SavePathParts {
   readonly autosave: Autosave
@@ -42,7 +97,7 @@ export interface SavePath {
   save(): Promise<SaveOutcome>
   flush(): Promise<SaveOutcome>
   close(): Promise<SaveOutcome>
-  handOver(): Promise<HandOver>
+  handOver(beforeEnd?: LastStep): Promise<HandOver>
   endWithoutSaving(): Promise<HandOver>
   /**
    * True once the handle is closed. Edits sent while the close still flushes are written. A hand-over
@@ -124,10 +179,11 @@ function lockEnds(hold: ProjectLockHold, records: RecordKeeper): LockEnds {
  * for it, so no store save runs after the lock is freed. Then it marks the handle closed and stops
  * autosave with no wait in between, then waits for the record writes of the handle, at most
  * `RECORD_WAIT_MS`, then tells the keeper and frees the lock. A hand-over does the same, except
- * that it keeps the lock for its caller and does not tell the keeper. A flush that fails leaves the
- * handle open, the lock held, and autosave armed. An end without saving is a hand-over that flushes
- * nothing and leaves the wait for the record writes to its caller. A close called while another
- * close runs, also while that close frees the lock, gets the same attempt, so the lock is freed once.
+ * that it keeps the lock for its caller, does not tell the keeper, and runs the last step that its
+ * caller gave before the handle ends. A flush or a last step that fails leaves the handle open, the
+ * lock held, and autosave armed. An end without saving is a hand-over that flushes nothing and
+ * leaves the wait for the record writes to its caller. A close called while another close runs,
+ * also while that close frees the lock, gets the same attempt, so the lock is freed once.
  */
 export function createSavePath(parts: SavePathParts): SavePath {
   const { autosave, hold, records } = parts
@@ -138,17 +194,15 @@ export function createSavePath(parts: SavePathParts): SavePath {
   const flush = (): Promise<SaveOutcome> =>
     state.closed ? Promise.resolve(CLOSED_OUTCOME) : autosave.flush().then(() => SAVED, failedWith)
 
-  const endOnce = async (afterEnd: () => Promise<void>): Promise<SaveOutcome> => {
-    parts.session.commitChangeInProgress()
-    let outcome = await flush()
-    while (outcome.ok && hasWorkLeftOnceCommitted(parts)) {
-      outcome = await flush()
-    }
+  const markClosed = (): void => {
+    state.closed = true
+    autosave.dispose()
+  }
+  const endOnce = async (afterEnd: () => Promise<void>, beforeEnd?: LastStep) => {
+    const outcome = await writeThenRunLastStep(parts, { flush, beforeEnd, markClosed })
     if (!outcome.ok) {
       return outcome
     }
-    state.closed = true
-    autosave.dispose()
     await records.settled()
     await afterEnd()
     return SAVED
@@ -166,7 +220,8 @@ export function createSavePath(parts: SavePathParts): SavePath {
     save,
     flush,
     close: () => closeWith(state, () => startEnding(() => endOnce(releaseLock))),
-    handOver: () => handOverWith(state, () => startEnding(() => endOnce(keepLock)), hold),
+    handOver: (beforeEnd) =>
+      handOverWith(state, () => startEnding(() => endOnce(keepLock, beforeEnd)), hold),
     endWithoutSaving: () =>
       handOverWith(state, () => startEnding(() => endUnsaved(state, autosave)), hold),
     isClosed: () => state.closed,

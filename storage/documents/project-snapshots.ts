@@ -14,6 +14,11 @@ export interface ProjectSnapshots {
    * last. Rejects with the first error after it tried every removal.
    */
   releaseSpareCopies(): Promise<void>
+  /**
+   * Holds room for a later save: writes the project as the session-start snapshot when no such file
+   * with bytes is there, and resolves with whether this call wrote it.
+   */
+  reserveSessionStart(project: Project): Promise<boolean>
   /** Removes the session-start snapshot and nothing else. */
   releaseSessionStart(): Promise<void>
   isRecoverable(): Promise<boolean>
@@ -59,6 +64,7 @@ export function createProjectSnapshots(
     writeSnapshot: (project) => store.writeSnapshot(project),
     prune: () => store.prune(),
     releaseSpareCopies: () => store.releaseSpareCopies(),
+    reserveSessionStart: (project) => store.reserveSessionStart(project),
     releaseSessionStart: () => store.releaseSessionStart(),
     isRecoverable: () => store.isRecoverable(),
     hasRestorableCopy: () => store.hasRestorableCopy(),
