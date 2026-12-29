@@ -58,7 +58,7 @@ export interface Spoke {
  * `fan` of all spokes there. `incidence` counts every piece that meets at the vertex, also one that
  * is buried there and so is not in the fan.
  */
-export interface Wedge {
+interface Wedge {
   vertex: Point
   fan: readonly Spoke[]
   incidence: number
@@ -69,6 +69,8 @@ export interface Wedge {
 /** Per-call lookups shared while resolving every junction fan into footprints. */
 export interface FanContext extends FanGraph {
   halves: readonly number[]
+  /** How far from a junction each edge can put a shared corner. */
+  reaches: readonly number[]
   result: WallFootprint[]
 }
 
@@ -121,10 +123,11 @@ export function wallFootprints(
     squareFootprint(graph, edge, thicknessByEdge[index] ?? 0),
   )
   const halves = graph.edges.map((_, index) => (thicknessByEdge[index] ?? 0) / 2)
-  const context: FanContext = { graph, fans: options?.fans ?? junctionFans(graph), halves, result }
+  const reaches = halves.map((half) => half * MITER_LIMIT)
+  const fans = options?.fans ?? junctionFans(graph)
+  const context: FanContext = { graph, fans, halves, reaches, result }
   const buriedAt = buriedEdges({
     ...context,
-    reaches: halves.map((half) => half * MITER_LIMIT),
     bodiesAt: (junction, edgeIndexes) => bodiesAt(context, junction, edgeIndexes),
   })
   for (const junction of context.fans.keys()) {
@@ -212,7 +215,7 @@ function bodiesAt(
 }
 
 /** The fan arrives counterclockwise, so each spoke pairs with its neighbor. */
-export function wedgesAt(
+function wedgesAt(
   context: FanContext,
   vertexIndex: number,
   members: readonly FanMember[],
@@ -227,7 +230,7 @@ export function wedgesAt(
 }
 
 /** The spokes of a vertex: one per incident edge, leaving the vertex outward. */
-function buildSpokes(
+export function buildSpokes(
   context: FanContext,
   vertexIndex: number,
   members: readonly FanMember[],
