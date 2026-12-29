@@ -220,7 +220,12 @@ export function scopeFaces(input: FinishRegionInput, scope: FinishRegionScope): 
   const { geometry } = input
   const { network } = geometry
   if (!isScopeOnStory(geometry, scope)) return []
-  const passages = passagesOfScope(geometry, scope)
+  const sides = sidesOfScope(input, scope)
+  const inWallOrder = passagesOfScope(geometry, scope)
+  // In the order of the faces, because the first of them can have only the edges of its bay.
+  const passages = [
+    ...new Set(sides.flatMap((side) => passagesAlongFace(network, inWallOrder, side))),
+  ]
   const contours = contoursThrough(network, passages, () => true)
   const visible = new Set(passages.map(passageKey))
   const walk: ScopeWalk = {
@@ -229,9 +234,7 @@ export function scopeFaces(input: FinishRegionInput, scope: FinishRegionScope): 
     ),
     passagesAlong: (face) => passagesAlongFace(network, passages, face),
   }
-  const faces = sidesOfScope(input, scope).map(({ wallId, side }) =>
-    withNeighbors(walk, { wallId, side }),
-  )
+  const faces = sides.map(({ wallId, side }) => withNeighbors(walk, { wallId, side }))
   const placedFaces = faces.map((face) => ({
     face,
     keysAlong: new Set(walk.passagesAlong(face.face).map(passageKey)),
