@@ -97,8 +97,9 @@ raised ground floor (ADR-0323), so the bay floats and the steps pass below it.
    sentence of the refusal. If the house is why no open edge has room at all, a press anywhere and
    the arrow keys say "No open edge has room for steps beside a bay window", as "Add steps" does.
 
-8. **A typed value that moves the steps says so:** "Moved to the nearest place clear of a bay
-   window." The Position field shows the new position.
+8. **A change in the inspector that moves the steps says so:** "Moved to the nearest place clear of
+   a bay window." This holds for a typed value and for a press, such as "Level" for the cheek walls.
+   The Position field shows the new position.
 
 ## Alternatives considered
 
