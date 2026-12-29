@@ -1,5 +1,5 @@
 import { encodeDocument } from '../../core'
-import type { CodecOptions, EncodedDocument, Project } from '../../core'
+import type { CodecOptions, DecodeFailure, EncodedDocument, Project } from '../../core'
 import type { DirectoryPort } from '../fs/directory-port'
 import { PROJECT_FILE, secondDocumentFileName } from '../project-files/project-file-name'
 
@@ -19,6 +19,16 @@ export interface SaveTarget {
 }
 
 /**
+ * The file a save writes, from why the main file did not decode: the main file, or the build's own
+ * second file when a newer build wrote the main file.
+ */
+export function fileNameToWrite(mainFailure: DecodeFailure | undefined): string {
+  return mainFailure?.kind === 'newer-version'
+    ? secondDocumentFileName(mainFailure.buildVersion)
+    : PROJECT_FILE
+}
+
+/**
  * Encodes the project for a save and says which file to write. The main file, unless it was
  * written by a newer build: then the build's own second file, grafted onto that file's bytes.
  */
@@ -32,10 +42,10 @@ export async function encodeForSave(
   const previous = stored?.length === 0 ? undefined : stored
   const encoded = encodeDocument(project, previous, options)
   const dropped = encoded.graftDropped
+  const fileName = fileNameToWrite(dropped)
   if (dropped?.kind !== 'newer-version') {
-    return { fileName: PROJECT_FILE, previous, encoded }
+    return { fileName, previous, encoded }
   }
-  const fileName = secondDocumentFileName(dropped.buildVersion)
   const secondPrevious = await directory.readFile(fileName)
   return {
     fileName,
