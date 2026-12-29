@@ -135,13 +135,9 @@ describe('ceilingCovers of a border along walls of two thicknesses', () => {
 const RING = ringWalls('ring', { x: 2000, y: 1500 }, { x: 4000, y: 2500 })
 const WITH_RING = [...HOUSE_WALLS, ...RING]
 const RING_OUTSIDE = rect([1950, 4050], [1450, 2550])
-const RING_INSIDE = rect([2000, 4000], [1500, 2500])
-
-/** True away from the thickness of the walls of the ring, which hides the ceiling above it. */
-const isSeen = (point: Point) => !RING_OUTSIDE.has(point) || RING_INSIDE.has(point)
 
 describe('ceilingCovers of a room with a ring of walls inside it', () => {
-  it('cuts a deep strip of an outer wall around the ring, with nothing inside it', () => {
+  it('cuts a deep strip of an outer wall around the ring, with nothing on its walls or inside it', () => {
     const run = alongSpans(side('south', 'left'))
     const input = roomInput([ceiling(border(1800, run))], WITH_RING, HOUSE_WALLS)
 
@@ -149,7 +145,7 @@ describe('ceilingCovers of a room with a ring of walls inside it', () => {
 
     const strip = less(rect([50, 5950], [50, 1850]), RING_OUTSIDE)
     expect(illFormed(pieces)).toEqual([])
-    expect(strays(pieces, strip, isSeen)).toEqual([])
+    expect(strays(pieces, strip)).toEqual([])
     const places = [holds(pieces, 3000, 1400), holds(pieces, 1700, 1700), holds(pieces, 3000, 1600)]
     expect(places).toEqual([true, true, false])
   })
@@ -159,7 +155,7 @@ describe('ceilingCovers of a room with a ring of walls inside it', () => {
 
     const outer = less(rect([50, 5950], [50, 3950]), rect([500, 5500], [500, 3500]))
     const around = less(rect([1500, 4500], [1000, 3000]), RING_OUTSIDE)
-    expect(strays(pieces, together(outer, around), isSeen)).toEqual([])
+    expect(strays(pieces, together(outer, around))).toEqual([])
     expect(
       unmet(
         pieces,

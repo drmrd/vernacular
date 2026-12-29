@@ -131,20 +131,14 @@ const GRID: readonly Point[] = Array.from({ length: COLUMNS * ROWS }, (_, index)
 
 /**
  * The first points of a grid over the plan that the shape has and not exactly one piece holds, or
- * that the shape has not and a piece holds. Only the points that `isAsked` lets through count.
+ * that the shape has not and a piece holds.
  */
-export function strays(
-  pieces: readonly Piece[],
-  { has }: Pick<Shape, 'has'>,
-  isAsked: (point: Point) => boolean = () => true,
-): string[] {
-  return GRID.filter(isAsked)
-    .flatMap((point) => {
-      const holders = pieces.filter((piece) => pointInPolygon(point, piece)).length
-      if (holders === (has(point) ? 1 : 0)) return []
-      return [`${Math.round(point.x)},${Math.round(point.y)} in ${holders} pieces`]
-    })
-    .slice(0, SHOWN)
+export function strays(pieces: readonly Piece[], { has }: Pick<Shape, 'has'>): string[] {
+  return GRID.flatMap((point) => {
+    const holders = pieces.filter((piece) => pointInPolygon(point, piece)).length
+    if (holders === (has(point) ? 1 : 0)) return []
+    return [`${Math.round(point.x)},${Math.round(point.y)} in ${holders} pieces`]
+  }).slice(0, SHOWN)
 }
 
 /** Areas agree to within 50 square millimeters. */
