@@ -110,6 +110,21 @@ describe('a restore with room for the copy and not for the save after it', () =>
   })
 })
 
+describe('a save with no edit while the copy is written, with room for one save', () => {
+  it('does not let the restore give up the room of the save after it', async () => {
+    const { ports, handle, recovered } = await openWithRoomFor(ONE_AND_A_HALF_PLAN_FILES)
+    onEachCopyWrite(ports, async (write) => {
+      if (write === 1) await handle.save()
+    })
+
+    const result = await restoreSnapshot(handle)
+
+    expect(result).toEqual(REFUSED_RESTORE)
+    expect(await storedName(ports.workspace, PROJECT_ID)).toBe(STORED_NAME)
+    expect(await recoveredCopies(ports)).toEqual(recovered)
+  })
+})
+
 describe('a restore with room for the copy and for the save after it', () => {
   it('stores the restored project, keeps the replaced one, and goes on saving', async () => {
     const { ports, handle, stored } = await openWithRoomFor(TWO_AND_A_HALF_PLAN_FILES)
