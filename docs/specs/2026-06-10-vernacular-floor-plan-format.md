@@ -274,7 +274,15 @@ surface of the format.
   new opening kinds are registry additions, not schema changes. An optional `projection` is the
   distance in millimeters that a window stands out from the outer face of its host wall. A missing
   `projection` means the default of the type, and a type that does not project ignores the field.
-  The commands keep it at zero or more (schema version 19, revision 5; ADR-0280).
+  The commands keep it at zero or more (schema version 19, revision 5; ADR-0280). An optional `sill`
+  and an optional `lintel` say what lies under the opening and over it. Each is an object with a
+  `kind` of `none` or `stone`. A `stone` may hold three lengths in millimeters: its `height`, its
+  `projection` from the face of the wall, and its `extension` past each jamb. `height` and
+  `projection` are above 0, and `extension` is 0 or more. A length that is absent comes from the
+  registry of sills and lintels. A missing `sill` or `lintel` follows the cladding of the wall: brick
+  and stone claddings give stone, other finishes give nothing, and a door gets no sill. An opening
+  with a curved head draws no lintel, stored or not (schema version 19, revision 8; ADR-0310). A
+  reader at revision 7 or below keeps both fields and draws neither.
 - **Underlay**: `id`, `image` (an asset reference), source `width` and `height` in pixels,
   `placement` (`offset`, `millimetersPerPixel`, `rotation`), `opacity`, `visible`.
 - **Dimension**: `id`, `start`, `end`, `offset`.
@@ -359,31 +367,58 @@ surface of the format.
     paint entries and shows the finishes under the regions. A part of a kind that a reader does not
     know fails the check at every revision, as with every tagged union of the format (ADR-0326).
 - **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
-  three kinds. `solid` has `color` and `finishId`. `pattern` has `patternId`, `scale`, and
-  `colors`. `scale` is the motif unit size in millimeters: the plank width, the tile size, the
-  shingle, slate, or clapboard exposure, the seam spacing, the parquet block size, the batten
-  spacing, or the stone course height, whichever the pattern
-  names as its unit (ADR-0270). A reader scales any pattern by it. This wording is from schema version 19, revision 1, and revision 9 adds the cladding units. Both change only descriptions and add no field. `tiled-image` has `texture` (an asset reference to a pack texture), `rotation` in
-  degrees, and `tint` (the color a surface shows while no image is drawn), and no other keys. The
-  tile size comes from the pack manifest, and the document stores none. The `tiled-image` kind is
-  schema version 18, revision 2 (ADR-0250). A reader at revision 1 or below reads a revision 2
+  three kinds. `solid` has `color` and `finishId`. `pattern` has `patternId`, `scale`, `colors`,
+  and, for a brick bond, an optional `brick`. `scale` is the motif unit size in millimeters: the
+  plank width, the tile size, the shingle, slate, or clapboard exposure, the seam spacing, the
+  parquet block size, the batten spacing, or the stone or brick course height, whichever the pattern
+  names as its unit (ADR-0270). On the covering of an interior wall it is the repeat of a paper, the
+  bead spacing, the board width, or the tile height (ADR-0314). A reader scales any pattern by it,
+  except a brick bond, which is described below. This wording is from schema version 19, revision 1.
+  Revision 9 adds the cladding units, revision 11 the brick course, and revision 12 the units of the
+  interior wall coverings. Revisions 1, 9, and 12 change only descriptions and add no field.
+  `tiled-image` has `texture` (an asset reference to a pack texture), `rotation` in degrees, and
+  `tint` (the color a surface shows while no image is drawn), and no other keys. The tile size comes
+  from the pack manifest, and the document stores none. The `tiled-image` kind is schema version 18,
+  revision 2 (ADR-0250). A reader at revision 1 or below reads a revision 2
   file tolerantly, but a `tiled-image` entry matches none of the kinds it knows, so the file fails
   the check and is refused, with the stored file left as it is. The repairs of ADR-0190 do not
   apply to a Document from a higher revision. The finish of a whole story is stored under
-  `floor:<floorId>` and `ceiling:<floorId>`. One room's own finish is stored under
-  `room-floor:<roomRecordId>` and `room-ceiling:<roomRecordId>`, where the record id is the whole rest
-  of the key, colons included. For that room, the room entry replaces the entry of its story. A
-  reader keeps an entry whose room record is missing and otherwise ignores it. The room keys are
-  schema version 19, revision 7, which changes only the description of `paint` and adds no field
-  (ADR-0298). A reader at revision 6 or below keeps the room entries and shows the finish of the
-  story.
+  `floor:<floorId>`, `ceiling:<floorId>`, and `story-walls:<floorId>`, the last for the walls of all
+  its rooms. One room's own finish is stored under `room-floor:<roomRecordId>`,
+  `room-ceiling:<roomRecordId>`, and `room-walls:<roomRecordId>`, where the record id is the whole
+  rest of the key, colons included. For that room, the room entry replaces the entry of its story. A
+  reader keeps an entry whose room record or story is missing and otherwise ignores it. The room
+  keys for a floor and a ceiling are schema version 19, revision 7, which changes only the
+  description of `paint` and adds no field (ADR-0298). A reader at revision 6 or below keeps the
+  room entries and shows the finish of the story.
+
+  The side of a wall can also have a finish of its own, under `wall-face:<wallId>:<side>`, where
+  `<side>` is `left` or `right`. Where a side faces a room, it draws the first of these that has an
+  entry: the whole side, the walls of that room, then the walls of the story. With none of the three,
+  it draws the neutral look. One side can run past several rooms. Its own entry then shows in all of
+  them, and without one it draws the walls of each room along that room. The two keys for walls,
+  `room-walls` and `story-walls`, are schema version 19, revision 12, which changes only the
+  descriptions of `paint` and of the surface treatment and adds no field (ADR-0314). A reader at
+  revision 11 or below keeps both entries and draws the whole side or the neutral look.
+
+  A brick bond is laid in bricks of a stored size. `brick` has a `length`, a `width`, and a `joint`,
+  all three required and all above 0, in millimeters. `length` and `width` are measured on the brick
+  itself, without mortar. `width` is its depth into the wall, which is the length that a header shows
+  on the face, and `joint` is the thickness of the mortar. In a bond `scale` is the height of one
+  course, a brick with its joint, and a reader does not scale the lengths of `brick` by it. The
+  height of the brick alone is not stored. The commands refuse a `joint` that is not thinner than a
+  course and shorter than a brick. A bond with no `brick` is laid in the modular brick of the United
+  States, 193.7 mm long and 92.1 mm wide with a joint of 9.5 mm, at the course height that `scale`
+  gives. A `brick` on any other pattern has no meaning, and a reader ignores it. The format does not
+  store the name of a brick size. `brick` is schema version 19, revision 11 (ADR-0296). A reader at
+  revision 10 or below keeps the field, knows no brick bond, and draws the first color.
 
   A cladding is a treatment for the outdoor faces of a wall (ADR-0296). The cladding of one side
   of one wall is stored under `wall-face:<wallId>:<side>:exterior`, where `<side>` is `left` or
   `right`. The cladding of a whole story is stored under `story-exterior:<floorId>`. An outdoor
   face draws the first of these that has an entry: its own wall's cladding for that side, the
   cladding of its story, then the entry for the whole side, `wall-face:<wallId>:<side>`. With none
-  of the three, it draws the neutral look. A face toward a room draws the whole-side entry only.
+  of the three, it draws the neutral look. A face toward a room draws no cladding.
 
   The outside of a gable wall has its own entry, `gable-wall:<roofId>:<edgeId>:outside`, and draws
   it first. Without one, it draws the cladding of the wall under it, on the side that faces
@@ -428,10 +463,12 @@ surface of the format.
     of these walls, the record goes to each floor where it names a room, or else to the first floor.
     The first floor that the record goes to keeps the record `id`. Each other one gets a copy with a
     new record `id` that no other record, no finish region, and no room key in `paint` uses. The
-    finishes under `room-floor:<roomRecordId>` and `room-ceiling:<roomRecordId>` stay with the record
-    that keeps its `id`, and each copy gets them under its new `id` (ADR-0298).
-  - The finishes under the `paint` keys `floor:<floorId>`, `ceiling:<floorId>`, and
-    `story-exterior:<floorId>` (the cladding of a story, ADR-0296) are copied to each later floor.
+    finishes under `room-floor:<roomRecordId>`, `room-ceiling:<roomRecordId>`, and
+    `room-walls:<roomRecordId>` stay with the record that keeps its `id`, and each copy gets them
+    under its new `id` (ADR-0298).
+  - The finishes under the `paint` keys `floor:<floorId>`, `ceiling:<floorId>`,
+    `story-walls:<floorId>` (ADR-0314), and `story-exterior:<floorId>` (the cladding of a story,
+    ADR-0296) are copied to each later floor.
   - A finish region (ADR-0326) with the scope `story-exterior` is copied to each later floor. One
     with the scope `room` is copied for each copy of its room record. A copy stands right after its
     original in `finishRegions` and gets a new region `id`, with the finish of the original under
