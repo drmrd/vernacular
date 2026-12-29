@@ -232,13 +232,13 @@ function isSurfaceOfRoomOrItsStory(surface: SurfaceRef, room: RoomSceneNode): bo
   )
 }
 
-/** Whether a surface is an area of the room. */
+/** Whether a surface is an area of the room. A room that is open to the sky shows none. */
 function isAreaOfRoom(
   surface: SurfaceRef,
-  { recordId }: RoomSceneNode,
+  { recordId, openToSky }: RoomSceneNode,
   { finishRegions = [] }: Pick<PaintTargetScene, 'finishRegions'>,
 ): boolean {
-  if (surface.kind !== 'finish-region' || recordId === undefined) return false
+  if (surface.kind !== 'finish-region' || recordId === undefined || openToSky === true) return false
   return finishRegionsOfRoom({ finishRegions }, recordId).some(({ id }) => id === surface.regionId)
 }
 

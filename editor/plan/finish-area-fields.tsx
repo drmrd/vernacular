@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import {
   isSameFace,
   type FaceRun,
@@ -145,6 +145,12 @@ interface WallRunFieldProps extends Pick<FinishAreaFieldsProps, 'walls' | 'onPoi
 }
 
 function WallRunField({ run, walls, onChange, onPointAtWall }: WallRunFieldProps) {
+  const latestPointAtWall = useRef(onPointAtWall)
+  useEffect(() => {
+    latestPointAtWall.current = onPointAtWall
+  }, [onPointAtWall])
+  // The rows can go away under the pointer or the focus, which then reports no leave.
+  useEffect(() => () => latestPointAtWall.current(null), [])
   const isOnlyWall = walls.filter(({ face }) => coversWall(run, face)).length === 1
   function toggle(face: WallFaceId): void {
     const isCovered = coversWall(run, face)
