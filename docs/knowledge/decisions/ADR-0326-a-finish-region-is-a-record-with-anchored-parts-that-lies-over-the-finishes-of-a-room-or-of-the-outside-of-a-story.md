@@ -34,6 +34,7 @@ related:
     decisions/ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish,
     decisions/ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line,
     decisions/ADR-0190-strict-check-refuses-and-two-classes-of-repair,
+    decisions/ADR-0331-a-thinner-wall-leaves-the-corner-of-thicker-walls-whole,
   ]
 sourceFiles:
   [
@@ -195,12 +196,16 @@ No part stores a point in building coordinates.
   faces the scope, and it ends where the visible face ends, at the mitered corner of the wall's
   footprint. The junction on the center line is half a thickness away from that corner. Measured
   from there, a base would leave a bare strip at each outer corner of the house.
+  A thinner wall can end on the face of a thicker one beside their corner
+  ([[ADR-0331-a-thinner-wall-leaves-the-corner-of-thicker-walls-whole]]). The extent then ends at
+  the thinner wall, because the face behind it is in another room.
 - Up a wall, a height runs up from the bottom, down from the top, or from the middle. In a room
   the bottom is the finished floor, and the top is the room's ceiling or the top of the walls,
   whichever is lower. Outdoors they are the floor level of the story and the top of its walls
   before a roof cuts them.
 - On a ceiling, a point is a place along a wall side and a distance from that wall into the
   room. It may lie past the end of the wall, as the corner of an L-shaped panel does.
+  A region ends at the outer faces of a room that stands inside its room.
 
 A wainscot keeps its height when the ceiling rises, a frieze keeps its depth, a strip at a
 corner stays at the corner, and a centered panel or stripe stays centered.
