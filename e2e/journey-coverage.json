@@ -209,6 +209,11 @@
       "id": "clad-a-story-and-a-wall",
       "title": "clads a story, gives one wall its own cladding, and keeps both after a reload",
       "status": "required"
+    },
+    {
+      "id": "paper-a-room",
+      "title": "papers the walls of one room, gives one wall another finish, and takes it back",
+      "status": "required"
     }
   ]
 }
