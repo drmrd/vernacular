@@ -13,6 +13,7 @@ const LABELS: Record<RecoveryCopyKind, string> = {
   ['unreadable-previous']: 'A stored file that could not be read',
   ['replaced-by-second-file']: 'The plan file that a second plan file replaced',
   ['set-aside-second-file']: 'A second plan file that was set aside',
+  ['replaced-by-restore']: 'The project that a restored copy replaced',
   other: 'Another kept file',
 }
 

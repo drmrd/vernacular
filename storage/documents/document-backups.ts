@@ -18,6 +18,7 @@ export const BACKUP_KINDS = [
   'replaced-by-second-file',
   'set-aside-second-file',
   'earlier-recovered-copy',
+  'replaced-by-restore',
 ] as const
 
 /** Why a copy of a stored file is kept. */
