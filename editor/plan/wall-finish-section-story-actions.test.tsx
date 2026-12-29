@@ -103,7 +103,7 @@ describe('the walls with their own cladding', () => {
   it.each([
     [1, '1 wall has its own cladding.'],
     [3, '3 walls have their own cladding.'],
-  ])('are counted, %i of them, beside the button that resets them', (ownCladdings, sentence) => {
+  ])('are counted, %i of them, and have a button that resets them', (ownCladdings, sentence) => {
     renderStory({ ownCladdings, ownCladdingRefs: [OUTSIDE_RIGHT] })
 
     expect(screen.getByText(sentence)).toBeInTheDocument()
