@@ -148,6 +148,16 @@ describe('the message that porch steps now run into the house', () => {
     expect(shown).toHaveTextContent(sentence('a bay window'))
   })
 
+  it('stays when the edit is undone', async () => {
+    const { edit } = renderTheToasts(houseWith())
+    await edit(SOUTH_BAY)
+    const message = screen.getByRole('status')
+
+    await edit('undo')
+
+    expect(screen.getByRole('status')).toBe(message)
+  })
+
   it('goes with its project', async () => {
     const { edit, openProject } = renderTheToasts(houseWith())
     await edit(SOUTH_BAY)
