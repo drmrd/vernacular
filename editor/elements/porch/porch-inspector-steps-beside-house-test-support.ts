@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react'
-import type { Bay, PorchSteps } from '../../../core'
+import { fireEvent, screen, within } from '@testing-library/react'
+import { DEFAULT_PORCH_CHEEK_WALLS, type Bay, type PorchSteps } from '../../../core'
 import { houseWalls, southBay } from '../../../core/bay/bay-house-test-support'
 import {
   BESIDE,
@@ -48,6 +48,32 @@ export const field = (label: string) => textField(label, eastSteps())
 
 /** 1000 wide, flush with the front of the bay. */
 export const NARROW: Setup = { steps: flight('east', BESIDE_THE_BAY_MM, { width: 1000 }) }
+
+const NARROW_IN_STONE: PorchSteps = { ...NARROW.steps, material: 'stone' }
+
+/** Presses in the group of the `NARROW` flight that move no focus, and what each one stores. */
+export const FLIGHT_PRESSES = [
+  {
+    name: 'Material',
+    steps: NARROW.steps,
+    pressInGroup: () =>
+      fireEvent.change(eastSteps().getByLabelText('Material'), { target: { value: 'stone' } }),
+    stored: { material: 'stone' },
+  },
+  {
+    name: 'the Cheek walls checkbox',
+    steps: NARROW_IN_STONE,
+    pressInGroup: () =>
+      fireEvent.click(eastSteps().getByLabelText('Cheek walls', { selector: 'input' })),
+    stored: { cheekWalls: DEFAULT_PORCH_CHEEK_WALLS },
+  },
+  {
+    name: 'a cheek wall top',
+    steps: { ...NARROW_IN_STONE, cheekWalls: cheekWalls('sloped', 100) },
+    pressInGroup: () => fireEvent.click(eastSteps().getByRole('button', { name: 'Level' })),
+    stored: { cheekWalls: { top: 'level' } },
+  },
+]
 
 /** Low level cheek walls, which pass under a bay on brackets until they are raised. */
 export const UNDER_A_HANGING_BAY: Setup = {

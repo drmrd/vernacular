@@ -22,6 +22,7 @@ import { pause, press, typeAndPause } from '../live-inspector-test-support'
 import {
   eastSteps,
   field,
+  FLIGHT_PRESSES,
   IN_THE_WAY,
   MOVED,
   NARROW,
@@ -193,31 +194,34 @@ describe('a typed edit of a porch flight that Enter or Escape ends', () => {
 })
 
 describe('a press in a porch flight group while the typed field keeps the focus', () => {
-  const pickStone = () =>
-    fireEvent.change(eastSteps().getByLabelText('Material'), { target: { value: 'stone' } })
+  it.each(FLIGHT_PRESSES)(
+    'starts the next typed value from the moved place after a press on $name',
+    async ({ steps, pressInGroup, stored: pressStores }) => {
+      const { stored } = renderBesideTheBay({ steps })
+      await typeAndPause(field('Width'), '1.6')
+      pressInGroup()
 
-  it('starts the next typed value from the moved place', async () => {
-    const { stored } = renderBesideTheBay(NARROW)
-    await typeAndPause(field('Width'), '1.6')
-    pickStone()
+      await typeAndPause(field('Width'), '1.2')
 
-    await typeAndPause(field('Width'), '1.2')
+      expect(stored()).toMatchObject({ width: 1200, ...pressStores })
+      expect(stored().position).toBeCloseTo(849.93, 1)
+    },
+  )
 
-    expect(stored()).toMatchObject({ width: 1200, material: 'stone' })
-    expect(stored().position).toBeCloseTo(849.93, 1)
-  })
+  it.each(FLIGHT_PRESSES)(
+    'keeps the sentence of the move over Escape after a press on $name',
+    async ({ steps, pressInGroup, stored: pressStores }) => {
+      const { stored } = renderBesideTheBay({ steps })
+      await typeAndPause(field('Width'), '1.6')
+      pressInGroup()
 
-  it('keeps the sentence of the move over Escape', async () => {
-    const { stored } = renderBesideTheBay(NARROW)
-    await typeAndPause(field('Width'), '1.6')
-    pickStone()
+      await press('{Escape}')
 
-    await press('{Escape}')
-
-    expect(stored()).toMatchObject({ width: 1600, material: 'stone' })
-    expect(stored().position).toBeCloseTo(849.93, 1)
-    expect(eastSteps().getByRole('status')).toHaveTextContent(MOVED)
-  })
+      expect(stored()).toMatchObject({ width: 1600, ...pressStores })
+      expect(stored().position).toBeCloseTo(849.93, 1)
+      expect(eastSteps().getByRole('status')).toHaveTextContent(MOVED)
+    },
+  )
 })
 
 describe('stored porch steps that stand in the way of a bay window', () => {
