@@ -936,6 +936,7 @@ export { insetPolygon, pointInPolygon, polygonArea, polygonCentroid } from './ge
 export {
   distanceToSegment,
   lineIntersection,
+  nearestPointOnSegment,
   pointOnSegment,
   segmentIntersection,
 } from './geometry/segment'
