@@ -16,7 +16,7 @@ function ownWallFacesLine(count: number): string {
 }
 
 /** How one wall gets a finish of its own, how many wall faces keep one, and the button that takes it
- *  off them. */
+ *  off them. It is rendered for every surface, because its status line has to stay on the page. */
 export function OwnWallFaces({ faces, onReset }: OwnWallFacesProps) {
   return (
     <>

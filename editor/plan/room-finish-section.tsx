@@ -179,7 +179,8 @@ interface WholeSurfaceActionsProps extends Pick<
   takeOff: TakeOff
 }
 
-/** What takes finishes off, below the pickers of a whole surface of the room or of its story. */
+/** What takes finishes off, below the pickers of a whole surface of the room or of its story. For an
+ *  area it shows no button. */
 function WholeSurfaceActions({
   scope,
   kind,
