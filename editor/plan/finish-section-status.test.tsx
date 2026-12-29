@@ -74,7 +74,7 @@ function finishStatus() {
 /** The line comes after "Applies to" and before the pickers of a cladding. */
 function expectBetweenSwitchAndPickers(line: HTMLElement): void {
   const appliesTo = screen.getByRole('group', { name: 'Applies to' })
-  const picker = screen.getByRole('radio', { name: 'Clapboard' })
+  const picker = screen.getByRole('radio', { name: 'Clapboard siding' })
   expect(appliesTo.compareDocumentPosition(line)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   expect(line.compareDocumentPosition(picker)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 }
