@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EditorSessionProvider } from '../../../bridge'
+import { porchContextOf } from '../../../core'
 import { porchWithFlightOnEveryOpenSide } from '../../../core/porch/porch-samples-test-support'
 import { createEditorSession } from '../../../session/testing'
 import { projectWithPorches } from './porch-inspector-test-support'
@@ -13,8 +14,11 @@ afterEach(cleanup)
 const KEYBOARD_CLICK = { detail: 0 }
 
 function renderList(canAdd: boolean, placement: Partial<PorchStepsListProps> = {}) {
+  const porch = porchWithFlightOnEveryOpenSide()
+  const project = projectWithPorches([porch])
   const props: PorchStepsListProps = {
-    porch: porchWithFlightOnEveryOpenSide(),
+    porch,
+    context: porchContextOf(project, project.floors[0]!),
     units: 'metric',
     northBearing: undefined,
     riserHeight: 187.5,
@@ -25,7 +29,7 @@ function renderList(canAdd: boolean, placement: Partial<PorchStepsListProps> = {
     ...placement,
   }
   render(
-    <EditorSessionProvider session={createEditorSession(projectWithPorches([props.porch]))}>
+    <EditorSessionProvider session={createEditorSession(project)}>
       <PorchStepsList {...props} />
     </EditorSessionProvider>,
   )

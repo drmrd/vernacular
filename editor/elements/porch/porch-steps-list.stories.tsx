@@ -16,6 +16,7 @@ const meta: Meta<typeof PorchStepsList> = {
   decorators: [atInspectorPanelWidth, inEditorSession],
   args: {
     porch: samplePorch(),
+    context: { floor: { elevation: 0, defaultCeilingHeight: 2700 }, gradeElevation: -900 },
     units: 'imperial',
     northBearing: undefined,
     riserHeight: 187.5,
