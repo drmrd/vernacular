@@ -159,22 +159,20 @@ describe('a save while recovery snapshots cannot be written', () => {
 })
 
 describe('the old snapshots of a write whose snapshot failed', () => {
-  it('stay as they were, until a write in which everything works', async () => {
+  it('are removed by the save that works without a snapshot of its own', async () => {
     const { ports, handle } = await openStored()
     const realSave = ports.workspace.save.bind(ports.workspace)
     failSaves(ports.workspace)
     await renameAndSave(handle, 'Kept only in the snapshot')
     ports.workspace.save = realSave
     const before = await autosaveFiles(ports)
-    const failing = failSnapshotWrites(ports)
+    failSnapshotWrites(ports)
 
     const saved = await renameAndSave(handle, NEW_NAME)
     const after = await autosaveFiles(ports)
-    failing.stop()
-    await renameAndSave(handle, 'Written with its recovery copy')
 
     expect(before).toHaveLength(2)
-    expect({ saved, after }).toEqual({ saved: { ok: true }, after: before })
+    expect({ saved, after }).toEqual({ saved: { ok: true }, after: [] })
     expect(await ports.workspace.snapshots(PROJECT_ID).isRecoverable()).toBe(false)
   })
 })
