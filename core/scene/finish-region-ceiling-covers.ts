@@ -249,7 +249,7 @@ function piecesOfPart(ceiling: RegionCeiling, part: FinishRegionPart): Point[][]
   if (part.kind === 'ceiling-side') {
     const halfPlanes = part.lines.flatMap((line) => {
       const [from, to] = pointsOnCeiling(ceiling, [line.from, line.to])
-      return from && to ? [halfPlaneLeftOf(from, to)] : []
+      return from && to && !pointsCoincide(from, to) ? [halfPlaneLeftOf(from, to)] : []
     })
     return halfPlanes.length === part.lines.length ? clippedToRoom(ceiling, halfPlanes) : []
   }
