@@ -4,12 +4,16 @@ import { deriveSceneGraph, type Point, type SurfaceRef } from '../../core'
 import {
   houseFloor,
   houseProject,
+  houseWall,
   houseWalls,
+  SAMPLE_BAY_INNER_CORNERS,
+  SAMPLE_BAY_OUTER_CORNERS,
   southBay,
 } from '../../core/bay/bay-house-test-support'
 import { sampleBowBay, sampleBoxBay } from '../../core/bay/bay-test-support'
 import { bandPart, fromTop } from '../../core/scene/finish-region-covers-test-support'
 import type { Bay } from '../../core/model/bay'
+import type { Wall } from '../../core/model/types'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { finish, finishRoomWalls } from './indoor-wall-faces-test-support'
 import { STORY } from './outdoor-wall-faces-test-support'
@@ -38,8 +42,12 @@ const SAMPLE_STEP_X_MM = 2.5
 const SAMPLE_STEP_Y_MM = 25
 const FLAT_MM = 0.01
 
-function wallsOf(bay: Bay, constructionProfile?: string): THREE.Mesh[] {
-  const walls = houseWalls().map((wall) =>
+function wallsOf(
+  bay: Bay,
+  constructionProfile?: string,
+  partitions: readonly Wall[] = [],
+): THREE.Mesh[] {
+  const walls = [...houseWalls(), ...partitions].map((wall) =>
     constructionProfile === undefined ? wall : { ...wall, constructionProfile },
   )
   const floor = houseFloor([bay], { walls })
@@ -148,6 +156,28 @@ describe('the band of host wall over the open stretch of a bay with a head', () 
       expect(overlapSamples(band, beside, [...axes])).toBe(0)
     })
   })
+
+  it.each([
+    { x: 2780, pieceMm: 20 },
+    { x: 2760, pieceMm: 40 },
+  ])(
+    'keeps its end corners where a partition at x = $x leaves $pieceMm mm of wall beside the bay',
+    ({ x }) => {
+      const partition = houseWall('partition', { x, y: 0 }, { x, y: 6000 })
+      const meshes = wallsOf(southBay({ headHeight: HEAD_MM }), undefined, [partition])
+      // Plan y maps to world -z.
+      const corners = worldTriangles(bandOf(meshes))
+        .flat()
+        .map((corner) => ({ x: corner.x, y: -corner.z }))
+
+      for (const expected of [SAMPLE_BAY_OUTER_CORNERS[0]!, SAMPLE_BAY_INNER_CORNERS[0]!]) {
+        const nearest = Math.min(
+          ...corners.map((corner) => Math.hypot(corner.x - expected.x, corner.y - expected.y)),
+        )
+        expect(nearest, `the corner at y = ${expected.y}`).toBeLessThan(TOLERANCE_MM)
+      }
+    },
+  )
 
   it.each([WALL_TOP_MM, 3000])(
     'is not built when the head is at %s mm, at or above the top of the wall',
