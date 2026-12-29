@@ -20,7 +20,7 @@ import type {
 import { ProjectNotFoundError } from '../project-store'
 import { keepUnreadablePrevious, writeBackup, storedVersionOf } from './document-backups'
 import { warnAboutEncodeProblems } from './open-decoded'
-import { keepFileToReplace } from './keep-before-restore'
+import { keepFileThatSaveReplaces } from './keep-before-restore'
 import { createProjectSnapshots, type ProjectSnapshots } from './project-snapshots'
 import { hashesToCopy, replaceStoredDocument } from './replace-stored'
 import { encodeForSave, type SecondFileWritten } from './save-target'
@@ -293,7 +293,7 @@ export class DocumentStore {
    * written; it removes and replaces nothing.
    */
   async keepBeforeRestore(id: string): Promise<void> {
-    await keepFileToReplace(this.files.projectDirectory(id), this.options)
+    await keepFileThatSaveReplaces(this.files.projectDirectory(id), this.options)
   }
 
   /**
