@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   colorFromHex,
   exteriorRegionRef,
+  outdoorFaceDrawList,
   solidTreatment,
   storyExteriorRef,
   surfaceKey,
+  type GableWallNode,
   type OutdoorFace,
   type SurfaceEntryChange,
   type SurfaceRef,
@@ -21,14 +23,23 @@ const OWN = solidTreatment(colorFromHex('#8a3b2e'), 'satin')
 const CLADDING = solidTreatment(colorFromHex('#2f5d50'), 'matte')
 const OUTDOORS: OutdoorFace = { ...SIDE, fromMm: 0, toMm: 1000 }
 
+const GABLE: SurfaceRef = { kind: 'gable-wall', roofId: 'main', edgeId: 'east', side: 'outside' }
+
+/** A gable over this side of a wall, which draws after its own finish what an outdoor face would. */
+function gableOver({ wallId, side }: Pick<OutdoorFace, 'wallId' | 'side'>): GableWallNode {
+  const outsideFallbacks: readonly SurfaceRef[] = outdoorFaceDrawList(wallId, side, FLOOR_ID)
+  return { outside: GABLE, outsideFallbacks } as GableWallNode
+}
+
 function story(
   entries: [SurfaceRef, SurfaceTreatment][],
   outdoorFaces: readonly OutdoorFace[] = [],
+  gableWalls: readonly GableWallNode[] = [],
 ) {
   const paint = Object.fromEntries(
     entries.map(([surface, treatment]) => [surfaceKey(surface), treatment]),
   )
-  return { paint, floorId: FLOOR_ID, outdoorFaces }
+  return { paint, floorId: FLOOR_ID, outdoorFaces, gableWalls }
 }
 
 /** Each change as its key and what it stores, with null for a removal, in the order of the keys. */
@@ -105,5 +116,38 @@ describe('taking the own finish off a whole side', () => {
       REMOVAL,
       [surfaceKey(EXTERIOR), OWN],
     ])
+  })
+})
+
+describe('taking the own finish off a side that a gable draws', () => {
+  it('keeps the look of the gable, as the cladding of the wall with no outdoor face', () => {
+    const changes = withoutOwnFinish([SIDE], story([[WHOLE, OWN]], [], [gableOver(SIDE)]))
+
+    expect(changesByKey(changes)).toEqual([REMOVAL, [surfaceKey(EXTERIOR), OWN]])
+  })
+
+  it.each([
+    ['its own finish', GABLE],
+    ["its wall's cladding", EXTERIOR],
+    ['the cladding of its story', storyExteriorRef(FLOOR_ID)],
+  ])('only removes where the gable draws %s', (_, drawn) => {
+    const paint = story(
+      [
+        [WHOLE, OWN],
+        [drawn, CLADDING],
+      ],
+      [],
+      [gableOver(SIDE)],
+    )
+
+    expect(changesByKey(withoutOwnFinish([SIDE], paint))).toEqual([REMOVAL])
+  })
+
+  it('only removes where the gable stands over the other side of the wall', () => {
+    const behind = gableOver({ ...SIDE, side: 'left' })
+
+    const changes = withoutOwnFinish([SIDE], story([[WHOLE, OWN]], [], [behind]))
+
+    expect(changesByKey(changes)).toEqual([REMOVAL])
   })
 })

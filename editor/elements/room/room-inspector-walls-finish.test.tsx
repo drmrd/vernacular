@@ -27,7 +27,10 @@ import {
 } from '../../../core/commands/testing/room-record-fixtures'
 import { ALL_ROOMS, PALETTE_COLOR } from '../../plan/room-finish-section-fixtures-test-support'
 import { button, chosenIn } from '../../plan/room-finish-section-test-support'
-import { renderWithRoomSelected } from './room-inspector-walls-test-support'
+import {
+  houseWithGableOverInnerWall,
+  renderWithRoomSelected,
+} from './room-inspector-walls-test-support'
 
 afterEach(cleanup)
 
@@ -143,17 +146,31 @@ describe('"Reset them" in the inspector of a room', () => {
     expect(screen.getByText(ONE_KEEPS)).toBeInTheDocument()
   })
 
-  it('keeps the color outdoors, beside a bay, as the cladding of the wall', async () => {
-    const side: SurfaceRef = { kind: 'wall-face', wallId: 'south', side: 'right' }
+  it.each([
+    {
+      where: 'beside a bay',
+      house: houseProject(houseFloor([southBay()])),
+      wallId: 'south',
+      scope: 'This room',
+    },
+    {
+      where: 'on a gable over an inner wall',
+      house: houseWithGableOverInnerWall(),
+      wallId: 'middle',
+      scope: ALL_ROOMS,
+    },
+  ])('keeps the color $where as the cladding of the wall', async ({ house, wallId, scope }) => {
+    const side: SurfaceRef = { kind: 'wall-face', wallId, side: 'right' }
     const before = { [surfaceKey(side)]: COLOR }
-    const house = { ...houseProject(houseFloor([southBay()])), paint: structuredClone(before) }
-    const { current, session, user } = await renderOnWalls(house)
+    const painted = { ...house, paint: structuredClone(before) }
+    const { current, session, user } = await renderOnWalls(painted)
+    await user.click(button(scope))
     expect(screen.getByText(ONE_KEEPS)).toBeInTheDocument()
 
     await user.click(button(RESET))
 
     expect(current().paint).toEqual({
-      [surfaceKey(exteriorRegionRef('south', 'right'))]: COLOR,
+      [surfaceKey(exteriorRegionRef(wallId, 'right'))]: COLOR,
     })
 
     act(() => {
