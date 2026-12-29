@@ -261,7 +261,7 @@ export class SnapshotStore {
 
   /**
    * Deletes the files this store wrote, including the session-start snapshot. This is the full
-   * clear performed on an explicit save, distinct from the internal rolling-cap prune. Any other
+   * clear performed after a save that worked, distinct from the internal rolling-cap prune. Any other
    * file in the autosave directory, such as a backup an earlier build left there, stays.
    */
   async prune(): Promise<void> {
@@ -317,8 +317,8 @@ export class SnapshotStore {
 
   private async pruneOldestRollingSnapshots(): Promise<void> {
     // The new snapshot is already written, and removing old ones is housekeeping. A fault in the
-    // listing or in a removal must not fail the write: the caller would take the recovery copy as
-    // missing and skip its prune. The pass logs once, with the first error, however many removals
+    // listing or in a removal must not fail the write: the caller would report a recovery copy as
+    // missing that was written. The pass logs once, with the first error, however many removals
     // fail.
     let firstError: unknown
     let failureCount = 0

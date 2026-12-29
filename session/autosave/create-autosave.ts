@@ -25,7 +25,7 @@ export interface SnapshotWriter {
   writeSnapshot(project: Project): Promise<void>
 }
 
-/** Prunes autosave snapshots on explicit save (the SnapshotStore prune side). */
+/** Prunes autosave snapshots after a save that worked (the SnapshotStore prune side). */
 export interface SnapshotPruner {
   prune(): Promise<void>
 }
