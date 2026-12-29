@@ -710,7 +710,12 @@ export {
   wallFaceCovers,
 } from './scene/finish-region-covers'
 export type { CeilingCovers } from './scene/finish-region-ceiling-covers'
-export { ceilingCovers } from './scene/finish-region-ceiling-covers'
+export {
+  ceilingCovers,
+  cornersOnCeiling,
+  finishRegionCeiling,
+  isOnCeiling,
+} from './scene/finish-region-ceiling-covers'
 export type { FinishRegionProblem } from './scene/finish-region-problems'
 export { finishRegionProblems } from './scene/finish-region-problems'
 export type { ScopeFace } from './scene/scope-faces'

@@ -5,7 +5,6 @@ import {
   isSamePlace,
   snappedPlace,
   type FaceHandle,
-  type FaceShape,
   type SnapTargets,
 } from './face-diagram-geometry'
 import { isPrimaryPress } from './plan-pointer'
@@ -15,8 +14,8 @@ const SNAP_REACH_PX = 6
 
 type HandlePointerEvent = PointerEvent<HTMLButtonElement>
 
-interface HeldHandle {
-  readonly handle: FaceHandle
+interface HeldHandle<Shape> {
+  readonly handle: FaceHandle<Shape>
   readonly pointerId: number
   /** The button that has the pointer capture. */
   readonly button: HTMLButtonElement
@@ -40,8 +39,8 @@ function nearestButton({ currentTarget, clientX, clientY }: HandlePointerEvent):
 }
 
 /** The place that a drag to the pointer gives the held handle. */
-function draggedPlace(
-  { handle, press }: HeldHandle,
+function draggedPlace<Shape>(
+  { handle, press }: HeldHandle<Shape>,
   pointer: ScreenPoint,
   { targets, mmPerPixel }: { targets: SnapTargets; mmPerPixel: number },
 ): Point {
@@ -56,11 +55,11 @@ function draggedPlace(
  * The handle that a pointer holds, and the shape that the drag draws. The ref answers at once,
  * before the next render.
  */
-function useHeldHandle() {
-  const held = useRef<HeldHandle | null>(null)
-  const [draft, setDraft] = useState<FaceShape | null>(null)
+function useHeldHandle<Shape>() {
+  const held = useRef<HeldHandle<Shape> | null>(null)
+  const [draft, setDraft] = useState<Shape | null>(null)
 
-  const heldBy = ({ pointerId }: HandlePointerEvent): HeldHandle | null =>
+  const heldBy = ({ pointerId }: HandlePointerEvent): HeldHandle<Shape> | null =>
     held.current?.pointerId === pointerId ? held.current : null
 
   const cancel = (): void => {
@@ -80,20 +79,21 @@ function useHeldHandle() {
   return { held, draft, setDraft, heldBy, cancel, cancelBy, loseCapture }
 }
 
-interface HandleDragOptions {
+interface HandleDragOptions<Shape> {
   drawing: RefObject<SVGSVGElement | null>
   /** The handles of the shape as it is, without the draft. */
-  handles: readonly FaceHandle[]
+  handles: readonly FaceHandle<Shape>[]
   targets: SnapTargets
-  onChange: (shape: FaceShape) => void
+  onChange: (shape: Shape) => void
 }
 
 /**
  * The drag of one handle. The drawing follows it through `draft`, and the shape changes once, on
  * release.
  */
-export function useHandleDrag({ drawing, handles, targets, onChange }: HandleDragOptions) {
-  const { held, setDraft, heldBy, ...rest } = useHeldHandle()
+export function useHandleDrag<Shape>(options: HandleDragOptions<Shape>) {
+  const { drawing, handles, targets, onChange } = options
+  const { held, setDraft, heldBy, ...rest } = useHeldHandle<Shape>()
   const { cancel } = rest
 
   const press = (event: HandlePointerEvent): void => {
@@ -133,4 +133,4 @@ export function useHandleDrag({ drawing, handles, targets, onChange }: HandleDra
   return { ...rest, isHeld: () => held.current !== null, press, move, release }
 }
 
-export type HandleDrag = ReturnType<typeof useHandleDrag>
+export type HandleDrag = Omit<ReturnType<typeof useHandleDrag>, 'draft'>

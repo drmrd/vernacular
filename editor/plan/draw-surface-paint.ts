@@ -1,4 +1,5 @@
 import {
+  finishRegionCeiling,
   pathEnd,
   pathStart,
   surfaceTintHex,
@@ -8,9 +9,10 @@ import {
   type WallSceneNode,
 } from '../../core'
 import type { PlanDrawingContext } from './draw-plan'
-import { tracePath } from './draw-plan-primitives'
+import { strokeInk, tracePath } from './draw-plan-primitives'
 import { markOf, type FaceMark } from './marked-faces'
 import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './plan-ink'
+import { edgesAround } from './piece-edges'
 import { strippedWallId } from './plan-wall-graph'
 import type { Viewport } from './viewport'
 import type { StoryWallFaces, WallFaceFinish } from './wall-face-finish'
@@ -135,13 +137,29 @@ function drawMarks(painter: SurfacePainter, layer: SurfacePaintLayer): void {
   })
 }
 
+/** Dash an outline around what the active finish region covers of the ceiling of its room. */
+function drawActiveCeiling(painter: SurfacePainter, layer: SurfacePaintLayer): void {
+  const { activeSurface: active, outdoor } = layer
+  const input = outdoor?.areas?.input
+  if (active?.kind !== 'finish-region' || input === undefined) return
+  for (const { from, to } of edgesAround(finishRegionCeiling(input, active.regionId))) {
+    tracePath(painter.ctx, [from, to], painter.viewport)
+    strokeInk(painter.ctx, {
+      color: ACTIVE_HIGHLIGHT_COLOR,
+      width: ACTIVE_HIGHLIGHT_WIDTH,
+      dash: true,
+    })
+  }
+}
+
 /**
  * Paint each finished wall face as a strip beside it, then mark the active surface and the
- * highlighted face.
+ * highlighted face. A finish of a ceiling is not drawn (ADR-0308).
  */
 export function drawSurfacePaint(ctx: PlanDrawingContext, layer: SurfacePaintLayer): void {
   const painter: SurfacePainter = { ctx, viewport: layer.viewport }
   drawFinishes(painter, layer)
   drawActiveCenterline(painter, layer)
   drawMarks(painter, layer)
+  drawActiveCeiling(painter, layer)
 }

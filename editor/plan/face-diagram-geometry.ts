@@ -38,32 +38,40 @@ export interface SnapTargets {
 type Axis = 'x' | 'y'
 
 /** A corner added or removed: the outline it leaves, the handle to focus next, and what to say. */
-export interface CornerEdit {
-  shape: FaceShape
+export interface CornerEdit<Shape = FaceShape> {
+  shape: Shape
   focusId: string
   announcement: string
 }
 
 /** A place on the drawing that moves an edge or a corner of the shape. */
-export interface FaceHandle {
+export interface FaceHandle<Shape = FaceShape> {
   id: string
   name: string
   at: Point
-  /** For the edge of a band, which slides along one axis between two limits. */
-  slide?: { axis: Axis; minMm: number; maxMm: number }
+  /** For the edge of a band, which slides along one axis between two limits. Its value is its place
+   *  on that axis, unless another one is given. */
+  slide?: { axis: Axis; minMm: number; maxMm: number; valueMm?: number }
   /** The nearest place to the point that the handle may go to. */
   reach: (point: Point) => Point
   /** The shape with the handle at a place that it may go to. */
-  shapeAt: (place: Point) => FaceShape
+  shapeAt: (place: Point) => Shape
   /** For the edge of an outline: the outline with a corner more, in the middle of the edge. */
-  added?: CornerEdit
+  added?: CornerEdit<Shape>
   /** For the corner of an outline that can spare it: the outline without the corner. */
-  removed?: CornerEdit
+  removed?: CornerEdit<Shape>
 }
 
 export const FEWEST_CORNERS = 3
 
-function clamp(value: number, low: number, high: number): number {
+/** What the keys do on the handles of a shape, for a screen reader. */
+export const KEYS_DESCRIPTION = {
+  band: 'Arrow keys move it, with Shift by more',
+  outline:
+    'Arrow keys move it, with Shift by more. Enter on an edge adds a corner, and Delete removes a corner',
+}
+
+export function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), high)
 }
 
@@ -74,7 +82,7 @@ export const isSamePlace = (one: Point, other: Point): boolean =>
  * The limits widened to a place that already lies past them, as after a wall is shortened. A move
  * then never goes farther out, and a move along the other axis changes nothing on this one.
  */
-function limitsAround(place: number, low: number, high: number): [number, number] {
+export function limitsAround(place: number, low: number, high: number): [number, number] {
   return [Math.min(place, low), Math.max(place, high)]
 }
 
@@ -95,6 +103,13 @@ function cornersOfFace({ widthMm, heightMm }: FaceSize): Point[] {
 /** The corners of a shape, around it. */
 export function cornersOfShape(shape: FaceShape): FacePolygon {
   return shape.kind === 'band' ? cornersOfRectangle(shape) : shape.corners
+}
+
+/** The path of an SVG drawing through some polygons, with the floor at the bottom. */
+export function pathOfPolygons(polygons: readonly FacePolygon[], { heightMm }: FaceSize): string {
+  return polygons
+    .map((polygon) => `M${polygon.map(({ x, y }) => `${x} ${heightMm - y}`).join('L')}Z`)
+    .join('')
 }
 
 function nearestOnEdges(point: Point, polygon: FacePolygon): Point[] {
@@ -145,7 +160,7 @@ function snappedAlong(
 
 /** The place where a handle that is dragged to the point goes. */
 export function snappedPlace(
-  { slide, reach }: FaceHandle,
+  { slide, reach }: Pick<FaceHandle, 'slide' | 'reach'>,
   { point, targets }: { point: Point; targets: SnapTargets },
   reachMm: number,
 ): Point {
@@ -229,10 +244,11 @@ function withoutCorner(corners: readonly Point[], index: number): CornerEdit {
   }
 }
 
-function outlineHandles(
+/** The handles of the corners and the edges of an outline. `placeWords` says where a corner is. */
+export function outlineHandles(
   corners: readonly Point[],
   face: FaceSize,
-  read: (mm: number) => string,
+  placeWords: (corner: Point) => string,
 ): FaceHandle[] {
   const count = corners.length
   return corners.flatMap((corner, index) => {
@@ -241,7 +257,7 @@ function outlineHandles(
     return [
       {
         id: cornerId(index),
-        name: `Corner ${index + 1} of ${count}, ${read(corner.x)} from the left, ${read(corner.y)} above the floor`,
+        name: `Corner ${index + 1} of ${count}, ${placeWords(corner)}`,
         ...cornerMoves(corners, { indices: [index], at: corner }, face),
         ...(count > FEWEST_CORNERS && { removed: withoutCorner(corners, index) }),
       },
@@ -261,7 +277,9 @@ export function handlesOf(
   face: FaceSize,
   read: (mm: number) => string,
 ): FaceHandle[] {
+  const placeWords = ({ x, y }: Point): string =>
+    `${read(x)} from the left, ${read(y)} above the floor`
   return shape.kind === 'band'
     ? bandHandles(shape, face)
-    : outlineHandles(shape.corners, face, read)
+    : outlineHandles(shape.corners, face, placeWords)
 }

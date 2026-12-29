@@ -1,148 +1,36 @@
-import { useMemo } from 'react'
 import {
   addFinishRegion,
-  faceExtent,
-  finishRegionProblems,
   finishRegionRef,
   finishRegionsOfRoom,
   finishRegionsOfStoryExterior,
-  outlineEdgeFacing,
   ownSurfacePaint,
   preferencesForUnits,
   removeFinishRegion,
   reorderFinishRegion,
-  scopeFaces,
-  storyWallTopMm,
-  surfaceKey,
   updateFinishRegion,
-  type CompassPoint,
   type FinishRegion,
-  type FinishRegionScope,
-  type FloorPlanGeometry,
-  type NewFinishRegion,
   type Project,
   type ProjectCommand,
-  type SceneGraph,
-  type ScopeFace,
   type SurfaceRef,
   type WallFaceId,
-  type WallPath,
 } from '../../core'
 import { useSurfaceSelection } from '../../bridge'
-import { areaNameOf, startingShapes } from '../paint/finish-area-shapes'
-import { faceBackdrops } from '../plan/face-backdrops'
-import type { NamedWall } from '../plan/finish-area-walls'
+import { isAreaOn, type AreaSurface } from '../paint/area-surface'
+import { areaNameOf, startingShapes, type ShapeContext } from '../paint/finish-area-shapes'
 import { FinishAreasSection, type FinishAreasSectionProps } from '../plan/finish-areas-section'
 import { useLiveEdit } from '../plan/use-live-edit'
 import { useToolFeedback } from '../tools/tool-feedback-context'
-import { namesBySide } from './compass-side-names'
+import { useAreasOnPlan, type AreasOnPlanProps, type AreasTarget } from './areas-on-plan'
 
-type AreasTarget = NewFinishRegion['target']
-type TargetRoom = Extract<AreasTarget, { kind: 'room' }>['room']
-
-interface ScopeAreasProps {
-  /** The room, or the outside of the story, whose areas are listed. */
-  target: AreasTarget
+interface ScopeAreasProps extends AreasOnPlanProps {
+  /** The surface whose areas are listed. Absent, that is the walls. */
+  on?: AreaSurface
   /** The wall that a shape of one wall starts on. Absent, that is the first one of the scope. */
   startFace?: WallFaceId
   chosen: FinishRegion | undefined
-  project: Readonly<Project>
-  graph: SceneGraph
-  /** The plan of the story of the target. */
-  geometry: FloorPlanGeometry
+  /** Makes an area of the list the active surface. Absent, the surface selection does. */
+  onChoose?: (area: SurfaceRef) => void
   dispatch: (command: ProjectCommand) => void
-}
-
-function wallFaceRef(face: WallFaceId): SurfaceRef {
-  return { kind: 'wall-face', ...face }
-}
-
-interface ScopeOfSides {
-  kind: FinishRegionScope['kind']
-  northBearing: number | undefined
-}
-
-/** The compass side that a wall face is on: of its room, or of its house for one outdoors. */
-function sideOfFace(
-  { side }: WallFaceId,
-  { start, end }: WallPath,
-  { kind, northBearing }: ScopeOfSides,
-): CompassPoint {
-  // Along this direction the room or the house is on the left, so the outside of the edge faces
-  // away from it.
-  const [from, to] = (side === 'left') === (kind === 'room') ? [start, end] : [end, start]
-  const edge = [
-    { id: 'wall', start: from },
-    { id: 'back', start: to },
-  ]
-  return outlineEdgeFacing(edge, 'wall', northBearing) ?? 'north'
-}
-
-interface NamedScope extends ScopeOfSides {
-  extentOf: (face: WallFaceId) => ReturnType<typeof faceExtent>
-}
-
-/** The walls with their lengths, and their names by the side that each is on. */
-function namedWalls(
-  faces: readonly ScopeFace[],
-  { network }: FloorPlanGeometry,
-  { extentOf, ...scope }: NamedScope,
-): NamedWall[] {
-  const pathOf = new Map(network.walls.map(({ id, path }) => [id, path]))
-  const sides = faces.flatMap((scopeFace) => {
-    const { face } = scopeFace
-    const path = pathOf.get(face.wallId)
-    const extent = extentOf(face)
-    if (path === undefined || extent === undefined) return []
-    const wall = { ...scopeFace, lengthMm: extent.toMm - extent.fromMm }
-    return [{ id: surfaceKey(wallFaceRef(face)), wall, side: sideOfFace(face, path, scope) }]
-  })
-  const names = namesBySide(sides, 'wall')
-  return sides.map(({ id, wall }) => ({ ...wall, name: names.get(id) ?? '' }))
-}
-
-/** The scope of the areas of a room, or of the outside of the story when there is none. A room with no
- *  record yet goes by its own id. */
-function scopeOf(room: TargetRoom | undefined, floorId: string): FinishRegionScope {
-  return room === undefined
-    ? { kind: 'story-exterior', floorId }
-    : { kind: 'room', roomRecordId: room.recordId ?? room.id }
-}
-
-/** The plan with a room that has no record yet under the name that `scopeOf` gives it. */
-function planWithScope(
-  geometry: FloorPlanGeometry,
-  room: TargetRoom | undefined,
-): FloorPlanGeometry {
-  if (room === undefined || room.recordId !== undefined) return geometry
-  const rooms = geometry.rooms.map((other) =>
-    other.id === room.id ? { ...other, recordId: room.id } : other,
-  )
-  return { ...geometry, rooms }
-}
-
-/** The walls of the scope, the height that its areas can have, and the problems of an area. */
-function useAreasOnPlan({ target, project, graph, geometry }: ScopeAreasProps) {
-  const { floorId } = geometry
-  const { finishRegions: regions, paint, site } = project
-  const room = target.kind === 'room' ? target.room : undefined
-  const wallTopMm = storyWallTopMm(graph.walls.filter((wall) => wall.floorId === floorId))
-  const northBearing = site?.northBearing
-  const { openings } = graph
-  return useMemo(() => {
-    const scope = scopeOf(room, floorId)
-    const input = { geometry: planWithScope(geometry, room), wallTopMm, regions, paint }
-    const faces = scopeFaces(input, scope)
-    const problems = finishRegionProblems(input)
-    const extentOf = (face: WallFaceId) => faceExtent(input, scope, face)
-    return {
-      faces,
-      walls: namedWalls(faces, geometry, { kind: scope.kind, northBearing, extentOf }),
-      scopeHeightMm: faces[0] && extentOf(faces[0].face)?.topMm,
-      problemsOf: ({ id }: FinishRegion) => problems.filter(({ regionId }) => regionId === id),
-      backdropsOf: faceBackdrops(input, { extentOf, openings }),
-    }
-  }, [geometry, floorId, room, wallTopMm, regions, paint, northBearing, openings])
 }
 
 type AreaActions = Pick<
@@ -150,21 +38,34 @@ type AreaActions = Pick<
   'edit' | 'onChoose' | 'onAdd' | 'onUpdate' | 'onMove' | 'onRemove'
 >
 
-/** What the list of areas does to the project and to the active surface, and what the plan speaks. */
-function useAreaActions(
-  { target, startFace, dispatch }: ScopeAreasProps,
-  regions: readonly FinishRegion[],
-  faces: readonly ScopeFace[],
-): AreaActions {
-  const surfaceSelection = useSurfaceSelection()
+/** The areas that the list of a surface shows, in stored order. */
+function areasOn(regions: readonly FinishRegion[], on: AreaSurface): FinishRegion[] {
+  return regions.filter((region) => isAreaOn(region, on))
+}
+
+/** Speaks a text, or a change of one of the areas with its name. */
+function useAreaAnnouncements(regions: readonly FinishRegion[]) {
   const { show } = useToolFeedback()
-  const edit = useLiveEdit()
+  const announce = (announcement: string): void => show({ announcement })
   const say = (id: string, change: string): void => {
     const region = regions.find((candidate) => candidate.id === id)
-    if (region) show({ announcement: `${areaNameOf(region)} ${change}` })
+    if (region) announce(`${areaNameOf(region)} ${change}`)
   }
+  return { announce, say }
+}
+
+/** What the list of areas does to the project and to the active surface, and what the plan speaks. */
+function useAreaActions(
+  { target, on = 'walls', onChoose, dispatch }: ScopeAreasProps,
+  regions: readonly FinishRegion[],
+  context: ShapeContext,
+): AreaActions {
+  const surfaceSelection = useSurfaceSelection()
+  const activate = onChoose ?? surfaceSelection.select
+  const { announce, say } = useAreaAnnouncements(regions)
+  const edit = useLiveEdit()
   const choose = (regionId: string): void =>
-    surfaceSelection.select({ kind: 'finish-region', regionId, scope: target.kind })
+    activate({ kind: 'finish-region', regionId, scope: target.kind })
   return {
     edit,
     onChoose: choose,
@@ -172,16 +73,19 @@ function useAreaActions(
       const command = addFinishRegion({
         id: globalThis.crypto.randomUUID(),
         name: label,
-        parts: parts({ faces, ...(startFace && { face: startFace }) }),
+        parts: parts(context),
         target,
       })
       dispatch(command)
       choose(command.params.region.id)
-      show({ announcement: `${label} added` })
+      announce(`${label} added`)
     },
     onUpdate: (id, changes) => edit.apply(updateFinishRegion(id, changes)),
     onMove(id, by) {
-      dispatch(reorderFinishRegion(id, regions.findIndex((region) => region.id === id) + by))
+      const listed = areasOn(regions, on)
+      const neighbor = listed[listed.findIndex((region) => region.id === id) + by]
+      if (!neighbor) return
+      dispatch(reorderFinishRegion(id, regions.indexOf(neighbor)))
       say(id, by === 1 ? 'moved up' : 'moved down')
     },
     onRemove(id) {
@@ -209,33 +113,39 @@ const HEIGHT_WORDS = {
   'story-exterior': { bottom: 'above the floor level', top: 'below the top of the wall' },
 }
 const SHAPES = {
-  room: startingShapes('room-walls'),
-  'story-exterior': startingShapes('story-exterior'),
+  room: { walls: startingShapes('room-walls'), ceiling: startingShapes('room-ceiling') },
+  'story-exterior': { walls: startingShapes('story-exterior'), ceiling: [] },
 }
 /* eslint-enable @typescript-eslint/naming-convention */
 
-/** The areas of the walls of a room, or of the outside of a story. The last one stored lies over the
- *  others. */
+/** The areas of the walls or of the ceiling of a room, or of the outside of a story. The last one
+ *  stored lies over the others. */
 export function ScopeAreas(props: ScopeAreasProps) {
-  const { target, startFace, project, chosen } = props
+  const { target, on = 'walls', startFace, project, chosen } = props
   const regions = regionsOf(project, target)
-  const { faces, walls, scopeHeightMm, problemsOf, backdropsOf } = useAreasOnPlan(props)
-  const actions = useAreaActions(props, regions, faces)
+  const { walls, ceiling, scopeHeightMm, ...ofRegion } = useAreasOnPlan(props)
+  const context = { faces: walls, ceiling, ...(startFace && { face: startFace }) }
+  const actions = useAreaActions(props, regions, context)
   const surfaceSelection = useSurfaceSelection()
   const part = partInScope(target)
   return (
     <FinishAreasSection
-      areas={[...regions].reverse().map((region) => ({
-        region,
-        problems: problemsOf(region),
-        backdropOf: backdropsOf(region),
-      }))}
+      areas={areasOn(regions, on)
+        .reverse()
+        .map((region) => ({
+          region,
+          problems: ofRegion.problemsOf(region),
+          backdropOf: ofRegion.backdropsOf(region),
+          ceilingBackdrop: ofRegion.ceilingBackdropOf?.(region),
+        }))}
       activeAreaId={chosen?.id}
       isFinished={(region) => ownSurfacePaint(project, finishRegionRef(region)) !== undefined}
       preferences={preferencesForUnits(project.meta.units)}
       words={HEIGHT_WORDS[target.kind]}
-      shapes={SHAPES[target.kind]}
+      on={on}
+      shapes={SHAPES[target.kind][on]}
       walls={walls}
+      ceiling={ceiling}
       startFace={startFace}
       scopeHeightMm={scopeHeightMm}
       onPointAtWall={(face) =>

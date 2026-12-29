@@ -26,13 +26,15 @@ export interface SeenFace {
   size: FaceSize
 }
 
+type SeenWidth = Pick<FaceSize, 'widthMm'>
+
 /** One axis of a face: the end that the drawing counts from, and the length from there. */
 interface FaceAxis<From extends string> {
   nearEnd: From
   lengthMm: number
 }
 
-const acrossAxis = ({ widthMm }: FaceSize): FaceAxis<'left' | 'right'> => ({
+export const acrossAxis = ({ widthMm }: SeenWidth): FaceAxis<'left' | 'right'> => ({
   nearEnd: 'left',
   lengthMm: widthMm,
 })
@@ -43,7 +45,7 @@ const upAxis = ({ heightMm }: FaceSize): FaceAxis<'bottom' | 'top'> => ({
 })
 
 /** The place of a measure on the drawing. */
-function placeOf<From extends string>(
+export function placeOf<From extends string>(
   measure: Measure<From | 'center'>,
   axis: FaceAxis<From>,
 ): number {
@@ -51,7 +53,7 @@ function placeOf<From extends string>(
 }
 
 /** The measure at another place of the drawing. It is measured from where it was before. */
-function movedTo<From extends string>(
+export function movedTo<From extends string>(
   placeMm: number,
   measure: Measure<From | 'center'>,
   axis: FaceAxis<From>,
@@ -72,23 +74,32 @@ export function cornerPlaces(
 }
 
 /**
- * The corners at new places, each measured from where it was before. A list of places that is one
- * longer or shorter has one corner more or less. A corner more is measured as the one before it.
+ * For each new place, the corner that was there before. A list of places that is one longer or
+ * shorter has one corner more or less. A corner more goes by the one before it.
  */
+export function cornersAt<Corner>(
+  places: readonly Point[],
+  corners: readonly Corner[],
+  before: readonly Point[],
+): (Corner | undefined)[] {
+  const change = places.findIndex((place, index) => {
+    const old = before[index]
+    return old === undefined || !isSamePlace(place, old)
+  })
+  const added = places.length - corners.length
+  return places.map((_, index) => corners[change === -1 || index < change ? index : index - added])
+}
+
+/** The corners at new places, each measured from where it was before. */
 export function cornersMovedTo(
   places: readonly Point[],
   corners: readonly OutlineCorner[],
   seen: SeenFace,
 ): OutlineCorner[] {
   const { face, size } = seen
-  const before = cornerPlaces(corners, seen)
-  const change = places.findIndex((place, index) => {
-    const old = before[index]
-    return old === undefined || !isSamePlace(place, old)
-  })
-  const added = places.length - corners.length
+  const cornersBefore = cornersAt(places, corners, cornerPlaces(corners, seen))
   return places.flatMap(({ x, y }, index) => {
-    const corner = corners[change === -1 || index < change ? index : index - added]
+    const corner = cornersBefore[index]
     if (corner === undefined) return []
     const along = movedTo(x, seenAlong(face.side, corner.along), acrossAxis(size))
     return [{ along: storedAlong(face.side, along), up: movedTo(y, corner.up, upAxis(size)) }]
@@ -121,16 +132,27 @@ export interface BandFace extends SeenFace {
   walls: readonly NamedWall[]
 }
 
+/** The ends of the stretch of a run that the diagram edits on a face, from the left of the face. */
+export function seenStretch(
+  run: FaceRun,
+  { face, size, walls }: Pick<BandFace, 'face' | 'walls'> & { size: SeenWidth },
+): Pick<FaceRectangle, 'fromMm' | 'toMm'> {
+  const ends = seenEnds(spanOnFace(spansOfRun(run, walls), face))
+  return {
+    fromMm: placeOf(ends.left ?? WALL_ENDS.left, acrossAxis(size)),
+    toMm: placeOf(ends.right ?? WALL_ENDS.right, acrossAxis(size)),
+  }
+}
+
 /** A band as a shape on the drawing of one of its faces. */
 export function bandShape(
   { run, bottom, top }: Band,
-  { face, size, walls }: BandFace,
+  on: BandFace,
 ): FaceRectangle & { kind: 'band' } {
-  const ends = seenEnds(spanOnFace(spansOfRun(run, walls), face))
+  const { size } = on
   return {
     kind: 'band',
-    fromMm: placeOf(ends.left ?? WALL_ENDS.left, acrossAxis(size)),
-    toMm: placeOf(ends.right ?? WALL_ENDS.right, acrossAxis(size)),
+    ...seenStretch(run, on),
     bottomMm: placeOf(bottom, upAxis(size)),
     topMm: placeOf(top, upAxis(size)),
   }

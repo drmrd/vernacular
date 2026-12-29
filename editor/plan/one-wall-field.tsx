@@ -4,17 +4,18 @@ import { faceKey } from './face-runs'
 import type { NamedWall } from './finish-area-walls'
 
 interface OneWallFieldProps {
+  label?: string
   /** Absent when the part is on no wall of the list. */
   wall: NamedWall | undefined
   walls: readonly NamedWall[]
   onChoose: (wall: NamedWall) => void
 }
 
-/** The one wall of an accent panel, of a wrap around the corners, or of an outline. */
-export function OneWallField({ wall, walls, onChoose }: OneWallFieldProps) {
+/** The one wall of an accent panel, of a wrap around the corners, of an outline, or of a point. */
+export function OneWallField({ label = 'Wall', wall, walls, onChoose }: OneWallFieldProps) {
   const selectId = useId()
   return (
-    <Field htmlFor={selectId} label="Wall">
+    <Field htmlFor={selectId} label={label}>
       <select
         id={selectId}
         className="ds-field__control"
