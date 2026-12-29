@@ -5,7 +5,7 @@ import { roomSurfaceRef, type Point } from '../../core'
 import { sceneOnce } from '../testing'
 
 import { borderHouse, roomsOf } from './ceiling-regions-test-support'
-import { pickScene } from './pick-scene'
+import { pickedNames } from './pick-names-test-support'
 import { worldAt } from './wall-winding-test-support'
 
 const EYE_MM = 1000
@@ -18,7 +18,7 @@ const IN_THE_BORDER: Point[] = [
 ]
 const BESIDE_THE_BORDER: Point = { x: 2000, y: 3000 }
 
-/** The house with a border as the view draws it, and what a look straight up picks in it. */
+/** The house with a border as the view draws it, and what a look straight up names in it. */
 function borderOnScreen() {
   const { project, region } = borderHouse()
   const { graph, left } = roomsOf(project)
@@ -26,7 +26,7 @@ function borderOnScreen() {
   root.updateMatrixWorld(true)
   const pickAbove = (point: Point) => {
     const up = new THREE.Vector3(0, 1, 0)
-    return pickScene(new THREE.Raycaster(worldAt(point, EYE_MM), up), root)
+    return pickedNames(new THREE.Raycaster(worldAt(point, EYE_MM), up), root)
   }
   return { region, left, pickAbove }
 }
