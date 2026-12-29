@@ -23,6 +23,26 @@ export function indoorPaintTarget(
   return face && indoorFaceStartSurface(face, paint)
 }
 
+/**
+ * Whether a surface is the walls of a room that a stretch of the wall starts on. A side with a finish
+ * of its own starts on itself. The room is compared by its id, because its record can be newer than
+ * the surface.
+ */
+export function startsOnRoomWalls(
+  surface: SurfaceRef,
+  wall: WallSceneNode,
+  { graph, paint }: PaintTargetScene,
+): boolean {
+  if (surface.kind !== 'room-walls') return false
+  const wallId = rawWallId(wall)
+  return indoorFacesOfStory(graph, surface.floorId).some(
+    (face) =>
+      face.wallId === wallId &&
+      face.room.id === surface.roomId &&
+      indoorFaceStartSurface(face, paint).kind === 'room-walls',
+  )
+}
+
 /** Whether a surface is the walls of a room that one of these walls faces. */
 export function isRoomWallsOfWalls(
   surface: SurfaceRef,
