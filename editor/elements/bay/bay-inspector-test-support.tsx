@@ -1,4 +1,4 @@
-import { renderHook, screen } from '@testing-library/react'
+import { renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BAY_KIND_ID, type Bay, type Floor, type Project } from '../../../core'
 import {
@@ -26,6 +26,11 @@ export const LOCK_NAME = 'Keep both sides equal'
 
 export function lockButton(): HTMLElement {
   return screen.getByRole('button', { name: LOCK_NAME })
+}
+
+/** The status line beside the lock. The Finish section has a status line of its own. */
+export function lockStatus(): HTMLElement {
+  return within(lockButton().parentElement!).getByRole('status')
 }
 
 type BayInspectorScene = ReturnType<typeof renderElementInspector>

@@ -15,7 +15,7 @@ import {
 import { createEditorSession } from '../../session/testing'
 import { claddingOf } from '../paint/cladding-values-fixtures-test-support'
 import { outdoorWall } from './outdoor-wall-test-support'
-import { OutsideFinishControls } from './outside-finish-controls'
+import { OutsideAppliesTo, OutsideFinishControls } from './outside-finish-controls'
 
 // The values of a cladding edit a live session, so the stories hold one.
 const session = createEditorSession(
@@ -31,6 +31,13 @@ const meta: Meta<typeof OutsideFinishControls> = {
   title: 'Editor/OutsideFinishControls',
   component: OutsideFinishControls,
   tags: ['autodocs'],
+  // The section places the switch above the controls, so the stories do too.
+  render: (args) => (
+    <>
+      <OutsideAppliesTo {...args} onSelectSurface={fn()} />
+      <OutsideFinishControls {...args} />
+    </>
+  ),
   decorators: [
     (story) => (
       <EditorSessionProvider session={session}>
@@ -61,7 +68,6 @@ export const FacetThatShowsItsStory: Story = {
     face: { wallId: FACET_ID, side: 'right' },
     outdoor: outdoorWall({ story: { hasCladding: true } }),
     surface: FACET_REGION,
-    onSelectSurface: fn(),
     treatmentFor: storyInClapboard,
     recent: [],
     dispatch: fn(),
