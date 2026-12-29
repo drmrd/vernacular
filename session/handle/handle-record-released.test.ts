@@ -26,6 +26,7 @@ import {
   workspaceRequest,
 } from './handle-test-kit'
 import type { TestPorts } from './handle-test-kit'
+import { untilRecordWaitStarts } from './record-wait-test-kit'
 
 const PROJECT_ID = 'a'
 const WAIT_LIMIT_MS = 2_000
@@ -239,7 +240,9 @@ describe('a restore and the records after the lock is freed', () => {
     await snapshotRecovered(handle)
     breakTheHandleBuilder(ports)
 
+    const recordWaitStarted = untilRecordWaitStarts(handle)
     const restoring = settlementOf(restoreSnapshot(handle))
+    await recordWaitStarted
     await passTheWaitLimit()
     expect(restoring()).toEqual({
       status: 'resolved',
@@ -259,7 +262,9 @@ describe('a restore and the records after the lock is freed', () => {
     rename(handle, 'Before')
     await handle.save()
     await snapshotRecovered(handle)
+    const recordWaitStarted = untilRecordWaitStarts(handle)
     const restoring = restoreSnapshot(handle)
+    await recordWaitStarted
     await passTheWaitLimit()
     const restored = handleOf(await restoring)
     rename(restored, 'Saved by the restored handle')
