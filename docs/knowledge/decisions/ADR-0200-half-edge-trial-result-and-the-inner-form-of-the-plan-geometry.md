@@ -26,7 +26,7 @@ sourceFiles:
     core/topology/opening-edge.ts,
     core/scene/junction-fade.ts,
     core/scene/wall-room-sides.ts,
-    editor/plan/opening-spans.ts,
+    core/scene/wall-cut-of-floor.ts,
     docs/specs/2026-11-18-geometric-kernel-and-first-arc-wall.md,
     docs/plans/2026-11-19-geometric-kernel-and-first-arc-wall.md,
   ]
@@ -339,7 +339,7 @@ and how the fallback answers.
 
 | Link                     | Consumer in this stage                                                                                                                                                                                                               | Half-edges                                                                                                                 | The fallback                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| An opening to its edge   | Opening spans clipped to each edge: `openingSpansAlong` in `editor/plan/opening-spans.ts` today, and the 3D walls once they read the plan geometry.                                                                                  | Not in the structure. The trial built no openings, and an opening is placed by its wall and its position in either design. | `resolveOpeningEdge` in `core/topology/opening-edge.ts`, by wall id and position. |
+| An opening to its edge   | Opening spans clipped to each edge: `openingSpansAlong` in `core/scene/wall-cut-of-floor.ts` today, and the 3D walls once they read the plan geometry.                                                                               | Not in the structure. The trial built no openings, and an opening is placed by its wall and its position in either design. | `resolveOpeningEdge` in `core/topology/opening-edge.ts`, by wall id and position. |
 | A wall face to its rooms | `wallStretches` and `roomSidesAt` in `core/scene/wall-room-sides.ts`, for exterior walls, the junction fade, and the room side of an opening (ADR-0218). Room records that bind by wall faces (ADR-0203, specification section 5.6). | Stored: each half-edge holds its wall id and its face.                                                                     | The face walk's `twinFaceIndices` in `core/topology/rooms.ts`.                    |
 | A room to its holes      | Room nodes.                                                                                                                                                                                                                          | Stored: the inner cycles of the face.                                                                                      | `Room.holes`, from `assignHoles`.                                                 |
 

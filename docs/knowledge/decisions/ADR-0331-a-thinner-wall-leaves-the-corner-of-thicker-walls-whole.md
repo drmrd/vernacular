@@ -8,6 +8,7 @@ related:
     decisions/ADR-0080-generalized-wall-junction-geometry,
     decisions/ADR-0082-three-dimensional-wall-junction-fill,
     decisions/ADR-0129-floor-slab-shared-interior-edges-stop-at-centerline,
+    decisions/ADR-0160-plan-wall-poche-and-face-lines,
     decisions/ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn,
     decisions/ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size,
   ]

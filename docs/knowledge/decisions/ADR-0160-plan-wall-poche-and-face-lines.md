@@ -12,6 +12,7 @@ related:
     decisions/ADR-0018-scene-graph-derivation,
     decisions/ADR-0201-wall-path-accessor-and-the-arc-wall-made-by-bending,
     decisions/ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line,
+    decisions/ADR-0331-a-thinner-wall-leaves-the-corner-of-thicker-walls-whole,
   ]
 sourceFiles:
   [
@@ -25,15 +26,16 @@ sourceFiles:
     editor/plan/plan-wall-graph.ts,
     editor/plan/plan-scene.ts,
     editor/plan/draw-opening.ts,
-    editor/plan/opening-spans.ts,
+    core/scene/wall-cut-of-floor.ts,
     editor/plan/draw-surface-paint.ts,
     core/export/svg/svg-plan-exporter.ts,
+    core/export/svg/svg-wall-shapes.ts,
     editor/plan/hit-test-wall-face.ts,
     editor/plan/plan-palette.ts,
     editor/design-system/tokens.css,
   ]
 status: current
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 # ADR-0160: Plan walls draw as poche between two face lines
@@ -429,3 +431,21 @@ gives the plan the same fills, together with the pieces of the walls.
 
 The 3D walls and the exports are unchanged. The SVG export strokes each wall over its whole length at
 its full width, and the PNG and PDF exports are made from it, so none of them had the wedge.
+
+## Update (2026-12-28): the export fills the cut walls of the plan
+
+The SVG export now draws the same wall cut as the plan
+([[ADR-0331-a-thinner-wall-leaves-the-corner-of-thicker-walls-whole]], decision 9). `svgWallShape` in
+`core/export/svg/svg-wall-shapes.ts` fills the pieces and cores that `cutWalls` returns as one path
+per floor, with the id of the floor in `data-floor-id`. The PNG and PDF exports are still made from
+the SVG, so they change with it. This replaces parts of the updates above:
+
+- The export no longer strokes each wall along its centerline, as the updates of 2026-08-17,
+  2026-09-07, and 2026-12-26 describe. The round caps are gone, and so is the disc of the 2026-12-25
+  update. The line widths of that update still apply, and an opening keeps its jamb caps.
+- The canvas and the export share one projection of the openings onto a wall. `openingSpansAlong`
+  moved from `editor/plan/opening-spans.ts` to `core/scene/wall-cut-of-floor.ts`, and the export's
+  own copy from the second 2026-09-07 update is gone.
+
+The face lines of the plan changed too. Where a wall ends on the face of another, the plan strokes no
+line across its mouth (ADR-0331, decision 10).
