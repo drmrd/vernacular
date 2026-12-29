@@ -129,7 +129,17 @@ function useAskedFlight({ porch, flight, context, onCommitFlight }: FlightGroupP
 function PorchFlightGroup(props: FlightGroupProps): ReactElement {
   const { porch, context, flight, name, onPressFlight, onRemove } = props
   const { asked, commit, endEdit } = useAskedFlight(props)
-  const fieldProps = { ...props, onCommitFlight: commit, onEditEnd: endEdit }
+  // A press ends the edit of a field that keeps the focus, and that field does not report the end.
+  const press = (pressed: PorchSteps) => {
+    endEdit('committed')
+    onPressFlight(pressed)
+  }
+  const fieldProps = {
+    ...props,
+    onCommitFlight: commit,
+    onEditEnd: endEdit,
+    onPressFlight: press,
+  }
   const notice = porchFlightNotice({ stored: flight, asked }, porch, context)
   return (
     <div role="group" aria-label={name}>
@@ -142,7 +152,7 @@ function PorchFlightGroup(props: FlightGroupProps): ReactElement {
           selectId={`porch-steps-${porch.id}-${flight.id}-material`}
           label="Material"
           material={flight.material}
-          onChange={(material) => onPressFlight({ ...flight, material })}
+          onChange={(material) => press({ ...flight, material })}
         />
         <PorchCheekWallFields {...fieldProps} porchId={porch.id} />
         <Button aria-label={`Remove ${name.toLowerCase()}`} onClick={onRemove}>
