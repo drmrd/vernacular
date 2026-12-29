@@ -27,6 +27,8 @@ adds the journey test.
 | project-addresses                     | reloads on a project address and follows Back and Forward across two projects and the Projects page   | required |
 | two-projects                          | keeps two projects across a switch from the page, a reload, and the history                           | required |
 | failed-open-repair                    | opens a repaired copy of a project that did not open and keeps the stored project unchanged           | required |
+| finish-one-room                       | finishes one room and leaves its neighbor alone                                                       | required |
+| finish-a-floor-in-strip-wood          | chooses the strip wood floor by its picture and keeps it after a reload                               | required |
 | draw-a-roof                           | covers a story with a roof in one undo step, then draws a roof with the pointer and from the keyboard | required |
 | draw-a-canted-bay-roof                | draws a hip roof over a canted bay by its corners, against the wall that rises above it               | required |
 | place-chimney-stack                   | places a chimney stack with a press in one undo step, then places one from the keyboard               | required |
