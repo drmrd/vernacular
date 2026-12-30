@@ -29,6 +29,8 @@ related:
     decisions/ADR-0044-mvp-delivery-tracks-and-parallel-resequencing,
     decisions/ADR-0029-schema-registry-migration-framework,
     decisions/ADR-0157-color-accuracy-gate,
+    decisions/ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish,
+    decisions/ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story,
   ]
 sourceFiles:
   [
@@ -44,12 +46,12 @@ sourceFiles:
     core/scene/construction-profile.ts,
     engine/materials/surface-material-provider.ts,
     engine/materials/physical-material-provider.ts,
-    bridge/react/framed-scene.ts,
-    bridge/react/floor-build.ts,
     editor/plan/room-finish-section.tsx,
+    engine/scene-view/framed-scene.ts,
+    engine/scene-view/floor-build.ts,
   ]
 status: current
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 # ADR-0130: Finishes system architecture
@@ -338,3 +340,11 @@ the face.
 gives a part of a wall or a ceiling its own finish through a finish region, a stored record with
 anchored parts. The `region` part of a `wall-face` ref keeps `exterior` as its one value. The
 rule that geometry lives in features and color and texture live in finishes still holds.
+
+## Update, 2026-12-29: interior wall finishes and areas are built
+
+The interior slice is built.
+[[ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish]]
+gives the walls of a room one finish and brings the interior coverings, and the finish regions of the
+update above are built as "areas". The two files of the scene build that this record lists have moved from
+`bridge/react/` to `engine/scene-view/`.

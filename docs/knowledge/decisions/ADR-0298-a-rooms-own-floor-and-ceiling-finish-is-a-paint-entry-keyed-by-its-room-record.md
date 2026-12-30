@@ -10,6 +10,9 @@ related:
     decisions/ADR-0190-strict-check-refuses-and-two-classes-of-repair,
     decisions/ADR-0203-room-records-bind-to-rooms-by-wall-faces-and-an-anchor,
     decisions/ADR-0250-tiled-image-finishes-and-world-anchored-texture-coordinates,
+    decisions/ADR-0308-a-selected-room-is-finished-alone-or-with-every-room-of-its-story,
+    decisions/ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish,
+    decisions/ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story,
   ]
 sourceFiles:
   [
@@ -29,7 +32,7 @@ sourceFiles:
     schema/19/revision-7/vernacular.schema.json,
   ]
 status: current
-updated: 2026-12-26
+updated: 2026-12-29
 ---
 
 # ADR-0298: A room's own floor and ceiling finish is a paint entry keyed by its room record
@@ -41,8 +44,7 @@ issues #1560 and #1561. Amends [[ADR-0056-surface-paint-selection-and-treatments
 [[ADR-0203-room-records-bind-to-rooms-by-wall-faces-and-an-anchor]].
 
 The model, the commands, and the format come first, with #1560. The 3D view, the plan, and the
-inspector follow with #1561. Until then nothing in the editor creates a room finish, and neither
-view draws one.
+inspector came after it with #1561, and ADR-0308 records how they show and edit a room finish.
 
 ## Context
 
@@ -114,7 +116,7 @@ rewritten, and there is no migration step. The only difference in the schema is 
 
 - Asset collection, the strict check, and undo handle room entries with no code of their own,
   because the entries are in the paint map. One function, `shownSurfaceKey`, decides which entry a
-  surface shows. The 3D materials and the plan's room fills will ask it with #1561.
+  surface shows. The 3D materials and the plan's room fills ask it.
 - An entry can outlive its room, when its record is unbound or its story was removed. It is kept and
   ignored, like a wall-face entry of a deleted wall, and an image it names stays in the saved file.
 - A record can hold no field of its own.
@@ -148,3 +150,15 @@ rewritten, and there is no migration step. The only difference in the schema is 
 - `docs/plans/2026-12-05-per-room-floor-and-ceiling-finish.md`.
 - `docs/specs/2026-06-10-vernacular-floor-plan-format.md`, section 4.1.
 - Issues #1560 and #1561.
+
+## Update, 2026-12-29: the walls of a room follow the same rules
+
+[[ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish]]
+adds a third room surface, `room-walls:<room record id>`, with `story-walls:<floor id>` as its
+default. What this record says about a floor and a ceiling holds for the walls as well: the first
+finish creates the room record, the finish goes where the record goes, and removing the last one
+removes a record that holds nothing else.
+
+[[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]]
+adds one more reason for a record to stay. A record with a finish region is kept, also when its
+last field and its last finish are gone.

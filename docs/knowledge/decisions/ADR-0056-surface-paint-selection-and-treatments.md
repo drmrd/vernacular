@@ -34,6 +34,8 @@ related:
     decisions/ADR-0220-wall-fade-by-camera-distance,
     decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
     decisions/ADR-0308-a-selected-room-is-finished-alone-or-with-every-room-of-its-story,
+    decisions/ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish,
+    decisions/ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story,
   ]
 sourceFiles:
   [
@@ -59,7 +61,7 @@ sourceFiles:
     e2e/tests/journeys/edit-color.spec.ts,
   ]
 status: current
-updated: 2026-12-26
+updated: 2026-12-29
 ---
 
 # ADR-0056: Surface selection, 2D paint rendering, and the surface-treatment union
@@ -344,3 +346,13 @@ This record foresaw a subdivided wall face as several keys of one `wall-face` re
 adds the ref `finish-region`, whose key holds the id of a stored record, and draws the pieces of
 a face from the regions that reach it. The face keeps its own key, with `exterior` as the one
 value of `region`.
+
+## Amendment 2026-12-29: a wall in a room starts on all walls of the room
+
+The amendment on the first region said that a click on a face toward a room, and the selection of a wall
+with no outdoor face, target the whole side of the wall.
+[[ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish]]
+changes both. The target is the walls of the room, and a second click on the same wall narrows it to that
+wall. A side with a finish of its own is the target at the first click. Under
+[[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]],
+a click on a piece that an area draws targets that area.
