@@ -154,7 +154,8 @@ change to a bow keeps one depth, the greater of the two. A change from a bow kee
 Paint keeps its place on the bay (ADR-0306). The paint of the two end facets stays on the end facets,
 and each facet of the new front takes the paint that was at its place on the old front. Paint that has
 no place left is removed. The inspector then says under the Type field how many facets lost their
-paint, and one undo brings back the type and the paint.
+paint, and one undo brings back the type and the paint. A finish area that names a facet moves by the
+same rule in the same step (ADR-0306, decision 9).
 
 ### 4.3 The facets
 
