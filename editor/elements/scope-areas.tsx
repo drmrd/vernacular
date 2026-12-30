@@ -16,7 +16,12 @@ import {
 } from '../../core'
 import { useSurfaceSelection } from '../../bridge'
 import { isAreaOn, type AreaSurface } from '../paint/area-surface'
-import { areaNameOf, startingShapes, type ShapeContext } from '../paint/finish-area-shapes'
+import {
+  areaNameOf,
+  shapesIn,
+  startingShapes,
+  type ShapeContext,
+} from '../paint/finish-area-shapes'
 import { FinishAreasSection, type FinishAreasSectionProps } from '../plan/finish-areas-section'
 import { useLiveEdit } from '../plan/use-live-edit'
 import { useToolFeedback } from '../tools/tool-feedback-context'
@@ -143,7 +148,7 @@ export function ScopeAreas(props: ScopeAreasProps) {
       preferences={preferencesForUnits(project.meta.units)}
       words={HEIGHT_WORDS[target.kind]}
       on={on}
-      shapes={SHAPES[target.kind][on]}
+      shapes={shapesIn(SHAPES[target.kind][on], context)}
       walls={walls}
       ceiling={ceiling}
       startFace={startFace}
