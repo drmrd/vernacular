@@ -15,7 +15,7 @@ import {
   type SurfaceRef,
   type WallSceneNode,
 } from '../../core'
-import { isAreaOfRoom, isAreaOfWalls } from './area-paint-target'
+import { isAreaOfRoom, isAreaOfWalls, roomWallsOfArea } from './area-paint-target'
 import {
   indoorPaintTarget,
   isRoomWallsOfWalls,
@@ -137,9 +137,9 @@ export function isFacetFaceOfBay(surface: SurfaceRef, bayId: string): boolean {
 }
 
 /** A newly selected wall keeps either of its faces, and an area with a part on the walls of a room
- *  that it faces or on its outside. When the walls of a room that it faces are the target, its target
- *  stays toward that room. Otherwise its target is outdoors, or indoors when it has no outdoor face,
- *  or its left face when it has neither. */
+ *  that it faces or on its outside. When the walls of a room that it faces are the target, or an area
+ *  that is only on the ceiling of that room, its target stays toward that room. Otherwise its target
+ *  is outdoors, or indoors when it has no outdoor face, or its left face when it has neither. */
 function wallPaintTarget(
   wallId: string,
   active: SurfaceRef | null,
@@ -149,7 +149,9 @@ function wallPaintTarget(
   const walls = scene.graph.walls.filter((wall) => wall.id === wallNodeId)
   const [firstWall] = walls
   const target =
-    (active && firstWall && startSurfaceTowardRoom(active, firstWall, scene)) ??
+    (active &&
+      firstWall &&
+      startSurfaceTowardRoom(roomWallsOfArea(active, scene), firstWall, scene)) ??
     outdoorPaintTarget(walls, scene) ??
     (firstWall && indoorPaintTarget(firstWall, scene)) ??
     leftFaceOf(wallId)

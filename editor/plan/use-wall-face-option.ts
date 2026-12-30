@@ -171,7 +171,8 @@ export function useWallFaceOption(
   options: WallFaceOptions,
   regions: readonly FinishRegion[],
 ): ShownWallFace {
-  const { area, whole: active, hasLostArea } = useAreaOnWall(useActiveSurface(), options, regions)
+  const activeInStore = useActiveSurface()
+  const { area, whole: active, hasLostArea } = useAreaOnWall(activeInStore, options, regions)
   const surfaceSelection = useSurfaceSelection()
   const activeSide = sideOnWall(active, wallId)
   const [lastSide, setLastSide] = useState(activeSide)
@@ -189,8 +190,10 @@ export function useWallFaceOption(
   const [areasShown, showAreaList] = useAreasShown({ area, hasLostArea, isOnWhole })
   const hasLostSurface = hasLostArea || hasLostOption(held, activeSide, keepsLastSide)
   useEffect(() => {
-    if (hasLostSurface) surfaceSelection.select(surface)
-  }, [hasLostSurface, surfaceSelection, surface])
+    // The selection of this wall can have changed the target already, since this render.
+    const isStillActive = surfaceSelection.getActiveSurface() === activeInStore
+    if (hasLostSurface && isStillActive) surfaceSelection.select(surface)
+  }, [hasLostSurface, surfaceSelection, activeInStore, surface])
 
   const selectWith = (isAreaList: boolean) => (chosen: SurfaceRef, side: 'left' | 'right') => {
     setLastSide(side)
