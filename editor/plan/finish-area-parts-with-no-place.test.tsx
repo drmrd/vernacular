@@ -33,6 +33,8 @@ describe('a shape in "Add a part" that has no place', () => {
 
     expect(entry('Stripe')).toHaveAttribute('aria-disabled', 'true')
     expect(entry('Stripe')).toHaveAccessibleDescription(NO_PLACE)
+    expect(screen.getByText(NO_PLACE)).toBeVisible()
+    expect(entry('Stripe')).not.toHaveTextContent(NO_PLACE)
     expect(entry('Frieze')).not.toHaveAttribute('aria-disabled')
     expect(entry('Frieze')).not.toHaveAccessibleDescription()
 
