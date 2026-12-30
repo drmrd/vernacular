@@ -208,7 +208,8 @@ export function areasNoLongerDrawn(
   const reshape = { before: bay, after: convertedToBayType(bay, typeId) }
   const { was, now } = facetCounts(reshape.before, reshape.after)
   const moved = finishRegionsAfterReshape({ floors, finishRegions }, reshape, facetsAtThePlaceOf)
-  // An area without a drawn part can get one back, when a corner with no place leaves its outline.
+  // Each area is compared with itself. Totals cannot be subtracted, because an area with no drawn
+  // part can get one back when a corner with no place leaves its outline.
   return finishRegions.filter(
     (region, index) =>
       !isRegionWithNoPlace(region, bay.id, was) &&
