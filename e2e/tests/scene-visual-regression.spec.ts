@@ -32,7 +32,16 @@ const TEXTURES_SETTLED_TIMEOUT_MS = 20_000
 // or a flat color in their place. This is the tolerance of the image textures.
 const FLOOR_PATTERN_TOLERANCE = { threshold: 0.1, maxDiffPixelRatio: 0.01 }
 
-type Tolerance = typeof SHELL_TOLERANCE | typeof PIECE_TOLERANCE | typeof FLOOR_PATTERN_TOLERANCE
+// A pale finish differs so little from a bare wall that a threshold of 0.1 sees no wallpaper and
+// only 7 pixels of a wainscot. At 0.03 a room without its paper differs in 10390 pixels, and a room
+// without its wainscot in 482. A repeated capture changes none, so 240 is half of the smaller one.
+const PALE_FINISH_TOLERANCE = { threshold: 0.03, maxDiffPixels: 240 }
+
+type Tolerance =
+  | typeof SHELL_TOLERANCE
+  | typeof PIECE_TOLERANCE
+  | typeof FLOOR_PATTERN_TOLERANCE
+  | typeof PALE_FINISH_TOLERANCE
 type ShellSnapshot = string | { readonly name: string; readonly tolerance: Tolerance }
 
 function snapshotOfPieces(name: string): ShellSnapshot {
@@ -290,6 +299,54 @@ test.describe('The building with every roof shape', () => {
       snapshotOfPieces('scene-every-roof-building-rear-webgl.png'),
     )
   })
+
+  // The same building in masonry, siding, and stucco. The ground story is in Flemish bond, which
+  // runs from the main front over the tee onto the front of the wing with no change; the front of
+  // the upper story is in shingles, and both stacks are in brick.
+  test('renders the front of a clad building to a stable canvas', async ({ page }) => {
+    await captureShell(
+      page,
+      '&scene=every-roof-building&paint=clad-building',
+      snapshotOfPieces('scene-every-roof-building-clad-webgl.png'),
+    )
+  })
+
+  // From behind: coursed stone on the far garden wall, board and batten on the garden wall that
+  // meets it, stucco on the back of the upper story, and clapboard on its west side.
+  test('renders the back of a clad building to a stable canvas', async ({ page }) => {
+    await captureShell(
+      page,
+      '&scene=every-roof-building-rear&paint=clad-building',
+      snapshotOfPieces('scene-every-roof-building-rear-clad-webgl.png'),
+    )
+  })
+
+  // A finish area of 900 mm around the foot of a ground story in slate: the brick base goes around
+  // the facets of the bay, under the garden window, and on over the tee onto the front of the wing.
+  test('renders a brick base under the claddings of a building to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(
+      page,
+      '&scene=every-roof-building&paint=story-cladding&regions=brick-base',
+      snapshotOfPieces('scene-every-roof-building-brick-base-webgl.png'),
+    )
+  })
+})
+
+test.describe('The house with masonry openings', () => {
+  // An invented two-story house with brick below and clapboard above. The door and the window in
+  // the brick have a stone lintel, and the window a stone sill; the windows in the clapboard have
+  // neither.
+  test('renders stone sills and lintels in the brick story only to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(
+      page,
+      '&scene=masonry-openings&paint=masonry-openings',
+      snapshotOfPieces('scene-masonry-openings-webgl.png'),
+    )
+  })
 })
 
 test.describe('A floor pattern', () => {
@@ -300,6 +357,18 @@ test.describe('A floor pattern', () => {
       name: 'scene-wood-strip-floor-webgl.png',
       tolerance: FLOOR_PATTERN_TOLERANCE,
     })
+  })
+})
+
+test.describe('An interior wall covering', () => {
+  // A striped wallpaper on every wall of the room, from inside it: the stripes stand plumb and the
+  // paper covers the return wall and the wall over the door.
+  test('renders a papered room to a stable canvas', async ({ page }) => {
+    await captureShell(
+      page,
+      '&scene=image-textures-interior&paint=wall-covering:striped-wallpaper',
+      { name: 'scene-wall-covering-webgl.png', tolerance: PALE_FINISH_TOLERANCE },
+    )
   })
 })
 
@@ -321,6 +390,16 @@ test.describe('The joint between two stories', () => {
       page,
       '&scene=story-joint&paint=story-cladding',
       snapshotOfPieces('scene-story-joint-clad-webgl.png'),
+    )
+  })
+
+  // A brick base on that house: it turns the front corner and runs on over the tee under the slate,
+  // and the shingles above still end at the edge between the stories.
+  test('renders a brick base under two claddings to a stable canvas', async ({ page }) => {
+    await captureShell(
+      page,
+      '&scene=story-joint&paint=story-cladding&regions=brick-base',
+      snapshotOfPieces('scene-story-joint-brick-base-webgl.png'),
     )
   })
 
@@ -381,6 +460,16 @@ test.describe('Two adjacent rooms with different floor finishes', () => {
       page,
       '&scene=adjacent-rooms-finishes&paint=room-finishes',
       'scene-adjacent-rooms-finishes-webgl.png',
+    )
+  })
+
+  // The left room has a beadboard wainscot, a finish area of 900 mm around its walls. The right
+  // room, on the other side of the wall between them, has none.
+  test('renders a wainscot in one of two rooms to a stable canvas', async ({ page }) => {
+    await captureShell(
+      page,
+      '&scene=adjacent-rooms-finishes&paint=room-finishes&regions=wainscot',
+      { name: 'scene-adjacent-rooms-wainscot-webgl.png', tolerance: PALE_FINISH_TOLERANCE },
     )
   })
 })
