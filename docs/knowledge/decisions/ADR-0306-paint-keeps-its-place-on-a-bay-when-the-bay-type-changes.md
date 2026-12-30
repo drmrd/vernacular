@@ -99,9 +99,10 @@ the default window, and a change between a canted and a box bay keeps all three.
    the rule that it uses for the paint: decisions 2 and 3 on a type change, the facet number on a
    change of the number of facets. One undo step brings back the bay, the paint, and the areas.
    - In a list of chosen walls, a facet counts as painted when the list names that side of it. An old
-     front that becomes three facets is listed three times, and two facets that fall together into
-     one are listed once. A stretch with typed ends keeps each distance and the end it is measured
-     from, on every facet that takes it. The derivation cuts it off at the end of a shorter facet.
+     front that becomes three facets is listed three times. When facets fall together into one,
+     the new facet takes one of them, with every stretch that the list has on that side of it. A
+     stretch with typed ends keeps each distance and the end it is measured from, on every facet that
+     takes it. The derivation cuts it off at the end of a shorter facet.
    - In a list of walls left out, a new facet is left out when every old facet at its place was. So an
      area on "All walls" and one on "Chosen walls" that cover the same sides still do after the
      change. A facet that the bay gains is covered by "All walls" and is not added to "Chosen walls".
@@ -114,7 +115,8 @@ the default window, and a change between a canted and a box bay keeps all three.
      A later change of the bay never gives such a part a facet.
    - Nothing else about the area changes: its id, name, scope, finish, extensions, its place in the
      list, and the number, order, and kinds of its parts.
-   - Where two bays share one id, no area changes, for the reason in decision 8.
+   - Where two bays share one id, no area changes, for the reason in decision 8. No area changes
+     either when the bay has as many facets as before, even if a list names a facet that is not there.
 
 Paint keys keep their form. There is no new field and no schema revision.
 
