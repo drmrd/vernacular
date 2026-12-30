@@ -36,6 +36,7 @@ import {
   placesOf,
   plainRoom,
   renderOnCeilingAreas,
+  roomNorthOfAThinWall,
   threeWallRoom,
 } from './room-inspector-ceiling-areas-test-support'
 import { renderWithRoomSelected } from './room-inspector-walls-test-support'
@@ -44,6 +45,7 @@ installFakeClock()
 
 const STRIPED = getEntry(builtinInteriorWallCoverings, 'striped-wallpaper')!
 const FACE_MM = 50
+const THIN_FACE_MM = 25
 const PANEL_MM = 600
 
 const PANELS: [string, Project, Point[]][] = [
@@ -120,6 +122,18 @@ describe('"An area" of the ceiling of a room', () => {
       expect(second).toBeCloseTo(FACE_MM + PANEL_MM, 0)
       expect(third).toBeGreaterThan(FACE_MM + PANEL_MM + 1)
     }
+  })
+
+  it('goes past a short piece of wall in a sharp corner, 600 from the walls beside it', async () => {
+    const { session } = await withShape('Panel', roomNorthOfAThinWall())
+
+    const places = placesOf(session, outlineCornersOf(session))
+
+    expect(places).toHaveLength(4)
+    expect(screen.queryByText(/crosses itself/)).not.toBeInTheDocument()
+    const [inSharpCorner] = places.filter(({ x }) => x < 2500).sort((a, b) => a.y - b.y)
+    expect(insideOf(session, 'west', inSharpCorner!)).toBeCloseTo(FACE_MM + PANEL_MM, 0)
+    expect(insideOf(session, 'across', inSharpCorner!)).toBeCloseTo(THIN_FACE_MM + PANEL_MM, 0)
   })
 })
 
