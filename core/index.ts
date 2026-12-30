@@ -1599,6 +1599,7 @@ export {
   finishRegionsOfStoryExterior,
 } from './model/finish-regions'
 export { defaultFacetWindow, defaultGlazing } from './bay/bay-default-glazing'
+export { areasNoLongerDrawn } from './bay/bay-facet-areas'
 export { facetsLosingPaint } from './bay/bay-facet-paint'
 export type { FacetWindowChange } from './bay/bay-facet-windows'
 export { withFacetWindows } from './bay/bay-facet-windows'

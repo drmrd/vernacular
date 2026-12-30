@@ -7,12 +7,14 @@ import type {
   FinishRegionPart,
   WallFaceId,
 } from '../model/finish-regions'
+import type { Bay } from '../model/bay'
 import type { Project } from '../model/types'
 import { facetOfWallId, facetWallId } from '../scene/bay-node-id'
 import { MINIMUM_CORNERS } from '../scene/finish-region-covers'
 import { sameItems } from '../scene/same-items'
-import type { FacetCounts, FacetPlaces } from './bay-facet-place'
+import { facetsAtThePlaceOf, type FacetCounts, type FacetPlaces } from './bay-facet-place'
 import { facetCounts, facetNumbers, isIdOfTwoBays, type BayReshape } from './bay-reshape'
+import { convertedToBayType } from './convert-bay-type'
 
 type AreasOfProject = Readonly<Required<Pick<Project, 'floors' | 'finishRegions'>>>
 
@@ -161,4 +163,55 @@ export function finishRegionsAfterReshape(
   const change = { bayId: before.id, counts, placesOf }
   const moved = finishRegions.map((region) => movedRegion(region, change))
   return sameItems(moved, finishRegions) ? finishRegions : moved
+}
+
+/**
+ * Whether a part is not drawn because it names a facet that the bay does not have. Chosen stretches
+ * are drawn while one of them has its wall. A line or a corner with no wall stops its whole part.
+ */
+function isPartWithNoPlace(
+  part: FinishRegionPart,
+  hasNoPlace: (face: WallFaceId) => boolean,
+): boolean {
+  switch (part.kind) {
+    case 'band':
+    case 'ceiling-band':
+      return part.run.kind === 'faces' && part.run.spans.every(hasNoPlace)
+    case 'outline':
+      return hasNoPlace(part)
+    case 'ceiling-side':
+      return part.lines.some(({ from, to }) => hasNoPlace(from) || hasNoPlace(to))
+    case 'ceiling-outline':
+      return part.corners.some(hasNoPlace)
+  }
+}
+
+/** Whether no part of a region is drawn on a bay with that many facets. */
+function isRegionWithNoPlace({ parts }: FinishRegion, bayId: string, facetCount: number): boolean {
+  const hasNoPlace = ({ wallId }: WallFaceId) => {
+    const facet = facetOfWallId(wallId)
+    return facet?.bayId === bayId && facet.index >= facetCount
+  }
+  return parts.every((part) => isPartWithNoPlace(part, hasNoPlace))
+}
+
+/**
+ * How many finish areas of the project have a drawn part now and none once the bay takes the type
+ * (ADR-0306).
+ */
+export function areasNoLongerDrawn(
+  { floors, finishRegions = [] }: Readonly<Pick<Project, 'floors' | 'finishRegions'>>,
+  bay: Bay,
+  typeId: string,
+): number {
+  if (isIdOfTwoBays(floors, bay.id)) return 0
+  const reshape = { before: bay, after: convertedToBayType(bay, typeId) }
+  const { was, now } = facetCounts(reshape.before, reshape.after)
+  const moved = finishRegionsAfterReshape({ floors, finishRegions }, reshape, facetsAtThePlaceOf)
+  // An area without a drawn part can get one back, when a corner with no place leaves its outline.
+  return finishRegions.filter(
+    (region, index) =>
+      !isRegionWithNoPlace(region, bay.id, was) &&
+      isRegionWithNoPlace(moved[index] as FinishRegion, bay.id, now),
+  ).length
 }
