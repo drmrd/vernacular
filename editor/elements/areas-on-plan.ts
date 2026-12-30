@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import {
   ceilingCovers,
+  clearHolesOf,
   cornersOnCeiling,
   faceExtent,
   finishRegionCeiling,
@@ -114,7 +115,7 @@ function planWithScope(
 /** The ceiling of the scope. Each wall runs as a person passes it with the room on the left, which is
  *  in the direction in which the wall is stored for its left side. */
 function ceilingPlan(
-  { clearPolygon, holes = [] }: PlanRoom,
+  room: PlanRoom,
   walls: readonly NamedWall[],
   placesOf: (points: readonly CeilingPoint[]) => Point[],
 ): CeilingPlan {
@@ -127,7 +128,7 @@ function ceilingPlan(
     const edge = face.side === 'left' ? { from: start, to: end } : { from: end, to: start }
     return [{ ...edge, face, name, lengthMm }]
   })
-  return { outline: clearPolygon, holes, walls: ceilingWalls }
+  return { outline: room.clearPolygon, holes: clearHolesOf(room), walls: ceilingWalls }
 }
 
 /** What the diagram of the ceiling of a room shows for each area. */
