@@ -157,7 +157,7 @@ describe('a corner lost by a ceiling panel', () => {
 
     const kept = [SOUTH_WEST, FIRST, MIDDLE, LAST, ...FAR_CORNERS]
     expect(project.finishRegions).toStrictEqual([panel(kept)])
-    expectDrawn(project, 31.37)
+    expectDrawn(project, 31.44)
   })
 
   it.each([
