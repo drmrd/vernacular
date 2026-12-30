@@ -16,7 +16,10 @@ sourceFiles:
   [
     docs/specs/2026-12-18-bay-and-bow-windows.md,
     docs/plans/2026-12-24-keep-paint-on-its-bay-facet.md,
+    docs/plans/2026-12-24-keep-a-finish-area-on-its-side-of-a-bay.md,
+    core/bay/bay-facet-place.ts,
     core/bay/bay-facet-paint.ts,
+    core/bay/bay-facet-areas.ts,
     core/bay/convert-bay-type.ts,
     core/commands/handlers/bay-command-handlers.ts,
     editor/elements/bay/bay-inspector.tsx,
@@ -30,7 +33,9 @@ updated: 2026-12-29
 ## Status
 
 Accepted on 24 December 2026 for issue #1730. The plan is
-`docs/plans/2026-12-24-keep-paint-on-its-bay-facet.md`. This record adds a rule to
+`docs/plans/2026-12-24-keep-paint-on-its-bay-facet.md`. Decision 9, about finish areas, was added on
+29 December 2026, with the plan `docs/plans/2026-12-24-keep-a-finish-area-on-its-side-of-a-bay.md`.
+This record adds a rule to
 [[ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings]].
 
 ## Context
@@ -88,6 +93,29 @@ the default window, and a change between a canted and a box bay keeps all three.
    from before stays there: an entry goes only when neither bay has the facet. The inspector says
    nothing in this case.
 
+9. **A finish area goes where the paint goes.** A finish region
+   ([[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]])
+   can name a facet as one of its walls. The command that changes the facets rewrites those names by
+   the rule that it uses for the paint: decisions 2 and 3 on a type change, the facet number on a
+   change of the number of facets. One undo step brings back the bay, the paint, and the areas.
+   - In a list of chosen walls, a facet counts as painted when the list names that side of it. An old
+     front that becomes three facets is listed three times, and two facets that fall together into
+     one are listed once. A stretch with typed ends keeps each distance and the end it is measured
+     from, on every facet that takes it. The derivation cuts it off at the end of a shorter facet.
+   - In a list of walls left out, a new facet is left out when every old facet at its place was. So an
+     area on "All walls" and one on "Chosen walls" that cover the same sides still do after the
+     change. A facet that the bay gains is covered by "All walls" and is not added to "Chosen walls".
+   - A shape on a wall and a point on a ceiling name one facet, so they go to one. When the old facet
+     becomes several, that is the middle one, or of two middle ones the one nearer the start of the
+     host wall.
+   - A facet with no place on the new bay leaves the list. If the list has nothing else, or the part
+     is a shape or a ceiling point, the part names the first facet number that the bay does not have.
+     The inspector then says that the part is on a wall that is not there, and the user picks another.
+     A later change of the bay never gives such a part a facet.
+   - Nothing else about the area changes: its id, name, scope, finish, extensions, its place in the
+     list, and the number, order, and kinds of its parts.
+   - Where two bays share one id, no area changes, for the reason in decision 8.
+
 Paint keys keep their form. There is no new field and no schema revision.
 
 ## Alternatives considered
@@ -103,6 +131,11 @@ Paint keys keep their form. There is no new field and no schema revision.
   middle is bare, but it is harder to predict than reading the middle.
 - **Mixing or splitting the front by length.** The facets of a bow are equal, so equal parts are the
   same as equal lengths.
+- **Taking an area away when its last facet goes.** The paint of a lost facet goes, but an area also
+  holds a name, heights, and drawn corners. The inspector can already show a part whose wall is gone,
+  so the user loses none of that.
+- **Leaving an area on the facet number it had.** On a bow of five that becomes a box bay, an area on
+  the second facet would land on the front, where the paint of that facet does not go.
 - **A toast.** The other inspectors put such a notice beside the field that caused it. A toast sits
   away from the field and can go before it is read.
 
@@ -113,25 +146,21 @@ Paint keys keep their form. There is no new field and no schema revision.
   that step, and undo restores it.
 - The front of a new bow made from a painted bay has one paint entry for each facet, so the user can
   repaint them one at a time.
+- Deleting a bay, or its host wall, removes the paint of the facets and leaves the areas as they are.
+  An area that names a deleted wall is kept (ADR-0326, decision 5), and the id of a deleted bay is not
+  used again, so the area cannot land on another side.
+- The message under the Type field counts facets that lose paint. It does not count areas.
 - A redo removes the paint again without a message. The message answers a choice in the Type field.
 
 ## Known limits
 
-- Changing the number of facets of a bow in the inspector still follows the old rule: paint stays with
-  the facet number, and the paint of a lost facet goes without a message. The facet windows stay by
-  number there too, so moving the paint alone would part a facet's paint from its window. Both should
-  move together in a change of their own. The functions of this record take two facet counts and can
+- Changing the number of facets of a bow in the inspector still follows the old rule: paint and areas
+  stay with the facet number, and the paint of a lost facet goes without a message. The facet windows
+  stay by number there too, so moving the paint alone would part a facet's paint from its window. All
+  three should move together in a change of their own. The functions of this record take two facet counts and can
   serve it.
 - When the front of a bay may stand out of parallel (#1725), it is still one facet between two ends, so
   this rule holds unchanged.
-- A finish region can list single wall faces, and a facet of a bay among them
-  ([[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]]).
-  Such a region keeps the facet number through a change of type, so it can end on another part of
-  the bay than the paint does. A region on every face of a room or a story covers the new facets at
-  once. "An area" lists the facets among the walls of a room or a story, so a user can choose one.
-  After a type change that alters the facet count, the user chooses the walls of such an area again.
-  To move them with the paint, the command needs a rule for one listed facet that becomes several,
-  and one for the outlines and the ceiling points, which each name one facet.
 
 ## References
 

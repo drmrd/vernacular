@@ -21,6 +21,7 @@ related:
   [
     decisions/ADR-0130-finishes-system-architecture,
     decisions/ADR-0056-surface-paint-selection-and-treatments,
+    decisions/ADR-0306-paint-keeps-its-place-on-a-bay-when-the-bay-type-changes,
     decisions/ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story,
     decisions/ADR-0203-room-records-bind-to-rooms-by-wall-faces-and-an-anchor,
     decisions/ADR-0178-schema-version-and-revision,
@@ -38,6 +39,8 @@ sourceFiles:
   [
     docs/specs/2026-06-29-finishes-system.md,
     docs/plans/2026-12-25-divide-finishes-on-walls-and-ceilings.md,
+    docs/plans/2026-12-24-keep-a-finish-area-on-its-side-of-a-bay.md,
+    core/bay/bay-facet-areas.ts,
     core/model/paint.ts,
     core/format/codec/own-ids.ts,
     core/format/codec/own-finish-region-ids.ts,
@@ -217,6 +220,11 @@ entry in the same step. A room record that has a region is not removed when its 
 finish goes. Assigning a finish to a region that does not exist changes nothing, so an entry never
 outlives an undo. A future command that splits or joins
 stored walls must rewrite the spans in the same undo step.
+
+A bay that changes its type or its number of facets is such a case, because a facet number then means
+another side of the bay. The command moves the parts that name a facet with the paint of that facet
+([[ADR-0306-paint-keeps-its-place-on-a-bay-when-the-bay-type-changes]], decision 9). It removes no
+part and no region.
 
 ### 6. Regions lie over the existing finishes
 
