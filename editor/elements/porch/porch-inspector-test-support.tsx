@@ -75,6 +75,12 @@ export function projectWithPorches(
   return project
 }
 
+/** What the status lines of the inspector say. The Finish section keeps an empty line on the page. */
+export function spokenStatuses(): string[] {
+  const lines = screen.queryAllByRole('status').map((line) => line.textContent ?? '')
+  return lines.filter((text) => text !== '')
+}
+
 /** Renders the porch section for a porch of the invented project, with risers unless told. */
 export function renderPorch(
   porch: Porch,

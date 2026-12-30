@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   assignSurfacePaint,
@@ -16,6 +16,7 @@ import {
   samplePorch,
   stoop,
 } from '../../../core/porch/porch-samples-test-support'
+import { expectInOrder } from '../../plan/document-order-test-support'
 import { distinctSwatches } from '../chimney/chimney-inspector-test-support'
 import { exactTreatments } from '../roof/roof-finish-section-two-plane-test-support'
 import {
@@ -162,6 +163,34 @@ describe('a press after the chosen part of a porch is gone', () => {
     expect(screen.queryByText(HINT)).not.toBeInTheDocument()
     await user.click(swatch(CHOSEN))
     expectOneCommand(dispatch, assignSurfacePaint(target, CHOSEN.color, 'matte'))
+  })
+})
+
+describe('the status line of the Finish section of a porch', () => {
+  it('is one line that stays and speaks only while the chosen part is not drawn', async () => {
+    const user = userEvent.setup()
+    const store = activeStore(COLUMNS)
+    renderSection({ store })
+    const line = screen.getByRole('status')
+    expect(line).toHaveTextContent(/^$/)
+
+    act(() => store.select(REMOVED_FLIGHT))
+    expect(line).toHaveTextContent(HINT)
+    await user.click(partButton('Columns'))
+
+    expect(line).toHaveTextContent(/^$/)
+    expect(screen.getAllByRole('status')).toEqual([line])
+  })
+
+  it('is between the choices of the part and the controls', () => {
+    renderSection({ porch: porchWithFlightsOnTwoSides(), store: activeStore(STEPS) })
+
+    expectInOrder([
+      partButton('Steps'),
+      flightButton('All steps'),
+      screen.getByRole('status'),
+      swatch(CHOSEN),
+    ])
   })
 })
 

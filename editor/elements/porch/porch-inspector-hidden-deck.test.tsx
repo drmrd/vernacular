@@ -10,6 +10,7 @@ import {
   PORCH_REF,
   projectWithPorches,
   renderPorch,
+  spokenStatuses,
 } from './porch-inspector-test-support'
 
 afterEach(cleanup)
@@ -39,10 +40,6 @@ function projectWithAnUpperPorch(porch: Porch): Project {
   return { ...project, floors: [ground, upper] }
 }
 
-function noticeText(): string | null {
-  return screen.getByRole('status').textContent
-}
-
 function stepsGroup(): HTMLElement {
   return screen.getByRole('group', { name: 'Steps' })
 }
@@ -51,14 +48,14 @@ describe('Porch inspector notice of a deck the ground hides', () => {
   it('says how to show the deck of a porch with no steps in a new project', () => {
     renderPorch(samplePorch({ steps: [] }), {})
 
-    expect(noticeText()).toBe(HIDDEN_DECK_NOTICE)
+    expect(spokenStatuses()).toEqual([HIDDEN_DECK_NOTICE])
     expect(within(stepsGroup()).queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('adds that the steps have no risers, in one notice outside the steps', () => {
     renderPorch(samplePorch(), {})
 
-    expect(noticeText()).toBe(HIDDEN_DECK_WITH_STEPS_NOTICE)
+    expect(spokenStatuses()).toEqual([HIDDEN_DECK_WITH_STEPS_NOTICE])
     expect(screen.getAllByText(/no risers/)).toHaveLength(1)
     expect(within(stepsGroup()).queryByRole('status')).not.toBeInTheDocument()
   })
@@ -67,10 +64,10 @@ describe('Porch inspector notice of a deck the ground hides', () => {
     const { session } = renderPorch(samplePorch({ steps: [] }), {})
 
     act(() => session.dispatch(setSiteGradeElevation(GROUND_BELOW_THE_DECK_MM)))
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(spokenStatuses()).toEqual([])
     act(() => session.undo())
 
-    expect(noticeText()).toBe(HIDDEN_DECK_NOTICE)
+    expect(spokenStatuses()).toEqual([HIDDEN_DECK_NOTICE])
   })
 
   it('stays when the ground level is exactly at the deck', () => {
@@ -78,7 +75,7 @@ describe('Porch inspector notice of a deck the ground hides', () => {
 
     act(() => session.dispatch(setSiteGradeElevation(GROUND_AT_THE_DECK_MM)))
 
-    expect(noticeText()).toBe(HIDDEN_DECK_NOTICE)
+    expect(spokenStatuses()).toEqual([HIDDEN_DECK_NOTICE])
   })
 
   it.each<[string, Porch]>([
@@ -92,6 +89,6 @@ describe('Porch inspector notice of a deck the ground hides', () => {
     })
 
     expect(screen.getByLabelText('Deck drop')).toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(spokenStatuses()).toEqual([])
   })
 })
