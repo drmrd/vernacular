@@ -1,0 +1,5 @@
+/* The status region stands empty before the first press, and takes no space while it does. */
+.roof-turn-ridge {
+  display: flex;
+  flex-direction: column;
+}

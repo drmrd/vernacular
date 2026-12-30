@@ -3,9 +3,15 @@ import { BAY_MESSAGES, type BayMessage } from './bay-messages'
 
 /** A rule on the values that a bay stores, whatever wall it stands on. */
 export interface BayRule {
-  readonly message: BayMessage
+  /** What a bay that breaks the rule is told. A function where the bay decides the words. */
+  readonly message: BayMessage | ((bay: Bay) => BayMessage)
   /** How far the bay falls short of the rule. 0 or less means that the bay keeps it. */
   readonly shortfall: (bay: Bay) => number
+}
+
+/** What a bay that breaks the rule is told. */
+export function messageOfRule({ message }: BayRule, bay: Bay): BayMessage {
+  return typeof message === 'function' ? message(bay) : message
 }
 
 export function isPositive(value: number): boolean {

@@ -263,6 +263,11 @@ it answers for one point where a wall top needs areas.
      roof puts no surface over the wall there. Where the porch roofing lies under the overhang,
      as at the low ends of a hip, this ground does not apply.
 
+   On the last three of these grounds the troughs of the porch's box gutters count as part of its
+   roofing. A trough takes its strip out of the roofing piece of its roof side, so the roofing alone
+   leaves a gap there. Without the troughs, a trough that runs on over the wall into the house roof
+   would have that wall standing in it at full height.
+
    The footprint of a run-on body is not ground in itself. Where its roofing neither passes the
    line nor lies above another roof, the wall cover ends at the wall face like that of any other
    roof.

@@ -73,7 +73,7 @@ describe('drawPlanPrimitives of a polygon', () => {
     ])
   })
 
-  it.each(['belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const)(
+  it.each(['belowRooms', 'belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const)(
     'strokes a polygon of the %s layer at the weight of that layer',
     (layer) => {
       const recorder = drawn([polygon(TRIANGLE, layer, { stroke: 'outline' })], layer)
@@ -83,6 +83,12 @@ describe('drawPlanPrimitives of a polygon', () => {
       ])
     },
   )
+
+  it('strokes a polygon below the rooms at the annotation weight', () => {
+    const recorder = drawn([polygon(TRIANGLE, 'belowRooms', { stroke: 'outline' })], 'belowRooms')
+
+    expect(recorder.strokes.map((entry) => entry.width)).toEqual([PLAN_INK_WIDTH.annotation])
+  })
 
   it('strokes a wall-layer polygon at the cut weight', () => {
     const recorder = drawn([polygon(TRIANGLE, 'atWalls', { stroke: 'outline' })], 'atWalls')
@@ -191,6 +197,18 @@ describe('drawPlanPrimitives of a polygon', () => {
       ...screenPoints(OTHER_TRIANGLE.slice(1)),
       ...screenPoints(TRIANGLE.slice(1)),
     ])
+  })
+})
+
+describe('drawPlanPrimitives of a tinted polygon', () => {
+  it('fills with the tint in place of the ink and keeps the stroke ink', () => {
+    const inked = polygon(TRIANGLE, 'atWalls', { fill: 'surfaceFill', stroke: 'outline' })
+    const tinted = { ...inked, primitive: { ...inked.primitive, tint: '#9aa583' } }
+
+    const recorder = drawn([tinted, inked], 'atWalls')
+
+    expect(recorder.fills).toEqual(['#9aa583', PALETTE.surfaceFill])
+    expect(recorder.strokes.map((entry) => entry.style)).toEqual([PALETTE.wall, PALETTE.wall])
   })
 })
 

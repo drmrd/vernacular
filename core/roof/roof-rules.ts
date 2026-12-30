@@ -74,7 +74,7 @@ function checkProfile(roof: Roof): void {
   }
 }
 
-function checkGutterSize({ width, depth }: RoofGutter): void {
+export function checkGutterSize({ width, depth }: RoofGutter): void {
   checkNumber(width, (value) => value > 0 && value <= MAXIMUM_GUTTER_WIDTH_MM, {
     rule: 'roof/gutter-width',
     message: `Gutter width must be above 0 and at most ${MAXIMUM_GUTTER_WIDTH_MM} mm`,
@@ -121,7 +121,7 @@ function checkSupportedExtent(roof: Roof): void {
     cornersOf(roof.outline).every(withinSupportedExtent) &&
       roofFootprint(roof, WIDER_SQUARE).every(withinSupportedExtent),
     'roof/supported-extent',
-    `Roof ${roof.id} leaves the supported extent of ${SUPPORTED_EXTENT_MM} mm`,
+    `The roof leaves the supported extent of ${SUPPORTED_EXTENT_MM} mm`,
   )
 }
 
@@ -130,7 +130,7 @@ function checkHasFace(roof: Roof): void {
   requireRule(
     roofFaces({ roof, plateHeight: roof.plateHeight ?? 0 }).length > 0,
     'roof/has-face',
-    `Roof ${roof.id} has no face: its outline is too thin to give a roof face`,
+    'The roof has no face: its outline is too thin to give a roof face',
   )
 }
 

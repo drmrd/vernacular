@@ -27,6 +27,8 @@ const WIDE_WINDOW_MM = 5000
 const WINDOW_MM = 300
 const PAST_THE_FACET_MM = 5000
 const SHALLOW_DEPTH_MM = 100
+// 400 mm deeper than the other side of a box 600 wide, so the front stands at 33.7 degrees.
+const SKEWED_END_DEPTH_MM = 800
 const STEEP_SIDE_ANGLE_DEGREES = 10
 const FREE_CANTED_WIDTH_MM = 1200
 const SHORT_FRONT_DEPTH_MM = 700
@@ -88,6 +90,16 @@ const BAY_SIZE_BREAKS = [
   ),
   bayBreak('bay/width', 'a bay too narrow', freeBay({ width: NARROW_WIDTH_MM })),
   bayBreak('bay/depth', 'a bay too shallow', freeBay({ depth: SHALLOW_DEPTH_MM })),
+  bayBreak(
+    'bay/depth',
+    'a bay whose second side is too shallow',
+    freeBay({ endDepth: SHALLOW_DEPTH_MM }),
+  ),
+  bayBreak(
+    'bay/front',
+    'a bay whose front is skewed too far',
+    freeBay({ endDepth: SKEWED_END_DEPTH_MM }),
+  ),
   bayBreak(
     'bay/side-angle',
     'a canted bay with sides too flat',

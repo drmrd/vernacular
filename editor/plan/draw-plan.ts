@@ -229,6 +229,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   // Underlays paint first so they sit beneath the grid and the plan.
   drawUnderlays(ctx, options.underlays, options.viewport)
   if (options.grid) drawGrid(ctx, options)
+  drawElementLayer(ctx, options, 'belowRooms')
   drawRooms(ctx, options)
   drawElementLayer(ctx, options, 'belowWalls')
   // Stairs sit on top of the floor fills but below the wall strokes, like a room.
@@ -639,23 +640,32 @@ function drawRoomLabels(ctx: PlanDrawingContext, options: DrawPlanOptions): void
 interface RoomDrawing {
   viewport: Viewport
   selected: boolean
-  /** The default unselected room fill, from the palette. */
+  /** The fill of a room with no floor paint, also under the selection wash. */
   roomFill: string
   /** The selection color for the selected-room outline. */
   selection: string
   /** The fill wash for a selected room, from the palette. */
   selectionFill: string
-  /** The floor paint tint for an unselected room, or undefined for the default fill. */
+  /** The floor paint tint, which a selected room keeps, or undefined for the default fill. */
   fillColor?: string
+}
+
+// The selection wash is translucent, so an opaque fill under it hides what is below the rooms.
+function roomFills(drawing: RoomDrawing): readonly string[] {
+  const { selected, fillColor, roomFill, selectionFill } = drawing
+  if (fillColor !== undefined) return [fillColor]
+  return selected ? [roomFill, selectionFill] : [roomFill]
 }
 
 function drawRoom(ctx: PlanDrawingContext, room: RoomSceneNode, drawing: RoomDrawing): void {
   const [firstPoint, ...remainingPoints] = room.polygon
   if (firstPoint === undefined || remainingPoints.length < 2) return
-  ctx.fillStyle = drawing.fillColor ?? (drawing.selected ? drawing.selectionFill : drawing.roomFill)
   ctx.beginPath()
   for (const ring of roomFillRings(room)) traceRingPath(ctx, ring, drawing.viewport)
-  ctx.fill()
+  for (const fill of roomFills(drawing)) {
+    ctx.fillStyle = fill
+    ctx.fill()
+  }
   if (drawing.selected) {
     ctx.strokeStyle = drawing.selection
     ctx.lineWidth = SELECTED_ROOM_LINE_WIDTH

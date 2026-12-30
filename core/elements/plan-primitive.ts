@@ -1,7 +1,14 @@
+import type { SurfaceRef } from '../model/paint'
 import type { Point } from '../model/types'
 
 /** Drawing order, lowest first. */
-export const PLAN_LAYERS = ['belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const
+export const PLAN_LAYERS = [
+  'belowRooms',
+  'belowWalls',
+  'atWalls',
+  'aboveWalls',
+  'annotation',
+] as const
 export type PlanLayer = (typeof PLAN_LAYERS)[number]
 
 export const PLAN_INKS = [
@@ -23,8 +30,12 @@ export type PlanPrimitive = (
   | { shape: 'polygon'; points: readonly Point[]; layer: PlanLayer; style: PlanStyle }
   | { shape: 'polyline'; points: readonly Point[]; layer: PlanLayer; style: PlanStyle }
 ) & {
-  /** On a primitive above the walls that is no roof line, so it stays when the roof lines are off. */
-  staysWithoutRoofLines?: true
+  /** On a roof line, and on all of a lower roof: gone while the roof lines are off. */
+  hidesWithRoofLines?: true
+  /** The surface whose finish tints the fill. */
+  finish?: SurfaceRef
+  /** The color to fill with, in place of the ink, as '#rrggbb'. */
+  tint?: string
 }
 
 /** What a kind is told about the drawing it contributes to. */
@@ -53,11 +64,9 @@ export function planPrimitivesWithoutLayer(
   return placed.filter(({ primitive }) => primitive.layer !== layer)
 }
 
-/** The primitives left once the roof lines are dropped: everything above the walls that does not stay. */
+/** The primitives left once the roof lines are dropped, whatever their layer. */
 export function planPrimitivesWithoutRoofLines(
   placed: readonly PlacedPlanPrimitive[],
 ): readonly PlacedPlanPrimitive[] {
-  return placed.filter(
-    ({ primitive }) => primitive.layer !== 'aboveWalls' || primitive.staysWithoutRoofLines,
-  )
+  return placed.filter(({ primitive }) => !primitive.hidesWithRoofLines)
 }

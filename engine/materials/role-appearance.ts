@@ -27,12 +27,14 @@ export const FURNITURE_LOADING_OPACITY = 0.45
 export const ROOFING_COLOR = 0x5f5a55
 /** A warm off-white so eaves and fascia trim read as painted woodwork. */
 export const TRIM_COLOR = 0xece8df
-/** A muted brick red so chimney masonry reads as brick. */
+/** A muted brick red so masonry reads as brick. */
 export const MASONRY_COLOR = 0x8f5a48
 /** A light warm gray so a stone sill or lintel reads as cut stone against the wall around it. */
 export const STONE_TRIM_COLOR = 0xd9d2c0
 /** A weathered gray-tan so a porch deck and its steps read as bare boards before a finish is chosen. */
 export const DECKING_COLOR = 0x9a8f80
+/** A pale warm gray so stone reads apart from brick masonry and from bare boards. */
+export const STONE_COLOR = 0xb8b4a8
 function depthBiasParameters(bias: {
   factor: number
   units: number
@@ -221,6 +223,7 @@ const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMa
       ...depthBiasParameters(STONE_TOP_DEPTH_BIAS),
     },
     decking: { color: DECKING_COLOR, name: 'decking' },
+    stone: { color: STONE_COLOR, name: 'stone' },
     top: {
       color: NEUTRAL_COLOR,
       name: 'top',

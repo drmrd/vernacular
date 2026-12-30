@@ -14,6 +14,7 @@ import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-sample
 import { PORCH_HARNESS_FIXTURES } from '../../bridge/react/porch-harness-fixtures'
 import { INSIDE_CORNER_PORCH_HARNESS_FIXTURES } from '../../bridge/react/inside-corner-porch-harness-fixtures'
 import { PORCH_MANSARD_HARNESS_FIXTURES } from '../../bridge/react/porch-mansard-harness-fixtures'
+import { PORCH_STONE_STEPS_HARNESS_FIXTURES } from '../../bridge/react/porch-stone-steps-harness-fixtures'
 import { drawPlan } from './draw-plan'
 import { resolvePlanPalette } from './plan-palette'
 
@@ -27,6 +28,8 @@ const SCALE = 0.07
 /** A smaller scale for the porches that turn a corner, so the whole porch and house fit. */
 const CORNER_PORCH_SCALE = 0.06
 const INSIDE_CORNER_SCALE = 0.055
+/** A larger scale, so the front edge of a stone tread and the riser under it read as two lines. */
+const STONE_STEPS_SCALE = 0.11
 
 function samplePorchScene(): SceneGraph {
   const floor = createFloor('Sample porch', { elevation: 0 })
@@ -75,6 +78,12 @@ const STOOP: PorchPlan = {
   scene: PORCH_HARNESS_FIXTURES['porch-stoop'],
   offset: { x: 50, y: 300 },
   label: 'Floor plan of a stoop with one flight of steps beside a room',
+}
+const STONE_STEPS: PorchPlan = {
+  scene: PORCH_STONE_STEPS_HARNESS_FIXTURES['porch-stone-steps'],
+  offset: { x: -105, y: 130 },
+  label: 'Floor plan of a porch with two flights of stone steps between cheek walls beside a room',
+  scale: STONE_STEPS_SCALE,
 }
 // The porches that turn a corner reach west of the room's west wall, so the origin moves right.
 const L_SHAPED: PorchPlan = {
@@ -181,6 +190,12 @@ export const RoundColumnsOnPiersInTheDarkTheme: Story = shownStory(ROUND_COLUMNS
 export const Stoop: Story = shownStory(STOOP)
 
 export const StoopInTheDarkTheme: Story = shownStory(STOOP, 'dark')
+
+// Each stone tread has a line at its front edge and a dashed line at the face of the riser under its
+// nosing. The cheek walls stand as outlines at both sides of each flight.
+export const StoneSteps: Story = shownStory(STONE_STEPS)
+
+export const StoneStepsInTheDarkTheme: Story = shownStory(STONE_STEPS, 'dark')
 
 // One deck round the corner of the room, with no line across it where the arms meet, and columns
 // and railings on the open edges only.

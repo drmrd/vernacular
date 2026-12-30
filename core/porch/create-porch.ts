@@ -1,5 +1,5 @@
 import type { Point } from '../model/types'
-import type { RoofEdgeKind } from '../model/roof'
+import type { BoxGutter, RoofEdgeKind } from '../model/roof'
 import type {
   Porch,
   PorchEdge,
@@ -15,6 +15,7 @@ export interface NewPorchEdge {
   start: Point
   kind?: PorchEdgeKind | undefined
   roofEdge?: RoofEdgeKind
+  gutter?: BoxGutter
   id?: string
 }
 
@@ -25,6 +26,7 @@ export interface NewPorchSteps extends Omit<PorchSteps, 'id'> {
 export interface NewPorchOptions {
   edges: NewPorchEdge[]
   deckDrop: number
+  deckMaterial?: string
   plateHeight?: number
   wallTie?: PorchWallTie
   supports?: PorchSupports
@@ -42,6 +44,7 @@ function createPorchEdge(edge: NewPorchEdge): PorchEdge {
     kind: edge.kind ?? 'open',
   }
   if (edge.roofEdge !== undefined) created.roofEdge = edge.roofEdge
+  if (edge.gutter !== undefined) created.gutter = edge.gutter
   return created
 }
 
@@ -57,6 +60,7 @@ export function createPorch(options: NewPorchOptions): Porch {
     steps: (options.steps ?? []).map(createPorchSteps),
   }
   if (options.name !== undefined) porch.name = options.name
+  if (options.deckMaterial !== undefined) porch.deckMaterial = options.deckMaterial
   if (options.plateHeight !== undefined) porch.plateHeight = options.plateHeight
   if (options.wallTie !== undefined) porch.wallTie = options.wallTie
   if (options.supports !== undefined) porch.supports = options.supports

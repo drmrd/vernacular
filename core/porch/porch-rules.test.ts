@@ -235,12 +235,12 @@ describe('checkedPorch steps and id refusals', () => {
       withSteps({ edgeId: 'nowhere' }),
       /not in the outline/,
     ],
-    ['a flight of width 0', withSteps({ width: 0 }), /width of steps/i],
+    ['a flight of width 0', withSteps({ width: 0 }), /width of the steps/i],
     ['a flight with a tread depth of 0', withSteps({ treadDepth: 0 }), /tread depth/i],
     [
       'a flight that starts before its edge',
       withSteps({ position: 500, width: 1200 }),
-      /lie within edge/i,
+      /lie within their edge/i,
     ],
     [
       'two flights that overlap on one edge',

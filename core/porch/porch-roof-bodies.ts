@@ -1,7 +1,7 @@
 import { dot, subtract } from '../geometry/vector'
 import type { Porch } from '../model/porch'
 import type { Roof, RoofEdgeKind } from '../model/roof'
-import { porchRoof, porchRoofEdge, porchRoofOn } from './porch-roof'
+import { porchRoof, porchRoofEdge, porchRoofOn, roofEdgeKindOf } from './porch-roof'
 import { porchRoofPieces, type OutlineEdge, type RoofPieceSide } from './porch-roof-pieces'
 import { woundStoredPorch } from './porch-winding'
 
@@ -78,7 +78,7 @@ function roofSidesInOutlineOrder(
     .filter((edge) => edge.kind === 'open')
     .flatMap((edge) => {
       const slope = slopes.find((edges) => edges.some(({ id }) => id === edge.id)) ?? [edge]
-      const { kind } = porchRoofEdge(edge)
+      const kind = roofEdgeKindOf(edge)
       return slope[0]?.id === edge.id ? [{ edgeIds: slope.map(({ id }) => id), kind }] : []
     })
 }

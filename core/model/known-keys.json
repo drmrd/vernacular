@@ -704,6 +704,9 @@
       "deckDrop": {
         "kind": "leaf"
       },
+      "deckMaterial": {
+        "kind": "leaf"
+      },
       "plateHeight": {
         "kind": "leaf"
       },
@@ -735,6 +738,7 @@
     },
     "optional": [
       "name",
+      "deckMaterial",
       "plateHeight",
       "wallTie",
       "supports",
@@ -757,10 +761,15 @@
       },
       "roofEdge": {
         "kind": "leaf"
+      },
+      "gutter": {
+        "kind": "object",
+        "type": "BoxGutter"
       }
     },
     "optional": [
-      "roofEdge"
+      "roofEdge",
+      "gutter"
     ]
   },
   "PorchSupports": {
@@ -806,6 +815,30 @@
         "kind": "leaf"
       },
       "treadDepth": {
+        "kind": "leaf"
+      },
+      "material": {
+        "kind": "leaf"
+      },
+      "cheekWalls": {
+        "kind": "object",
+        "type": "PorchCheekWalls"
+      }
+    },
+    "optional": [
+      "material",
+      "cheekWalls"
+    ]
+  },
+  "PorchCheekWalls": {
+    "keys": {
+      "top": {
+        "kind": "leaf"
+      },
+      "height": {
+        "kind": "leaf"
+      },
+      "thickness": {
         "kind": "leaf"
       }
     },
@@ -857,6 +890,9 @@
       "endSideAngle": {
         "kind": "leaf"
       },
+      "endDepth": {
+        "kind": "leaf"
+      },
       "segments": {
         "kind": "leaf"
       },
@@ -887,6 +923,7 @@
     "optional": [
       "sideAngle",
       "endSideAngle",
+      "endDepth",
       "segments",
       "support",
       "headHeight",

@@ -87,3 +87,22 @@ describe('a side angle of a bay that a rule refuses', () => {
     expect(screen.getByLabelText(LEFT)).toHaveValue('45')
   })
 })
+
+describe('a refused side angle of a shallow bay with two depths', () => {
+  it.each([
+    { side: 'right', label: RIGHT, entry: '95' },
+    { side: 'left', label: LEFT, entry: '10' },
+  ])(
+    'is told as an angle and not as a depth, typed at the $side side',
+    async ({ label, entry }) => {
+      const bay = southBay({ depth: 200, endDepth: 150 })
+      const { session } = renderBayInspector(bay)
+
+      await enter(label, entry)
+
+      expectRefusedAt(label, { entry, message: BAY_MESSAGES.sideAngleOutOfRange })
+      expect(storedBay(session)).toEqual(bay)
+      expect(session.canUndo()).toBe(false)
+    },
+  )
+})

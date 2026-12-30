@@ -9,6 +9,7 @@ import {
   createWall,
 } from '../../model/factories'
 import type { Porch, PorchEdge, PorchSteps } from '../../model/porch'
+import { FIXTURE_PORCH_GUTTERS } from '../../porch/porch-gutter-samples-test-support'
 import type { PorchRoofFormChange } from '../../porch/porch-roof-form'
 import type { FurnitureFootprint, Point, Project } from '../../model/types'
 import * as dimensions from '../handlers/dimension-commands'
@@ -220,14 +221,15 @@ function mainPorchOf(project: Project): Porch {
   return porch
 }
 
-/** One flight on the first open edge of the main porch (south), which holds no flight yet. */
-function flightOnMainPorch(project: Project): PorchSteps {
-  const edge = mainPorchOf(project).outline.find((candidate) => candidate.kind === 'open')
-  if (!edge) throw new Error('The fixture main porch has an open edge')
+/**
+ * One flight on the east edge of the spare porch, which stands clear of the house. Every edge of the
+ * main porch is in the way of the walls.
+ */
+function flightOnSparePorch(): PorchSteps {
   return {
     id: 'steps-added',
-    edgeId: edge.id,
-    position: PORCH_LENGTH_MM / 2,
+    edgeId: 'porch-edge-east',
+    position: PORCH_DEPTH_MM / 2,
     width: PORCH_FLIGHT_WIDTH_MM,
     treadDepth: PORCH_FLIGHT_TREAD_DEPTH_MM,
   }
@@ -252,12 +254,14 @@ const PORCH_SAMPLES: CommandSamples<porches.PorchCommands> = {
     porches.setPorchParameters(floor, ids.mainPorch, deeperDeckParameters()).params,
   [porches.SET_PORCH_ROOF_FORM]: (project) =>
     porches.setPorchRoofForm(floor, ids.mainPorch, mansardChangeOfMainPorch(project)).params,
-  [porches.SET_PORCH_STEPS]: (project) =>
-    porches.setPorchSteps(floor, ids.mainPorch, [flightOnMainPorch(project)]).params,
-  [porches.ADD_PORCH_STEPS]: (project) =>
-    porches.addPorchSteps(floor, ids.mainPorch, flightOnMainPorch(project)).params,
+  [porches.SET_PORCH_STEPS]: () =>
+    porches.setPorchSteps(floor, ids.sparePorch, [flightOnSparePorch()]).params,
+  [porches.ADD_PORCH_STEPS]: () =>
+    porches.addPorchSteps(floor, ids.sparePorch, flightOnSparePorch()).params,
   [porches.REMOVE_PORCH_STEPS]: () =>
     porches.removePorchSteps(floor, ids.mainPorch, ids.mainPorchSteps).params,
+  [porches.SET_PORCH_ROOF_GUTTERS]: () =>
+    porches.setPorchRoofGutters(floor, ids.mainPorch, FIXTURE_PORCH_GUTTERS).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]

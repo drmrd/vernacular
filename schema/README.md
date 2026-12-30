@@ -69,7 +69,12 @@ optional `brick` of a `pattern` surface treatment, the length, width, and joint 
 bond is laid in, and rewords the description of the surface treatment to cover it. Revision 12 adds
 no field: it rewords the description of `paint` to cover the keys of the walls of a room and of a
 whole story, and the description of the surface treatment to cover the coverings of interior walls
-and the meaning of their `scale`.
+and the meaning of their `scale`. Revision 13 adds the optional `deckMaterial` of a porch and the
+optional `material` of a flight of its steps, each the id of a porch material; an absent id means
+wood. It also adds the optional `cheekWalls` of a flight: the low walls at both of its sides, with a
+sloped or level top, a height, and a thickness; the optional `gutter` of a porch edge, with the
+shape and the rules of the `gutter` of a roof edge; and the optional `endDepth` of a canted or box
+bay, its depth at the side nearer the end of the host wall.
 
 ## `$id`
 

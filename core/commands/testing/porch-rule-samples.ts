@@ -17,6 +17,7 @@ import {
   removePorch,
   removePorchSteps,
   setPorchParameters,
+  setPorchRoofGutters,
 } from '../handlers/porch-commands'
 import { FIXTURE_IDS } from './extensions-fixture'
 import { entry } from './rule-breaking-entry'
@@ -25,6 +26,7 @@ const ids = FIXTURE_IDS
 const FLOOR = ids.groundFloor
 const PORCH = ids.mainPorch
 const NEW_PORCH_ID = 'porch-added'
+const ATTACHED_EDGE = 'porch-edge-north'
 const FAR_MM = 5_000_000
 const PIER_BEYOND_THE_BEAM_MM = 5000
 const PIER_WIDER_THAN_THE_PORCH_MM = 1300
@@ -153,6 +155,12 @@ export const PORCH_RULE_SAMPLES = [
   entry('porch/railing-height', () => added({ railing: { height: 0 } })),
   entry('porch/steps-width', () => onFlight({ width: 0 })),
   entry('porch/steps-tread-depth', () => onFlight({ treadDepth: 0 })),
+  entry('porch/cheek-wall-height', () =>
+    onFlight({ cheekWalls: { top: 'sloped', height: -1, thickness: 200 } }),
+  ),
+  entry('porch/cheek-wall-thickness', () =>
+    onFlight({ cheekWalls: { top: 'sloped', height: 200, thickness: 0 } }),
+  ),
   entry('porch/steps-position', () => onFlight({ position: Number.NaN })),
   entry('porch/steps-open-edge', () => onFlight({ edgeId: 'north' })),
   entry('porch/steps-within-edge', () => onFlight({ position: FLIGHT_BEYOND_THE_EDGE_MM })),
@@ -177,6 +185,11 @@ export const PORCH_RULE_SAMPLES = [
   entry('porch/steps-id-taken', () =>
     addPorchSteps(FLOOR, PORCH, { ...flightOnMainPorch(), id: MAIN_FLIGHT }),
   ),
+  entry('porch/steps-in-the-way', () => addPorchSteps(FLOOR, PORCH, flightOnMainPorch())),
   entry('porch/no-such-steps', () => removePorchSteps(FLOOR, PORCH, NO_SUCH_STEPS)),
+  entry('porch/roof-gutters-empty', () => setPorchRoofGutters(FLOOR, PORCH, {})),
+  entry('porch/no-such-roof-side', () =>
+    setPorchRoofGutters(FLOOR, PORCH, { [ATTACHED_EDGE]: null }),
+  ),
   entry('roof/pitch-range', () => added({ roof: { pitch: 0, overhang: 0 } })),
 ]

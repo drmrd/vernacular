@@ -31,6 +31,7 @@ adds the journey test.
 | finish-a-floor-in-strip-wood          | chooses the strip wood floor by its picture and keeps it after a reload                               | required |
 | draw-a-roof                           | covers a story with a roof in one undo step, then draws a roof with the pointer and from the keyboard | required |
 | draw-a-canted-bay-roof                | draws a hip roof over a canted bay by its corners, against the wall that rises above it               | required |
+| type-both-sides-of-a-box-bay          | types a length for each side of a box bay, reads the room at each step, and undoes the last one       | required |
 | place-chimney-stack                   | places a chimney stack with a press in one undo step, then places one from the keyboard               | required |
 | turn-a-chimney-stack                  | turns a new chimney stack with R, places it, and turns it back with Shift+R in one undo step          | required |
 | finish-a-chimney-stack                | chooses the finish of a chimney stack, keeps it across a reload, and restores it with the stack       | required |
@@ -47,3 +48,5 @@ adds the journey test.
 | finish-a-gable                        | gives a gable its own finish and the trim a color, and keeps both                                     | required |
 | divide-a-wall                         | adds a wainscot to a room by keyboard, raises it, and keeps it after a reload                         | required |
 | clad-a-base                           | adds a base in brick to the outside of a story, and keeps it after a reload                           | required |
+| keep-porch-steps-clear-of-a-bay       | moves porch steps clear of a bay window, says so, and refuses an edge with no free place              | required |
+| finish-a-porch                        | gives the columns and the roof of a porch their own finishes and keeps them after a reload            | required |

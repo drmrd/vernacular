@@ -43,9 +43,9 @@ The design is checked against these roof and porch cases:
 ### 1.3 Out of scope
 
 Dormers, skylights, attic floors, knee walls, sloped ceilings, mansard and gambrel profiles,
-conical and curved roofs, hung gutters and downspouts, box gutters on porch roofs, the fall and
-outlets of a gutter, layered roof assemblies (ADR-0237), roofs with a different pitch on each
-edge, fireplaces, the walls of a bay window (#790), and roof planes drawn one by one (#1035).
+conical and curved roofs, hung gutters and downspouts, the fall and outlets of a gutter, layered
+roof assemblies (ADR-0237), roofs with a different pitch on each edge, fireplaces, the
+walls of a bay window (#790), and roof planes drawn one by one (#1035).
 Section 16 says how each can be added to this model later.
 
 ## 2. What exists today
@@ -172,10 +172,13 @@ The edge kinds:
 The model stores no roof form. The form is read from the edges that are not abutting. A shed
 roof has one eave. A gable roof has four edges and two eaves, on opposite edges. A hip roof has
 an eave on every edge that is not abutting. Where two of these fit, shed comes before gable and
-gable before hip, and any other set of kinds reads as mixed. The inspector offers the forms as
+gable before hip, and any other set of kinds reads as mixed. A roof with four edges, two opposite
+eaves, one gable, and an eave on an end that joins another roof (section 7.1) also reads as a gable
+roof. The inspector offers the forms as
 buttons that set the edge kinds, and it shows the form it reads from them. A form button never
 changes an abutting edge, so a porch, a bay, or a lean-to keeps its edge against the house. A
-form that the outline cannot take with its abutting edges is not offered.
+form that the outline cannot take with its abutting edges is not offered. A roof that reads as a form
+that is not offered shows "Mixed".
 
 The outline lies on the plate line, which is the outer face of the exterior walls. The roof
 surface passes through the plate line at the plate height. The roof thickness is a placeholder
@@ -205,6 +208,8 @@ export interface PorchEdge {
   kind: PorchEdgeKind
   /** Overrides the roof edge kind. Absent: `attached` gives `abutting`, `open` gives `eave`. */
   roofEdge?: RoofEdgeKind
+  /** The gutter set into the top of the porch roof along this edge. An open eave only. */
+  gutter?: BoxGutter
 }
 
 export interface PorchSupports {
@@ -225,6 +230,19 @@ export interface PorchSteps {
   position: number
   width: number
   treadDepth: number
+  /** Registry id of what the flight is made of. Absent: wood (ADR-0302). */
+  material?: string
+  /** The low walls at both sides of the flight. Absent means none (ADR-0311). */
+  cheekWalls?: PorchCheekWalls
+}
+
+export interface PorchCheekWalls {
+  /** `sloped` goes down with the treads. `level` keeps its height out to the foot. */
+  top: 'sloped' | 'level'
+  /** Millimeters above the front edges of the treads, or above the top tread for a level wall. */
+  height: number
+  /** Millimeters across a wall, inside the width of the flight. */
+  thickness: number
 }
 
 export type PorchWallTie = 'column' | 'ledger'
@@ -241,6 +259,8 @@ export interface Porch {
   outline: PorchEdge[]
   /** How far the deck surface sits below the host floor's finished floor. */
   deckDrop: number
+  /** Id of a porch material. Absent means wood. */
+  deckMaterial?: string
   /** Beam top and roof plate above the host floor's finished floor. Absent: its wall height. */
   plateHeight?: number
   /** How an open edge meets the house: a column at the wall or a ledger on it. Absent: `column`. */
@@ -266,6 +286,14 @@ still the way to model arms that differ in pitch or height.
 ADR-0259 moves `plateHeight` from `PorchRoof` to `Porch`, adds `wallTie`, and lets the supports
 stand with no roof, so a user can build the deck, then the columns and railing, and add the roof
 in a later sitting.
+
+An open edge whose roof edge kind is `eave` can store a box gutter, the same object that a roof
+edge stores (section 4.1), so a porch can have a gutter along its front and none along its ends.
+Where several open edges lie under one slope, they form one roof side, and the first edge,
+counted counterclockwise, gives the side its gutter. A gutter on a later edge of the side is not
+read. A gutter on an attached edge, a gable edge, or an abutting edge is read as absent, also on
+an attached edge that stores the kind `eave`. A porch whose roof is turned off keeps its gutters,
+and they show again when the roof comes back. A new porch has none (ADR-0307).
 
 ### 4.3 Chimney
 
@@ -317,10 +345,15 @@ The command handlers hold the rules (ADR-0179). A handler throws on a command th
   width long, so a porch too small for its piers is refused. Every porch corner lies within the
   supported extent, with a roof or without one (ADR-0259).
 - Porch steps name an `open` edge of the same porch and fit inside it. A flight's `width` and
-  `treadDepth` are above 0, and two flights on one edge do not overlap.
+  `treadDepth` are above 0, and two flights on one edge do not overlap. In `cheekWalls`, `height` is
+  0 or more and `thickness` is above 0, whatever the material of the flight (ADR-0311).
 - A command that adds a porch or sets its parameters refuses a pier top at or above the bottom of
   the beam. An outline edit that leaves a flight outside its edge, or on an edge that is no
   longer open, is refused too (ADR-0259).
+- The gutters of a porch roof have the size limits of section 4.1. The gutter command of a porch
+  also checks each gutter it is given while the roof is off. It refuses an empty set of sides, an
+  id that is not the first edge of a roof side, and a gutter on a side that is not an eave. No
+  rule refuses a porch whose edges under one slope store different gutters (ADR-0307).
 - A chimney's base floor exists, its width and depth are above 0, and its height above the roof is
   not negative (ADR-0254).
 - A floor cannot be removed while a chimney stack stands on it. The command fails with "Cannot
@@ -354,7 +387,8 @@ revision 4 (ADR-0254), and `Floor.porches` takes revision 5, with `plateHeight` 
 the porch (ADR-0259).
 
 Later, `Roof.profile` takes revision 2 of schema version 19, again with no migration step
-(ADR-0284), and `RoofEdge.gutter` takes revision 6 (ADR-0291).
+(ADR-0284), `RoofEdge.gutter` takes revision 6 (ADR-0291), and `PorchEdge.gutter` takes revision
+13 (ADR-0307).
 
 A build at an older revision opens a newer document tolerantly and keeps the fields it does not
 know (format specification, section 6.4), so a roof survives a round trip through an older build.
@@ -686,6 +720,29 @@ outline"), a side shorter than the minimum ("A side of this story is too short t
 body the roof rules refuse ("No roof fits this story"). The starting pitch and overhang come from
 the floor's period (section 13).
 
+**Gable ends of a covered story.** The bodies of a covered story run through one another, so an end
+of a wing lies in the far slope of the roof it crosses. A gable there would stand on that slope. The
+Gable and Gambrel buttons therefore leave an end that joins another roof of the floor an eave
+(ADR-0303). An end joins another roof when it lies within the outline of that roof and the opposite
+end does not, it runs past the middle of that roof and at least half its own length deep, the plate
+is not above that roof, and a gable there would show along more than a quarter of the end. The other
+roofs are taken as hips for this, each with its own pitch and profile. A press on a Form button that
+changes the pitch or the profile of a roof, as Gable does on a mansard, judges the gable ends of the
+other roofs of the floor again in the same undo step. The order of the presses on two roofs then
+does not matter. A press on one roof never turns the ridge of another. On another gable or gambrel
+only the two ends of the ridge it has can change, and only an end that still has the kind the old
+joins gave (ADR-0303, decision 6). The only gutter that a press on another roof removes is one on a
+joined end that becomes a gable. The inspector of the pressed roof names each roof that the press
+changed, in a status region under the Form buttons and "Turn ridge", until the next command or a
+change of the selection. A roof that laps another by less than half the length of its end keeps both
+gables, and so does a cross gable that stops short of the main ridge. The inner end of a cross gable
+that the main roof hides can take the gable. When each of two roofs ends inside the other, as in an
+L, the one with the larger outline is the main roof and gables both ends; of two equal ones it is
+the first in the floor's list. The ridge of a wing follows from the outlines alone. When one side of
+a pair runs into another roof, that side and the one opposite are the ends, whatever the pitch, the
+profile or the plate of either roof. The joins say only whether such an end takes an eave or a
+gable. Otherwise the closer pair of sides takes the eaves (ADR-0303, decision 1).
+
 **Refit.** When an eave or gable edge no longer lies on the outer face of an exterior wall, within
 `OUTLINE_TOLERANCE_MM`, the roof inspector says so and offers "Refit to walls", which moves the
 outline edges back onto the wall faces in one command.
@@ -742,6 +799,12 @@ All heights come from the host floor and the site grade (`resolveGradeElevation`
   overhang, the porch plate height, and edge kinds from the porch edges. It goes through the
   derivation of section 6 with every other body, and the porch id is its roof id. A roof with no
   supports still derives, as a door hood on brackets would.
+- **Box gutters.** The roof edge of an open eave carries the gutter of the porch edge, and the
+  trough is derived as on a house roof (sections 6.1 and 6.2), among the bodies of the porch and
+  between the porch and the house roofs. A porch trough and a house trough of the same width at
+  the same height run on as one. The scene node of the porch roof holds the trough floors, sides,
+  and end faces of all its bodies, and two sides of a trough that lie end to end on one line are
+  one side (ADR-0307).
 - **Ceiling.** The outline polygon at the plate height, facing down, derived only when the porch
   has a roof.
 - **Railing.** Along each open edge between neighboring columns or piers, except across a flight
@@ -751,7 +814,10 @@ All heights come from the host floor and the site grade (`resolveGradeElevation`
   rise divided by a largest riser of 190 mm, rounded up, and each riser is the rise divided by
   that number. The deck is the top tread, so the flight has one tread fewer than it has risers,
   each as deep as `treadDepth` and solid down to grade. The flight runs outward from the deck
-  edge as a solid stepped block. When the deck is at or below grade there are no steps.
+  edge as a solid stepped block. When the deck is at or below grade there are no steps. In stone,
+  each tread is a slab 75 mm thick over a solid base, with a nosing of 30 mm inside its
+  `treadDepth`. A masonry or stone flight with `cheekWalls` has a low wall at each side, inside its
+  `width` and never above the deck (ADR-0311).
 
 The porch has a name and a derived area, shown in its inspector.
 
@@ -802,14 +868,16 @@ Finishes stay surface treatments in `Project.paint` (ADR-0237). `SurfaceRef` gai
 | `porch-ceiling`   | `porchId`                     | `porch-ceiling:<porchId>`                        |
 | `porch-roof`      | `porchId`, `edgeId?`, `tier?` | `porch-roof:<porchId>[:<edgeId>[:upper-<tier>]]` |
 | `porch-roof-deck` | `porchId`                     | `porch-roof-deck:<porchId>`                      |
-| `porch-part`      | `porchId`, `part`             | `porch-part:<porchId>:<part>`                    |
+| `porch-gutter`    | `porchId`                     | `porch-gutter:<porchId>`                         |
+| `porch-part`      | `porchId`, `part`, `stepsId?` | `porch-part:<porchId>:<part>[:<stepsId>]`        |
 | `chimney`         | `chimneyId`                   | `chimney:<chimneyId>`                            |
 
 `side` is `outside` or `inside`. `tier` counts the breaks below a plane of a roof with a profile,
 so it is 1 for the upper plane of a mansard or a gambrel, and it needs an `edgeId`. `roof-deck` is
 the level deck of a profile whose top pitch is 0 (ADR-0284). On a porch roof with a profile,
 `tier` on a `porch-roof` and the `porch-roof-deck` kind work as `tier` on a `roof-plane` and
-`roof-deck` do (ADR-0290). `part` is `columns`, `piers`, `steps`, `railing`, or `trim`.
+`roof-deck` do (ADR-0290). `part` is `columns`, `piers`, `steps`, `railing`, `trim`, or `base`, and a
+`steps` part with a `stepsId` is one flight (ADR-0302).
 
 Fallbacks, applied by the resolver:
 
@@ -819,6 +887,14 @@ Fallbacks, applied by the resolver:
   inspector's Finish section does the same through its "Applies to" list, and "Same as the roof"
   clears a plane's override (ADR-0271). An upper plane or a deck with no treatment of its own takes
   the whole roof's treatment too, not the treatment of the lower plane below it (ADR-0284).
+- A plane of a porch roof falls back to the whole porch roof in the same way. A click on a porch
+  targets the part it hits, and the roof is one of those parts: the first click on it targets the
+  whole roof, and a click on a plane while the roof or one of its planes is the target picks that
+  plane. The porch inspector's Finish section lists the parts under "Applies to" and the planes
+  under "Roof plane" (ADR-0301).
+- One flight of porch steps falls back to the steps of the porch, and the section lists the flights
+  under "Flight". The base of a wood porch deck falls back to the trim of the porch. The base of a
+  masonry or stone deck gets its neutral material (ADR-0302).
 - The outside of a gable-end wall with no treatment takes the treatment of the exterior face of
   the wall under it, so the wall finish continues up the gable until the user picks another one.
 - A gutter lining with no treatment shows the color of its liner on each eave. It does not take
@@ -838,6 +914,12 @@ The Finish section also lists each gable wall by its compass side, and "Trim", u
 wall coverings. The trim takes a color. The first click on a gable wall or on the trim targets that
 part, because the treatment of the whole roof does not reach either of them. The inside of a gable
 wall and the trim stay neutral until they have a treatment of their own.
+
+The lining of all the gutters of a porch is one surface too, `porch-gutter`, apart from the lining
+of the house roof even where the two troughs run on as one. It follows the same rules: with no
+treatment each trough shows its liner, roofing patterns do not apply, and the paint key goes with
+the porch and not with its last gutter. The click rule above holds for a porch trough. The Finish
+section of the porch lists "Gutter lining" under "Applies to" too (ADR-0301, ADR-0307).
 
 Roofing materials get their own registry, as the finishes specification sets out for each surface
 family: wood shingles, slate, and standing-seam metal to start, built as `pattern` entries with a
@@ -864,13 +946,14 @@ with distances in millimeters measured on the surface, the way the ground plane 
 its UVs. The engine writes them for every new mesh, whatever its treatment, so a later change of
 treatment needs no rebuild of the geometry.
 
-| Surface              | First axis                           | Second axis                                        |
-| -------------------- | ------------------------------------ | -------------------------------------------------- |
-| Roof plane           | along the eave, from the plan origin | up the slope, from the plate line, in slope length |
-| Gable-end wall       | along the edge, from the plan origin | world height                                       |
-| Porch floor, ceiling | along the first attached edge        | across it, both from the plan origin               |
-| Chimney              | around the stack, from one corner    | world height                                       |
-| Steps, piers         | along the face                       | world height                                       |
+| Surface        | First axis                           | Second axis                                        |
+| -------------- | ------------------------------------ | -------------------------------------------------- |
+| Roof plane     | along the eave, from the plan origin | up the slope, from the plate line, in slope length |
+| Gable-end wall | along the edge, from the plan origin | world height                                       |
+| Porch floor    | out from the first attached edge     | along it, both from the plan origin                |
+| Porch ceiling  | along the plan x axis                | along the plan y axis                              |
+| Chimney        | around the stack, from one corner    | world height                                       |
+| Steps, piers   | along the face                       | world height                                       |
 
 Notes on these choices:
 
@@ -882,6 +965,8 @@ Notes on these choices:
   along the roof's first eave edge and its inward normal (ADR-0284).
 - The first axis is measured from the plan origin, so the texture stays in place when the
   outline is resized.
+- The first axis of a pattern is the way its boards run, so the boards of a porch floor run out
+  from the house (ADR-0301).
 - A gable-end wall uses world height so that brick courses line up with the wall below. This
   holds only if wall faces use the same rule. The lane that builds `tiled-image` for walls and
   this design must agree on it; whichever lands second follows the first.
@@ -905,16 +990,17 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
   includes coming back to the plan view from another view mode; a toggle off holds until then.
 - **On the floor above a lower roof** (the wing and porch roofs seen from the second floor), the
   lower roof is drawn with its pieces and its gutter floors in the `surfaceFill` ink and its lines
-  in the `outline` ink, with no dash, in the `aboveWalls` layer (ADR-0261, ADR-0267). The plan
+  in the `outline` ink, with no dash, in the `belowRooms` layer, under the rooms and the walls of
+  the floor above (ADR-0261, ADR-0303). The plan
   inks do not follow a finish, so the tint is the one the porch deck uses. The "Roof lines" toggle
   and the `roofLines` export option hide lower roofs with the other roof lines. The floor above is
   the floor with the
   lowest elevation strictly above the host floor, and the first in the floor list when several
   share that elevation, as for chimney segments (ADR-0254). A porch roof is drawn on the floor
   above in the same way, without its deck, columns, or steps.
-- **Porch.** The deck outline with a tint from its finish, columns as circles or squares, piers
+- **Porch.** The deck outline with a tint from its finish (ADR-0301), columns as circles or squares, piers
   as squares, treads as lines with a direction arrow, the railing as a thin line, and the
-  roof lines, drawn as a house roof's are.
+  roof lines, drawn as a house roof's are, with the back edges of its box gutters.
 - **Chimney.** A filled rectangle on every floor the stack crosses. The room fill stops at it
   (ADR-0285).
 
@@ -933,7 +1019,8 @@ goes after the room fills, and the roof lines go above furniture and below dimen
 - A box gutter has one role for each liner, `gutterLining-<liner>`, in the liner's color from
   `core/registries/gutter-liners.ts`. The front and back sides and the end faces of a lining
   stand 1 mm inside the trough, so they do not fight with the fascia or a wall, and the edge
-  overlay draws no line on the front side, which would show through the fascia.
+  overlay draws no line on the front side, which would show through the fascia. The gutters of a
+  porch roof are built the same way (ADR-0307).
 - Roofs, porches, and chimneys cast and receive shadows through `markShadowCasters`. The eave
   then shades the windows in the rendered view.
 - `buildingTopWorld` takes the ridges and chimney tops into account, so the camera framing and
@@ -959,7 +1046,10 @@ selected edge is open as #1592.
   plate height, and the refit notice. A mansard or a gambrel roof also shows its break height and
   upper pitch (`docs/specs/2026-12-18-mansard-and-gambrel-roofs.md`, section 6).
   The form buttons and "Turn ridge" leave abutting edges as they are. The gable button puts the
-  eaves on the opposite pair of edges that lie closer together, so the ridge runs the long way.
+  eaves on the opposite pair of edges that lie closer together, so the ridge runs the long way. When
+  one edge runs into another roof, that edge and the one opposite it are the ends instead, whatever
+  their distance. An end that joins another roof stays an eave, for "Gable", "Gambrel", and "Turn
+  ridge" (section 7.1).
   The shed button puts the eave on the edge that faces away from the abutting edges, or on the
   longest edge when there are none. "Turn ridge" swaps the eaves and gables of a gable roof that has
   no abutting edge, moves the eave of a shed roof to the next edge that is not abutting, and leaves
@@ -1022,6 +1112,7 @@ Names follow the existing ones (`floor/place-opening`, `project/add-stair`, `pai
 | `floor/add-porch`, `floor/remove-porch`         | Removal clears paint keys                                  |
 | `floor/set-porch-outline`                       | One drag is one undo step; can carry the fitted steps      |
 | `floor/set-porch-parameters`                    | Deck drop, supports, railing, roof                         |
+| `floor/set-porch-roof-gutters`                  | Sets or removes the gutter of the named roof sides         |
 | `floor/set-porch-steps`                         | Replaces the list of steps                                 |
 | `project/add-chimney`, `project/remove-chimney` | Removal clears paint keys                                  |
 | `project/set-chimney`                           | Position, size, rotation, base floor, height               |
@@ -1036,6 +1127,14 @@ checkbox, "Box gutters on all eaves", adds a gutter to each eave that has none, 
 all. While all the gutters of a roof are equal, "Gutter width", "Gutter depth", and "Liner" edit
 them together, and "By side" turns each eave on or off and edits it alone. A notice says when the
 overhang narrows a trough or leaves the eaves with none.
+
+The Roof group of the porch inspector has the same "Gutters" group after Overhang, while the porch
+has a roof with an open eave. It sends `floor/set-porch-roof-gutters`, which takes a gutter or
+`null` for the id of each roof side it changes. The id of a side is the id of its first edge, and
+the command writes the gutter to every edge of the side, so the side keeps it when a later outline
+edit makes another edge the first. "By side" has one row for each eave side. The outline command,
+the roof form command, and the gutter command of a porch drop a gutter from every edge that is not
+an open eave (ADR-0307).
 
 ### 12.3 Undo
 
@@ -1236,8 +1335,8 @@ Acceptance:
   `docs/specs/2026-12-18-mansard-and-gambrel-roofs.md` (ADR-0284).
 - **Different pitch on each edge.** An optional `pitch` on `RoofEdge`; the face formula already
   allows it.
-- **More of the box gutter.** The same gutter on porch roofs, then outlets with a fall toward
-  them. `depth` is the depth at the high end of the floor, so a saved gutter keeps its meaning.
+- **More of the box gutter.** Outlets with a fall toward them, for house roofs and porch roofs
+  together. `depth` is the depth at the high end of the floor, so a saved gutter keeps its meaning.
   After those: a finish for one trough, hung gutters and downspouts as further kinds of gutter, a
   stepped junction between troughs of different sizes, a gutter on part of an edge, and gutters
   behind a parapet, in a valley, or at the break of a mansard.

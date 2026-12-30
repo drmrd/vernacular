@@ -1,21 +1,62 @@
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { toDegrees } from '../environment/angle-units'
+import { ANGLE_TOLERANCE_RAD, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { pathLength, wallPath } from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
 import type { Floor, Wall } from '../model/types'
-import { bayForm, frontLength, sideAngles } from './bay-facets'
+import {
+  bayForm,
+  centerlineDepths,
+  frontCornerTurns,
+  frontLength,
+  frontSkew,
+  sideAngles,
+} from './bay-facets'
 import { BAY_MESSAGES, type BayMessage } from './bay-messages'
+import { leftSideEnd, type BaySideEnd } from './bay-side-ends'
 import { checkBaySpan } from './bay-span'
-import { BAY_VALUE_RULES, isPositive, valueRule, type BayRule } from './bay-value-rules'
+import {
+  BAY_VALUE_RULES,
+  isPositive,
+  messageOfRule,
+  valueRule,
+  type BayRule,
+} from './bay-value-rules'
 
 const MIN_WIDTH_MM = 600
 const MIN_DEPTH_MM = 150
 const MIN_FRONT_MM = 300
 const MIN_SIDE_ANGLE_DEGREES = 15
 const MAX_SIDE_ANGLE_DEGREES = 89
+const MAX_FRONT_SKEW_DEGREES = 30
+const MIN_FRONT_CORNER_TURN_DEGREES = 15
 export const MIN_BOW_SEGMENTS = 3
 export const MAX_BOW_SEGMENTS = 9
 
-function sideAngleRule(side: 'start' | 'end'): BayRule {
+function depthShortfall(bay: Bay, side: BaySideEnd): number {
+  const depth = centerlineDepths(bay)[side]
+  return Number.isFinite(depth) ? MIN_DEPTH_MM - LENGTH_TOLERANCE_MM - depth : Infinity
+}
+
+/**
+ * A depth typed for the whole bay moves both sides, so it can be deep enough and still leave one
+ * side too shallow. The bay is then told which side that is.
+ */
+function shallowSideMessage(bay: Bay, side: BaySideEnd): BayMessage {
+  const otherSide = side === 'start' ? 'end' : 'start'
+  if (depthShortfall(bay, otherSide) > 0) return BAY_MESSAGES.depthTooSmall
+  return side === leftSideEnd(bay)
+    ? BAY_MESSAGES.leftSideTooShallow
+    : BAY_MESSAGES.rightSideTooShallow
+}
+
+function depthRule(side: BaySideEnd): BayRule {
+  return {
+    message: (bay) => shallowSideMessage(bay, side),
+    shortfall: (bay) => depthShortfall(bay, side),
+  }
+}
+
+function sideAngleRule(side: BaySideEnd): BayRule {
   return {
     message: BAY_MESSAGES.sideAngleOutOfRange,
     shortfall: (bay) => {
@@ -38,19 +79,40 @@ function sidedBayRule(message: BayMessage, shortfall: (bay: Bay) => number): Bay
   return { message, shortfall: (bay) => (bayForm(bay) === 'bow' ? 0 : shortfall(bay)) }
 }
 
-/** The rules on what shapes the facets, in the order in which a bay is told of them. */
+/**
+ * A rule on the angle of the front. While the sides cross, no such angle tells how close the bay is
+ * to a repair, so the shortfall is Infinity: a change to a bay that was crossed already is never
+ * worse, and a bay that newly crosses is told first that its front is too short. A bay at the limit
+ * is not refused for the rounding noise of its angles.
+ */
+function frontAngleRule(message: BayMessage, shortfall: (bay: Bay) => number): BayRule {
+  return sidedBayRule(message, (bay) =>
+    frontLength(bay) < 0 ? Infinity : shortfall(bay) - toDegrees(ANGLE_TOLERANCE_RAD),
+  )
+}
+
+/**
+ * The rules on what shapes the facets, in the order in which a bay is told of them. The angles come
+ * before the depths, because an angle typed at a wall face can change the stored depths too.
+ */
 const BAY_SIZE_RULES: readonly BayRule[] = [
   { message: BAY_MESSAGES.widthTooSmall, shortfall: (bay) => MIN_WIDTH_MM - bay.width },
-  {
-    message: BAY_MESSAGES.depthTooSmall,
-    shortfall: (bay) => (Number.isFinite(bay.depth) ? MIN_DEPTH_MM - bay.depth : Infinity),
-  },
   sideAngleRule('start'),
   sideAngleRule('end'),
+  depthRule('start'),
+  depthRule('end'),
   sidedBayRule(
     BAY_MESSAGES.frontTooShort,
     (bay) => MIN_FRONT_MM - LENGTH_TOLERANCE_MM - frontLength(bay),
   ),
+  frontAngleRule(
+    BAY_MESSAGES.frontTooSkewed,
+    (bay) => Math.abs(frontSkew(bay)) - MAX_FRONT_SKEW_DEGREES,
+  ),
+  frontAngleRule(BAY_MESSAGES.frontCornerTooFlat, (bay) => {
+    const { start, end } = frontCornerTurns(bay)
+    return MIN_FRONT_CORNER_TURN_DEGREES - Math.min(start, end)
+  }),
   bowRule(BAY_MESSAGES.segmentsOutOfRange, ({ segments }) =>
     segments === undefined
       ? Infinity
@@ -75,7 +137,8 @@ function liesOnWall(bay: Bay, hostWall: HostWall): boolean {
 export const BAY_RULES: readonly BayRule[] = [...BAY_SIZE_RULES, ...BAY_VALUE_RULES]
 
 function firstBroken(rules: readonly BayRule[], bay: Bay): BayMessage | undefined {
-  return rules.find(({ shortfall }) => !(shortfall(bay) <= 0))?.message
+  const broken = rules.find(({ shortfall }) => !(shortfall(bay) <= 0))
+  return broken === undefined ? undefined : messageOfRule(broken, bay)
 }
 
 /** The message of the first size rule that the bay breaks on its wall, or undefined for none. */

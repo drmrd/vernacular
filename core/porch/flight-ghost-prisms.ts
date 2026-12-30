@@ -2,6 +2,7 @@ import { leftNormal, negate, shift } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { GhostPrism } from '../scene/placement-ghost'
 import { candidateFlight, type DrawnFlight, type FlightCandidate } from './flight-candidate'
+import { flightBlocks } from './porch-flight-blocks'
 import type { PorchContext } from './porch-levels'
 
 /** How far out from the deck face the ghost of a flight with no tread stands. */
@@ -20,20 +21,20 @@ function deckFacePlate({ derived, span }: DrawnFlight, raise: number): GhostPris
 }
 
 /**
- * The prisms of the 3D ghost of a candidate flight, in world heights: one per tread from the grade
- * to the tread top, or one thin plate on the deck face for a flight with risers and no tread. A
- * floating flight is raised by its lift. `context` must be the one the candidate was built with,
- * since the candidate's heights already hold that context's grade.
+ * The prisms of the 3D ghost of a candidate flight, in world heights: one per block of the flight,
+ * or one thin plate on the deck face for a flight with risers and no tread. A floating flight is
+ * raised by its lift. `context` must be the one the candidate was built with, since the candidate's
+ * heights already hold that context's grade.
  */
 export function flightGhostPrisms(candidate: FlightCandidate, context: PorchContext): GhostPrism[] {
   const flight = candidateFlight(candidate)
   const { derived } = flight
   const raise = context.floor.elevation + flight.lift
   if (derived.treads.length > 0) {
-    return derived.treads.map((tread) => ({
-      footprint: tread.corners,
-      bottom: derived.bottom + raise,
-      top: tread.top + raise,
+    return flightBlocks(derived).map(({ footprint, bottom, top }) => ({
+      footprint,
+      bottom: bottom + raise,
+      top: top + raise,
     }))
   }
   return derived.riserCount > 0 ? [deckFacePlate(flight, raise)] : []

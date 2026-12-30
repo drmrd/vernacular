@@ -13,9 +13,11 @@ import {
   PORCH_KIND_ID,
   createEmptyProject,
   createFloor,
+  type Bay,
   type Porch,
   type Project,
   type UnitSystem,
+  type Wall,
 } from '../../../core'
 import { samplePorch } from '../../../core/porch/porch-samples-test-support'
 import { createEditorSession } from '../../../session/testing'
@@ -39,12 +41,16 @@ export interface PorchProjectOptions {
   gradeElevation?: number
   /** The north bearing of the site in radians, plan-up to true north. Absent: plan-up is north. */
   northBearing?: number
+  /** The walls of the floor. Absent: none. */
+  walls?: Wall[]
+  /** The bay windows of the floor. Absent: none. */
+  bays?: Bay[]
 }
 
 /** An invented project with one floor, `ground`, that stores the porches given. */
 export function projectWithPorches(
   porches: Porch[],
-  { units = 'metric', gradeElevation, northBearing }: PorchProjectOptions = {},
+  { units = 'metric', gradeElevation, northBearing, walls, bays }: PorchProjectOptions = {},
 ): Project {
   const project = createEmptyProject({
     name: 'T',
@@ -55,6 +61,8 @@ export function projectWithPorches(
   project.floors = [
     {
       ...createFloor('Ground', { id: PORCH_FLOOR_ID, defaultCeilingHeight: FLOOR_WALL_HEIGHT_MM }),
+      ...(walls && { walls }),
+      ...(bays && { bays }),
       porches,
     },
   ]
@@ -65,6 +73,12 @@ export function projectWithPorches(
     }
   }
   return project
+}
+
+/** What the status lines of the inspector say. The Finish section keeps an empty line on the page. */
+export function spokenStatuses(): string[] {
+  const lines = screen.queryAllByRole('status').map((line) => line.textContent ?? '')
+  return lines.filter((text) => text !== '')
 }
 
 /** Renders the porch section for a porch of the invented project, with risers unless told. */

@@ -6,15 +6,10 @@ import {
   valueOf,
   writtenDocument,
 } from '../../../tests/format/schema-revision-test-support'
-import {
-  CURRENT_SCHEMA_REVISION,
-  createEmptyProject,
-  createFloor,
-  decodeDocument,
-  encodeDocument,
-} from '../../index'
-import type { Porch, Project, RoofProfile } from '../../index'
+import { CURRENT_SCHEMA_REVISION, decodeDocument, encodeDocument } from '../../index'
+import type { Porch, RoofProfile } from '../../index'
 import { samplePorch } from '../../porch/porch-samples-test-support'
+import { porchIn, projectWithPorch as projectWith } from './porch-document-test-support'
 
 const REVISION_WITH_THE_PORCH_ROOF_PROFILE = 4
 const LOWER_PITCH = 3
@@ -35,23 +30,8 @@ function porchWith(profile?: RoofProfile): Porch {
   })
 }
 
-function projectWith(porch: Porch): Project {
-  const project = createEmptyProject({
-    name: 'House',
-    units: 'metric',
-    period: 'victorian',
-    appVersion: '0.0.0',
-  })
-  const floor = createFloor('Ground', { id: 'floor-1' })
-  floor.porches = [porch]
-  project.floors = [floor]
-  return project
-}
-
 function porchRoofOf(document: Json): Json {
-  const porch = (document.floors as { porches?: Json[] }[])[0]?.porches?.[0]
-  if (porch === undefined) throw new Error('The document has no porch')
-  return porch.roof as Json
+  return porchIn(document).roof as Json
 }
 
 function profileOf(roof: Json): Json {

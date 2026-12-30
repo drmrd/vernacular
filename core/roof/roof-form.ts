@@ -9,7 +9,20 @@ export type RoofForm = 'hip' | 'gable' | 'shed'
 const FOUR_EDGES = 4
 const OPPOSITE_OFFSET = 2
 const PAIR_COUNT = 2
+const EAVES_WITH_A_JOINED_END = 3
+const NO_JOINED_ENDS: ReadonlySet<string> = new Set()
 const FORMS_IN_ORDER: readonly RoofForm[] = ['hip', 'gable', 'shed']
+
+/**
+ * The sides of a roof that run into another roof, which set the ridge of a gable form, and those of
+ * them that join it, where a gable form leaves an eave.
+ */
+export interface RoofEnds {
+  readonly runningIn: ReadonlySet<string>
+  readonly joined: ReadonlySet<string>
+}
+
+export const NO_ROOF_ENDS: RoofEnds = { runningIn: NO_JOINED_ENDS, joined: NO_JOINED_ENDS }
 
 interface Segment {
   start: Point
@@ -25,12 +38,32 @@ function hasOppositeEaves(outline: readonly RoofEdge[]): boolean {
   return (outline[0]?.kind === 'eave') === (outline[OPPOSITE_OFFSET]?.kind === 'eave')
 }
 
-/** The form the edges that are not abutting spell, or 'mixed' when they spell none. */
-export function roofFormOf(outline: readonly RoofEdge[]): RoofForm | 'mixed' {
+/** Whether all edges are eaves but one gable, and the edge opposite the gable is a joined end. */
+function hasGableOppositeJoinedEnd(
+  outline: readonly RoofEdge[],
+  joinedEnds: ReadonlySet<string>,
+): boolean {
+  if (outline.length !== FOUR_EDGES || countOf(outline, 'eave') !== EAVES_WITH_A_JOINED_END) {
+    return false
+  }
+  return outline.some(
+    (edge, index) =>
+      joinedEnds.has(edge.id) && outline[(index + OPPOSITE_OFFSET) % FOUR_EDGES]?.kind === 'gable',
+  )
+}
+
+/**
+ * The form the edges that are not abutting spell, or 'mixed' when they spell none. A gable form
+ * may have an eave in place of a gable on a joined end.
+ */
+export function roofFormOf(
+  outline: readonly RoofEdge[],
+  joinedEnds: ReadonlySet<string> = NO_JOINED_ENDS,
+): RoofForm | 'mixed' {
   const eaves = countOf(outline, 'eave')
   if (eaves === 0) return 'mixed'
   if (eaves === 1) return 'shed'
-  if (hasOppositeEaves(outline)) return 'gable'
+  if (hasOppositeEaves(outline) || hasGableOppositeJoinedEnd(outline, joinedEnds)) return 'gable'
   if (eaves === outline.length - countOf(outline, 'abutting')) return 'hip'
   return 'mixed'
 }
@@ -55,10 +88,10 @@ function kindsByIndex(
 
 function kindsOfFreeEdges(
   outline: readonly RoofEdge[],
-  kindAt: (index: number) => RoofEdgeKind,
+  kindAt: (index: number, edge: RoofEdge) => RoofEdgeKind,
 ): Record<string, RoofEdgeKind> {
   return kindsByIndex(outline, (edge, index) =>
-    edge.kind === 'abutting' ? 'abutting' : kindAt(index),
+    edge.kind === 'abutting' ? 'abutting' : kindAt(index, edge),
   )
 }
 
@@ -86,25 +119,59 @@ function freeOppositePairs(outline: readonly RoofEdge[]): number[] {
   )
 }
 
-function gableEavePair(outline: readonly RoofEdge[]): number {
-  const pairs = freeOppositePairs(outline)
-  if (pairs.length === 0) {
-    throw new Error('A gable roof needs two opposite edges that are not abutting')
-  }
-  const segments = segmentsOf(outline)
-  return pairs.reduce((best, pair) =>
-    spanOfPair(segments, pair) < spanOfPair(segments, best) - LENGTH_TOLERANCE_MM ? pair : best,
-  )
-}
-
 function pairOf(index: number): number {
   return index % PAIR_COUNT
 }
 
-function gableKinds(outline: readonly RoofEdge[]): Record<string, RoofEdgeKind> {
+function hasOneEndRunningIn(
+  outline: readonly RoofEdge[],
+  pair: number,
+  { runningIn }: RoofEnds,
+): boolean {
+  const ends = outline.filter((edge, index) => pairOf(index) === pair && runningIn.has(edge.id))
+  return ends.length === 1
+}
+
+/**
+ * The pair of opposite edges that takes the eaves, of the pairs with no abutting edge. When both
+ * pairs are free and only one has exactly one end that runs into another roof, the other pair takes
+ * them; otherwise the pair with the shorter span does.
+ */
+function gableEavePair(outline: readonly RoofEdge[], ends: RoofEnds): number {
+  const pairs = freeOppositePairs(outline)
+  if (pairs.length === 0) {
+    throw new Error('A gable roof needs two opposite edges that are not abutting')
+  }
+  const otherPairs = pairs.filter((pair) => !hasOneEndRunningIn(outline, pair, ends))
+  const candidates = otherPairs.length === 0 ? pairs : otherPairs
+  const segments = segmentsOf(outline)
+  return candidates.reduce((best, pair) =>
+    spanOfPair(segments, pair) < spanOfPair(segments, best) - LENGTH_TOLERANCE_MM ? pair : best,
+  )
+}
+
+function gableKindsWithEavesOn(
+  outline: readonly RoofEdge[],
+  eavePair: number,
+  joinedEnds: ReadonlySet<string>,
+): Record<string, RoofEdgeKind> {
+  return kindsOfFreeEdges(outline, (index, edge) =>
+    pairOf(index) === eavePair || joinedEnds.has(edge.id) ? 'eave' : 'gable',
+  )
+}
+
+/** The gable form with its ridge as the outline has it, and an eave on each joined end. */
+export function gableKindsOnTheRidge(
+  outline: readonly RoofEdge[],
+  joinedEnds: ReadonlySet<string>,
+): Record<string, RoofEdgeKind> {
+  const eavePair = pairOf(outline.findIndex((edge) => edge.kind === 'gable') + 1)
+  return gableKindsWithEavesOn(outline, eavePair, joinedEnds)
+}
+
+function gableKinds(outline: readonly RoofEdge[], ends: RoofEnds): Record<string, RoofEdgeKind> {
   if (outline.length !== FOUR_EDGES) throw new Error('A gable roof needs an outline of four edges')
-  const eavePair = gableEavePair(outline)
-  return kindsOfFreeEdges(outline, (index) => (pairOf(index) === eavePair ? 'eave' : 'gable'))
+  return gableKindsWithEavesOn(outline, gableEavePair(outline, ends), ends.joined)
 }
 
 function sumOf(values: readonly number[]): number {
@@ -150,13 +217,15 @@ function shedEaveIndex(outline: readonly RoofEdge[]): number {
 
 /**
  * The edge kinds that give the outline this form, naming every edge. An abutting edge keeps its
- * kind.
+ * kind. A gable form runs its ridge toward a roof that it runs into, and leaves an eave on each
+ * joined end.
  */
 export function edgeKindsForForm(
   outline: readonly RoofEdge[],
   form: RoofForm,
+  ends: RoofEnds = NO_ROOF_ENDS,
 ): Record<string, RoofEdgeKind> {
-  if (form === 'gable') return gableKinds(outline)
+  if (form === 'gable') return gableKinds(outline, ends)
   if (form === 'shed') {
     const eaveIndex = shedEaveIndex(outline)
     return kindsOfFreeEdges(outline, (index) => (index === eaveIndex ? 'eave' : 'gable'))
@@ -164,17 +233,19 @@ export function edgeKindsForForm(
   return kindsOfFreeEdges(outline, () => 'eave')
 }
 
-function readsAsItself(outline: readonly RoofEdge[], form: RoofForm): boolean {
+function readsAsItself(outline: readonly RoofEdge[], form: RoofForm, ends: RoofEnds): boolean {
   if (form === 'gable' && freeOppositePairs(outline).length === 0) return false
-  const kinds = edgeKindsForForm(outline, form)
-  return (
-    roofFormOf(outline.map((edge) => ({ ...edge, kind: kinds[edge.id] ?? edge.kind }))) === form
-  )
+  const kinds = edgeKindsForForm(outline, form, ends)
+  const formed = outline.map((edge) => ({ ...edge, kind: kinds[edge.id] ?? edge.kind }))
+  return roofFormOf(formed, ends.joined) === form
 }
 
 /** The forms this outline can take without a change to an abutting edge. */
-export function roofFormsFor(outline: readonly RoofEdge[]): RoofForm[] {
-  return FORMS_IN_ORDER.filter((form) => readsAsItself(outline, form))
+export function roofFormsFor(
+  outline: readonly RoofEdge[],
+  ends: RoofEnds = NO_ROOF_ENDS,
+): RoofForm[] {
+  return FORMS_IN_ORDER.filter((form) => readsAsItself(outline, form, ends))
 }
 
 function nextFreeIndex(outline: readonly RoofEdge[], from: number): number {
@@ -183,15 +254,19 @@ function nextFreeIndex(outline: readonly RoofEdge[], from: number): number {
 }
 
 /**
- * The edge kinds after 'Turn ridge': a gable roof swaps its eaves and gables, a shed roof moves
- * its eave to the next edge that is not abutting, and any other roof is returned unchanged.
+ * The edge kinds after 'Turn ridge'. A gable roof swaps its eaves and gables but keeps an eave on
+ * each joined end. A shed roof moves its eave to the next edge that is not abutting. Any other roof
+ * is returned unchanged, and so is a gable roof whose turn would leave no gable.
  */
 export function edgeKindsWithRidgeTurned(
   outline: readonly RoofEdge[],
+  joinedEnds: ReadonlySet<string> = NO_JOINED_ENDS,
 ): Record<string, RoofEdgeKind> {
-  const form = roofFormOf(outline)
+  const form = roofFormOf(outline, joinedEnds)
   if (form === 'gable' && countOf(outline, 'abutting') === 0) {
-    return kindsByIndex(outline, (edge) => (edge.kind === 'eave' ? 'gable' : 'eave'))
+    const eavePair = pairOf(outline.findIndex((edge) => edge.kind === 'gable'))
+    const turnedKinds = gableKindsWithEavesOn(outline, eavePair, joinedEnds)
+    if (Object.values(turnedKinds).includes('gable')) return turnedKinds
   }
   if (form === 'shed') {
     const eaveIndex = nextFreeIndex(

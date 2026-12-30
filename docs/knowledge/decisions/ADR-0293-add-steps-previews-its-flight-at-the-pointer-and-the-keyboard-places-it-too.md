@@ -78,6 +78,11 @@ did the notes on the starting flight in
 `docs/specs/2026-12-04-roofs-and-porches.md`. The 3D path this tool uses is
 [[ADR-0292-a-tool-aims-and-places-in-the-3d-pane-through-one-scene-aim-one-placement-ghost-and-a-session-hosted-in-the-shell]].
 
+Note of 28 December 2026:
+[[ADR-0333-steps-of-a-porch-that-a-person-places-keep-clear-of-the-house]] takes an edge with
+no free place out of the marks, keeps the snap and the starting place clear of the house, and gives a
+press on a blocked edge a sentence that names what is there.
+
 ## Context
 
 Under ADR-0287 a pointer click on "Add steps" armed a placement, and a click near an open side of

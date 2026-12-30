@@ -21,6 +21,9 @@ export interface SingleSurface {
   uvsFor: (placement: SurfaceImagePlacement) => ArrayLike<number>
 }
 
+/** How a surface is drawn and picked, apart from its shape. */
+export type SurfaceLook = Pick<SingleSurface, 'role' | 'ref' | 'pickRef'>
+
 /** A one-material mesh that carries the surface a pick resolves to in `userData.surface`. */
 export function singleSurfaceMesh(surface: SingleSurface, materials: MaterialProvider): THREE.Mesh {
   const { role, positions, ref, pickRef, uvsFor } = surface

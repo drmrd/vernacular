@@ -18,7 +18,7 @@ export interface PlanVisibility {
   readonly overlay: OverlayVisibility
 }
 
-/** The element primitives the view toggles leave drawn; what is above the walls and is no roof line stays. */
+/** The element primitives the view toggles leave drawn. */
 export function shownElementPrimitives(
   primitives: readonly PlacedPlanPrimitive[],
   overlay: OverlayVisibility,

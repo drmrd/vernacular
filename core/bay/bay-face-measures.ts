@@ -1,6 +1,14 @@
 import { toRadians } from '../environment/angle-units'
 import type { Bay } from '../model/bay'
-import { bayForm, facetLengths, sideAngles } from './bay-facets'
+import {
+  type BaySidePair,
+  bayForm,
+  centerlineDepths,
+  facetLengths,
+  frontCornerTurns,
+  sideAngles,
+  SQUARE_DEGREES,
+} from './bay-facets'
 import { bowArc, bowFacetLength, bowSegmentCount } from './bow-arc'
 
 /** The side of its walls that a bay is measured along: outside the house, or inside the room. */
@@ -10,13 +18,13 @@ export type BayFace = 'outer' | 'inner'
 export interface BayFaceMeasures {
   /** Between the two corners where the faces of the sides meet the face of the host wall. */
   readonly width: number
-  /** From the face of the host wall to the face of the front. */
+  /** From the face of the host wall to the face of the front, at the deeper side. */
   readonly depth: number
+  /** The same at each side. Equal for a bay with one depth; a bow gives its depth twice. */
+  readonly sideDepths: BaySidePair
   /** The length of each facet, from the one nearest the start of the host wall. */
   readonly facetLengths: number[]
 }
-
-const SQUARE_DEGREES = 90
 
 /**
  * How far past the centerlines, along the host wall, the outer face of a side meets the outer face
@@ -27,7 +35,21 @@ function cornerReach(sideAngle: number | undefined, hostHalf: number, facetHalf:
   return (facetHalf - hostHalf * Math.cos(angle)) / Math.sin(angle)
 }
 
-/** The bay whose centerlines run where the chosen face of the given bay runs. */
+/** How far past the end of its centerline the outer face of a facet reaches at a front corner. */
+function frontCornerReach(turnDegrees: number, facetHalf: number): number {
+  return facetHalf * Math.tan(toRadians(turnDegrees) / 2)
+}
+
+/** How far out from its centerline corner, square to the host wall, the outer front corner lies. */
+function frontCornerRise(sideAngle: number | undefined, turnDegrees: number, facetHalf: number) {
+  const angle = toRadians(sideAngle ?? SQUARE_DEGREES)
+  return facetHalf * Math.cos(angle) + frontCornerReach(turnDegrees, facetHalf) * Math.sin(angle)
+}
+
+/**
+ * The bay whose centerlines run where the chosen face of the given bay runs. The result stores
+ * `endDepth` exactly when the given bay does.
+ */
 export function bayAtFace(bay: Bay, hostThickness: number, face: BayFace): Bay {
   const hostHalf = hostThickness / 2
   const facetHalf = (bay.wallThickness ?? hostThickness) / 2
@@ -35,10 +57,19 @@ export function bayAtFace(bay: Bay, hostThickness: number, face: BayFace): Bay {
   const reach =
     cornerReach(angles?.start, hostHalf, facetHalf) + cornerReach(angles?.end, hostHalf, facetHalf)
   const outward = face === 'outer' ? 1 : -1
+  const width = bay.width + outward * reach
+  if (bay.endDepth === undefined) {
+    return { ...bay, width, depth: bay.depth + outward * (facetHalf - hostHalf) }
+  }
+  const depths = centerlineDepths(bay)
+  const turns = frontCornerTurns(bay)
+  const startRise = frontCornerRise(angles?.start, turns.start, facetHalf)
+  const endRise = frontCornerRise(angles?.end, turns.end, facetHalf)
   return {
     ...bay,
-    width: bay.width + outward * reach,
-    depth: bay.depth + outward * (facetHalf - hostHalf),
+    width,
+    depth: depths.start + outward * (startRise - hostHalf),
+    endDepth: depths.end + outward * (endRise - hostHalf),
   }
 }
 
@@ -54,9 +85,14 @@ function hostCornerInset(sideAngle: number | undefined, hostHalf: number, facetH
   return (hostHalf - facetHalf * Math.cos(angle)) / Math.sin(angle)
 }
 
-/** How far past the end of its centerline the outer face of a facet reaches at a front corner. */
-function frontCornerReach(sideAngle: number | undefined, facetHalf: number): number {
-  return facetHalf * Math.tan(toRadians(sideAngle ?? SQUARE_DEGREES) / 2)
+/**
+ * The degrees that miter each front corner. The front of a bay with one depth runs along the host
+ * wall, so each side turns by its own angle there, also while the sides cross.
+ */
+function frontMiterTurns(bay: Bay): BaySidePair {
+  if (bay.endDepth !== undefined) return frontCornerTurns(bay)
+  const angles = sideAngles(bay)
+  return { start: angles?.start ?? SQUARE_DEGREES, end: angles?.end ?? SQUARE_DEGREES }
 }
 
 /** What the spans and the measures of one face of a bow are worked out from. Angles in radians. */
@@ -106,11 +142,12 @@ export function facetFaceSpans(bay: Bay, hostThickness: number, face: BayFace): 
   const hostHalf = hostThickness / 2
   const facetHalf = (bay.wallThickness ?? hostThickness) / 2
   const angles = sideAngles(bay)
+  const turns = frontMiterTurns(bay)
   const outward = face === 'outer' ? 1 : -1
   const cornerInsets = [
     hostCornerInset(angles?.start, hostHalf, facetHalf),
-    -frontCornerReach(angles?.start, facetHalf),
-    -frontCornerReach(angles?.end, facetHalf),
+    -frontCornerReach(turns.start, facetHalf),
+    -frontCornerReach(turns.end, facetHalf),
     hostCornerInset(angles?.end, hostHalf, facetHalf),
   ].map((inset) => outward * inset)
   return facetLengths(bay).map((length, facet) => ({
@@ -134,6 +171,7 @@ function bowFaceMeasures(bay: Bay, hostThickness: number, face: BayFace): BayFac
   return {
     width: bay.width + 2 * endReach,
     depth,
+    sideDepths: { start: depth, end: depth },
     facetLengths: bowFacetFaceSpans(bay, frame).map(({ start, end }) => end - start),
   }
 }
@@ -142,5 +180,11 @@ function bowFaceMeasures(bay: Bay, hostThickness: number, face: BayFace): BayFac
 export function bayFaceMeasures(bay: Bay, hostThickness: number, face: BayFace): BayFaceMeasures {
   if (bayForm(bay) === 'bow') return bowFaceMeasures(bay, hostThickness, face)
   const atFace = bayAtFace(bay, hostThickness, face)
-  return { width: atFace.width, depth: atFace.depth, facetLengths: facetLengths(atFace) }
+  const sideDepths = centerlineDepths(atFace)
+  return {
+    width: atFace.width,
+    depth: Math.max(sideDepths.start, sideDepths.end),
+    sideDepths,
+    facetLengths: facetLengths(atFace),
+  }
 }

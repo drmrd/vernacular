@@ -1,4 +1,4 @@
-import type { PlanContext, PlanPrimitive, PlanStyle } from '../elements/plan-primitive'
+import type { PlanContext, PlanLayer, PlanPrimitive, PlanStyle } from '../elements/plan-primitive'
 import type { Point } from '../model/types'
 import type { RoofLineKind } from '../roof/roof-lines'
 import type { RoofSceneNode } from './roof-scene-node'
@@ -22,6 +22,7 @@ const LOWER_ROOF_LINE_STYLE: Readonly<PlanStyle> = { stroke: 'outline' }
 
 function linePrimitives(
   node: RoofSceneNode,
+  layer: PlanLayer,
   styleOf: (kind: RoofLineKind) => Readonly<PlanStyle>,
 ): PlanPrimitive[] {
   return node.lines.map((line) => ({
@@ -30,8 +31,9 @@ function linePrimitives(
       { x: line.from.x, y: line.from.y },
       { x: line.to.x, y: line.to.y },
     ],
-    layer: 'aboveWalls',
+    layer,
     style: styleOf(line.kind),
+    hidesWithRoofLines: true,
   }))
 }
 
@@ -42,10 +44,11 @@ function lowerRoofPrimitives(node: RoofSceneNode): PlanPrimitive[] {
   const fills: PlanPrimitive[] = [...planePieces, ...gutterFloors].map((corners) => ({
     shape: 'polygon',
     points: corners.map(({ x, y }) => ({ x, y })),
-    layer: 'aboveWalls',
+    layer: 'belowRooms',
     style: LOWER_ROOF_FILL_STYLE,
+    hidesWithRoofLines: true,
   }))
-  return [...fills, ...linePrimitives(node, () => LOWER_ROOF_LINE_STYLE)]
+  return [...fills, ...linePrimitives(node, 'belowRooms', () => LOWER_ROOF_LINE_STYLE)]
 }
 
 /**
@@ -57,7 +60,7 @@ export function roofPlanPrimitives(
   context: PlanContext,
 ): readonly PlanPrimitive[] {
   if (node.floorId === context.floorId)
-    return linePrimitives(node, (kind) => STYLE_OF_LINE_KIND[kind])
+    return linePrimitives(node, 'aboveWalls', (kind) => STYLE_OF_LINE_KIND[kind])
   if (node.floorAboveId === context.floorId) return lowerRoofPrimitives(node)
   return []
 }

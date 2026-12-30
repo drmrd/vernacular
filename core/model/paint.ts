@@ -39,10 +39,12 @@ export type SurfaceRef =
   // `tier` names an upper plane above a break, as on a `roof-plane`.
   | { kind: 'porch-roof'; porchId: string; edgeId?: string; tier?: number }
   | { kind: 'porch-roof-deck'; porchId: string }
-  | { kind: 'porch-part'; porchId: string; part: PorchPart }
+  | { kind: 'porch-gutter'; porchId: string }
+  // `stepsId` names one flight and has meaning only with the part `steps`; absent means every flight.
+  | { kind: 'porch-part'; porchId: string; part: PorchPart; stepsId?: string }
   | RoomSurfaceRef
 
-export type PorchPart = 'columns' | 'piers' | 'steps' | 'railing' | 'trim'
+export type PorchPart = 'columns' | 'piers' | 'steps' | 'railing' | 'trim' | 'base'
 
 export type RoomSurfaceKind = 'room-floor' | 'room-ceiling' | 'room-walls'
 
@@ -265,7 +267,7 @@ function roofSurfaceKeyParts(ref: RoofSurfaceRef): string[] {
 export type PorchSurfaceRef = Extract<SurfaceRef, { porchId: string }>
 
 /** The porch family is every ref that carries a `porchId`, so a new porch kind needs no edit here. */
-function isPorchSurface(ref: SurfaceRef): ref is PorchSurfaceRef {
+export function isPorchSurface(ref: SurfaceRef): ref is PorchSurfaceRef {
   return 'porchId' in ref
 }
 
@@ -274,11 +276,12 @@ function porchSurfaceKeyParts(ref: PorchSurfaceRef): string[] {
     case 'porch-floor':
     case 'porch-ceiling':
     case 'porch-roof-deck':
+    case 'porch-gutter':
       return [ref.kind, ref.porchId]
     case 'porch-roof':
       return withEdgeAndTier([ref.kind, ref.porchId], ref.edgeId, ref.tier)
     case 'porch-part':
-      return [ref.kind, ref.porchId, ref.part]
+      return withOptionalPart([ref.kind, ref.porchId, ref.part], ref.stepsId)
   }
 }
 

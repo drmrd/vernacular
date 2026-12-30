@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { createElementKindRegistry } from '../elements/element-kind'
 import { createEmptyProject, createFloor } from '../model/factories'
+import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import {
   joinedSamplePorch,
   oneStory,
   roofOfCorners,
 } from '../roof/joined-roof-samples-test-support'
+import { unwalled, walled } from '../porch/porch-cheek-walls-test-support'
+import { turnedAboutOrigin } from '../porch/porch-inside-corner-samples-test-support'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
 import { nodesOf } from './nodes-of'
 import { PORCH_HIT_PRIORITY, porchHit } from './porch-hit'
@@ -17,6 +20,9 @@ import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { around } from './scene-node-test-support'
 
 const TOLERANCE = 50
+const TURN_DEGREES = 10
+/** The corner (2400, -840) of the sample flight, turned by 10 degrees about the origin. */
+const TURNED_WALL_CORNER_Y = -410.48
 
 const context: PorchNodeContext = {
   floor: createFloor('Ground', {
@@ -98,6 +104,35 @@ describe('porchHit', () => {
 
   it('has the porch hit priority', () => {
     expect(porchHit.hitPriority).toBe(PORCH_HIT_PRIORITY)
+  })
+})
+
+describe('porchHit on the cheek walls of a flight of porch steps', () => {
+  const stone = walled()
+  const withWalls = porchSceneNode(stone, context)
+  // The walls of the sample flight are 200 thick, so these are more than the tolerance from a tread.
+  const inAWall: [string, Point][] = [
+    ['start', { x: 2500, y: -420 }],
+    ['end', { x: 3500, y: -420 }],
+  ]
+
+  it.each(inAWall)('hits at distance 0 inside the %s wall', (_, point) => {
+    expect(porchHit.hitTest(withWalls, point, TOLERANCE)).toBe(0)
+  })
+
+  it.each(inAWall)('crosses a rectangle inside the %s wall alone', (_, point) => {
+    expect(porchHit.crossesRect(withWalls, around(point, 50))).toBe(true)
+  })
+
+  it('bounds a turned porch down to the outer foot corner of a wall, as without walls', () => {
+    const turned = turnedAboutOrigin(stone, TURN_DEGREES)
+    const boundsOf = (porchAsStored: Porch) =>
+      porchHit.bounds(porchSceneNode(porchAsStored, context))
+    const bounds = boundsOf(turned)
+
+    // The treads between the walls stop about 35 mm short of this.
+    expect(bounds?.min.y).toBeCloseTo(TURNED_WALL_CORNER_Y, 0)
+    expect(bounds).toEqual(boundsOf(unwalled(turned)))
   })
 })
 

@@ -1,7 +1,7 @@
-import type { Roof, RoofEdge } from '../model/roof'
+import type { Roof, RoofEdge, RoofGutter } from '../model/roof'
 
 /** The edge with no gutter: it has no `gutter` key, as in a saved file. */
-export function withoutGutter(edge: RoofEdge): RoofEdge {
+export function withoutGutter<Edge extends { gutter?: RoofGutter }>(edge: Edge): Edge {
   const bare = { ...edge }
   delete bare.gutter
   return bare

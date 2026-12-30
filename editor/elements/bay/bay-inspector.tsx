@@ -8,34 +8,37 @@ import {
   preferencesForUnits,
   setBay,
   setBayFacetWindows,
-  setBayType,
   type Bay,
   type BayChanges,
   type FacetWindowChange,
   type BaySceneNode,
-  type UnitSystem,
+  type Project,
 } from '../../../core'
 import { Field, Stack } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
-import { usePressRefusal, type PressOptions } from '../use-press-refusal'
+import { usePressRefusal, type PressOptions, type PressRefusal } from '../use-press-refusal'
 import { BayDefaultWindowFields } from './bay-default-window-fields'
 import { BayFacetWindowFields } from './bay-facet-window-fields'
 import { BayFinishSection } from './bay-finish-section'
 import { BayMeasureFaceChoice } from './bay-measure-face'
 import { useBayMeasureFace } from './bay-measure-face-store'
 import { BaySizeFields } from './bay-size-fields'
+import { useBayTypeChange } from './use-bay-type-change'
 
 interface BayTypeFieldProps {
-  bay: Bay
-  onChoose: (type: string) => void
+  node: BaySceneNode
+  project: Readonly<Project>
+  press: PressRefusal['press']
 }
 
-function BayTypeField({ bay, onChoose }: BayTypeFieldProps): ReactElement {
+function BayTypeField({ node, project, press }: BayTypeFieldProps): ReactElement {
+  const bay = node.values
+  const { notice, choose } = useBayTypeChange({ node, project }, press)
   const selectId = `bay-type-${bay.id}`
   return (
-    <Field htmlFor={selectId} label="Type">
-      <select id={selectId} value={bay.type} onChange={(event) => onChoose(event.target.value)}>
+    <Field htmlFor={selectId} label="Type" hint={notice} hintRole="status">
+      <select id={selectId} value={bay.type} onChange={(event) => choose(event.target.value)}>
         {Object.values(builtinBayTypes.entries).map((bayType) => (
           <option key={bayType.id} value={bayType.id}>
             {bayType.label}
@@ -76,14 +79,14 @@ function defaultWindowOnEveryFacet(bay: Bay): FacetWindowChange[] {
 
 interface BayInspectorBodyProps {
   node: BaySceneNode
-  units: UnitSystem
+  project: Readonly<Project>
   dispatch: ElementInspectorProps['dispatch']
 }
 
-function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): ReactElement {
+function BayInspectorBody({ node, project, dispatch }: BayInspectorBodyProps): ReactElement {
   const { values: bay, floorId, hostThickness } = node
   const { refusal, commit, press } = usePressRefusal(dispatch, [bay])
-  const preferences = preferencesForUnits(units)
+  const preferences = preferencesForUnits(project.meta.units)
   const atFace = { bay, hostThickness, face: useBayMeasureFace(), preferences }
   const change = (changes: BayChanges) => commit(setBay(floorId, bay.id, changes))
   const pressChange = (changes: BayChanges, options?: PressOptions) =>
@@ -92,7 +95,7 @@ function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): Rea
   const windows = (changes: FacetWindowChange[]) => setBayFacetWindows(floorId, bay.id, changes)
   return (
     <Stack gap="space-2">
-      <BayTypeField bay={bay} onChoose={(type) => press(setBayType(floorId, bay.id, type))} />
+      <BayTypeField node={node} project={project} press={press} />
       <BaySupportField bay={bay} onChoose={(support) => pressChange({ support })} />
       <BayMeasureFaceChoice />
       <BaySizeFields {...atFace} {...sizeActions} />
@@ -134,7 +137,7 @@ export function BayInspector({
   const { values: bay, floorId } = node
   return (
     <Fragment key={bay.id}>
-      <BayInspectorBody node={node} units={project.meta.units} dispatch={dispatch} />
+      <BayInspectorBody node={node} project={project} dispatch={dispatch} />
       <BayFinishSection {...{ bay, floorId, project, graph, dispatch }} />
     </Fragment>
   )

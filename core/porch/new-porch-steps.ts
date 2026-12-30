@@ -1,8 +1,13 @@
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { JOIN_DISTANCE_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
+import { DEFAULT_PORCH_MATERIAL_ID } from '../registries/porch-materials'
+import { nearestTo, solidToName } from './flight-beside-house'
+import { intervalsOfSolids, type SolidInterval } from './flight-strips'
+import type { HouseSolid } from './house-solids'
 import { edgeEnd, edgeLength, endOf, startOf } from './porch-flight-span'
+import type { PorchContext } from './porch-levels'
 import { woundStoredPorch } from './porch-winding'
 
 export interface NewFlightPlace {
@@ -20,13 +25,27 @@ interface Placement {
   readonly position: number
 }
 
-function newFlightOn(edge: PorchEdge, placement: Placement, id: string): PorchSteps {
+/**
+ * Copies the stored id, not the one `porchMaterialFor` resolves, so that a build that knows an id
+ * this one does not shows the flight in the material of its deck.
+ */
+function materialFromDeck({ deckMaterial }: Porch): Pick<PorchSteps, 'material'> {
+  return deckMaterial === undefined || deckMaterial === DEFAULT_PORCH_MATERIAL_ID
+    ? {}
+    : { material: deckMaterial }
+}
+
+function newFlightOn(
+  wound: Porch,
+  edge: PorchEdge,
+  { position, width }: Placement,
+): Omit<PorchSteps, 'id'> {
   return {
-    id,
     edgeId: edge.id,
-    position: placement.position,
-    width: placement.width,
+    position,
+    width,
     treadDepth: NEW_PORCH_STEPS_TREAD_DEPTH_MM,
+    ...materialFromDeck(wound),
   }
 }
 
@@ -53,15 +72,10 @@ function gapHolds(gap: Gap, width: number): boolean {
   return gap.end - gap.start >= width - LENGTH_TOLERANCE_MM
 }
 
-/** The placement moved the least distance into the gap, or none when the gap is too small for it. */
-function placementWithinGap(placement: Placement, gap: Gap): Placement[] {
-  if (!gapHolds(gap, placement.width)) return []
+/** The position of the placement, moved the least distance into the gap that holds it. */
+function positionWithinGap(placement: Placement, gap: Gap): number {
   const halfWidth = placement.width / 2
-  const position = Math.min(
-    Math.max(placement.position, gap.start + halfWidth),
-    gap.end - halfWidth,
-  )
-  return [{ width: placement.width, position }]
+  return Math.min(Math.max(placement.position, gap.start + halfWidth), gap.end - halfWidth)
 }
 
 /** The default width, or the whole length of an edge that is shorter. */
@@ -69,17 +83,57 @@ function newFlightWidth(length: number): number {
   return Math.min(NEW_PORCH_STEPS_WIDTH_MM, length)
 }
 
-/** The width of a new flight on the edge, and the gaps between the flights already on it. */
-function roomOn(wound: Porch, edge: PorchEdge): { width: number; gaps: Gap[] } {
-  const length = edgeLength(wound.outline, edge)
-  const onEdge = wound.steps.filter((flight) => flight.edgeId === edge.id)
-  return { width: newFlightWidth(length), gaps: gapsAround(onEdge, length) }
+/** The width of a new flight on an edge, and the gaps that hold it. */
+interface Room {
+  readonly width: number
+  readonly gaps: readonly Gap[]
 }
 
-/** Where a new flight fits on the open edge, one placement per gap that holds it. */
-function placementsOn(wound: Porch, edge: PorchEdge, position: number): Placement[] {
-  const { width, gaps } = roomOn(wound, edge)
-  return gaps.flatMap((gap) => placementWithinGap({ width, position }, gap))
+/** The room between the flights already on the edge, whatever the house takes of it. */
+function roomBetweenFlights(wound: Porch, edge: PorchEdge): Room {
+  const length = edgeLength(wound.outline, edge)
+  const width = newFlightWidth(length)
+  const onEdge = wound.steps.filter((flight) => flight.edgeId === edge.id)
+  return { width, gaps: gapsAround(onEdge, length).filter((gap) => gapHolds(gap, width)) }
+}
+
+/** The positions on the edge where the middle of a new flight would stand in the house. */
+function houseIntervals(wound: Porch, edge: PorchEdge, context?: PorchContext): SolidInterval[] {
+  if (context === undefined) return []
+  const width = newFlightWidth(edgeLength(wound.outline, edge))
+  const flight = { id: '', ...newFlightOn(wound, edge, { width, position: 0 }) }
+  return intervalsOfSolids(wound, flight, context)
+}
+
+/** Whether the solid takes a position from a flight of this width in the gap. */
+function takesRoomIn(gap: Gap, width: number, { start, end }: SolidInterval): boolean {
+  return (
+    start + JOIN_DISTANCE_MM < gap.end - width / 2 && end - JOIN_DISTANCE_MM > gap.start + width / 2
+  )
+}
+
+/** What the solid leaves of the gap: the pieces before and after it that hold the width. */
+function gapsBesideSolid(gap: Gap, width: number, interval: SolidInterval): Gap[] {
+  if (!takesRoomIn(gap, width, interval)) return [gap]
+  const halfWidth = width / 2
+  const first = gap.start + halfWidth
+  const last = gap.end - halfWidth
+  const before = { start: gap.start, end: Math.max(interval.start, first) + halfWidth }
+  const after = { start: Math.min(interval.end, last) - halfWidth, end: gap.end }
+  return [
+    ...(first <= interval.start + JOIN_DISTANCE_MM ? [before] : []),
+    ...(last >= interval.end - JOIN_DISTANCE_MM ? [after] : []),
+  ]
+}
+
+/** The room on the edge between its flights and clear of the solids of the context. */
+function roomOn(wound: Porch, edge: PorchEdge, context?: PorchContext): Room {
+  const { width, gaps } = roomBetweenFlights(wound, edge)
+  const clear = houseIntervals(wound, edge, context).reduce<readonly Gap[]>(
+    (left, interval) => left.flatMap((gap) => gapsBesideSolid(gap, width, interval)),
+    gaps,
+  )
+  return { width, gaps: clear }
 }
 
 /** A gap on an open edge that holds a new flight. */
@@ -88,31 +142,70 @@ interface FreeStretch {
   readonly gap: Gap
 }
 
-function freeStretchesOn(wound: Porch, edge: PorchEdge): FreeStretch[] {
-  const { width, gaps } = roomOn(wound, edge)
-  return gaps.filter((gap) => gapHolds(gap, width)).map((gap) => ({ edge, gap }))
+function freeStretchesOn(wound: Porch, edge: PorchEdge, context?: PorchContext): FreeStretch[] {
+  return roomOn(wound, edge, context).gaps.map((gap) => ({ edge, gap }))
 }
 
-/** Whether a gap on the open edge of the wound porch holds one more flight. */
-export function hasRoomForNewFlight(wound: Porch, edge: PorchEdge): boolean {
-  return edge.kind === 'open' && freeStretchesOn(wound, edge).length > 0
+/** Whether a gap on the open edge of the wound porch holds one more flight, clear of the house. */
+export function hasRoomForNewFlight(
+  wound: Porch,
+  edge: PorchEdge,
+  context?: PorchContext,
+): boolean {
+  return edge.kind === 'open' && freeStretchesOn(wound, edge, context).length > 0
+}
+
+/** The solids that take the last room on the edge. None when it has room, or has none without them. */
+function solidsTakingLastRoomOn(
+  wound: Porch,
+  edge: PorchEdge,
+  context: PorchContext,
+): HouseSolid[] {
+  if (edge.kind !== 'open' || hasRoomForNewFlight(wound, edge, context)) return []
+  const { width, gaps } = roomBetweenFlights(wound, edge)
+  return houseIntervals(wound, edge, context)
+    .filter((interval) => gaps.some((gap) => takesRoomIn(gap, width, interval)))
+    .map(({ solid }) => solid)
+}
+
+/** What of the house takes the last room for a new flight on the edge with this id, if anything does. */
+export function solidInTheWayOnEdge(
+  porch: Porch,
+  edgeId: string,
+  context: PorchContext,
+): HouseSolid | undefined {
+  const wound = woundStoredPorch(porch)
+  const onEdge = wound.outline.filter(({ id }) => id === edgeId)
+  return solidToName(onEdge.flatMap((edge) => solidsTakingLastRoomOn(wound, edge, context)))
+}
+
+/**
+ * What of the house takes the last room for a new flight. Undefined when an edge has room, or none
+ * would without the house.
+ */
+export function solidInTheWayOfNewSteps(
+  porch: Porch,
+  context: PorchContext,
+): HouseSolid | undefined {
+  const wound = woundStoredPorch(porch)
+  if (wound.outline.some((edge) => hasRoomForNewFlight(wound, edge, context))) return undefined
+  return solidToName(wound.outline.flatMap((edge) => solidsTakingLastRoomOn(wound, edge, context)))
 }
 
 /** The steps with one more flight at the place, in the nearest gap that holds it. */
-function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] | undefined {
+function withNewPorchStepsAt(
+  wound: Porch,
+  place: NewFlightPlace,
+  context?: PorchContext,
+): PorchSteps[] | undefined {
   const edge = wound.outline.find((candidate) => candidate.id === place.edgeId)
   if (edge === undefined || edge.kind !== 'open') return undefined
-  const nearest = placementsOn(wound, edge, place.position).reduce<Placement | undefined>(
-    (best, candidate) =>
-      best === undefined ||
-      Math.abs(candidate.position - place.position) < Math.abs(best.position - place.position)
-        ? candidate
-        : best,
-    undefined,
-  )
-  return nearest === undefined
-    ? undefined
-    : [...wound.steps, newFlightOn(edge, nearest, globalThis.crypto.randomUUID())]
+  const { width, gaps } = roomOn(wound, edge, context)
+  const positions = gaps.map((gap) => positionWithinGap({ width, position: place.position }, gap))
+  const position = nearestTo(place.position, positions)
+  if (position === undefined) return undefined
+  const id = globalThis.crypto.randomUUID()
+  return [...wound.steps, { id, ...newFlightOn(wound, edge, { width, position }) }]
 }
 
 /**
@@ -120,13 +213,19 @@ function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] 
  * edge. The flight is narrowed to an edge shorter than the default width and moved to the nearest
  * gap between the flights already on the edge that holds it, flush with a flight or an edge end
  * when the place is too close. On a tie in distance, the gap earlier along the counterclockwise
- * edge wins. Flights already on the edge stay where they are. The porch is wound counterclockwise
+ * edge wins. Flights already on the edge stay where they are. With a context, the flight also keeps
+ * clear of its solids, flush with the one that is in the way. The porch is wound counterclockwise
  * first, so the list is in the frame `setPorchSteps` expects, whichever way the outline is stored.
- * The new flight gets a fresh random id; the function is otherwise pure. Undefined when the edge
- * is unknown or attached, or no gap holds the flight.
+ * The new flight stores the material the deck stores, and none when that is wood or absent. It
+ * gets a fresh random id; the function is otherwise pure. Undefined when the edge is unknown or
+ * attached, or no gap holds the flight.
  */
-export function withNewPorchSteps(porch: Porch, at: NewFlightPlace): PorchSteps[] | undefined {
-  return withNewPorchStepsAt(woundStoredPorch(porch), at)
+export function withNewPorchSteps(
+  porch: Porch,
+  at: NewFlightPlace,
+  context?: PorchContext,
+): PorchSteps[] | undefined {
+  return withNewPorchStepsAt(woundStoredPorch(porch), at, context)
 }
 
 function stretchLength({ gap }: FreeStretch): number {
@@ -138,11 +237,14 @@ function stretchLength({ gap }: FreeStretch): number {
  * open edge has room. A tie goes to the edge first in the wound outline, then the stretch earlier
  * along it.
  */
-export function startingFlightPlace(porch: Porch): NewFlightPlace | undefined {
+export function startingFlightPlace(
+  porch: Porch,
+  context?: PorchContext,
+): NewFlightPlace | undefined {
   const wound = woundStoredPorch(porch)
   const longest = wound.outline
     .filter((edge) => edge.kind === 'open')
-    .flatMap((edge) => freeStretchesOn(wound, edge))
+    .flatMap((edge) => freeStretchesOn(wound, edge, context))
     .reduce<FreeStretch | undefined>(
       (best, stretch) =>
         best === undefined || stretchLength(stretch) > stretchLength(best) + LENGTH_TOLERANCE_MM
@@ -165,7 +267,7 @@ export function pointAtPlace(
 }
 
 /** The point on the deck edge where a new flight starts, or undefined when no open side has room. */
-export function startingFlightPoint(porch: Porch): Point | undefined {
-  const place = startingFlightPlace(porch)
+export function startingFlightPoint(porch: Porch, context?: PorchContext): Point | undefined {
+  const place = startingFlightPlace(porch, context)
   return place && pointAtPlace(woundStoredPorch(porch).outline, place)
 }

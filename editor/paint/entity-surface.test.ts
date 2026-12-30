@@ -1,11 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import {
   CHIMNEY_NODE_PREFIX,
+  PORCH_NODE_PREFIX,
   ROOF_NODE_PREFIX,
   WALL_NODE_PREFIX,
   createFloor,
+  porchFlightSurface,
   roofSceneNode,
   roomSurfaceRef,
+  type PorchPart,
   type RoomSceneNode,
   type SurfaceRef,
 } from '../../core'
@@ -280,5 +283,53 @@ describe('paintTargetForSelection with a selected chimney stack', () => {
       kind: 'select',
       surface: surfaceOfC1,
     })
+  })
+})
+
+describe('paintTargetForSelection with a selected porch', () => {
+  const target = (porchId: string, active: SurfaceRef | null) =>
+    paintTargetForSelection(new Set([`${PORCH_NODE_PREFIX}${porchId}`]), active, sceneOfRooms())
+  const deckOf = (porchId: string): SurfaceRef => ({ kind: 'porch-floor', porchId })
+  const roofOfP1 = { kind: 'porch-roof', porchId: 'p1' } as const
+  const parts: PorchPart[] = ['base', 'columns', 'piers', 'steps', 'railing', 'trim']
+  const surfacesOfP1: [string, SurfaceRef][] = [
+    ['the whole roof', roofOfP1],
+    ['one roof plane', { ...roofOfP1, edgeId: 'e2' }],
+    ['an upper roof plane', { ...roofOfP1, edgeId: 'e2', tier: 1 }],
+    ['the roof deck', { kind: 'porch-roof-deck', porchId: 'p1' }],
+    ['the ceiling', { kind: 'porch-ceiling', porchId: 'p1' }],
+    ['the deck', deckOf('p1')],
+    ['one flight of steps', porchFlightSurface('p1', 's1')],
+    ['the gutter lining', { kind: 'porch-gutter', porchId: 'p1' }],
+    ...parts.map((part): [string, SurfaceRef] => [
+      `the ${part}`,
+      { kind: 'porch-part', porchId: 'p1', part },
+    ]),
+  ]
+
+  it.each(surfacesOfP1)('keeps the target when it is %s of that porch', (_what, active) => {
+    expect(target('p1', active)).toEqual({ kind: 'keep' })
+  })
+
+  it.each<[string, SurfaceRef | null]>([
+    ['no surface', null],
+    ['the deck of another porch', deckOf('p2')],
+    ['the columns of another porch', { kind: 'porch-part', porchId: 'p2', part: 'columns' }],
+    ['a wall face', { kind: 'wall-face', wallId: 'w1', side: 'left' }],
+    ['a house roof plane that shares the id', { kind: 'roof-plane', roofId: 'p1' }],
+  ])('targets the deck of the selected porch when the target is %s', (_what, active) => {
+    expect(target('p1', active)).toEqual({ kind: 'select', surface: deckOf('p1') })
+  })
+
+  it.each([
+    ['p1', 'p10'],
+    ['p10', 'p1'],
+  ])('targets the deck of porch %s when the target is the deck of porch %s', (chosen, other) => {
+    expect(target(chosen, deckOf(other))).toEqual({ kind: 'select', surface: deckOf(chosen) })
+  })
+
+  it('clears the target when two porches are selected', () => {
+    const both = new Set([`${PORCH_NODE_PREFIX}p1`, `${PORCH_NODE_PREFIX}p2`])
+    expect(paintTargetForSelection(both, deckOf('p1'), sceneOfRooms())).toEqual({ kind: 'clear' })
   })
 })

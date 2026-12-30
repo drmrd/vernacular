@@ -14,6 +14,8 @@ related:
     decisions/ADR-0257-element-kinds-are-described-once-per-layer-and-named-by-one-element-reference,
     decisions/ADR-0263-an-element-kind-carries-its-remove-and-its-translate-and-two-commands-apply-them,
     decisions/ADR-0272-a-tool-is-one-entry-in-a-tool-registry-and-its-readers-name-no-tool,
+    decisions/ADR-0300-a-canted-or-box-bay-stores-a-second-depth-and-its-front-stands-at-the-angle-the-two-depths-give,
+    decisions/ADR-0306-paint-keeps-its-place-on-a-bay-when-the-bay-type-changes,
   ]
 sourceFiles:
   [
@@ -30,7 +32,7 @@ sourceFiles:
     core/topology/room-records.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # ADR-0280: A bay window is a hosted element kind whose facets are derived as walls and openings
@@ -78,8 +80,9 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
    are stored at wall centerlines. The record holds side angles and not facet lengths, so that a
    resize keeps the angles. One angle gives a bay with equal sides. A second angle for the side
    nearer the end of the host wall gives sides of unequal length, and the front takes what is left
-   of the width. The front stays parallel to the host wall. The record holds no facet walls and no
-   window openings.
+   of the width. The front stays parallel to the host wall. (Changed on 26 December 2026: a canted
+   or box bay may store a second depth, which sets its front at an angle. See ADR-0300.) The record
+   holds no facet walls and no window openings.
 
 3. **Derivation expands a bay into walls and openings.** A pure function in `core/bay/` turns each
    bay into facet walls, a window for each facet that has a window setting, and an open stretch of
@@ -203,7 +206,8 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
 - The wall graph gains the idea of an open stretch, in three places until #687 joins them.
 - The wall kind no longer names openings, and a third hosted kind needs no change to it.
 - A facet has an id that is used as a wall id in paint keys and in room record faces. The id is
-  stable while the bay keeps its facet count.
+  stable while the bay keeps its facet count. [[ADR-0306-paint-keeps-its-place-on-a-bay-when-the-bay-type-changes]]
+  says where the paint goes when a type change alters the count.
 - A length in the inspector differs from the stored value by a term in the wall thickness. For a
   canted bay 2400 mm wide at centerlines with 45 degree sides and walls 150 mm thick, the outer
   face reads 2462 mm and the inner face 2338 mm. Tests pin both.
@@ -220,7 +224,8 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
 - Windows placed on a facet with the Window tool, and so two windows in one facet, are a
   follow-up. The file format is ready for them.
 - A front facet that is not parallel to the host wall (the owner ruled that the front stays
-  parallel in this release, and a follow-up issue covers a skewed front), bow facets of unequal length, bays at a
+  parallel in this release, and a follow-up issue covers a skewed front; since 26 December 2026
+  ADR-0300 covers it), bow facets of unequal length, bays at a
   corner, and turrets are out of scope.
 - No link ties the bays of a bay that runs through several stories. Each is edited on its floor.
 - A wall drawn later to meet the host wall inside a bay is not refused. It does not divide the
@@ -405,3 +410,12 @@ Tests: `editor/elements/bay/bay-inspector-side-lock.test.tsx`,
 When the start of the host wall moves, the stored position of the bay changes by the change of the
 wall's length, as for a door or a window. Section 5.3 of the bay specification has the same rule. See
 [[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rules 1 and 7.
+
+## Update (2026-12-26): a canted or box bay can have a front at an angle to its wall
+
+[[ADR-0300-a-canted-or-box-bay-stores-a-second-depth-and-its-front-stands-at-the-angle-the-two-depths-give]]
+adds the optional `endDepth` for issue #1725. It replaces the sentence of ruling 2 that keeps the
+front parallel and removes the skewed front from the known limits. It also changes two points of the
+note of 2026-12-23 on the lock button. A box bay has the side lengths and the lock too, so only a
+change to a bow ends a release. A press gives both sides the depth of the left side as well as its
+angle.

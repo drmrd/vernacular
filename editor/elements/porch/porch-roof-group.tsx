@@ -12,6 +12,7 @@ import { LiveLengthField } from '../../plan/length-field'
 import type { ApplyCommand } from '../../plan/use-live-edit'
 import { LivePitchField } from '../pitch-field'
 import { RoofProfileFields } from '../roof/roof-profile-fields'
+import { PorchGutterGroup, type PorchGutterGroupProps } from './porch-gutter-group'
 import { PorchPartGroup } from './porch-part-group'
 import type { PorchPartProps } from './porch-part-props'
 import { PorchRoofForm } from './porch-roof-form'
@@ -24,9 +25,11 @@ interface PorchRoofGroupProps extends PorchPartProps {
   onPressForm: (change: PorchRoofFormChange) => void
   /** A press that changes the roof edge kinds. A refused press shows the rule's sentence. */
   onPressOutline: (outline: PorchEdge[]) => void
+  /** A press on a gutter control, or a gutter size sent through `apply`, the live edit of its field. */
+  onChangeGutters: PorchGutterGroupProps['onChange']
 }
 
-interface RoofFieldsProps extends PorchRoofGroupProps {
+interface RoofMeasuresProps extends Pick<PorchPartProps, 'porch' | 'units' | 'onCommit'> {
   roof: PorchRoof
 }
 
@@ -38,22 +41,12 @@ function profileFieldIds(porchId: string) {
   }
 }
 
-function RoofFields({
-  porch,
-  units,
-  northBearing,
-  period,
-  roof,
-  onCommit,
-  onPressOutline,
-  onPressForm,
-}: RoofFieldsProps) {
+/** The fields of the roof that take a measure: Pitch, the profile, and Overhang. */
+function RoofMeasures({ porch, units, roof, onCommit }: RoofMeasuresProps) {
   const commitRoof = (changes: Partial<PorchRoof>, apply: ApplyCommand) =>
     onCommit({ ...porchParametersOf(porch), roof: { ...roof, ...changes } }, apply)
   return (
     <>
-      <PorchRoofForm porch={porch} period={period} onPressForm={onPressForm} />
-      <PorchRoofSides porch={porch} northBearing={northBearing} onPressOutline={onPressOutline} />
       <LivePitchField
         inputId={`porch-roof-pitch-${porch.id}`}
         label="Pitch"
@@ -79,7 +72,7 @@ function RoofFields({
 }
 
 export function PorchRoofGroup(props: PorchRoofGroupProps): ReactElement {
-  const { porch, onPress } = props
+  const { porch, units, northBearing, period, onPress } = props
   const { roof } = porch
   return (
     <PorchPartGroup
@@ -89,7 +82,24 @@ export function PorchRoofGroup(props: PorchRoofGroupProps): ReactElement {
       defaultValue={DEFAULT_PORCH_ROOF}
       onPress={onPress}
     >
-      {roof !== undefined && <RoofFields {...props} roof={roof} />}
+      {roof !== undefined && (
+        <>
+          <PorchRoofForm porch={porch} period={period} onPressForm={props.onPressForm} />
+          <PorchRoofSides
+            porch={porch}
+            northBearing={northBearing}
+            onPressOutline={props.onPressOutline}
+          />
+          <RoofMeasures porch={porch} units={units} roof={roof} onCommit={props.onCommit} />
+          <PorchGutterGroup
+            porch={porch}
+            units={units}
+            northBearing={northBearing}
+            period={period}
+            onChange={props.onChangeGutters}
+          />
+        </>
+      )}
     </PorchPartGroup>
   )
 }

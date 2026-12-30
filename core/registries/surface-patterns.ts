@@ -39,6 +39,18 @@ export const builtinSurfacePatterns: Registry<SurfacePattern> = mergeRegistries(
   builtinInteriorWallCoverings,
 )
 
+/** The families of the kinds that take the same one on every surface of the kind. */
+const FAMILY_OF_KIND = new Map<SurfaceRef['kind'], Registry<SurfacePattern>>([
+  ['floor', builtinFloorPatterns],
+  ['room-floor', builtinFloorPatterns],
+  ['porch-floor', builtinFloorPatterns],
+  ['roof-plane', builtinRoofingPatterns],
+  ['roof-deck', builtinRoofingPatterns],
+  ['porch-roof', builtinRoofingPatterns],
+  ['porch-roof-deck', builtinRoofingPatterns],
+  ['chimney', builtinMasonryCladdings],
+])
+
 /**
  * Whether a surface takes every cladding, wood siding included: an outdoor wall face, a story, an
  * area outdoors, or a gable from outside. A chimney takes only the masonry ones, through
@@ -69,17 +81,14 @@ function takesInteriorCovering(surface: SurfaceRef): boolean {
 
 /**
  * The pattern family a picker lists for a surface: claddings and interior coverings for the
- * surfaces that take them, floor patterns for `floor` and `room-floor`, roofing for `roof-plane`
- * and the `roof-deck`, and the masonry claddings for a `chimney`. Undefined means the surface
- * offers no patterns.
+ * surfaces that take them, floor patterns for a floor, the floor of a room, or a porch deck,
+ * roofing for the planes and decks of a roof or a porch roof, and the masonry claddings for a
+ * `chimney`. Undefined means the surface offers no patterns.
  */
 export function patternFamilyFor(surface: SurfaceRef): Registry<SurfacePattern> | undefined {
   if (takesCladding(surface)) return builtinCladdingPatterns
   if (takesInteriorCovering(surface)) return builtinInteriorWallCoverings
-  if (surface.kind === 'floor' || surface.kind === 'room-floor') return builtinFloorPatterns
-  if (surface.kind === 'roof-plane' || surface.kind === 'roof-deck') return builtinRoofingPatterns
-  if (surface.kind === 'chimney') return builtinMasonryCladdings
-  return undefined
+  return FAMILY_OF_KIND.get(surface.kind)
 }
 
 /**

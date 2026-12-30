@@ -2,7 +2,7 @@ import { useCallback, type RefObject } from 'react'
 import {
   flightAimFromScene,
   flightCandidate,
-  resolveGradeElevation,
+  porchContextOf,
   type FlightCandidate,
   type Point,
   type PorchContext,
@@ -13,13 +13,10 @@ import { SNAP_PIXEL_TOLERANCE } from '../../plan/snap'
 import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import type { PorchOnFloor } from './use-selected-porch'
 
-/** The floor and the grade of the selected porch, as the project has them now. */
+/** The floor, the grade, and the house of the selected porch, as the project has them now. */
 export function usePorchContext(): (selected: PorchOnFloor) => PorchContext {
   const session = useEditorSession()
-  return useCallback(
-    ({ floor }) => ({ floor, gradeElevation: resolveGradeElevation(session.getProject().site) }),
-    [session],
-  )
+  return useCallback(({ floor }) => porchContextOf(session.getProject(), floor), [session])
 }
 
 /** The flight a placement on the selected porch would add for a point of the plan. */

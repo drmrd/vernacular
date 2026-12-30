@@ -203,6 +203,13 @@ export {
   builtinSillsAndLintels,
   stoneSizesFor,
 } from './registries/sills-and-lintels'
+export type { PorchMaterialEntry, PorchMaterialId } from './registries/porch-materials'
+export {
+  DEFAULT_PORCH_MATERIAL_ID,
+  PORCH_MATERIAL_REGISTRY_VERSION,
+  builtinPorchMaterials,
+  porchMaterialFor,
+} from './registries/porch-materials'
 export type { TrimCategory, TrimProfile, TrimProfileShape } from './registries/trim-profiles'
 export { TRIM_PROFILE_REGISTRY_VERSION, builtinTrimProfiles } from './registries/trim-profiles'
 export type {
@@ -417,6 +424,7 @@ export type {
   SetPorchOutlineParams,
   SetPorchParametersParams,
   SetPorchRoofFormParams,
+  SetPorchRoofGuttersParams,
   SetPorchStepsParams,
 } from './commands/handlers/porch-commands'
 export {
@@ -427,6 +435,7 @@ export {
   SET_PORCH_OUTLINE,
   SET_PORCH_PARAMETERS,
   SET_PORCH_ROOF_FORM,
+  SET_PORCH_ROOF_GUTTERS,
   SET_PORCH_STEPS,
   addPorch,
   addPorchSteps,
@@ -436,6 +445,7 @@ export {
   setPorchOutlineAndSteps,
   setPorchParameters,
   setPorchRoofForm,
+  setPorchRoofGutters,
   setPorchSteps,
 } from './commands/handlers/porch-commands'
 export { registerPorchCommands } from './commands/handlers/porch-command-handlers'
@@ -458,6 +468,7 @@ export {
   setBay,
   setBayFacetWindows,
   setBayType,
+  setBayTypeAtFace,
 } from './commands/handlers/bay-commands'
 export { registerBayCommands } from './commands/handlers/bay-command-handlers'
 export type {
@@ -1227,6 +1238,7 @@ export type { ProjectPalette } from './model/types'
 export type {
   BrickSize,
   PorchPart,
+  PorchSurfaceRef,
   RoomSurfaceKind,
   RoomSurfaceRef,
   SurfaceRef,
@@ -1557,6 +1569,8 @@ export { roofSurfaceHeightAt } from './roof/roof-surface-height'
 export type { RoofForm } from './roof/roof-form'
 export type {
   Porch,
+  PorchCheekWallTop,
+  PorchCheekWalls,
   PorchEdge,
   PorchEdgeKind,
   PorchRailing,
@@ -1585,12 +1599,14 @@ export {
   finishRegionsOfStoryExterior,
 } from './model/finish-regions'
 export { defaultFacetWindow, defaultGlazing } from './bay/bay-default-glazing'
+export { areasNoLongerDrawn } from './bay/bay-facet-areas'
+export { facetsLosingPaint } from './bay/bay-facet-paint'
 export type { FacetWindowChange } from './bay/bay-facet-windows'
 export { withFacetWindows } from './bay/bay-facet-windows'
 export type { BayFace, BayFaceMeasures, FacetFaceSpan } from './bay/bay-face-measures'
 export { bayFaceMeasures, facetFaceSpans } from './bay/bay-face-measures'
 export type { BayFacetLine } from './bay/bay-facets'
-export { bayFacets, bayForm, facetLengths, sideAngles } from './bay/bay-facets'
+export { bayFacets, bayForm, facetLengths, frontSkew, sideAngles } from './bay/bay-facets'
 export type { TypedBayMeasure } from './bay/bay-from-face-measure'
 export { bayFromTypedMeasure } from './bay/bay-from-typed-measure'
 export type { BayFloor } from './bay/bay-placement'
@@ -1598,6 +1614,8 @@ export { drawnBays } from './bay/bay-placement'
 export { BAY_MESSAGES } from './bay/bay-messages'
 export { bayRejection } from './bay/bay-rejection'
 export { checkBayPlace, checkBaySize, MAX_BOW_SEGMENTS, MIN_BOW_SEGMENTS } from './bay/bay-rules'
+export type { BaySideEnd } from './bay/bay-side-ends'
+export { leftSideEnd, rightSideEnd } from './bay/bay-side-ends'
 export type { BayStretch } from './bay/bay-span'
 export { bayStretch, checkBaySpan } from './bay/bay-span'
 export type { FacetClearSpan } from './bay/bay-window-rules'
@@ -1608,6 +1626,8 @@ export {
   fittedWindow,
 } from './bay/bay-window-rules'
 export { bayTypeNamed } from './bay/bay-type-named'
+export type { EqualSidesFrom } from './bay/bay-with-equal-sides'
+export { bayWithEqualSides } from './bay/bay-with-equal-sides'
 export { bowSegmentCount } from './bay/bow-arc'
 export { startingBayPreset } from './bay/bay-starting-preset'
 export type { NewBayOptions } from './bay/create-bay'
@@ -1620,6 +1640,7 @@ export type { NewFlightPlace } from './porch/new-porch-steps'
 export {
   NEW_PORCH_STEPS_TREAD_DEPTH_MM,
   NEW_PORCH_STEPS_WIDTH_MM,
+  solidInTheWayOfNewSteps,
   startingFlightPlace,
   startingFlightPoint,
   withNewPorchSteps,
@@ -1650,11 +1671,23 @@ export type { PorchApron, PorchDeck } from './porch/porch-deck'
 export { porchAprons, porchArea, porchDeck } from './porch/porch-deck'
 export type { PorchContext, PorchLevels } from './porch/porch-levels'
 export { porchLevels } from './porch/porch-levels'
+export { porchContextOf } from './porch/porch-context-of'
+export type { HouseSolid, HouseSolidKind } from './porch/house-solids'
+export { houseSolids } from './porch/house-solids'
+export type { SettledFlight } from './porch/flight-beside-house'
+export { settledFlight, solidMetByFlight } from './porch/flight-beside-house'
+export { HOUSE_SOLID_NAMES, stepsInTheWaySentence } from './porch/steps-in-the-way-sentences'
 export type { PorchGeometry } from './porch/porch-geometry'
 export { derivePorchGeometry } from './porch/porch-geometry'
 export type { PorchRailingRun } from './porch/porch-railing'
 export { porchRailing } from './porch/porch-railing'
-export { porchRoof } from './porch/porch-roof'
+export {
+  porchGutterFit,
+  porchGutterSides,
+  porchWithGutters,
+  withoutStrayPorchGutters,
+} from './porch/porch-gutters'
+export { porchRoof, porchRoofEdge } from './porch/porch-roof'
 export type { PorchRoofSide } from './porch/porch-roof-bodies'
 export { porchRoofBodies, porchRoofSides } from './porch/porch-roof-bodies'
 export type { PorchRoofFormChange, PorchRoofShape } from './porch/porch-roof-form'
@@ -1676,7 +1709,11 @@ export { acceptedPorch, checkedPorch, porchRuleRefusal } from './porch/porch-rul
 export { woundStoredPorch } from './porch/porch-winding'
 export type { PorchResize } from './porch/porch-resized-steps'
 export { stepsAfterResize } from './porch/porch-resized-steps'
-export type { PorchFlight, PorchTread } from './porch/porch-steps'
+export type { PorchFlightBlock } from './porch/porch-flight-blocks'
+export { flightBlocks } from './porch/porch-flight-blocks'
+export type { PorchCheekWall } from './porch/porch-cheek-walls'
+export { cheekWallThickness, DEFAULT_PORCH_CHEEK_WALLS } from './porch/porch-cheek-walls'
+export type { PorchFlight, PorchTread, PorchTreadSlab } from './porch/porch-steps'
 export { porchFlights } from './porch/porch-steps'
 export { stepsFittedTo } from './porch/porch-steps-fit'
 export type { PorchEdgeStations } from './porch/porch-stations'
@@ -1691,6 +1728,7 @@ export {
 } from './roof/roof-form'
 export type { RoofShape } from './roof/roof-shape-of'
 export { roofShapeOf } from './roof/roof-shape-of'
+export { endsJoiningAnotherRoof, roofEndsOnFloor } from './roof/ends-joining-another-roof'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
 export type { PlanRegion } from './geometry/region-difference'
 export type { PlanEdge } from './geometry/ring-edges'
@@ -1752,11 +1790,16 @@ export type { BaySceneNode } from './scene/bay-scene-node'
 export { CHIMNEY_KIND_ID, chimneyKind } from './scene/chimney-kind'
 export { ROOF_KIND_ID, roofKind } from './scene/roof-kind'
 export { elementPlanPrimitives } from './scene/element-plan-primitives'
+export { withFinishTints } from './elements/finish-tints'
 export { elementLabels, onePerElement, ownElementNodes } from './scene/element-labels'
 export type { ElementLabelOptions } from './scene/element-labels'
 export { BUILTIN_ELEMENT_KINDS } from './elements/builtin-kinds'
 export type { PorchNodeContext, PorchSceneNode, PorchSurfaces } from './scene/porch-scene-node'
-export { PORCH_NODE_PREFIX, porchSceneNode } from './scene/porch-scene-node'
+export { PORCH_NODE_PREFIX, isPorchSceneNode, porchSceneNode } from './scene/porch-scene-node'
+export { porchFlightSurface } from './scene/porch-node-id'
+export type { PorchFinishSurfaces } from './scene/porch-finish-surfaces'
+export { porchFinishSurfaces } from './scene/porch-finish-surfaces'
+export { porchBaseFallback } from './scene/porch-base-fallback'
 export { porchFlightPrimitives } from './scene/porch-plan-lines'
 export type { GhostPrism, PlacementGhost } from './scene/placement-ghost'
 export type { SceneAim } from './scene/scene-aim'

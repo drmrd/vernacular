@@ -4,15 +4,19 @@ import type { ReactNode } from 'react'
 import { ActiveFloorProvider, EditorSessionProvider, createActiveFloorStore } from '../../bridge'
 import {
   BUILTIN_ELEMENT_KINDS,
+  assignSurfaceTreatment,
+  colorFromHex,
   createChimney,
   createElementKindRegistry,
   createEmptyProject,
   createFloor,
+  solidTreatment,
   type ElementKind,
   type PlacedPlanPrimitive,
   type PlanPrimitive,
   type Project,
 } from '../../core'
+import { samplePorch } from '../../core/porch/porch-samples-test-support'
 import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { createEditorSession } from '../../session/testing'
 import { useElementPrimitives } from './use-element-primitives'
@@ -43,9 +47,22 @@ function houseWithRoofAndStack(): Project {
   }
 }
 
-function renderPrimitives(activeFloorId: string | null, kinds = BUILTIN_ELEMENT_KINDS) {
+function houseWithPorch(): Project {
+  const house = houseWithRoofAndStack()
+  return {
+    ...house,
+    floors: [{ ...createFloor('Lower', { id: LOWER, elevation: 0 }), porches: [samplePorch()] }],
+    chimneys: [],
+  }
+}
+
+function renderPrimitives(
+  activeFloorId: string | null,
+  kinds = BUILTIN_ELEMENT_KINDS,
+  project = houseWithRoofAndStack(),
+) {
   const activeFloor = createActiveFloorStore(activeFloorId)
-  const session = createEditorSession(houseWithRoofAndStack())
+  const session = createEditorSession(project)
   function Providers({ children }: { children: ReactNode }) {
     return (
       <EditorSessionProvider session={session}>
@@ -54,7 +71,22 @@ function renderPrimitives(activeFloorId: string | null, kinds = BUILTIN_ELEMENT_
     )
   }
   const rendered = renderHook(() => useElementPrimitives(kinds), { wrapper: Providers })
-  return { ...rendered, activeFloor }
+  return { ...rendered, activeFloor, session }
+}
+
+const DECK_COLOR = colorFromHex('#9aa583')
+
+function renderPorch() {
+  const rendered = renderPrimitives(LOWER, BUILTIN_ELEMENT_KINDS, houseWithPorch())
+  const paintDeck = () =>
+    act(() => {
+      const deck = { kind: 'porch-floor', porchId: samplePorch().id } as const
+      rendered.session.dispatch(assignSurfaceTreatment(deck, solidTreatment(DECK_COLOR, 'matte')))
+    })
+  const deck = () =>
+    rendered.result.current.find(({ primitive }) => primitive.style.fill === 'surfaceFill')
+      ?.primitive
+  return { ...rendered, paintDeck, deck }
 }
 
 function shapesOf(placed: readonly PlacedPlanPrimitive[]): PlanPrimitive['shape'][] {
@@ -90,6 +122,29 @@ describe('useElementPrimitives', () => {
 
     rerender()
 
+    expect(result.current).toBe(first)
+  })
+
+  it('tints the porch deck with a finish as it is painted, and drops the tint on undo', () => {
+    const { session, paintDeck, deck } = renderPorch()
+    expect(deck()).toBeDefined()
+    expect(deck()?.tint).toBeUndefined()
+
+    paintDeck()
+    expect(deck()?.tint).toBe(DECK_COLOR.srgbHex)
+
+    act(() => void session.undo())
+    expect(deck()?.tint).toBeUndefined()
+  })
+
+  it('gives the same array again while a tinted deck does not change', () => {
+    const { result, rerender, paintDeck, deck } = renderPorch()
+    paintDeck()
+    const first = result.current
+
+    rerender()
+
+    expect(deck()?.tint).toBe(DECK_COLOR.srgbHex)
     expect(result.current).toBe(first)
   })
 

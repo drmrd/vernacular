@@ -10,6 +10,7 @@ import {
   renderBayInspector,
   resetBayMeasureFace,
   storedBay,
+  pressLock,
 } from './bay-inspector-test-support'
 
 afterEach(cleanup)
@@ -18,10 +19,6 @@ const HINT = 'Follows the left side while both sides are kept equal'
 const CAPTION = 'Left and right are as seen from inside the room, facing the bay.'
 const LEFT_FIELDS = ['Left side', 'Left side angle']
 const RIGHT_FIELDS = ['Right side', 'Right side angle']
-
-async function pressLock(): Promise<void> {
-  await userEvent.setup().click(lockButton())
-}
 
 function expectEditableWithNoHint(label: string): void {
   const field = screen.getByLabelText(label)

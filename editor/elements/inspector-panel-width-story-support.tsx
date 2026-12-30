@@ -51,3 +51,18 @@ export async function expectPanelNotToScrollSideways(canvasElement: HTMLElement)
   const panel = within(canvasElement).getByTestId(PANEL_TEST_ID)
   await expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth)
 }
+
+/**
+ * Fails when the text of a closed select does not fit the content width of the inspector panel. A
+ * select in a field is stretched to the panel however long its options are, so this measures a copy
+ * that takes the width of its widest option.
+ */
+export async function expectSelectTextNotCutOff(select: HTMLElement): Promise<void> {
+  const copy = select.cloneNode(true) as HTMLElement
+  copy.removeAttribute('id')
+  copy.style.width = 'max-content'
+  select.after(copy)
+  const { width } = copy.getBoundingClientRect()
+  copy.remove()
+  await expect(width).toBeLessThanOrEqual(INSPECTOR_CONTENT_WIDTH_PX)
+}

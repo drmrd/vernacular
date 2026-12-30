@@ -1,7 +1,7 @@
 import { nextOf } from '../geometry/convex-loop-rules'
 import { subtract, unit } from '../geometry/vector'
 import type { ElementSceneNode } from '../elements/element-scene-node'
-import type { SurfaceRef } from '../model/paint'
+import type { PorchSurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
 import type { Floor, Point } from '../model/types'
 import { derivePorchParts, type PorchPartsGeometry } from '../porch/porch-geometry'
@@ -13,13 +13,14 @@ import { withFloorAbove, type JoinedRoofBodies, type RoofSceneNode } from './roo
 export { PORCH_NODE_PREFIX } from './porch-node-id'
 
 export interface PorchSurfaces {
-  floor: SurfaceRef
-  ceiling: SurfaceRef
-  columns: SurfaceRef
-  piers: SurfaceRef
-  steps: SurfaceRef
-  railing: SurfaceRef
-  trim: SurfaceRef
+  floor: PorchSurfaceRef
+  ceiling: PorchSurfaceRef
+  columns: PorchSurfaceRef
+  piers: PorchSurfaceRef
+  steps: PorchSurfaceRef
+  railing: PorchSurfaceRef
+  trim: PorchSurfaceRef
+  base: PorchSurfaceRef
 }
 
 export interface PorchSceneNode extends ElementSceneNode, PorchPartsGeometry {
@@ -28,13 +29,20 @@ export interface PorchSceneNode extends ElementSceneNode, PorchPartsGeometry {
   kind: 'porch'
   name?: string
   surfaces: PorchSurfaces
-  /** Unit direction that square columns and piers are turned to. */
+  /**
+   * Unit direction of the house edge. Square columns and piers line up with it, and the deck boards
+   * run square to it.
+   */
   axis: Point
   roof?: RoofSceneNode
   /** Highest point above the floor's finished floor, in millimeters. */
   top: number
   /** Highest point of the deck, railing, and beams, with the roof left out, in millimeters. */
   partsTop: number
+}
+
+export function isPorchSceneNode(node: ElementSceneNode): node is PorchSceneNode {
+  return node.kind === 'porch'
 }
 
 export interface PorchNodeContext {
@@ -60,6 +68,7 @@ function porchSurfaces(porchId: string): PorchSurfaces {
     steps: porchPartSurface(porchId, 'steps'),
     railing: porchPartSurface(porchId, 'railing'),
     trim: porchPartSurface(porchId, 'trim'),
+    base: porchPartSurface(porchId, 'base'),
   }
 }
 

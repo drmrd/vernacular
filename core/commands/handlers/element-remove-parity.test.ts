@@ -30,6 +30,7 @@ const SPARE_SURFACES: readonly SurfaceRef[] = [
   { kind: 'roof-gutter', roofId: ids.spareRoof },
   { kind: 'porch-floor', porchId: ids.sparePorch },
   { kind: 'porch-part', porchId: ids.sparePorch, part: 'columns' },
+  { kind: 'porch-gutter', porchId: ids.sparePorch },
 ]
 
 /** The fixture plus paint on the surfaces of the spare chimney, roof, and porch. */

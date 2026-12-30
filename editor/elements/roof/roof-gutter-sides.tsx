@@ -1,31 +1,24 @@
 import { useState } from 'react'
-import {
-  sameRoofGutter,
-  type Roof,
-  type RoofEdge,
-  type RoofGutter,
-  type UnitSystem,
-} from '../../../core'
+import { sameRoofGutter, type RoofEdge, type RoofGutter, type UnitSystem } from '../../../core'
 import { Stack } from '../../design-system'
 import type { CommitOutcome } from '../../plan/rejection-message'
 import type { ApplyCommand } from '../../plan/use-live-edit'
 import { matchedToOthers, sharedGutter, type GutteredEave } from './guttered-eaves'
 import { GutterFields } from './roof-gutter-fields'
-import { roofSideNames } from './roof-side-names'
 
 interface GutterSideProps {
-  roofId: string
+  ownerId: string
   eave: RoofEdge
   name: string
   units: UnitSystem
   newGutter: RoofGutter
-  /** The other eaves of the roof with a gutter. */
+  /** The other eaves with a gutter. */
   others: readonly GutteredEave[]
   onChange: (gutter: RoofGutter | null, apply?: ApplyCommand) => CommitOutcome
 }
 
 function GutterSide(props: GutterSideProps) {
-  const { roofId, eave, name, units, newGutter, others, onChange } = props
+  const { ownerId, eave, name, units, newGutter, others, onChange } = props
   const { id, gutter } = eave
   return (
     <>
@@ -39,7 +32,7 @@ function GutterSide(props: GutterSideProps) {
       </label>
       {gutter === undefined ? null : (
         <GutterFields
-          idSuffix={`${roofId}-${id}`}
+          idSuffix={`${ownerId}-${id}`}
           labels={{
             width: `${name} gutter width`,
             depth: `${name} gutter depth`,
@@ -58,12 +51,14 @@ function GutterSide(props: GutterSideProps) {
 }
 
 interface RoofGutterSidesProps {
-  roof: Roof
+  /** The id of the roof or of the porch. Each field id ends with it and the id of the side. */
+  ownerId: string
   eaves: readonly RoofEdge[]
+  /** The name of each side by its id. */
+  names: ReadonlyMap<string, string>
   /** Those of the eaves with a gutter. */
   guttered: readonly GutteredEave[]
   units: UnitSystem
-  northBearing: number | undefined
   /** The gutter that a side gets when its box is checked. */
   newGutter: RoofGutter
   onChange: (gutters: Record<string, RoofGutter | null>, apply?: ApplyCommand) => CommitOutcome
@@ -74,16 +69,15 @@ interface RoofGutterSidesProps {
  * gutters differ.
  */
 export function RoofGutterSides({
-  roof,
+  ownerId,
   eaves,
+  names,
   guttered,
   units,
-  northBearing,
   newGutter,
   onChange,
 }: RoofGutterSidesProps) {
   const [openedByUser, setOpenedByUser] = useState(false)
-  const names = roofSideNames(roof, northBearing)
   const guttersDiffer = guttered.length > 0 && sharedGutter(guttered) === undefined
   return (
     <details
@@ -95,7 +89,7 @@ export function RoofGutterSides({
         {eaves.map((eave) => (
           <GutterSide
             key={eave.id}
-            roofId={roof.id}
+            ownerId={ownerId}
             eave={eave}
             name={names.get(eave.id) ?? ''}
             units={units}

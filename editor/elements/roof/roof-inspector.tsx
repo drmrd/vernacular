@@ -1,9 +1,11 @@
+import { useMemo } from 'react'
 import {
   edgeKindsWithRidgeTurned,
   isRoofSceneNode,
   preferencesForUnits,
   resolveSurfacePaint,
   resolvePeriod,
+  roofEndsOnFloor,
   roofFormsFor,
   roofParametersOf,
   roofParametersWithoutPlateHeight,
@@ -12,6 +14,7 @@ import {
   roofShapeOf,
   setRoofEdgeKinds,
   setRoofParameters,
+  type Floor,
   type Roof,
   type RoofForm,
   type RoofParameters,
@@ -27,8 +30,14 @@ import { RoofFormButtons } from './roof-form-buttons'
 import { RoofGableNotices } from './roof-gable-notices'
 import { RoofGutterGroup } from './roof-gutter-group'
 import { RoofParameterFields } from './roof-parameter-fields'
-import { roofShapeChangeCommand, type RoofShapeChoice } from './roof-shape-change'
+import {
+  currentShapePressCommand,
+  roofShapeChangeCommand,
+  type RoofShapeChoice,
+} from './roof-shape-change'
 import { RoofWallSides } from './roof-wall-sides'
+import { useRoofPress } from './use-roof-press'
+import './roof-turn-ridge.css'
 
 // Mansard follows Hip and Gambrel follows Gable, wherever the outline can take the plain form.
 function shapesFor(forms: readonly RoofForm[]): RoofShapeChoice[] {
@@ -51,35 +60,43 @@ function hostedRoof({ element, nodes, activeFloorId, project }: ElementInspector
   return { floor, roof, node }
 }
 
-type InspectorDispatch = ElementInspectorProps['dispatch']
-
-interface RoofShapeControlsProps {
+interface RoofShapeControlsProps extends Pick<
+  ElementInspectorProps,
+  'project' | 'graph' | 'dispatch'
+> {
   roof: Roof
-  floorId: string
-  project: ElementInspectorProps['project']
-  dispatch: InspectorDispatch
+  floor: Floor
 }
 
-function RoofShapeControls({ roof, floorId, project, dispatch }: RoofShapeControlsProps) {
-  const currentShape = roofShapeOf(roof)
+function RoofShapeControls({ roof, floor, project, graph, dispatch }: RoofShapeControlsProps) {
+  const { press, changes } = useRoofPress({ floorId: floor.id, roof, graph, dispatch })
+  const ends = useMemo(() => roofEndsOnFloor(roof, floor), [roof, floor])
+  const shapes = shapesFor(roofFormsFor(roof.outline, ends))
+  const shapeRead = roofShapeOf(roof, ends.joined)
+  const currentShape = shapes.find((shape) => shape === shapeRead) ?? 'mixed'
   const choose = (shape: RoofShapeChoice) => {
-    if (shape === currentShape) return
-    const period = resolvePeriod(project, floorId)
-    dispatch(roofShapeChangeCommand({ floorId, roof, period }, shape))
+    const host = { floor, roof, period: resolvePeriod(project, floor.id) }
+    const command =
+      shape === currentShape
+        ? currentShapePressCommand(host, shape)
+        : roofShapeChangeCommand(host, shape)
+    if (command !== undefined) press(command)
   }
-  const turned = edgeKindsWithRidgeTurned(roof.outline)
-  const turnRidge = () => dispatch(setRoofEdgeKinds(floorId, roof.id, turned))
+  const turned = edgeKindsWithRidgeTurned(roof.outline, ends.joined)
+  const turnRidge = () => press(setRoofEdgeKinds(floor.id, roof.id, turned))
   return (
     <>
-      <RoofFormButtons
-        label="Form"
-        shapes={shapesFor(roofFormsFor(roof.outline))}
-        currentShape={currentShape}
-        onChoose={choose}
-      />
-      <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
-        Turn ridge
-      </Button>
+      <RoofFormButtons label="Form" shapes={shapes} currentShape={currentShape} onChoose={choose} />
+      <div className="roof-turn-ridge">
+        <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
+          Turn ridge
+        </Button>
+        <div role="status">
+          {changes.map((sentence) => (
+            <p key={sentence}>{sentence}</p>
+          ))}
+        </div>
+      </div>
     </>
   )
 }
@@ -108,7 +125,7 @@ export function RoofInspector(props: ElementInspectorProps) {
     dispatch(setRoofParameters(floor.id, roof.id, roofParametersWithoutPlateHeight(roof)))
   return (
     <Stack gap="space-2">
-      <RoofShapeControls roof={roof} floorId={floor.id} project={project} dispatch={dispatch} />
+      <RoofShapeControls key={`shape-${roof.id}`} {...props} roof={roof} floor={floor} />
       <RoofWallSides roof={roof} floorId={floor.id} project={project} dispatch={dispatch} />
       <RoofParameterFields
         key={roof.id}

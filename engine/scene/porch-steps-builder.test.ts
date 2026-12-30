@@ -1,17 +1,17 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import type { PorchSceneNode } from '../../core'
+import { porchFlightSurface, type PorchSceneNode } from '../../core'
 import { samplePorch } from '../../core/porch/porch-samples-test-support'
 import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
 
 import {
   type PlanVertex,
   PORCH_PRECISION,
+  areaByFacingAbove,
   expectMeshOnCorners,
   expectWallFaceUvs,
   heightRangeOf,
-  planFacing,
   porchNodeOf,
   positionOfVertex,
   samplePorchNode,
@@ -20,7 +20,7 @@ import {
   triangleNormals,
   uvOfVertex,
 } from './porch-node-test-support'
-import { PORCH_PART_ROLES } from './porch-part-roles'
+import { PORCH_MATERIAL_ROLES } from './porch-material-roles'
 import { buildPorchSteps } from './porch-steps-builder'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { planSurfaceUvs } from './surface-uvs'
@@ -45,10 +45,10 @@ const STEPS_TILE: SurfaceImagePlacement = {
   floorElevation: UV_FLOOR_ELEVATION,
 }
 
-/** A provider that lays a tile on the role of the steps and on no other role. */
+/** A provider that lays a tile on the role of wood and on no other role. */
 const tiledProvider = (): RecordingProvider =>
   new RecordingProvider((role: SurfaceRole) =>
-    role === PORCH_PART_ROLES.steps ? STEPS_TILE : undefined,
+    role === PORCH_MATERIAL_ROLES.wood ? STEPS_TILE : undefined,
   )
 
 const build = (node: PorchSceneNode): THREE.Group => buildPorchSteps(node, new RecordingProvider())
@@ -120,15 +120,16 @@ describe('buildPorchSteps', () => {
     expect(highest).toBeCloseTo(Math.max(...flight.treads.map(({ top }) => top)), PORCH_PRECISION)
   })
 
-  it('draws the flight with the role of the steps and the steps surface and carries that surface', () => {
+  it('draws a wood flight in the role of wood on its own surface and carries that surface', () => {
     const node = samplePorchNode()
+    const surface = porchFlightSurface(node.element.id, 'front-steps')
 
     const mesh = onlyMeshOf(build(node))
 
     expect((mesh.material as THREE.Material).name).toBe(
-      materialNameOf(PORCH_PART_ROLES.steps, node.surfaces.steps),
+      materialNameOf(PORCH_MATERIAL_ROLES.wood, surface),
     )
-    expect(mesh.userData.surface).toEqual(node.surfaces.steps)
+    expect(mesh.userData.surface).toEqual(surface)
   })
 
   it('writes the texture coordinates of the tread tops as those of a floor facing up', () => {
@@ -179,22 +180,6 @@ describe('buildPorchSteps', () => {
 describe('buildPorchSteps on a porch over another story', () => {
   const topTreadOf = (flight: Flight): Flight['treads'][number] =>
     flight.treads.reduce((highest, tread) => (tread.top > highest.top ? tread : highest))
-
-  /** The area of the triangles that reach above `height`, summed by the plan y they face. */
-  const areaByFacingAbove = (mesh: THREE.Mesh, height: number) => {
-    const normals = triangleNormals(mesh)
-    const areas = { towardClimber: 0, towardPorch: 0 }
-    triangleIndicesOf(mesh).forEach((corners, triangle) => {
-      const points = corners.map((vertex) => positionOfVertex(mesh, vertex))
-      if (points.every(({ y }) => y <= height + FLAT_TOLERANCE)) return
-      const facing = planFacing(normals[triangle]!)
-      expect(facing.x).toBeCloseTo(0, PORCH_PRECISION)
-      expect(Math.abs(facing.y)).toBeCloseTo(1, PORCH_PRECISION)
-      const side = facing.y < 0 ? 'towardClimber' : 'towardPorch'
-      areas[side] += new THREE.Triangle(...points).getArea()
-    })
-    return areas
-  }
 
   it('closes the gap between the top step and the deck for a view from either side of it', () => {
     const node = porchNodeOf(samplePorch(), UPPER_FLOOR_ELEVATION, { overStory: true })

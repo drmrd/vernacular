@@ -4,7 +4,7 @@ import { liesAlong, type Stretch } from '../geometry/stretch'
 import type { PorchEdge } from '../model/porch'
 import { edgeKindsForForm, type RoofForm } from '../roof/roof-form'
 import { edgeEnd } from './porch-flight-span'
-import { defaultRoofEdgeKind, porchRoofEdge } from './porch-roof'
+import { defaultRoofEdgeKind, porchRoofEdge, roofEdgeKindOf } from './porch-roof'
 import { openEdgesByRoofSide } from './porch-roof-bodies'
 import { porchRoofPieces } from './porch-roof-pieces'
 
@@ -46,7 +46,7 @@ export function withStartingRoofEdgeKinds(
   if (hasInsideCorner(cornersOf(edges))) return withRoofEdgeKindsOfArms(edges, form)
   const kinds = edgeKindsForForm(edges.map(porchRoofEdge), form)
   // The fallback only satisfies noUncheckedIndexedAccess; edgeKindsForForm keys every edge.
-  return edges.map((edge) => ({ ...edge, roofEdge: kinds[edge.id] ?? porchRoofEdge(edge).kind }))
+  return edges.map((edge) => ({ ...edge, roofEdge: kinds[edge.id] ?? roofEdgeKindOf(edge) }))
 }
 
 function readsAsShed(outline: readonly PorchEdge[]): boolean {
@@ -62,7 +62,7 @@ function stretchOf(outline: readonly PorchEdge[], edge: PorchEdge): Stretch {
 /** The edges whose roof edge kind is not the one that a new shed porch starts with. */
 function edgesWithAChosenKind(outline: readonly PorchEdge[]): PorchEdge[] {
   const starting = withStartingRoofEdgeKinds(outline, 'shed')
-  return outline.filter((edge, index) => porchRoofEdge(edge).kind !== starting[index]?.roofEdge)
+  return outline.filter((edge, index) => roofEdgeKindOf(edge) !== starting[index]?.roofEdge)
 }
 
 /** The edges, with the kind of each kept edge on every open edge of its roof side. */
@@ -74,7 +74,7 @@ function withKindsKeptByRoofSide(
   return edges.map((edge) => {
     const roofSide = roofSides.find((side) => side.some(({ id }) => id === edge.id))
     const keptEdge = kept.find(({ id }) => roofSide?.some((sideEdge) => sideEdge.id === id))
-    return keptEdge === undefined ? edge : { ...edge, roofEdge: porchRoofEdge(keptEdge).kind }
+    return keptEdge === undefined ? edge : { ...edge, roofEdge: roofEdgeKindOf(keptEdge) }
   })
 }
 
@@ -82,10 +82,10 @@ function withKindsKeptByRoofSide(
 function canBeRoofed(outline: readonly PorchEdge[]): boolean {
   const pieces = porchRoofPieces(outline)
   const everyBodyHasAnEave = pieces.every((piece) =>
-    piece.some(({ first }) => porchRoofEdge(first).kind === 'eave'),
+    piece.some(({ first }) => roofEdgeKindOf(first) === 'eave'),
   )
   const everyRoofSideHasOneKind = openEdgesByRoofSide(pieces).every(
-    (side) => new Set(side.map((edge) => porchRoofEdge(edge).kind)).size === 1,
+    (side) => new Set(side.map((edge) => roofEdgeKindOf(edge))).size === 1,
   )
   return everyBodyHasAnEave && everyRoofSideHasOneKind
 }

@@ -1,4 +1,5 @@
 import type { Porch, PorchEdge, PorchParameters, PorchRoof, PorchSteps } from '../../model/porch'
+import type { RoofGutter } from '../../model/roof'
 import type { PorchRoofFormChange } from '../../porch/porch-roof-form'
 import type { CommandOf } from '../command'
 
@@ -179,6 +180,27 @@ export function setPorchRoofForm(
   }
 }
 
+export const SET_PORCH_ROOF_GUTTERS = 'floor/set-porch-roof-gutters'
+
+export interface SetPorchRoofGuttersParams {
+  floorId: string
+  porchId: string
+  /** By the id of a roof side (the id of its first edge): a gutter sets or replaces, null removes. */
+  gutters: Record<string, RoofGutter | null>
+}
+
+export function setPorchRoofGutters(
+  floorId: string,
+  porchId: string,
+  gutters: Record<string, RoofGutter | null>,
+): CommandOf<PorchCommands, typeof SET_PORCH_ROOF_GUTTERS> {
+  return {
+    type: SET_PORCH_ROOF_GUTTERS,
+    params: { floorId, porchId, gutters },
+    description: 'Set porch gutters',
+  }
+}
+
 export interface PorchCommands {
   [ADD_PORCH]: AddPorchParams
   [REMOVE_PORCH]: RemovePorchParams
@@ -188,4 +210,5 @@ export interface PorchCommands {
   [REMOVE_PORCH_STEPS]: RemovePorchStepsParams
   [SET_PORCH_OUTLINE]: SetPorchOutlineParams
   [SET_PORCH_ROOF_FORM]: SetPorchRoofFormParams
+  [SET_PORCH_ROOF_GUTTERS]: SetPorchRoofGuttersParams
 }

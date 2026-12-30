@@ -9,6 +9,7 @@ import {
   lockButton,
   renderBayInspector,
   storedBay,
+  textOf,
 } from './bay-inspector-test-support'
 
 afterEach(cleanup)
@@ -27,10 +28,6 @@ const FIELD_ORDER = [
   'Left side angle',
   'Right side angle',
 ]
-
-function textOf(label: string): string {
-  return (screen.getByLabelText(label) as HTMLInputElement).value
-}
 
 /** A field by its label, and the lock by its name. */
 function controlNamed(name: string): HTMLElement {
@@ -97,19 +94,24 @@ describe('the inspector of a bay', () => {
     },
   )
 
-  it('shows a box bay with no side length and no side angle', () => {
+  it('shows a box bay with its two side lengths and no side angle', () => {
     renderBayInspector(sampleBoxBay({ side: 'negative' }))
 
     expect(screen.getByLabelText('Type')).toHaveDisplayValue('Box bay')
     expect(textOf('Depth')).toBe('0.45')
+    expect(textOf('Left side')).toBe('0.45')
+    expect(textOf('Right side')).toBe('0.45')
     expect(textOf('Front')).toBe('1.95')
     expect(textOf('Width')).toBe('1.95')
-    expect(screen.queryByLabelText('Left side')).toBeNull()
-    expect(screen.queryByLabelText('Right side')).toBeNull()
     expect(screen.queryByLabelText('Left side angle')).toBeNull()
     expect(screen.queryByLabelText('Right side angle')).toBeNull()
-    expect(screen.queryByRole('button', { name: LOCK_NAME })).toBeNull()
-    expect(screen.queryByText(/as seen from inside the room/)).toBeNull()
+    expect(screen.getByText(/as seen from inside the room/)).toBeInTheDocument()
+
+    const fields = FIELD_ORDER.filter((name) => !name.endsWith('angle')).map(controlNamed)
+    fields.slice(1).forEach((field, index) => {
+      const before = fields[index] as HTMLElement
+      expect(before.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
   })
 
   // The table of section 9.2 of the spec: a typed value is read at the outer face, holds the values

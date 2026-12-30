@@ -23,6 +23,7 @@ function deckPrimitives(node: PorchSceneNode): PlanPrimitive[] {
       points: node.deck.outline,
       layer: 'belowWalls',
       style: { fill: 'surfaceFill', stroke: 'outline' },
+      finish: node.surfaces.floor,
     },
   ]
 }

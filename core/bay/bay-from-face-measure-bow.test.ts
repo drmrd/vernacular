@@ -10,11 +10,13 @@ import {
 import type { Bay } from '../model/bay'
 import { bayFaceMeasures, type BayFace } from './bay-face-measures'
 import { bayFromFaceMeasure } from './bay-from-face-measure'
-import { HOUSE_WALL_THICKNESS_MM } from './bay-house-test-support'
+import { HOUSE_WALL_THICKNESS_MM, houseWall } from './bay-house-test-support'
 import { BAY_MESSAGES } from './bay-messages'
+import { checkBaySize } from './bay-rules'
 import { sampleBowBay } from './bay-test-support'
 
 const HOST = HOUSE_WALL_THICKNESS_MM
+const HOST_WALL = houseWall('south', { x: 0, y: 0 }, { x: 8000, y: 0 })
 /** Each pinned value is within this many millimeters. */
 const PINNED_TOLERANCE_MM = 0.01
 const ROUND_TRIP_TOLERANCE_MM = 0.001
@@ -108,6 +110,33 @@ describe('a front or a side typed at a face of a bow, which has neither', () => 
       }
     },
   )
+
+  it.each(['startDepth', 'endDepth'] as const)(
+    'leaves the bow as it was when a %s of 0 is typed at either face',
+    (measure) => {
+      const bow = sampleBowBay({ side: 'negative' })
+
+      for (const face of ['outer', 'inner'] as const) {
+        expect(bayFromFaceMeasure(bow, HOST, { face, measure, value: 0 })).toEqual(bow)
+      }
+    },
+  )
+})
+
+describe('a depth below 0 typed at a face of a bow on walls thinner than its host', () => {
+  it('is stored as 0, which the rules refuse as too shallow a bay', () => {
+    const bow = sampleBowBay({ side: 'negative', wallThickness: 100 })
+    const thickness = 450
+
+    const result = bayFromFaceMeasure(bow, thickness, {
+      face: 'outer',
+      measure: 'depth',
+      value: -20,
+    })
+
+    expect(checkBaySize(result, { ...HOST_WALL, thickness })).toBe(BAY_MESSAGES.depthTooSmall)
+    expect(result).toEqual({ ...bow, depth: 0 })
+  })
 })
 
 describe('an outer width typed on a bow that no size of the bow reads at that face', () => {
@@ -126,5 +155,21 @@ describe('an outer width typed on a bow that no size of the bow reads at that fa
     )
 
     expectMessage(refusal, BAY_MESSAGES.widthTooSmall)
+  })
+})
+
+describe('a width below 0 typed at a face of a bow', () => {
+  it('is stored as 0, which the rules refuse as too narrow a bay', () => {
+    const bow = sampleBowBay({ side: 'negative', width: 900, depth: 450, segments: 7 })
+    const thickness = 300
+
+    const result = bayFromFaceMeasure(bow, thickness, {
+      face: 'inner',
+      measure: 'width',
+      value: -200,
+    })
+
+    expect(checkBaySize(result, { ...HOST_WALL, thickness })).toBe(BAY_MESSAGES.widthTooSmall)
+    expect(result).toEqual({ ...bow, width: 0 })
   })
 })

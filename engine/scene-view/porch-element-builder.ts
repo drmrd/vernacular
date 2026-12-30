@@ -15,10 +15,10 @@ export const porchBuilder: ElementBuilder<PorchSceneNode> = perNodeBuilder<Porch
     const cover = buildPorchCover(node, context.materials, context.paint)
     cover.userData[ROOF_COVER] = true
     return new THREE.Group().add(
-      buildPorchDeck(node, context.materials),
+      buildPorchDeck(node, context.materials, context.paint),
       buildPorchSupports(node, context.materials),
       buildPorchRailing(node, context.materials),
-      buildPorchSteps(node, context.materials),
+      buildPorchSteps(node, context.materials, context.paint),
       cover,
     )
   },

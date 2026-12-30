@@ -1,20 +1,26 @@
 import { useState } from 'react'
 import {
+  ANGLE_TOLERANCE_RAD,
+  bayFaceMeasures,
+  bayForm,
+  bayWithEqualSides,
   formatEntryMagnitude,
+  leftSideEnd,
+  LENGTH_TOLERANCE_MM,
   sideAngles,
   type Bay,
   type BayChanges,
   type BayFace,
+  type BaySideEnd,
   type UnitSystem,
 } from '../../../core'
+import { DEG_TO_RAD } from '../../plan/angles'
 import { DEFAULT_ENTRY_UNIT } from '../../plan/default-entry-unit'
 import type { PressOptions } from '../use-press-refusal'
-import { leftSideEnd, type BaySideEnd } from './bay-facet-names'
+import { sizeChanges } from './bay-size-changes'
+import { useMessageOfOneChange } from './use-message-of-one-change'
 
 const FOLLOWS_LEFT_SIDE = 'Follows the left side while both sides are kept equal'
-
-/** The key that a bay stores the angle of a side under. */
-export const ANGLE_KEY = { start: 'sideAngle', end: 'endSideAngle' } as const
 
 const SQUARE_SIDE_DEGREES = 90
 
@@ -32,23 +38,13 @@ export interface BaySideLock {
   toggle: () => void
 }
 
-// A message stands for one change of the bay, the one that the press makes. The next change, undo
-// and redo included, ends it, and so does another face, because the message gives a length at one.
-function useMessageOfOneChange(bay: Bay, face: BayFace) {
-  const [seen, setSeen] = useState({ bay, face, changes: 0 })
-  if (seen.bay !== bay || seen.face !== face) setSeen({ bay, face, changes: seen.changes + 1 })
-  const [said, setSaid] = useState({ message: '', changes: 0 })
-  return {
-    message: said.changes === seen.changes ? said.message : '',
-    say: (message: string) => setSaid({ message, changes: seen.changes + 1 }),
-  }
-}
-
 /** The left side as it is before a press, whose length the right side takes from the press. */
 interface LeftSide {
   lengthMm: number
   /** The face that the length is read at. */
   face: BayFace
+  /** The effective thickness of the host wall. */
+  hostThickness: number
   system: UnitSystem
 }
 
@@ -57,29 +53,43 @@ function rightSideMessage({ lengthMm, system }: LeftSide): string {
   return `Right side set to ${formatEntryMagnitude(lengthMm, unit)} ${unit} to match the left side.`
 }
 
-// The lock is editor state of the selected bay, not a stored field. A bay that stores two angles,
-// from a typed value or an undo, shows released. Releasing it stores nothing; pressing it again
-// gives both sides the angle of the left side. A change to a type with no side angles ends a release.
+// Solved depths, and angles solved from a typed side length, carry noise far below what a field
+// shows, so both compare with a tolerance. A box bay has no side angles, so they count as equal.
+function sidesDiffer(bay: Bay, { hostThickness, face }: LeftSide): boolean {
+  const { start: startAngle = 0, end: endAngle = 0 } = sideAngles(bay) ?? {}
+  const { start, end } = bayFaceMeasures(bay, hostThickness, face).sideDepths
+  return (
+    Math.abs(endAngle - startAngle) * DEG_TO_RAD > ANGLE_TOLERANCE_RAD ||
+    Math.abs(end - start) > LENGTH_TOLERANCE_MM
+  )
+}
+
+// The lock is editor state of the selected bay, not a stored field. A bay that stores a second angle
+// or a second depth, from a typed value or an undo, shows released. Releasing it stores nothing;
+// pressing it again gives both sides the angle and the depth of the left side. A change to a bow,
+// which has no sides, ends a release.
 export function useBaySideLock(
   bay: Bay,
   onPress: (changes: BayChanges, options?: PressOptions) => void,
   leftSide: LeftSide,
 ): BaySideLock {
   const [released, setReleased] = useState(false)
-  if (released && sideAngles(bay) === undefined) setReleased(false)
-  const locked = !released && bay.endSideAngle === undefined
-  const { message, say } = useMessageOfOneChange(bay, leftSide.face)
+  if (released && bayForm(bay) === 'bow') setReleased(false)
+  const storesNoSecondSide = bay.endSideAngle === undefined && bay.endDepth === undefined
+  const locked = !released && storesNoSecondSide
+  const { message, say } = useMessageOfOneChange([bay, leftSide.face])
   const toggle = () => {
     say('')
     if (locked) return setReleased(true)
-    if (bay.endSideAngle === undefined) return setReleased(false)
-    const sideAngle = angleOf(bay, leftSideEnd(bay))
-    const changesASide = angleOf(bay, 'start') !== angleOf(bay, 'end')
+    if (storesNoSecondSide) return setReleased(false)
+    const { face, hostThickness } = leftSide
+    const equal = bayWithEqualSides(bay, hostThickness, { face, side: leftSideEnd(bay) })
+    const changesASide = sidesDiffer(bay, leftSide)
     const onApplied = () => {
       setReleased(false)
       if (changesASide) say(rightSideMessage(leftSide))
     }
-    onPress({ sideAngle, endSideAngle: null }, { onApplied })
+    onPress(sizeChanges(equal), { onApplied })
   }
   const follower = locked ? { readOnly: true, notice: FOLLOWS_LEFT_SIDE } : {}
   return { locked, follower, status: message, toggle }

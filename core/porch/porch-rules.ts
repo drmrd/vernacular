@@ -9,11 +9,12 @@ import type { Roof } from '../model/roof'
 import { refusalOf } from '../model/rule-break'
 import type { Floor, Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
+import { checkCheekWalls } from './porch-cheek-wall-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
 import { porchBeamBottom, porchPierTop } from './porch-dimensions'
 import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-span'
 import { PARAMETER_KEY_FLAGS, PARAMETER_KEYS } from './porch-parameters'
-import { porchRoofEdge } from './porch-roof'
+import { roofEdgeKindOf } from './porch-roof'
 import { porchRoofLayout, type PorchRoofSide } from './porch-roof-bodies'
 import { roofCoversEveryEdge } from './porch-roof-cover'
 import { porchOnWoundOutline, woundPorchOutline, woundStoredPorch } from './porch-winding'
@@ -82,16 +83,17 @@ function checkParameters(porch: Porch): void {
 function checkFlightSizes(flight: PorchSteps): void {
   checkNumber(flight.width, aboveZero, {
     rule: 'porch/steps-width',
-    message: `The width of steps ${flight.id} must be above 0`,
+    message: 'The width of the steps must be above 0',
   })
   checkNumber(flight.treadDepth, aboveZero, {
     rule: 'porch/steps-tread-depth',
-    message: `The tread depth of steps ${flight.id} must be above 0`,
+    message: 'The tread depth of the steps must be above 0',
   })
   checkNumber(flight.position, () => true, {
     rule: 'porch/steps-position',
-    message: `The position of steps ${flight.id} must be finite`,
+    message: 'The position of the steps must be finite',
   })
+  if (flight.cheekWalls !== undefined) checkCheekWalls(flight.cheekWalls)
 }
 
 function flightEdge(flight: PorchSteps, outline: readonly PorchEdge[]): PorchEdge {
@@ -110,12 +112,12 @@ function checkFlight(flight: PorchSteps, outline: readonly PorchEdge[]): void {
   requireRule(
     edge.kind === 'open',
     'porch/steps-open-edge',
-    `Steps ${flight.id} must stand on an open edge, not the attached edge ${edge.id}`,
+    'The steps must stand on an open edge, not an attached edge',
   )
   requireRule(
     flightLiesWithin(flight, edgeLength(outline, edge)),
     'porch/steps-within-edge',
-    `Steps ${flight.id} must lie within edge ${edge.id}`,
+    'The steps must lie within their edge of the porch',
   )
 }
 
@@ -174,12 +176,12 @@ function checkSupportedExtent(porch: Porch): void {
   requireRule(
     cornersOf(porch.outline).every(withinSupportedExtent),
     'porch/supported-extent',
-    `Porch ${porch.id} leaves the supported extent of ${SUPPORTED_EXTENT_MM} mm`,
+    `The porch leaves the supported extent of ${SUPPORTED_EXTENT_MM} mm`,
   )
 }
 
 function checkRoofSides(porch: Porch, sides: readonly PorchRoofSide[]): void {
-  const kindsById = new Map(porch.outline.map((edge) => [edge.id, porchRoofEdge(edge).kind]))
+  const kindsById = new Map(porch.outline.map((edge) => [edge.id, roofEdgeKindOf(edge)]))
   requireRule(
     sides.every(({ edgeIds, kind }) => edgeIds.every((edgeId) => kindsById.get(edgeId) === kind)),
     'porch/roof-side-kind',
@@ -191,7 +193,7 @@ function checkRoofCover(porch: Porch, bodies: readonly Roof[]): void {
   requireRule(
     porch.roof === undefined || roofCoversEveryEdge(porch, bodies),
     'porch/roof-cover',
-    `Porch ${porch.id} has an edge with no roof body: the outline is too thin there to give a roof`,
+    'The porch has an edge with no roof body: the outline is too thin there to give a roof',
   )
 }
 
@@ -264,7 +266,7 @@ export function porchWithSteps(porch: Porch, steps: readonly PorchSteps[]): Porc
   return checkedPorch({ ...woundStoredPorch(porch), steps: [...steps] })
 }
 
-/** The porch with the six parameters replaced, checked. A parameter left out leaves no key. */
+/** The porch with the parameters replaced, checked. A parameter left out leaves no key. */
 export function porchWithParameters(porch: Porch, parameters: PorchParameters): Porch {
   const kept = Object.entries(porch).filter(([key]) => !(key in PARAMETER_KEY_FLAGS))
   const given = PARAMETER_KEYS.filter((key) => key in parameters).map((key) => [

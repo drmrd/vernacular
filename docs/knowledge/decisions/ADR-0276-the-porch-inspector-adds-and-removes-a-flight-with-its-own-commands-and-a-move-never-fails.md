@@ -121,7 +121,9 @@ sentence in one `role="alert"` paragraph, and the next accepted change clears it
 - The starting values are constants in `core/`. #1515 replaces them with the preset of the floor's
   period, and the inspector then reads the preset and not the constants.
 - A rule's sentence still names a flight by its stored id. A sentence that names it by its side
-  needs a change in `core/porch/porch-rules.ts` and is on the follow-up list.
+  needs a change in `core/porch/porch-rules.ts` and is on the follow-up list. Note, 2026-12-24:
+  the sentences now say "the steps" and hold no id
+  ([[ADR-0303-the-gable-button-leaves-an-end-that-runs-into-another-roof-hipped-and-a-lower-roof-is-drawn-under-the-floor-above]]).
 
 ## Alternatives considered
 

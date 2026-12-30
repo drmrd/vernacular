@@ -4,7 +4,7 @@ import type { AssumedUnit, UnitPreferences, UnitSystem } from '../../core'
 import { Field, Segmented, type SegmentedOption } from '../design-system'
 import type { CommitOutcome } from './rejection-message'
 import { ENTRY_UNITS, useLengthEntry } from './use-length-entry'
-import { useLiveEdit, type ApplyCommand } from './use-live-edit'
+import { useLiveEdit, type ApplyCommand, type LiveEdit } from './use-live-edit'
 import type { LiveEntryEdit } from './use-live-entry'
 
 function entryOptions(system: UnitSystem): SegmentedOption[] {
@@ -128,15 +128,45 @@ export type LiveLengthFieldProps = Omit<
 > & {
   /** Sends the command for a value through `apply`, as the content of this field's own edit. */
   onApplyMm: (mm: number, apply: ApplyCommand) => CommitOutcome
+  /**
+   * Runs after Enter, a blur, a press on the unit picker, or Escape ended the edit. It does not run
+   * for a refused Enter, which leaves the edit open, nor when an unmount or another write ends the
+   * edit.
+   */
+  onEditEnd?: ((end: EditEnd) => void) | undefined
+}
+
+/** How a live edit ended: as one undo step, or discarded by Escape. */
+export type EditEnd = 'committed' | 'canceled'
+
+function reportingEnd(
+  liveEdit: LiveEdit,
+  onEditEnd: LiveLengthFieldProps['onEditEnd'],
+): LiveEntryEdit {
+  return {
+    commit() {
+      const outcome = liveEdit.commit()
+      onEditEnd?.('committed')
+      return outcome
+    },
+    cancel() {
+      liveEdit.cancel()
+      onEditEnd?.('canceled')
+    },
+  }
 }
 
 /** A length field that holds its own live edit, so the project follows the value while it is typed. */
-export function LiveLengthField({ onApplyMm, ...field }: LiveLengthFieldProps): ReactElement {
+export function LiveLengthField({
+  onApplyMm,
+  onEditEnd,
+  ...field
+}: LiveLengthFieldProps): ReactElement {
   const liveEdit = useLiveEdit()
   return (
     <LengthField
       {...field}
-      liveEdit={liveEdit}
+      liveEdit={reportingEnd(liveEdit, onEditEnd)}
       onCommitMm={(mm) => onApplyMm(mm, liveEdit.apply)}
     />
   )

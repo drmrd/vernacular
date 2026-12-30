@@ -3,6 +3,7 @@ import { expect } from 'vitest'
 
 import {
   createFloor,
+  flightBlocks,
   pointInPolygon,
   porchSceneNode,
   type Point,
@@ -114,6 +115,12 @@ const distanceBetween = (a: PlanVertex, b: PlanVertex): number =>
 const nearestDistance = (vertex: PlanVertex, among: PlanVertex[]): number =>
   Math.min(...among.map((other) => distanceBetween(vertex, other)))
 
+/** The corners of the upright blocks of a flight, at the bottom and the top of each. */
+export const blockCorners = (flight: PorchSceneNode['flights'][number]): PlanVertex[] =>
+  flightBlocks(flight).flatMap(({ footprint, bottom, top }) =>
+    [bottom, top].flatMap((height) => footprint.map(({ x, y }) => ({ x, y, height }))),
+  )
+
 /** Every vertex sits on a corner and every corner has a vertex: the mesh is the boxes of those corners. */
 export const expectMeshOnCorners = (mesh: THREE.Mesh, corners: PlanVertex[]): void => {
   const vertices = planVerticesOf(mesh)
@@ -128,8 +135,31 @@ export const expectMeshOnCorners = (mesh: THREE.Mesh, corners: PlanVertex[]): vo
 /** The texture coordinates of a mesh, two numbers for each vertex. */
 export const uvsOf = (mesh: THREE.Mesh): ArrayLike<number> => mesh.geometry.getAttribute('uv').array
 
+/** The vertex positions of a mesh, three numbers for each vertex. */
+export const positionsOf = (mesh: THREE.Mesh): number[] =>
+  Array.from(mesh.geometry.getAttribute('position').array)
+
 /** The plan direction a vertical face with this world normal looks toward. */
 export const planFacing = (normal: THREE.Vector3): Point => ({ x: normal.x, y: 0 - normal.z })
+
+/**
+ * The area of the upright triangles that reach above `height`, summed by the plan y they face. On
+ * the south edge of the sample porch a climber looks toward the porch from a smaller y.
+ */
+export const areaByFacingAbove = (mesh: THREE.Mesh, height: number) => {
+  const normals = triangleNormals(mesh)
+  const areas = { towardClimber: 0, towardPorch: 0 }
+  triangleIndicesOf(mesh).forEach((corners, triangle) => {
+    const points = corners.map((vertex) => vertexOf(mesh, vertex))
+    if (points.every(({ y }) => y <= height + UPRIGHT_TOLERANCE)) return
+    const facing = planFacing(normals[triangle]!)
+    expect(facing.x).toBeCloseTo(0, PORCH_PRECISION)
+    expect(Math.abs(facing.y)).toBeCloseTo(1, PORCH_PRECISION)
+    const side = facing.y < 0 ? 'towardClimber' : 'towardPorch'
+    areas[side] += new THREE.Triangle(...points).getArea()
+  })
+  return areas
+}
 
 /** The texture coordinates of one vertex of a mesh. */
 export const uvOfVertex = (mesh: THREE.Mesh, vertex: number): [number, number] => {

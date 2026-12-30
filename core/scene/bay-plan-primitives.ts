@@ -11,7 +11,6 @@ function headLine(from: Point, to: Point): PlanPrimitive {
     points: [from, to],
     layer: 'aboveWalls',
     style: HEAD_STYLE,
-    staysWithoutRoofLines: true,
   }
 }
 

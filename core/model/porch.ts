@@ -1,4 +1,4 @@
-import type { Roof, RoofEdgeKind, RoofProfile } from './roof'
+import type { BoxGutter, Roof, RoofEdgeKind, RoofProfile } from './roof'
 import type { Extensions, Point } from './types'
 
 /** `attached` runs along the house. `open` faces the yard. */
@@ -14,6 +14,12 @@ export interface PorchEdge {
   kind: PorchEdgeKind
   /** Overrides the roof edge kind. Absent: `attached` gives `abutting`, `open` gives `eave`. */
   roofEdge?: RoofEdgeKind
+  /**
+   * The gutter set into the top of the porch roof along the eave of this edge. Absent means no
+   * gutter. Read only when the edge is `open` and its roof edge kind is `eave`, and only on the
+   * first edge of the edges that share one roof slope.
+   */
+  gutter?: BoxGutter
 }
 
 export interface PorchSupports {
@@ -27,6 +33,17 @@ export interface PorchSupports {
   pierWidth: number
 }
 
+/** `sloped` goes down with the treads. `level` keeps its height out to the foot. */
+export type PorchCheekWallTop = 'sloped' | 'level'
+
+export interface PorchCheekWalls {
+  top: PorchCheekWallTop
+  /** Millimeters from the front edges of the treads to the top of a sloped wall, or from the top tread to the top of a level one. No wall stands above the deck. */
+  height: number
+  /** Millimeters across a wall, inside the width of the flight. A wall takes up at most a quarter of that width. */
+  thickness: number
+}
+
 export interface PorchSteps {
   id: string
   edgeId: string
@@ -34,6 +51,10 @@ export interface PorchSteps {
   position: number
   width: number
   treadDepth: number
+  /** PorchMaterial id of the flight. Absent: wood. */
+  material?: string
+  /** The low walls at both sides of the flight. Absent means none. */
+  cheekWalls?: PorchCheekWalls
 }
 
 export interface PorchRailing {
@@ -55,6 +76,8 @@ export interface Porch {
   outline: PorchEdge[]
   /** How far the deck surface sits below the host floor's finished floor. */
   deckDrop: number
+  /** PorchMaterial id of the deck. Absent: wood. */
+  deckMaterial?: string
   /** Beam top and roof plate above the host floor's finished floor. Absent: its wall height. */
   plateHeight?: number
   /** Ties an open edge to the house by a column at the wall or a ledger board on it. Absent means `column`. */
@@ -77,5 +100,5 @@ export function isPorch(source: Roof | Porch): source is Porch {
 /** The parameters of a porch that a parameters edit replaces. The rest of the porch stays. */
 export type PorchParameters = Pick<
   Porch,
-  'deckDrop' | 'plateHeight' | 'wallTie' | 'supports' | 'railing' | 'roof'
+  'deckDrop' | 'plateHeight' | 'wallTie' | 'supports' | 'railing' | 'roof' | 'deckMaterial'
 >

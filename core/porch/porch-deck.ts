@@ -3,6 +3,7 @@ import { convexParts } from '../geometry/convex-parts'
 import { polygonArea } from '../geometry/polygon'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
+import { porchMaterialFor, type PorchMaterialId } from '../registries/porch-materials'
 import {
   PORCH_APRON_SETBACK_MM,
   PORCH_DECK_SETBACK_MM,
@@ -24,6 +25,8 @@ export interface PorchDeck {
   parts: Point[][]
   top: number
   bottom: number
+  /** The material the deck resolves to. Always one this build knows. */
+  material: PorchMaterialId
 }
 
 /** The wall below the deck on one open edge, behind the pier faces, from the deck bottom to the base. */
@@ -40,20 +43,25 @@ function piersRiseThroughDeck(porch: Porch, levels: PorchLevels): boolean {
   return levels.base === levels.grade && columnsStandOnPiers(porch, levels)
 }
 
-export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
-  const outline = cornersOf(porch.outline)
-  const edge = piersRiseThroughDeck(porch, levels)
+/** The corners of `PorchDeck.edge`, one for each corner of the outline and in the same order. */
+export function solidDeckEdge(porch: Porch, levels: PorchLevels): Point[] {
+  return piersRiseThroughDeck(porch, levels)
     ? setBackCorners(porch, {
         setback: PORCH_DECK_SETBACK_MM,
         wallLap: PORCH_DECK_WALL_LAP_MM,
       })
-    : outline
+    : cornersOf(porch.outline)
+}
+
+export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
+  const edge = solidDeckEdge(porch, levels)
   return {
-    outline,
+    outline: cornersOf(porch.outline),
     edge,
     parts: convexParts(edge),
     top: levels.deckTop,
     bottom: levels.deckBottom,
+    material: porchMaterialFor(porch.deckMaterial).id,
   }
 }
 

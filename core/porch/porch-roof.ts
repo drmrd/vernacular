@@ -6,9 +6,26 @@ export function defaultRoofEdgeKind(edge: PorchEdge): RoofEdgeKind {
   return edge.kind === 'attached' ? 'abutting' : 'eave'
 }
 
-/** The roof edge of a porch edge: its own kind, else abutting for an attached edge and eave for an open one. */
+export function roofEdgeKindOf(edge: PorchEdge): RoofEdgeKind {
+  return edge.roofEdge ?? defaultRoofEdgeKind(edge)
+}
+
+/**
+ * Whether the edge can have a gutter. An attached edge cannot, even when it stores the kind `eave`:
+ * its trough would run along the house wall.
+ */
+export function isOpenEave(edge: PorchEdge): boolean {
+  return edge.kind === 'open' && roofEdgeKindOf(edge) === 'eave'
+}
+
+/**
+ * The roof edge of a porch edge: its own kind, else abutting for an attached edge and eave for an
+ * open one. An open eave carries its gutter.
+ */
 export function porchRoofEdge(edge: PorchEdge): RoofEdge {
-  return { id: edge.id, start: edge.start, kind: edge.roofEdge ?? defaultRoofEdgeKind(edge) }
+  const roofEdge: RoofEdge = { id: edge.id, start: edge.start, kind: roofEdgeKindOf(edge) }
+  if (edge.gutter !== undefined && isOpenEave(edge)) roofEdge.gutter = edge.gutter
+  return roofEdge
 }
 
 /** A roof body with the values that every body of a porch shares, on the given outline. */

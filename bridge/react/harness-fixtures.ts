@@ -31,6 +31,7 @@ import { PORCH_GHOST_HARNESS_FIXTURES } from './porch-ghost-harness-fixtures'
 import { PORCH_HARNESS_FIXTURES } from './porch-harness-fixtures'
 import { INSIDE_CORNER_PORCH_HARNESS_FIXTURES } from './inside-corner-porch-harness-fixtures'
 import { PORCH_MANSARD_HARNESS_FIXTURES } from './porch-mansard-harness-fixtures'
+import { PORCH_STONE_STEPS_HARNESS_FIXTURES } from './porch-stone-steps-harness-fixtures'
 import { ROOF_HARNESS_FIXTURES } from './roof-harness-fixtures'
 import { SHED_ROOF_PORCH_HARNESS_FIXTURES } from './shed-roof-porch-harness-fixtures'
 import { STORY_JOINT_HARNESS_FIXTURES } from './story-joint-harness-fixtures'
@@ -348,6 +349,7 @@ export const HARNESS_FIXTURES = {
   ...PORCH_GHOST_HARNESS_FIXTURES,
   ...INSIDE_CORNER_PORCH_HARNESS_FIXTURES,
   ...PORCH_MANSARD_HARNESS_FIXTURES,
+  ...PORCH_STONE_STEPS_HARNESS_FIXTURES,
   ...CANTED_BAY_HARNESS_FIXTURES,
   ...BAY_AND_BOW_HARNESS_FIXTURES,
   ...EVERY_ROOF_HARNESS_FIXTURES,

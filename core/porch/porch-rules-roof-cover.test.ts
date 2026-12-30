@@ -4,7 +4,8 @@ import { wrapAroundPorch } from './porch-inside-corner-samples-test-support'
 import { checkedPorch } from './porch-rules'
 
 const THIN_PORCH_ID = 'porch-thin'
-const NO_ROOF_BODY = `Porch ${THIN_PORCH_ID} has an edge with no roof body: the outline is too thin there to give a roof`
+const NO_ROOF_BODY =
+  'The porch has an edge with no roof body: the outline is too thin there to give a roof'
 
 /** An L of open edges: a south arm 2000 deep, or 1 mm deep, and a west arm `westWidth` wide. */
 function lPorch({ southDepth, westWidth }: { southDepth: number; westWidth: number }): Porch {

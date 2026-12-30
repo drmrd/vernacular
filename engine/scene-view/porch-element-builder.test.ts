@@ -4,11 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { PORCH_KIND_ID } from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildPorchDeck } from '../scene/porch-deck-builder'
-import { samplePorchNode } from '../scene/porch-node-test-support'
+import { meshesDrawnWith, samplePorchNode } from '../scene/porch-node-test-support'
 import { buildPorchRailing } from '../scene/porch-railing-builder'
 import { buildPorchSteps } from '../scene/porch-steps-builder'
 import { buildPorchSupports } from '../scene/porch-support-builder'
 import { buildPorchCover } from '../scene/porch-cover-builder'
+import { materialNameOf, RecordingProvider } from '../scene/recording-provider-test-support'
+import { paintOf } from '../scene/roof-node-test-support'
 import { meshesOf } from '../scene/opening-motion-test-support'
 
 import { floorContext, onlyObject, structureOf } from './element-builder-test-support'
@@ -40,6 +42,36 @@ describe('porchBuilder', () => {
       expect(meshesOf(group).length).toBeGreaterThan(0)
       expect(structureOf(group)).toEqual(structureOf(expected[index]!))
     })
+  })
+
+  it('draws the base of a wood deck with the finish of the trim that the paint holds', () => {
+    const node = samplePorchNode()
+    const context = {
+      ...floorContext(new RecordingProvider()),
+      paint: paintOf(node.surfaces.trim),
+    }
+
+    const object = onlyObject(porchBuilder.reconcile([node], context, undefined))
+
+    const deck = object.children[0] as THREE.Group
+    const [, ...base] = meshesOf(deck)
+    expect(base.length).toBeGreaterThan(0)
+    expect(meshesDrawnWith(deck, materialNameOf('trim', node.surfaces.trim))).toEqual(base)
+  })
+
+  it('draws each flight with the finish of the steps that the paint holds', () => {
+    const node = samplePorchNode()
+    const context = {
+      ...floorContext(new RecordingProvider()),
+      paint: paintOf(node.surfaces.steps),
+    }
+
+    const object = onlyObject(porchBuilder.reconcile([node], context, undefined))
+
+    const steps = object.children[3] as THREE.Group
+    const flights = meshesOf(steps)
+    expect(flights.length).toBeGreaterThan(0)
+    expect(meshesDrawnWith(steps, materialNameOf('decking', node.surfaces.steps))).toEqual(flights)
   })
 
   it('marks the object as the porch element and as the entity of that porch', () => {

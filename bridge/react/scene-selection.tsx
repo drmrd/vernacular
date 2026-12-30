@@ -64,6 +64,8 @@ type WallFaceRef = Extract<SurfaceRef, { kind: 'wall-face' }>
 // The first click on a roof paints the whole roof. A click on the already selected roof keeps the
 // picked plane while the covering or a part of it is the target, or while nothing is, and paints the
 // whole roof otherwise. A gable side and the trim are whole surfaces, so any click on them keeps them.
+// A porch is often already selected by its deck when the user reaches for its roof, so being selected
+// is not enough to aim at one plane of the roof (ADR-0301).
 function paintTargetFor(
   surface: SurfaceRef,
   { element, point }: Pick<ScenePick, 'element' | 'point'>,

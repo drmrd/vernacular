@@ -2,8 +2,9 @@ import type { Porch, PorchEdge, PorchRoof } from '../model/porch'
 import type { RoofEdge, RoofEdgeKind } from '../model/roof'
 import type { PeriodId } from '../model/types'
 import { edgeKindsForForm, roofFormOf, roofFormsFor, type RoofForm } from '../roof/roof-form'
+import { withoutGutter } from '../roof/stray-gutters'
 import { porchMansardRoof, porchPlainRoof } from './porch-mansard-roof'
-import { defaultRoofEdgeKind, porchRoof, porchRoofEdge } from './porch-roof'
+import { defaultRoofEdgeKind, isOpenEave, porchRoof } from './porch-roof'
 import type { PorchRoofSide } from './porch-roof-bodies'
 import { woundStoredPorch } from './porch-winding'
 
@@ -12,9 +13,14 @@ function edgesOfOneBody(porch: Porch): RoofEdge[] | undefined {
   return porchRoof(woundStoredPorch(porch))?.outline
 }
 
-/** An edge with the roof edge kind, which is stored only where it is not the default of the edge. */
+/**
+ * An edge with the roof edge kind, which is stored only where it is not the default of the edge. A
+ * gutter left on an edge that is no open eave reads as absent, so it does not come back when the
+ * edge becomes an eave.
+ */
 function withRoofEdgeKind(edge: PorchEdge, kind: RoofEdgeKind): PorchEdge {
-  const changed: PorchEdge = { ...edge, roofEdge: kind }
+  const kept = isOpenEave(edge) ? edge : withoutGutter(edge)
+  const changed: PorchEdge = { ...kept, roofEdge: kind }
   if (kind === defaultRoofEdgeKind(edge)) delete changed.roofEdge
   return changed
 }
@@ -34,7 +40,7 @@ export function porchRoofFormOf(porch: Porch): RoofForm | 'mixed' {
   const edges = edgesOfOneBody(porch)
   if (edges !== undefined) return roofFormOf(edges)
   const openEdges = porch.outline.filter((edge) => edge.kind === 'open')
-  return openEdges.every((edge) => porchRoofEdge(edge).kind === 'eave') ? 'hip' : 'mixed'
+  return openEdges.every(isOpenEave) ? 'hip' : 'mixed'
 }
 
 /**

@@ -21,6 +21,7 @@ import {
   PORCH_KIND_ID,
   porchPlacement,
   withNewPorchSteps,
+  type Bay,
   type Point,
   type Porch,
   type PorchSteps,
@@ -117,9 +118,17 @@ export function frontPorchWithItsWestSideFull(): Porch {
   return { ...porch, steps: [...porch.steps, ...westSideFlights(porch)] }
 }
 
+interface ProjectHeld {
+  readonly upperFloor: boolean
+  readonly porchFloorId: string
+  readonly walls: Wall[]
+  readonly bays: Bay[]
+  readonly units: UnitSystem
+}
+
 function projectHolding(
   porch: Porch | undefined,
-  { upperFloor, walls, units }: { upperFloor: boolean; walls: Wall[]; units: UnitSystem },
+  { upperFloor, porchFloorId, walls, bays, units }: ProjectHeld,
 ): Project {
   const project = createEmptyProject({
     name: 'House',
@@ -127,11 +136,19 @@ function projectHolding(
     units,
     appVersion: '0.0.0',
   })
-  const ground = createFloor('Ground', { id: GROUND_FLOOR_ID, walls })
-  project.floors = [porch === undefined ? ground : { ...ground, porches: [porch] }]
-  if (upperFloor) {
+  const ground = {
+    ...createFloor('Ground', { id: GROUND_FLOOR_ID, walls }),
+    ...(bays.length === 0 ? {} : { bays }),
+  }
+  project.floors = [ground]
+  if (upperFloor || porchFloorId === UPPER_FLOOR_ID) {
     const elevation = ground.defaultCeilingHeight
     project.floors.push(createFloor('Upper', { id: UPPER_FLOOR_ID, elevation }))
+  }
+  if (porch !== undefined) {
+    project.floors = project.floors.map((floor) =>
+      floor.id === porchFloorId ? { ...floor, porches: [porch] } : floor,
+    )
   }
   return project
 }
@@ -237,6 +254,11 @@ function markedSidesOf(probed: Probed): Side[] {
 export interface MountSelectedPorchOptions {
   /** Adds an empty floor above the ground floor, for a test that changes the active floor. */
   readonly upperFloor?: boolean
+  /**
+   * The floor the porch stands on, which is the active one, by default the ground floor. The id of
+   * the upper floor adds that floor too.
+   */
+  readonly porchFloorId?: typeof GROUND_FLOOR_ID | typeof UPPER_FLOOR_ID
   /** The porch comes in by an `addPorch` command, so one undo takes it away again. */
   readonly addedByCommand?: boolean
   /** The inspector sits in a pane of the app frame that unmounts its children when it collapses. */
@@ -248,43 +270,58 @@ export interface MountSelectedPorchOptions {
   readonly scenePane?: boolean
   /** The walls of the ground floor, by default those of the invented rectangular story. */
   readonly walls?: Wall[]
+  /** The bay windows of the ground floor, by default none. */
+  readonly bays?: Bay[]
   /** The units of the project, by default metric. */
   readonly units?: UnitSystem
 }
 
 /**
+ * A session over the invented story that holds `porch` on the floor the options name, with the id
+ * of that floor.
+ */
+function sessionHolding(
+  porch: Porch,
+  {
+    upperFloor = false,
+    porchFloorId = GROUND_FLOOR_ID,
+    addedByCommand = false,
+    walls = rectangleWalls(),
+    bays = [],
+    units = 'metric',
+  }: MountSelectedPorchOptions,
+) {
+  const held = { upperFloor, porchFloorId, walls, bays, units }
+  const session = createEditorSession(projectHolding(addedByCommand ? undefined : porch, held))
+  if (addedByCommand) session.dispatch(addPorch(porchFloorId, porch))
+  return { session, porchFloorId }
+}
+
+/**
  * The tool rail, the inspector, the plan under its view toggle, and the active tool's name over the invented story,
- * holding `porch` on the ground floor with that porch selected.
+ * holding `porch` on the ground floor, or on the upper one, with that porch selected.
  */
 export function mountSelectedPorch(
   porch: Porch = frontPorch(),
-  {
-    upperFloor = false,
-    addedByCommand = false,
-    walls = rectangleWalls(),
-    units = 'metric',
-    ...inShell
-  }: MountSelectedPorchOptions = {},
+  options: MountSelectedPorchOptions = {},
 ) {
-  const session = createEditorSession(
-    projectHolding(addedByCommand ? undefined : porch, { upperFloor, walls, units }),
-  )
-  if (addedByCommand) session.dispatch(addPorch(GROUND_FLOOR_ID, porch))
+  const { session, porchFloorId } = sessionHolding(porch, options)
   const sent = recordSentCommands(session)
   const selection = createSelectionStore()
-  const activeFloor = createActiveFloorStore(GROUND_FLOOR_ID)
+  const activeFloor = createActiveFloorStore(porchFloorId)
   const probed: Probed = {}
-  render(shellOver({ session, selection, activeFloor }, probed, inShell))
+  render(shellOver({ session, selection, activeFloor }, probed, options))
   act(() => selection.setSelection([{ kind: PORCH_KIND_ID, id: porch.id }]))
   return {
     session,
     selection,
     porch,
+    porchFloorId,
     /** The commands dispatched since the mount, in order. */
     dispatched: sent.commands,
     /** The porch as the session stores it. */
     storedPorch: (): Porch | undefined =>
-      session.getProject().floors.find((floor) => floor.id === GROUND_FLOOR_ID)?.porches?.[0],
+      session.getProject().floors.find((floor) => floor.id === porchFloorId)?.porches?.[0],
     /** The segments the plan marks right now, normalized as `normalizedSides` does. */
     markedSides: () => markedSidesOf(probed),
     /** The store the 3D pane reads its placement from, which the shell makes. */

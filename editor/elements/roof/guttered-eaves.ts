@@ -1,6 +1,8 @@
 import {
+  boxGutterPresetFor,
   entryRoundingMm,
   sameRoofGutter,
+  type PeriodId,
   type RoofEdge,
   type RoofGutter,
   type UnitSystem,
@@ -21,6 +23,12 @@ export function gutteredEaves(edges: readonly RoofEdge[]): GutteredEave[] {
 export function sharedGutter(eaves: readonly GutteredEave[]): RoofGutter | undefined {
   const gutter = eaves[0]?.gutter
   return eaves.every((eave) => sameRoofGutter(eave.gutter, gutter)) ? gutter : undefined
+}
+
+/** The gutter that the preset of the period gives. */
+export function gutterOfPeriod(period: PeriodId): RoofGutter {
+  const { width, depth, liner } = boxGutterPresetFor(period)
+  return { kind: 'box', width, depth, liner }
 }
 
 /**

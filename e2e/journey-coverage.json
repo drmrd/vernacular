@@ -136,6 +136,11 @@
       "status": "required"
     },
     {
+      "id": "type-both-sides-of-a-box-bay",
+      "title": "types a length for each side of a box bay, reads the room at each step, and undoes the last one",
+      "status": "required"
+    },
+    {
       "id": "set-ground-level",
       "title": "sets the ground level of the site and reads it back after a reload",
       "status": "required"
@@ -168,6 +173,16 @@
     {
       "id": "put-a-mansard-roof-on-a-porch",
       "title": "puts a mansard roof on a porch, edits its values, and keeps them after a reload",
+      "status": "required"
+    },
+    {
+      "id": "choose-porch-materials",
+      "title": "chooses masonry for a porch deck and for one flight, and keeps both after a reload",
+      "status": "required"
+    },
+    {
+      "id": "build-stone-porch-steps",
+      "title": "makes a flight of porch steps stone with level cheek walls, and keeps them after a reload",
       "status": "required"
     },
     {
@@ -228,6 +243,16 @@
     {
       "id": "clad-a-base",
       "title": "adds a base in brick to the outside of a story, and keeps it after a reload",
+      "status": "required"
+    },
+    {
+      "id": "keep-porch-steps-clear-of-a-bay",
+      "title": "moves porch steps clear of a bay window, says so, and refuses an edge with no free place",
+      "status": "required"
+    },
+    {
+      "id": "finish-a-porch",
+      "title": "gives the columns and the roof of a porch their own finishes and keeps them after a reload",
       "status": "required"
     }
   ]

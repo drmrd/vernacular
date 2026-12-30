@@ -43,6 +43,7 @@ export const FURNITURE_AREA: Area = { from: { x: 39000, y: -1000 }, to: { x: 410
 export const DIMENSION_AREA: Area = { from: { x: 59000, y: -1000 }, to: { x: 62000, y: 1000 } }
 
 export const MARKER_ORIGIN: Record<PlanLayer, Point> = {
+  belowRooms: { x: 66000, y: 0 },
   belowWalls: { x: 70000, y: 0 },
   atWalls: { x: 74000, y: 0 },
   aboveWalls: { x: 78000, y: 0 },
@@ -77,7 +78,7 @@ export function markerArea(layer: PlanLayer): Area {
 }
 
 export const ONE_MARKER_PER_LAYER = (
-  ['belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const
+  ['belowRooms', 'belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const
 ).map(marker)
 
 export const DOOR_NODE = sceneNode<OpeningSceneNode>({

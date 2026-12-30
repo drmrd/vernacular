@@ -181,31 +181,51 @@ surface of the format.
   stays in the Document until a command changes the outline, the edge kinds, the gutters, or the
   parameters of the roof, which removes it.
 - **Porch**: `id`, an `outline`, `deckDrop`, and a `steps` list, with an optional `name`,
-  `plateHeight`, `wallTie`, `supports`, `railing`, `roof`, and `extensions`. The `outline` is a
-  loop of at least three edges, stored counterclockwise, that is convex, or right-angled with one
-  or more inside corners and no crossing (schema version 19, revision 3; ADR-0281). Revision 3
+  `deckMaterial`, `plateHeight`, `wallTie`, `supports`, `railing`, `roof`, and `extensions`. The
+  `outline` is a loop of at least three edges, stored counterclockwise, that is convex, or
+  right-angled with one or more inside corners and no crossing (schema version 19, revision 3;
+  ADR-0281). Revision 3
   changes only the description of this field. Each edge has an `id`, a `start` corner in plan
   millimeters (the edge runs to the next edge's start), and a `kind` of `attached` (along the
   house) or `open` (facing the yard), with an optional `roofEdge` of `eave`, `gable`, or
   `abutting` that overrides the roof edge kind (absent: `abutting` for an attached edge and `eave`
-  for an open one). `deckDrop` is how far the deck surface sits below the finished floor of the
-  floor that holds the porch. `plateHeight` is the height of the beam top and the roof plate above
-  that finished floor, and a missing `plateHeight` means that floor's `defaultCeilingHeight`. It
-  applies with a roof or without one. `wallTie` is `column` or `ledger` and says how an open edge
-  meets an attached edge: on a column set in from the wall, or on a ledger at it. A missing
-  `wallTie` means `column`. `supports` has a `shape` of `round` or `square`, a `columnWidth`, a
+  for an open one). An `open` edge whose roof edge kind is `eave` may also have a `gutter`, with
+  the shape and the rules of the `gutter` of a roof edge (schema version 19, revision 13;
+  ADR-0307). A writer leaves `gutter` out of an edge that has none. `deckDrop` is how far the deck
+  surface sits below the finished floor of the floor that holds the porch. `deckMaterial` is the
+  registry id of what the deck is made of, `wood`, `masonry`, or `stone` in the built-in registry of
+  porch materials (schema version 19, revision 13; ADR-0302). The schema does not list the ids. A
+  missing `deckMaterial` means `wood`, and a reader draws an id that it does not know as wood and
+  keeps the id when it saves. An application at revision 12 or lower keeps the material of the deck
+  and of each flight and draws them all as wood. `plateHeight` is the height of the beam top and the
+  roof plate above that finished floor, and a missing `plateHeight` means that floor's
+  `defaultCeilingHeight`. It applies with a roof or without one. `wallTie` is `column` or `ledger`
+  and says how an open edge meets an attached edge: on a column set in from the wall, or on a ledger
+  at it. A missing `wallTie` means `column`. `supports` has a `shape` of `round` or `square`, a
+  `columnWidth`, a
   `maximumSpacing`, a `pierHeight`, and a `pierWidth`. A porch with no `supports` has no columns,
   piers, or beam. `railing` has a `height`, and a porch with no `railing` has none. Each entry of
   `steps` has an `id`, an `edgeId`, a `position` along that edge to the center of the flight, a
-  `width`, and a `treadDepth`. `roof` has a `pitch` and an `overhang`, and a porch with no `roof`
-  is an open deck. `roof` may also have a `profile`, with the shape and the rules of the
-  `profile` of a Roof (schema version 19, revision 4; ADR-0290). The roof of a porch with a
-  convex `outline` is the one roof body that these fields give. The roof of a porch with inside corners is one roof body for each maximal rectangle
+  `width`, and a `treadDepth`, with an optional `material`: the registry id of what the flight is
+  made of, under the rules of `deckMaterial` (revision 13). It does not follow the deck, so a flight
+  with no `material` is wood on a masonry deck too. A flight may also have `cheekWalls`, the low
+  walls at both of its sides (schema version 19, revision 13; ADR-0311), with a `top` of `sloped` or
+  `level`, a `height`, and a `thickness`. A sloped wall goes down with the treads, and its `height`
+  is measured from their front edges. A level wall keeps one height out to the foot, and its `height`
+  is measured from the top tread. A reader draws no wall above the deck and none thicker than a
+  quarter of the `width`, which includes the walls. A flight with no `cheekWalls` has none. A wood
+  flight keeps the ones it stores and draws none, and an application at revision 12 or lower does the
+  same for every flight. `roof` has a `pitch` and an `overhang`, and a
+  porch with no `roof` is an open deck. `roof` may also have a `profile`, with the shape and the
+  rules of the `profile` of a Roof (schema version 19, revision 4; ADR-0290). The roof of a porch
+  with a convex `outline` is the one roof body that these fields give. The roof of a porch with
+  inside corners is one roof body for each maximal rectangle
   of the `outline`, a rectangle inside it that cannot grow on any side. A rectangle with a side
   that lies along an `attached` edge and an `open` edge is divided where the wall ends, into a part
   along the wall and a part along the open edge, so that no side of a roof body lies along both. A
   body side along `open` edges takes their roof edge kind and the `id` of the first of them, counted
-  counterclockwise. Each body has the porch
+  counterclockwise. The `gutter` of that first edge is the gutter of the whole side, and a `gutter`
+  on a later edge of the side is kept but not read. Each body has the porch
   `id` as its roof id, so its rules are the roof rules. A writer leaves `porches` out of a floor
   with no porch, and the schema refuses unknown keys on a porch (schema version 18, revision 5;
   ADR-0245, ADR-0259). The schema checks the types and keys of a porch and no more. The commands
@@ -219,7 +239,8 @@ surface of the format.
   `deckDrop` is 0 or more. In `supports`, `columnWidth`, `maximumSpacing`, and `pierWidth` are
   above 0, and `pierHeight` is 0 or more. `plateHeight` and `railing.height`, when present, are
   above 0. A flight's `width` and `treadDepth` are above 0, and a flight stands on an `open` edge
-  and lies within it. Two flights on one edge do not overlap. Each roof body of the porch must
+  and lies within it. In `cheekWalls`, `height` is 0 or more and `thickness` is above 0, on a flight
+  of any material. Two flights on one edge do not overlap. Each roof body of the porch must
   meet the roof rules, and `open` edges that lie along one side of a roof body must have the same
   roof edge kind. A command that adds a porch or sets its parameters also refuses a pier top at or
   above the bottom of the beam. When `supports` is present, the outline moved inward by half of
@@ -231,14 +252,25 @@ surface of the format.
   the rules is refused. The porch id rule is the exception, because only the command that adds a
   porch or a roof checks it. The application reads a clockwise outline as the same loop wound
   counterclockwise, each edge keeping its `id` and `kind` and each flight keeping its place in
-  plan, and a command that changes the porch stores that counterclockwise form.
+  plan, and a command that changes the porch stores that counterclockwise form. A gutter on an
+  `attached` edge, or on an edge whose roof edge kind is not `eave`, is read as absent and does not
+  cost the porch its geometry. The field stays in the Document until a command changes the outline,
+  the roof form, or the gutters of the porch, which removes it. A porch with no `roof` keeps the
+  gutters of its open eaves and shows none. An application at revision 12 or lower reads a Document
+  with a gutter on a porch edge tolerantly (section 7). It draws the porch without the gutter and
+  keeps the field when it saves.
 - **Bay**: a bay window on one wall of its floor. It has `id`, `type` (a bay type registry id),
   `hostWallId`, `position` (millimeters from the start of the host wall to the middle of the bay),
   `side` (`positive` is the left of the wall from its start to its end), `width`, and `depth`.
   `width` is the distance between the two points where the bay meets the centerline of the host
   wall, and `depth` is the distance from that centerline to the centerline of the front. The
-  optional fields are `sideAngle`, `endSideAngle`, `segments`, `support`, `headHeight`,
-  `wallThickness`, `glazing`, `facets`, and `extensions`. `sideAngle` is the angle in degrees
+  optional fields are `endDepth`, `sideAngle`, `endSideAngle`, `segments`, `support`, `headHeight`,
+  `wallThickness`, `glazing`, `facets`, and `extensions`. `endDepth` is the depth of a canted or box
+  bay at the side nearer the end of the wall, and `depth` is then its depth at the other side. The
+  front runs between the two, at an angle to the wall when they differ. A missing `endDepth` means
+  that both sides have `depth`, and a bow ignores the field (schema version 19, revision 13;
+  ADR-0300). A reader at revision 12 or below draws the front parallel to the wall at `depth`.
+  `sideAngle` is the angle in degrees
   between a side of a canted bay and the host wall, and `endSideAngle` replaces it for the side
   nearer the end of the wall. `segments` is the facet count of a bow. `support` is `bracket` for an
   oriel. A missing `headHeight` means that the bay is open to the ceiling, and a missing
@@ -261,9 +293,10 @@ surface of the format.
   derives them. A writer leaves `bays` out of a floor with no bay (schema version 19, revision 5;
   ADR-0280). The schema checks the types and keys of a bay and no more. The commands hold these
   rules. A bay id is unique among the bays of the Document. The bay is at least 600 mm wide and 150
-  mm deep, and both its ends lie at least the stored `thickness` of the host wall from the ends of
-  that wall. Each angle of a canted bay is from 15 to 89 degrees, and its front is at least 300 mm
-  long. On its wall, the bay overlaps no opening and no other bay, and no other wall meets the host
+  mm deep at each side, and both its ends lie at least the stored `thickness` of the host wall from the ends of
+  that wall. Each angle of a canted bay is from 15 to 89 degrees, and the front of a canted or box bay
+  is at least 300 mm long. That front stands within 30 degrees of the line of the wall, and each side
+  turns at least 15 degrees where it meets the front. On its wall, the bay overlaps no opening and no other bay, and no other wall meets the host
   wall inside it. A facet window that a command sets leaves the jamb free at both ends of its facet.
   A Document that breaks one of these rules still opens and keeps the bay.
 - **Wall**: `id`, `start`, `end`, `thickness`. A wall centerline is a straight segment in

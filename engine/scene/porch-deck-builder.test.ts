@@ -5,11 +5,12 @@ import type { Point, PorchSceneNode } from '../../core'
 import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
 
 import { buildPorchDeck } from './porch-deck-builder'
-import { PORCH_PART_ROLES } from './porch-part-roles'
+import { PORCH_MATERIAL_ROLES } from './porch-material-roles'
 import {
   expectWallFaceUvs,
   meshesDrawnWith,
   planFacing,
+  positionsOf,
   samplePorchNode,
   triangleCenters,
   triangleNormals,
@@ -17,7 +18,7 @@ import {
 } from './porch-node-test-support'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { cornersOf, expectCloseTo, PRECISION } from './roof-node-test-support'
-import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
+import { wallFaceUvs } from './surface-uvs'
 import { meshesOf } from './wall-test-support'
 
 const DECK_TOP = -450
@@ -41,15 +42,12 @@ const TRIM_TILE: SurfaceImagePlacement = {
   floorElevation: UV_FLOOR_ELEVATION,
 }
 
-/** A provider that lays a different tile on the deck role than on trim. */
+/** A provider that lays a different tile on the role of wood than on trim. */
 const tiledProvider = (): RecordingProvider =>
   new RecordingProvider((role: SurfaceRole) => {
-    if (role === PORCH_PART_ROLES.deck) return DECKING_TILE
+    if (role === PORCH_MATERIAL_ROLES.wood) return DECKING_TILE
     return role === 'trim' ? TRIM_TILE : undefined
   })
-
-const positionsOf = (mesh: THREE.Mesh): number[] =>
-  Array.from(mesh.geometry.getAttribute('position').array)
 
 const keysOf = (points: Point[], height: number): string[] =>
   points.map(({ x, y }) => `${x},${y},${height}`).sort()
@@ -146,32 +144,26 @@ describe('buildPorchDeck', () => {
     })
   })
 
-  it('draws the top face with the deck role of the floor surface and carries that surface', () => {
+  it('draws the top face of a wood deck with the wood role of the floor surface and carries that surface', () => {
     const node = samplePorchNode()
 
     const group = buildPorchDeck(node, new RecordingProvider())
     const [top] = meshesOf(group)
 
     expect(
-      meshesDrawnWith(group, materialNameOf(PORCH_PART_ROLES.deck, node.surfaces.floor)),
+      meshesDrawnWith(group, materialNameOf(PORCH_MATERIAL_ROLES.wood, node.surfaces.floor)),
     ).toEqual([top])
     expect(top!.userData.surface).toEqual(node.surfaces.floor)
   })
 
-  it('draws the sides and underside with the trim surface and carries that surface', () => {
+  it('draws the sides and underside of a wood deck in the trim role of the base surface and carries it', () => {
     const node = samplePorchNode()
 
     const group = buildPorchDeck(node, new RecordingProvider())
     const [, sides] = meshesOf(group)
 
-    expect(meshesDrawnWith(group, materialNameOf('trim', node.surfaces.trim))).toContain(sides)
-    expect(sides!.userData.surface).toEqual(node.surfaces.trim)
-  })
-
-  it('writes the texture coordinates of the top face as those of a floor facing up', () => {
-    const [top] = meshesOf(buildPorchDeck(samplePorchNode(), tiledProvider()))
-
-    expectCloseTo(uvsOf(top!), planSurfaceUvs(positionsOf(top!), 'up', DECKING_TILE))
+    expect(meshesDrawnWith(group, materialNameOf('trim', node.surfaces.base))).toContain(sides)
+    expect(sides!.userData.surface).toEqual(node.surfaces.base)
   })
 
   it('writes the texture coordinates of each side as those of a wall face', () => {
@@ -226,14 +218,14 @@ describe('buildPorchDeck aprons', () => {
     }
   })
 
-  it('draws each apron with the trim surface and carries that surface', () => {
+  it('draws each apron of a wood deck in the trim role of the base surface and carries it', () => {
     const node = samplePorchNode()
     const group = buildPorchDeck(node, new RecordingProvider())
 
     for (const apron of node.aprons) {
       const mesh = apronMeshOf(group, apron)
-      expect(meshesDrawnWith(group, materialNameOf('trim', node.surfaces.trim))).toContain(mesh)
-      expect(mesh.userData.surface).toEqual(node.surfaces.trim)
+      expect(meshesDrawnWith(group, materialNameOf('trim', node.surfaces.base))).toContain(mesh)
+      expect(mesh.userData.surface).toEqual(node.surfaces.base)
     }
   })
 

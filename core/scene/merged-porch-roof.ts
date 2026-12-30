@@ -7,6 +7,7 @@ import type { PlacedRoofBody } from '../roof/placed-roof-bodies'
 import type { RoofPoint } from '../roof/roof-body'
 import { joinedCollinearLines } from '../roof/roof-line-segments'
 import type { RoofLine, RoofLineKind } from '../roof/roof-lines'
+import { porchGutterLiners, porchGutters } from './merged-porch-gutters'
 import { porchFascias, porchSoffits } from './porch-eave-boards'
 import type { RoofPlaneNode, RoofSceneNode } from './roof-scene-node'
 
@@ -130,6 +131,8 @@ export function mergedPorchRoof(bodies: readonly PorchBodyNode[]): RoofSceneNode
     soffits: porchSoffits(nodes.flatMap((node) => node.soffits)),
     fascias: porchFascias(nodes.flatMap((node) => node.fascias)),
     eaveEnds: nodes.flatMap((node) => node.eaveEnds),
+    gutters: porchGutters(nodes),
+    gutterLiners: porchGutterLiners(nodes),
     lines: [
       ...joinedCollinearLines(bases.flatMap((base) => linesOfBase(base, { bases, runOns }))),
       ...runOns.flatMap(({ node }) => linesBetweenPlanes(node)),

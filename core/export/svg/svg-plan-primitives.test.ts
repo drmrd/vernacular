@@ -112,6 +112,7 @@ describe('renderPlanPrimitiveLayer', () => {
   })
 
   it.each([
+    ['belowRooms', 'elements-below-rooms'],
     ['belowWalls', 'elements-below-walls'],
     ['atWalls', 'elements-at-walls'],
     ['aboveWalls', 'elements-above-walls'],
