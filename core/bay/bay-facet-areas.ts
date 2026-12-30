@@ -1,5 +1,6 @@
 import type {
   CeilingLine,
+  CeilingPoint,
   FaceRun,
   FaceSpan,
   FinishRegion,
@@ -98,6 +99,18 @@ function movedLine(line: CeilingLine, change: FacetChange): CeilingLine {
   return from === line.from && to === line.to ? line : { ...line, from, to }
 }
 
+const MINIMUM_CORNERS = 3
+
+/**
+ * The corners of a ceiling outline that have a place on the changed bay. When they are too few for
+ * an outline, all corners stay, so that the user can repair the outline.
+ */
+function cornersToKeep(corners: readonly CeilingPoint[], change: FacetChange) {
+  const noPlace = facetWallId(change.bayId, change.counts.now)
+  const placed = corners.filter(({ wallId }) => movedWallId(wallId, change) !== noPlace)
+  return placed.length >= MINIMUM_CORNERS ? placed : corners
+}
+
 function movedPart(part: FinishRegionPart, change: FacetChange): FinishRegionPart {
   switch (part.kind) {
     case 'band':
@@ -112,7 +125,9 @@ function movedPart(part: FinishRegionPart, change: FacetChange): FinishRegionPar
       return sameItems(lines, part.lines) ? part : { ...part, lines }
     }
     case 'ceiling-outline': {
-      const corners = part.corners.map((corner) => onMovedWall(corner, change))
+      const corners = cornersToKeep(part.corners, change).map((corner) =>
+        onMovedWall(corner, change),
+      )
       return sameItems(corners, part.corners) ? part : { ...part, corners }
     }
   }
