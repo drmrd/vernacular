@@ -2,6 +2,7 @@ import {
   finishRegionsOfRoom,
   indoorFacesOfStory,
   rawWallId,
+  roomSurfaceRef,
   storyExteriorRef,
   type FinishRegionScope,
   type RoomSceneNode,
@@ -22,6 +23,22 @@ export function isAreaOfRoom(
 ): boolean {
   if (surface.kind !== 'finish-region' || recordId === undefined || openToSky === true) return false
   return finishRegionsOfRoom(areas, recordId).some(({ id }) => id === surface.regionId)
+}
+
+/** The walls of the room that an area is in, or the surface itself when it is no area of a room. */
+export function roomWallsOfArea(
+  surface: SurfaceRef,
+  { graph, finishRegions }: PaintTargetScene,
+): SurfaceRef {
+  const scope =
+    surface.kind === 'finish-region'
+      ? finishRegions?.find(({ id }) => id === surface.regionId)?.scope
+      : undefined
+  const room =
+    scope?.kind === 'room'
+      ? graph.rooms.find(({ recordId }) => recordId === scope.roomRecordId)
+      : undefined
+  return room ? roomSurfaceRef('room-walls', room) : surface
 }
 
 /** Whether one of the walls faces the room of the scope, or stands outdoors on its story. */
