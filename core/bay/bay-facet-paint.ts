@@ -11,6 +11,7 @@ import type { Floor, Project } from '../model/types'
 import { facetOfWallId, facetWallId } from '../scene/bay-node-id'
 import { facetsAtThePlaceOf, type FacetCounts } from './bay-facet-place'
 import { facetLengths } from './bay-facets'
+import { facetCounts, facetNumbers, isIdOfTwoBays } from './bay-reshape'
 import { convertedToBayType } from './convert-bay-type'
 
 /** The bay and the index of the facet whose face `key` paints, or undefined for any other key. */
@@ -78,24 +79,13 @@ function movedToTheirPlaces(
   bayId: string,
   counts: FacetCounts,
 ): PaintEntry[] {
-  const newFacets = Array.from({ length: counts.now }, (_, facet) => facet)
-  return newFacets.flatMap((facet) => {
+  return facetNumbers(counts.now).flatMap((facet) => {
     const newPrefix = facetPaintKeyPrefix(bayId, facet)
     // The preferred old facet comes last, because the last entry of a key wins.
     return facetsAtThePlaceOf(facet, counts)
       .reverse()
       .flatMap((old) => entriesUnderPrefix(entries, facetPaintKeyPrefix(bayId, old), newPrefix))
   })
-}
-
-/** Whether two bays have the id, as a damaged file can hold. Both then show the same paint entries. */
-export function isIdOfTwoBays(floors: readonly Floor[], bayId: string): boolean {
-  const bays = floors.flatMap((floor) => floor.bays ?? [])
-  return bays.filter((bay) => bay.id === bayId).length > 1
-}
-
-export function facetCounts(before: Bay, after: Bay): FacetCounts {
-  return { was: facetLengths(before).length, now: facetLengths(after).length }
 }
 
 /**
@@ -144,5 +134,5 @@ export function facetsLosingPaint(project: PaintedProject, bay: Bay, typeId: str
       .filter(([key]) => key.startsWith(prefix))
       .some((entry) => !shown.some((other) => sameContentAtEveryDepth(entry, other)))
   }
-  return Array.from({ length: counts.was }, (_, facet) => facet).filter(losesPaint).length
+  return facetNumbers(counts.was).filter(losesPaint).length
 }

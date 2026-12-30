@@ -12,6 +12,7 @@ import {
 } from '../../bay/bay-facet-place'
 import { facetLengths } from '../../bay/bay-facets'
 import { floorAsDrawn } from '../../bay/bay-placement'
+import type { BayReshape } from '../../bay/bay-reshape'
 import { checkBayPlace, checkBaySupport } from '../../bay/bay-rules'
 import { checkBayWindows, checkBayWindowsChange, hostedOn } from '../../bay/bay-window-rules'
 import { requireNoRefusal } from '../../bay/bay-rejection'
@@ -103,15 +104,11 @@ function withChanges(bay: Bay, changes: BayChanges): Bay {
 }
 
 /** Moves the finish areas on the facets of a bay that takes a new shape (ADR-0306). */
-function moveFinishAreas(
-  state: Project,
-  shapes: Readonly<Record<'before' | 'after', Bay>>,
-  placesOf: FacetPlaces,
-): void {
+function moveFinishAreas(state: Project, reshape: BayReshape, placesOf: FacetPlaces): void {
   const { floors, finishRegions } = state
   // A project with no areas must not get the key.
   if (finishRegions === undefined) return
-  state.finishRegions = finishRegionsAfterReshape({ floors, finishRegions }, shapes, placesOf)
+  state.finishRegions = finishRegionsAfterReshape({ floors, finishRegions }, reshape, placesOf)
 }
 
 // A facet window may stop fitting here: derivation then moves or narrows it (ADR-0280).

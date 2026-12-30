@@ -1,4 +1,3 @@
-import type { Bay } from '../model/bay'
 import type {
   FaceRun,
   FaceSpan,
@@ -9,8 +8,8 @@ import type {
 import type { Project } from '../model/types'
 import { facetOfWallId, facetWallId } from '../scene/bay-node-id'
 import { sameItems } from '../scene/same-items'
-import { facetCounts, isIdOfTwoBays } from './bay-facet-paint'
 import type { FacetCounts, FacetPlaces } from './bay-facet-place'
+import { facetCounts, facetNumbers, isIdOfTwoBays, type BayReshape } from './bay-reshape'
 
 type AreasOfProject = Readonly<Required<Pick<Project, 'floors' | 'finishRegions'>>>
 
@@ -41,7 +40,7 @@ function movedFaces<Face extends WallFaceId>(
   { bayId, counts, placesOf }: FacetChange,
   takenFacet: TakenFacet,
 ): Face[] {
-  const newFacets = Array.from({ length: counts.now }, (_, facet) => facet)
+  const newFacets = facetNumbers(counts.now)
   return faces.flatMap((face) => {
     const old = facetOfWallId(face.wallId)
     if (old?.bayId !== bayId) return [face]
@@ -89,7 +88,7 @@ function movedRegion(region: FinishRegion, change: FacetChange): FinishRegion {
  */
 export function finishRegionsAfterReshape(
   { floors, finishRegions }: AreasOfProject,
-  { before, after }: Readonly<Record<'before' | 'after', Bay>>,
+  { before, after }: BayReshape,
   placesOf: FacetPlaces,
 ): FinishRegion[] {
   const counts = facetCounts(before, after)
