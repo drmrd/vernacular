@@ -13,6 +13,7 @@ import {
   enterLength,
   metersText,
   renderPorch,
+  spokenStatuses,
   storedPorch,
 } from './porch-inspector-test-support'
 
@@ -175,14 +176,14 @@ describe('Porch inspector hidden-deck notice', () => {
   it('shows the notice with a status role when the deck is at or below the ground', () => {
     renderPorch(samplePorch(), {})
 
-    expect(screen.getByRole('status')).toHaveTextContent(HIDDEN_DECK_WITH_STEPS_NOTICE)
+    expect(spokenStatuses()).toEqual([HIDDEN_DECK_WITH_STEPS_NOTICE])
   })
 
   it('shows no notice when every flight has a riser', () => {
     renderPorch(samplePorch())
 
     expect(flightGroup('South steps')).toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(spokenStatuses()).toEqual([])
     expect(screen.queryByText(HIDDEN_DECK_WITH_STEPS_NOTICE)).not.toBeInTheDocument()
   })
 
@@ -190,7 +191,7 @@ describe('Porch inspector hidden-deck notice', () => {
     renderPorch(samplePorch({ steps: [] }), {})
 
     expect(stepsGroup()).toBeInTheDocument()
-    expect(screen.getByRole('status').textContent).toBe(HIDDEN_DECK_NOTICE)
+    expect(spokenStatuses()).toEqual([HIDDEN_DECK_NOTICE])
   })
 })
 
