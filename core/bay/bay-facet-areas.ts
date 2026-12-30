@@ -1,4 +1,5 @@
 import type {
+  CeilingLine,
   FaceRun,
   FaceSpan,
   FinishRegion,
@@ -71,10 +72,50 @@ function movedRun(run: FaceRun, change: FacetChange): FaceRun {
   return except.length > 0 ? { ...run, except } : { kind: 'all' }
 }
 
+/**
+ * The wall that a single name goes to: the middle one of the new facets that take its facet, or the
+ * first facet number that the bay does not have when none takes it.
+ */
+function movedWallId(wallId: string, { bayId, counts, placesOf }: FacetChange): string {
+  const old = facetOfWallId(wallId)
+  if (old?.bayId !== bayId) return wallId
+  const takers = facetNumbers(counts.now).filter((facet) =>
+    placesOf(facet, counts).includes(old.index),
+  )
+  const middle = Math.floor((takers.length - 1) / 2)
+  return facetWallId(bayId, takers[middle] ?? counts.now)
+}
+
+/** A shape on a wall or a point on a ceiling, on the wall that its name goes to. */
+function onMovedWall<Placed extends WallFaceId>(placed: Placed, change: FacetChange): Placed {
+  const wallId = movedWallId(placed.wallId, change)
+  return wallId === placed.wallId ? placed : { ...placed, wallId }
+}
+
+function movedLine(line: CeilingLine, change: FacetChange): CeilingLine {
+  const from = onMovedWall(line.from, change)
+  const to = onMovedWall(line.to, change)
+  return from === line.from && to === line.to ? line : { ...line, from, to }
+}
+
 function movedPart(part: FinishRegionPart, change: FacetChange): FinishRegionPart {
-  if (!('run' in part)) return part
-  const run = movedRun(part.run, change)
-  return run === part.run ? part : { ...part, run }
+  switch (part.kind) {
+    case 'band':
+    case 'ceiling-band': {
+      const run = movedRun(part.run, change)
+      return run === part.run ? part : { ...part, run }
+    }
+    case 'outline':
+      return onMovedWall(part, change)
+    case 'ceiling-side': {
+      const lines = part.lines.map((line) => movedLine(line, change))
+      return sameItems(lines, part.lines) ? part : { ...part, lines }
+    }
+    case 'ceiling-outline': {
+      const corners = part.corners.map((corner) => onMovedWall(corner, change))
+      return sameItems(corners, part.corners) ? part : { ...part, corners }
+    }
+  }
 }
 
 function movedRegion(region: FinishRegion, change: FacetChange): FinishRegion {
