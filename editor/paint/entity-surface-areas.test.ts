@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { addFinishRegion, finishRegionRef, type Point, type SurfaceRef } from '../../core'
+import {
+  addFinishRegion,
+  finishRegionRef,
+  type FinishRegionPart,
+  type Point,
+  type SurfaceRef,
+} from '../../core'
 import { wainscotParts } from '../../core/commands/testing/finish-region-fixture'
 import {
   LEFT_POINT,
@@ -39,6 +45,19 @@ function houseWithAreas() {
   return { graph, scene: { graph, paint, finishRegions }, areaOf }
 }
 
+const CEILING_BAND: FinishRegionPart = { kind: 'ceiling-band', run: { kind: 'all' }, depthMm: 450 }
+
+/** The two room house with one area, of the room at the point, that has these parts. */
+function houseWithAreaAt(point: Point, parts: readonly FinishRegionPart[]) {
+  const session = createEditorSession(twoRoomProject())
+  const target = { kind: 'room' as const, room: roomNodeAt(session.getProject(), point) }
+  session.dispatch(addFinishRegion({ id: 'the only one', parts: [...parts], target }))
+  const { finishRegions = [], paint } = session.getProject()
+  const graph = { ...session.getSceneGraph(), finishRegions }
+  const area = finishRegionRef(finishRegions[0]!)
+  return { graph, scene: { graph, paint, finishRegions }, area }
+}
+
 const only = (id: string): ReadonlySet<string> => new Set([id])
 
 describe('the areas that belong to a selected wall', () => {
@@ -61,6 +80,24 @@ describe('the areas that belong to a selected wall', () => {
     const { graph, areaOf } = houseWithAreas()
 
     expect(isSurfaceOfSelection(areaOf(place), only(wall), graph)).toBe(false)
+  })
+
+  it.each([
+    ['the wall between the rooms', PARTITION],
+    ['an outer wall of that room', WEST],
+  ])('leave out one that is only on the ceiling on %s', (_, wall) => {
+    const { graph, area } = houseWithAreaAt(LEFT_POINT, [CEILING_BAND])
+
+    expect(isSurfaceOfSelection(area, only(wall), graph)).toBe(false)
+  })
+
+  it.each([
+    ['the wall between the rooms', PARTITION],
+    ['an outer wall of that room', WEST],
+  ])('include one that is on the walls and on the ceiling on %s', (_, wall) => {
+    const { graph, area } = houseWithAreaAt(LEFT_POINT, [...wainscotParts(), CEILING_BAND])
+
+    expect(isSurfaceOfSelection(area, only(wall), graph)).toBe(true)
   })
 })
 
