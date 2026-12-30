@@ -23,7 +23,7 @@ function unknownIdOf(material: string | undefined): string | undefined {
 function materialOptions(unknownId: string | undefined): { id: string; name: string }[] {
   const entries = Object.values(builtinPorchMaterials.entries)
   if (unknownId === undefined) return entries
-  return [{ id: unknownId, name: `Unknown material (${unknownId})` }, ...entries]
+  return [{ id: unknownId, name: `Unknown (${unknownId})` }, ...entries]
 }
 
 export function PorchMaterialField({
