@@ -4,6 +4,14 @@ export interface FacetCounts {
   readonly now: number
 }
 
+/** The old facets that a facet of the new shape takes, the preferred one first. */
+export type FacetPlaces = (facet: number, counts: FacetCounts) => number[]
+
+/** The old facet with the same number, or none for a facet that the bay gained. */
+export function facetsWithTheNumberOf(facet: number, { was }: FacetCounts): number[] {
+  return facet < was ? [facet] : []
+}
+
 /**
  * The old facets at the place of facet `facet` of the new shape, the preferred one first. The end
  * facets keep to the ends. A facet of the front takes the old front facet that its middle falls

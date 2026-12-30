@@ -89,12 +89,12 @@ function movedToTheirPlaces(
 }
 
 /** Whether two bays have the id, as a damaged file can hold. Both then show the same paint entries. */
-function isIdOfTwoBays(floors: readonly Floor[], bayId: string): boolean {
+export function isIdOfTwoBays(floors: readonly Floor[], bayId: string): boolean {
   const bays = floors.flatMap((floor) => floor.bays ?? [])
   return bays.filter((bay) => bay.id === bayId).length > 1
 }
 
-function facetCounts(before: Bay, after: Bay): FacetCounts {
+export function facetCounts(before: Bay, after: Bay): FacetCounts {
   return { was: facetLengths(before).length, now: facetLengths(after).length }
 }
 
