@@ -33,6 +33,8 @@ sourceFiles:
     editor/environment/environment-scenes.tsx,
     editor/library/library-panel.tsx,
     editor/metadata/site-editor.tsx,
+    editor/plan/finish-areas-section.tsx,
+    editor/plan/handle-diagram.tsx,
     editor/plan/keyboard-guard.ts,
     editor/plan/plan-overlay.tsx,
     editor/plan/selection-key-actions.ts,
@@ -162,6 +164,9 @@ into three groups.
     because the page is not told of a release outside its window. The buttons that get the focus back
     from a menu, from the rename form of a floor or a scene, or from the Display panel of the 3D view
     ignore a repeated Enter and keep the repeat of an Escape off the selection and the wall run.
+    In the finish areas a repeated Enter presses nothing: when a corner is removed, the focus goes to
+    the Remove button of the one before it. On the diagram of a wall or a ceiling, a held Delete,
+    Enter, or Escape acts once, and a held arrow goes on moving.
 
 ## Alternatives considered
 
