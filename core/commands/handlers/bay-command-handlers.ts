@@ -3,7 +3,13 @@ import {
   withFacetWindows,
   type FacetWindowChange,
 } from '../../bay/bay-facet-windows'
+import { finishRegionsAfterReshape } from '../../bay/bay-facet-areas'
 import { isPaintOfLostFacet, paintAfterReshape } from '../../bay/bay-facet-paint'
+import {
+  facetsAtThePlaceOf,
+  facetsWithTheNumberOf,
+  type FacetPlaces,
+} from '../../bay/bay-facet-place'
 import { facetLengths } from '../../bay/bay-facets'
 import { floorAsDrawn } from '../../bay/bay-placement'
 import { checkBayPlace, checkBaySupport } from '../../bay/bay-rules'
@@ -96,16 +102,26 @@ function withChanges(bay: Bay, changes: BayChanges): Bay {
   return Object.fromEntries(values) as unknown as Bay
 }
 
+/** Moves the finish areas on the facets of a bay that takes a new shape (ADR-0306). */
+function moveFinishAreas(
+  state: Project,
+  shapes: Readonly<Record<'before' | 'after', Bay>>,
+  placesOf: FacetPlaces,
+): void {
+  const { floors, finishRegions } = state
+  // A project with no areas must not get the key.
+  if (finishRegions === undefined) return
+  state.finishRegions = finishRegionsAfterReshape({ floors, finishRegions }, shapes, placesOf)
+}
+
 // A facet window may stop fitting here: derivation then moves or narrows it (ADR-0280).
 const setBayHandler: CommandHandler<Project, SetBayParams> = {
   apply(state, params) {
-    reshapeBay(state, params, (bay, floor) =>
-      slidBackIfItTakesNewWall(
-        bay,
-        withFacetsForCount(bay, withChanges(bay, params.changes)),
-        floor,
-      ),
-    )
+    reshapeBay(state, params, (bay, floor) => {
+      const changed = withFacetsForCount(bay, withChanges(bay, params.changes))
+      moveFinishAreas(state, { before: bay, after: changed }, facetsWithTheNumberOf)
+      return slidBackIfItTakesNewWall(bay, changed, floor)
+    })
   },
 }
 
@@ -174,6 +190,7 @@ const setBayTypeHandler: CommandHandler<Project, SetBayTypeParams> = {
       // and the dispatcher takes the assignment back when a rule refuses the change.
       const paint = paintAfterReshape(state, bay, converted)
       if (paint !== state.paint) state.paint = paint
+      moveFinishAreas(state, { before: bay, after: converted }, facetsAtThePlaceOf)
       return slidBackIfItTakesNewWall(bay, converted, floor)
     })
   },
