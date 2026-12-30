@@ -135,6 +135,15 @@ describe('a ceiling panel on a bay that gets fewer facets', () => {
     expectDrawn(project, 1.41)
   })
 
+  it('keeps a corner on a facet of another bay', () => {
+    const other = corner(facetSide(3, 'left', 'bay-2'), 87)
+    const project = roomWith(BOW, [SOUTH_WEST, FIRST, SECOND, other, EAST, NORTH])
+
+    apply(project, toType('box-bay'))
+
+    expect(project.finishRegions).toStrictEqual([panel([SOUTH_WEST, FIRST, other, EAST, NORTH])])
+  })
+
   it('keeps every corner when only two would stay, and says that a wall is gone', () => {
     const project = roomWith(BOW, [SOUTH_WEST, SECOND, FIRST, FOURTH])
 
