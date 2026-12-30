@@ -9,6 +9,7 @@ import type {
 } from '../model/finish-regions'
 import type { Project } from '../model/types'
 import { facetOfWallId, facetWallId } from '../scene/bay-node-id'
+import { MINIMUM_CORNERS } from '../scene/finish-region-covers'
 import { sameItems } from '../scene/same-items'
 import type { FacetCounts, FacetPlaces } from './bay-facet-place'
 import { facetCounts, facetNumbers, isIdOfTwoBays, type BayReshape } from './bay-reshape'
@@ -36,6 +37,14 @@ const firstListed: TakenFacet = (places, isListed) => places.find(isListed)
 const firstWhenAllAreListed: TakenFacet = (places, isListed) =>
   places.every(isListed) ? places[0] : undefined
 
+/**
+ * The first facet number that the bay does not have. A name that loses its facet takes this one, so
+ * that it has no place on the changed bay.
+ */
+function wallIdWithNoPlace({ bayId, counts }: FacetChange): string {
+  return facetWallId(bayId, counts.now)
+}
+
 /** The wall sides of a list, with each side of a facet moved to every new facet that takes it. */
 function movedFaces<Face extends WallFaceId>(
   faces: readonly Face[],
@@ -56,12 +65,12 @@ function movedFaces<Face extends WallFaceId>(
 
 /**
  * The chosen stretches after the change. The editor shows nothing for an empty list, so a list that
- * loses every stretch keeps the first one, on the first facet number that the bay does not have.
+ * loses every stretch keeps the first one, with no place on the bay.
  */
 function movedSpans(spans: readonly FaceSpan[], change: FacetChange): FaceSpan[] {
   const moved = movedFaces(spans, change, firstListed)
   if (moved.length > 0) return moved
-  const wallId = facetWallId(change.bayId, change.counts.now)
+  const wallId = wallIdWithNoPlace(change)
   return spans.slice(0, 1).map((span) => ({ ...span, wallId }))
 }
 
@@ -74,17 +83,19 @@ function movedRun(run: FaceRun, change: FacetChange): FaceRun {
 }
 
 /**
- * The wall that a single name goes to: the middle one of the new facets that take its facet, or the
- * first facet number that the bay does not have when none takes it.
+ * The wall that a single name goes to: the middle one of the new facets that take its facet, or one
+ * with no place on the bay when none takes it.
  */
-function movedWallId(wallId: string, { bayId, counts, placesOf }: FacetChange): string {
+function movedWallId(wallId: string, change: FacetChange): string {
+  const { bayId, counts, placesOf } = change
   const old = facetOfWallId(wallId)
   if (old?.bayId !== bayId) return wallId
   const takers = facetNumbers(counts.now).filter((facet) =>
     placesOf(facet, counts).includes(old.index),
   )
   const middle = Math.floor((takers.length - 1) / 2)
-  return facetWallId(bayId, takers[middle] ?? counts.now)
+  const taker = takers[middle]
+  return taker === undefined ? wallIdWithNoPlace(change) : facetWallId(bayId, taker)
 }
 
 /** A shape on a wall or a point on a ceiling, on the wall that its name goes to. */
@@ -99,16 +110,14 @@ function movedLine(line: CeilingLine, change: FacetChange): CeilingLine {
   return from === line.from && to === line.to ? line : { ...line, from, to }
 }
 
-const MINIMUM_CORNERS = 3
-
 /**
- * The corners of a ceiling outline that have a place on the changed bay. When they are too few for
- * an outline, all corners stay, so that the user can repair the outline.
+ * The moved corners of a ceiling outline that have a place on the changed bay. When they are too few
+ * for an outline, all corners stay, so that the user can repair the outline.
  */
-function cornersToKeep(corners: readonly CeilingPoint[], change: FacetChange) {
-  const noPlace = facetWallId(change.bayId, change.counts.now)
-  const placed = corners.filter(({ wallId }) => movedWallId(wallId, change) !== noPlace)
-  return placed.length >= MINIMUM_CORNERS ? placed : corners
+function movedCorners(corners: readonly CeilingPoint[], change: FacetChange): CeilingPoint[] {
+  const moved = corners.map((corner) => onMovedWall(corner, change))
+  const placed = moved.filter(({ wallId }) => wallId !== wallIdWithNoPlace(change))
+  return placed.length >= MINIMUM_CORNERS ? placed : moved
 }
 
 function movedPart(part: FinishRegionPart, change: FacetChange): FinishRegionPart {
@@ -125,9 +134,7 @@ function movedPart(part: FinishRegionPart, change: FacetChange): FinishRegionPar
       return sameItems(lines, part.lines) ? part : { ...part, lines }
     }
     case 'ceiling-outline': {
-      const corners = cornersToKeep(part.corners, change).map((corner) =>
-        onMovedWall(corner, change),
-      )
+      const corners = movedCorners(part.corners, change)
       return sameItems(corners, part.corners) ? part : { ...part, corners }
     }
   }

@@ -173,7 +173,7 @@ function bandPieces(
   })
 }
 
-const MINIMUM_CORNERS = 3
+export const MINIMUM_CORNERS = 3
 
 /** Why the corners of an outline bound no polygon, or undefined when they bound one. */
 export function outlineProblem(
