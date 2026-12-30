@@ -45,3 +45,5 @@ adds the journey test.
 | clad-a-story-and-a-wall               | clads a story, gives one wall its own cladding, and keeps both after a reload                         | required |
 | paper-a-room                          | papers the walls of one room, gives one wall another finish, and takes it back                        | required |
 | finish-a-gable                        | gives a gable its own finish and the trim a color, and keeps both                                     | required |
+| divide-a-wall                         | adds a wainscot to a room by keyboard, raises it, and keeps it after a reload                         | required |
+| clad-a-base                           | adds a base in brick to the outside of a story, and keeps it after a reload                           | required |
