@@ -1,12 +1,12 @@
 import {
-  distance,
   dot,
   LENGTH_TOLERANCE_MM,
   leftNormal,
-  leftPerp,
+  lineIntersection,
   midpoint,
   pointOnSegment,
   ringEdges,
+  shift,
   subtract,
   unit,
   type CeilingPoint,
@@ -21,6 +21,7 @@ const BORDER_DEPTH_MM = 450
 const PANEL_INSET_MM = 600
 /** A room too narrow for the inset has the panel in the middle third of its width. */
 const NARROW_ROOM_PARTS = 3
+const FEWEST_SIDES = 3
 
 /** A line straight across the room from the middle of its first wall. */
 function dividingLine({ walls }: CeilingPlan): FinishRegionPart[] {
@@ -56,24 +57,61 @@ function wallAlong({ from, to }: PlanEdge, walls: readonly CeilingWall[]): Ceili
   )
 }
 
-/** The corner of the panel beside the corner of the room between two edges. */
+/** A side of the panel: an edge of the room, and the same line moved into the room. */
+interface PanelSide {
+  edge: PlanEdge
+  line: PlanEdge
+}
+
+function sideOfPanel(edge: PlanEdge, inMm: number): PanelSide {
+  const { from, to } = edge
+  const intoRoom = leftNormal(from, to)
+  return { edge, line: { from: shift(from, intoRoom, inMm), to: shift(to, intoRoom, inMm) } }
+}
+
+const directionOf = ({ from, to }: PlanEdge): Point => unit(subtract(to, from))
+
+/** Where the lines of two sides cross. Sides in one direction do not. */
+const crossingOf = ({ line: one }: PanelSide, { line: other }: PanelSide): Point | null =>
+  lineIntersection(one.from, directionOf(one), other.from, directionOf(other))
+
+/** The length of a side between its neighbors, below zero where they meet in front of it. */
+function lengthBetween(side: PanelSide, before: PanelSide, after: PanelSide): number {
+  const from = crossingOf(before, side) ?? side.line.from
+  const to = crossingOf(side, after) ?? side.line.to
+  return dot(subtract(to, from), directionOf(side.line))
+}
+
+/** The sides without those that a short edge in a sharp corner has no room for. */
+function sidesWithRoom(sides: readonly PanelSide[]): readonly PanelSide[] {
+  const lengths = sides.map((side, index) => {
+    const before = sides.at(index - 1) as PanelSide
+    const after = sides.at(index + 1 - sides.length) as PanelSide
+    return lengthBetween(side, before, after)
+  })
+  const shortest = Math.min(...lengths)
+  const hasShortEdge = shortest <= 0 && sides.length > FEWEST_SIDES
+  return hasShortEdge
+    ? sidesWithRoom(sides.filter((_, index) => lengths[index] !== shortest))
+    : sides
+}
+
+/** The corner of the panel between two of its sides, measured along the wall of one of them. */
 function panelCorner(
-  [before, after]: readonly [PlanEdge, PlanEdge],
-  walls: readonly CeilingWall[],
-  inMm: number,
+  before: PanelSide,
+  after: PanelSide,
+  { walls, inMm }: { walls: readonly CeilingWall[]; inMm: number },
 ): CeilingPoint[] {
-  const corner = after.from
-  if (pointOnSegment(corner, before.from, after.to, LENGTH_TOLERANCE_MM)) return []
-  const toNext = unit(subtract(after.to, corner))
-  const toPrevious = unit(subtract(before.from, corner))
-  // The inset over the tangent of half the angle: below zero where the corner stands into the room.
-  const alongMm = (inMm * (1 + dot(toNext, toPrevious))) / dot(leftPerp(toNext), toPrevious)
+  const place = crossingOf(before, after)
+  const corner = after.edge.from
+  const isStraight = pointOnSegment(corner, before.edge.from, after.edge.to, LENGTH_TOLERANCE_MM)
   // An edge that is the end of a thicker wall lies on no face, and then the other edge has one.
-  const next = wallAlong(after, walls)
-  const wall = next ?? wallAlong(before, walls)
-  if (wall === undefined) return []
+  const next = wallAlong(after.edge, walls)
+  const wall = next ?? wallAlong(before.edge, walls)
+  if (place === null || isStraight || wall === undefined) return []
   const from = (wall.face.side === 'left') === (wall === next) ? 'start' : 'end'
-  const mm = distance(wall === next ? wall.from : wall.to, corner) + alongMm
+  const [near, far] = wall === next ? [wall.from, wall.to] : [wall.to, wall.from]
+  const mm = dot(subtract(place, near), unit(subtract(far, near)))
   return [{ ...wall.face, along: { from, mm }, inMm }]
 }
 
@@ -81,8 +119,9 @@ function panelCorner(
 function panel({ outline, walls }: CeilingPlan): FinishRegionPart[] {
   const edges = ringEdges(outline)
   const inMm = insetOfPanel(edges)
-  const corners = edges.flatMap((after, index) =>
-    panelCorner([edges.at(index - 1) ?? after, after], walls, inMm),
+  const sides = sidesWithRoom(edges.map((edge) => sideOfPanel(edge, inMm)))
+  const corners = sides.flatMap((after, index) =>
+    panelCorner(sides.at(index - 1) as PanelSide, after, { walls, inMm }),
   )
   return [{ kind: 'ceiling-outline', corners }]
 }
