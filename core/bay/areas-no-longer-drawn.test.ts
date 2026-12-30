@@ -165,6 +165,13 @@ describe('the finish areas that are no longer drawn after a new bay type', () =>
 
     expectCount({ project }, 2)
   })
+
+  it('are counted when another area is drawn again by the same change', () => {
+    const panel = roomArea(ceilingOutline(SOUTH, facet(5), inside('east'), inside('north')))
+    const project = projectWithAreas([BOW], [panel, outsideArea(outlineOn(facet(1)))])
+
+    expectCount({ project }, 1)
+  })
 })
 
 describe('a type change that leaves every finish area as drawn as it was', () => {
