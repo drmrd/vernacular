@@ -83,6 +83,14 @@ export const roomAroundARoom = (): Project =>
     }),
   ])
 
+/** The plain room with a thin wall from its south-west corner to the middle of the east wall. North
+ *  of it, 8 mm of the south wall is in sight between the west wall and the thin wall. */
+export const roomNorthOfAThinWall = (): Project =>
+  roomOf([
+    ...plainWalls(),
+    { ...wall('across', { x: 0, y: 0 }, { x: 5000, y: 2000 }), thickness: 50 },
+  ])
+
 /** The inspector with the room selected and "An area" chosen for its ceiling. */
 export async function renderOnCeilingAreas(project: Project = plainRoom()) {
   const rendered = renderWithRoomSelected(project)
