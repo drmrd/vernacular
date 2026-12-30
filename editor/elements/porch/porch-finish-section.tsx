@@ -14,6 +14,7 @@ import { ColorPicker } from '../../paint/color-picker'
 import { finishIdOf } from '../../paint/finish-id'
 import { FinishPicker } from '../../paint/finish-picker'
 import { PatternPicker } from '../../paint/pattern-picker'
+import { FinishStatus } from '../../plan/finish-status'
 import '../../plan/finish-section.css'
 import { useTakeOff } from '../../plan/use-take-off'
 import {
@@ -35,6 +36,8 @@ interface PorchFinishSectionProps {
 
 /** The value of a list with no option pressed. */
 const NO_OPTION = ''
+
+const NOT_DRAWN = 'The part you chose is not drawn now. Choose another one.'
 
 function SurfaceChoice({ label, options, chosen }: FinishChoice) {
   const surfaceSelection = useSurfaceSelection()
@@ -136,11 +139,8 @@ export function PorchFinishSection({
       <SectionLabel>Finish</SectionLabel>
       <SurfaceChoice {...part} />
       {piece !== undefined && <SurfaceChoice {...piece} />}
-      {chosen === undefined ? (
-        <p role="status" className="finish-section__hint">
-          The part you chose is not drawn now. Choose another one.
-        </p>
-      ) : (
+      <FinishStatus text={chosen === undefined ? NOT_DRAWN : ''} />
+      {chosen !== undefined && (
         <ChosenFinish
           surface={chosen.surface}
           node={node}
