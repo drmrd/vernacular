@@ -67,11 +67,11 @@ On the walls of a room:
 
 On a ceiling:
 
-| Shape              | What you get                                                                        |
-| ------------------ | ----------------------------------------------------------------------------------- |
-| Border             | A strip 18 in (450 mm) deep along every wall                                        |
-| Divide the ceiling | The ceiling on one side of a line straight across the room                          |
-| Panel              | The outline of the room, 24 in (600 mm) in from the walls, or less in a narrow room |
+| Shape              | What you get                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| Border             | A strip 18 in (450 mm) deep along every wall                                               |
+| Divide the ceiling | The ceiling on one side of a line straight across the room                                 |
+| Panel              | The outline of the room, 24 in (600 mm) in from the walls, or less where that does not fit |
 
 On the outside of a story:
 
@@ -85,7 +85,8 @@ On the outside of a story:
 | Custom shape       | A rectangle on one wall, with corners you can move or add                 |
 
 A shape for one wall starts on the wall you selected. If you selected a room, it starts on the first
-wall of the list, and you can choose another one under "Wall".
+wall of the list, and you can choose another one under "Wall". If the walls leave no place for a shape,
+it stays in the list with the reason under it, and you cannot add it.
 
 ## Worked examples
 
