@@ -23,7 +23,7 @@
 
 **Invented rooms** (walls 100 mm thick unless given, counterclockwise corners in mm)
 
-- _Sliver house_: 6000 by 4000 from (0, 0), south wall 450 thick, a wall `long` (0, 0) to (6000, 600) and a wall `cross` (5000, 4000) to (500, 0), both 50 thick. The sliver holds (1200, 170); the thin room beside it holds (3000, 250).
+- _Sliver house_: 6000 by 4000 from (0, 0), south wall 450 thick, a wall `long` (0, 0) to (6000, 600) and a wall `cross` (5000, 4000) to (500, 0), both 50 thick. The sliver holds (650, 150); the thin room beside it holds (3000, 250). No other room holds either point, so the pick does not depend on the order of the rooms.
 - _Stepped room_: `south` (0, 0) to (4000, 0), 210 thick; then (5000, 0), (1200, 4600), (0, 4600). It has 13.2 square meters and a step of 55 mm in its south side.
 
 ### Cycle 1: A shape that the walls leave no place for says so and adds nothing
@@ -37,8 +37,8 @@
   3. `renderAreas` with a shape that has an `unavailableReason`: the same entry in "Add a part", and a click calls no `onUpdate`.
   4. A chosen part with the problem `too-few-corners` shows "This shape has fewer than three corners, so it is not drawn." and not the line about crossing. Without the problem the line is absent.
 - **Sweep:** none; the new field is optional, and raw `startingShapes` lists keep working.
-- **GREEN:** `shapesIn` calls `parts(context)` and adds the reason when the list is empty. `ScopeAreas` passes `shapesIn(SHAPES[target.kind][on], context)`, which reaches both menus. In `AddShapeMenu` the reason is a `span` (`finish-section__hint` and a new class) after the button in its `li`, tied with `useId` and `aria-describedby`, outside the button so that it is not dimmed; the class gives it the inline padding of a row. One more `hasProblem` line in `FinishAreaParts`.
-- **Checks:** the three files, `editor/paint/finish-area-shapes*`, `editor/plan/finish-area*`, `editor/elements/{room,wall}/*area*`, typecheck, eslint, prettier.
+- **GREEN:** `shapesIn` calls `parts(context)` and adds the reason when the list is empty. `ScopeAreas` passes `shapesIn(SHAPES[target.kind][on], context)`, which reaches both menus. In `AddShapeMenu` the reason is a `span` (`finish-section__hint` and a new class) after the button in its `li`, tied with `useId` and `aria-describedby`, outside the button so that it is not dimmed; the class gives it the inline padding of a row. In `finish-areas-section.css`, cancel the hover of an unavailable entry as `texture-swatch.css` does: `.finish-areas__shape[aria-disabled='true']:hover { background: transparent; color: inherit; }` and `[data-design-language='arris'] .finish-areas__shape[aria-disabled='true']:hover::before { border-color: transparent; }`. The second rule is only as specific as the hover rule in `menu-surface.css`, so `add-shape-menu.tsx` must keep importing `menu-surface.css` first, as it does now. One more `hasProblem` line in `FinishAreaParts`.
+- **Checks:** the three files, `editor/paint/finish-area-shapes*`, `editor/plan/finish-area*`, `editor/elements/{room,wall}/*area*`, `editor/design-system/css-literal-guard.test.ts`, typecheck, eslint, prettier.
 - **Commits:** `test: expect a shape that the walls leave no place for to say so and add nothing`, then `fix: say why a shape has no place in a finish area instead of adding an empty one`
 
 ### Cycle 2: "Panel" moves closer to the walls until it fits
