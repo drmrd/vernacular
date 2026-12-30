@@ -22,7 +22,7 @@ const BORDER_DEPTH_MM = 450
 const PANEL_INSET_MM = 600
 /** A room too narrow for the inset has the panel in the middle third of its width. */
 const NARROW_ROOM_PARTS = 3
-/** A panel that crosses itself is tried again at two thirds of its inset. */
+/** A panel that bounds no area is tried again at two thirds of its inset. */
 const INSET_DIVISOR_PER_TRY = 1.5
 const PANEL_TRIES = 6
 const FEWEST_SIDES = 3
