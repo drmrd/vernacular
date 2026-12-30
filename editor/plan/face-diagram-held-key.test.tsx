@@ -17,6 +17,12 @@ import {
   stubDrawingBox,
   type Shape,
 } from './face-diagram-test-support'
+import {
+  outlineCornersOf,
+  renderOnCeilingAreas,
+} from '../elements/room/room-inspector-ceiling-areas-test-support'
+import { addShape } from '../elements/wall/wall-inspector-areas-test-support'
+import { installFakeClock, typingUser } from './live-field-test-support'
 import { buildEditorWithSelectedWall, mountKeyboardOwners } from './selection-keyboard-test-support'
 
 beforeEach(stubDrawingBox)
@@ -81,5 +87,22 @@ describe('a key held down on a face diagram', () => {
     hold('ArrowRight')
 
     expect(onChange).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('a key held down on the diagram of a ceiling', () => {
+  installFakeClock()
+
+  it('removes one corner of a panel with Delete', async () => {
+    const { session } = await renderOnCeilingAreas()
+    await addShape('Panel')
+    focus(cornerHandle(1))
+    await typingUser().tab()
+    await typingUser().keyboard('{Enter}')
+    expect(outlineCornersOf(session)).toHaveLength(5)
+
+    hold('Delete')
+
+    expect(outlineCornersOf(session)).toHaveLength(4)
   })
 })
