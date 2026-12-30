@@ -61,6 +61,7 @@ describe('a shape on a facet when the bay type changes', () => {
     { bay: BOW, type: 'box-bay', from: 4, to: 2, facets: 3 },
     { bay: BOW_OF_SIX, type: 'box-bay', from: 3, to: 1, facets: 3 },
     { bay: BOW_OF_FOUR, type: 'bow-window', from: 1, to: 1, facets: 5 },
+    { bay: BOW_OF_FOUR, type: 'bow-window', from: 2, to: 2, facets: 5 },
   ])(
     'goes from facet $from to facet $to of a $type with $facets facets',
     ({ bay, type, from, to, facets }) => {
@@ -153,6 +154,23 @@ describe('the points of a ceiling on the facets of a bay whose type changes', ()
 
     expect(project.finishRegions).toStrictEqual([line(4, 2)])
   })
+
+  it.each(['from', 'to'] as const)(
+    'move only the %s end of a line whose other end is on the drawn wall',
+    (end) => {
+      const line = (facet: number): FinishRegion => {
+        const onBay = atStart(facetSide(facet), 100, 300)
+        const onWall = atStart(SOUTH_SIDE, 200, 400)
+        const ends = end === 'from' ? { from: onBay, to: onWall } : { from: onWall, to: onBay }
+        return ceilingArea({ kind: 'ceiling-side', lines: [ends] })
+      }
+      const project = projectWithAreas([BOX], [line(1)])
+
+      changeType(bayDispatcher(project), 'bow-window')
+
+      expect(project.finishRegions).toStrictEqual([line(2)])
+    },
+  )
 
   it('put only the corner that has no place past the last facet', () => {
     const corners = (second: number): FinishRegion =>
