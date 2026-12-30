@@ -17,12 +17,14 @@ sourceFiles:
     docs/specs/2026-12-18-bay-and-bow-windows.md,
     docs/plans/2026-12-24-keep-paint-on-its-bay-facet.md,
     docs/plans/2026-12-24-keep-a-finish-area-on-its-side-of-a-bay.md,
+    docs/plans/2026-12-24-keep-a-ceiling-panel-when-a-bay-gets-fewer-sides.md,
     core/bay/bay-facet-place.ts,
     core/bay/bay-facet-paint.ts,
     core/bay/bay-facet-areas.ts,
     core/bay/convert-bay-type.ts,
     core/commands/handlers/bay-command-handlers.ts,
     editor/elements/bay/bay-inspector.tsx,
+    editor/elements/bay/use-bay-type-change.ts,
   ]
 status: current
 updated: 2026-12-29
@@ -35,6 +37,8 @@ updated: 2026-12-29
 Accepted on 24 December 2026 for issue #1730. The plan is
 `docs/plans/2026-12-24-keep-paint-on-its-bay-facet.md`. Decision 9, about finish areas, was added on
 29 December 2026, with the plan `docs/plans/2026-12-24-keep-a-finish-area-on-its-side-of-a-bay.md`.
+Its rule for the corners of a ceiling outline and its count under the Type field have the plan
+`docs/plans/2026-12-24-keep-a-ceiling-panel-when-a-bay-gets-fewer-sides.md`.
 This record adds a rule to
 [[ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings]].
 
@@ -110,9 +114,19 @@ the default window, and a change between a canted and a box bay keeps all three.
      becomes several, that is the middle one, or of two middle ones the one nearer the start of the
      host wall.
    - A facet with no place on the new bay leaves the list. If the list has nothing else, or the part
-     is a shape or a ceiling point, the part names the first facet number that the bay does not have.
-     The inspector then says that the part is on a wall that is not there, and the user picks another.
-     A later change of the bay never gives such a part a facet.
+     is a shape or a line across a ceiling, the part names the first facet number that the bay does
+     not have. The inspector then says that the part is on a wall that is not there, and the user
+     picks another. A later change of the bay never gives such a part a facet.
+   - A corner of a ceiling outline that has no place leaves the outline, as long as three or more
+     corners stay. The panel of a room with a bow of five has a corner on each facet, and on a box
+     bay it is drawn through the corners of the first, middle, and last. Where fewer than three would
+     stay, no corner leaves. Those with no place name the first facet number that the bay does not
+     have, and the inspector offers another wall for each of them.
+   - The hint of decision 5 also counts the areas that the change leaves with no drawn part. It reads
+     "1 finish area is no longer drawn because the bay has fewer facets now." With lost paint it stays
+     one sentence: "The paint of 2 facets was removed and 1 finish area is no longer drawn because the
+     bay has fewer facets now." An area is counted with or without a finish, and in any room or
+     outdoors. One that still has a drawn part is not counted. Its own inspector names the lost part.
    - Nothing else about the area changes: its id, name, scope, finish, extensions, its place in the
      list, and the number, order, and kinds of its parts.
    - Where two bays share one id, no area changes, for the reason in decision 8. No area changes
@@ -136,6 +150,11 @@ Paint keys keep their form. There is no new field and no schema revision.
 - **Taking an area away when its last facet goes.** The paint of a lost facet goes, but an area also
   holds a name, heights, and drawn corners. The inspector can already show a part whose wall is gone,
   so the user loses none of that.
+- **Keeping a ceiling outline whole when one corner has no place.** One such corner stops the whole
+  outline, so a single choice in the Type field would take the finish off a ceiling.
+- **Drawing an outline without its lost corners and leaving them stored.** The stored corners could
+  not come back by themselves, because a name past the last facet never gets a facet again. The list
+  of corners would show places that the drawing does not have.
 - **Leaving an area on the facet number it had.** On a bow of five that becomes a box bay, an area on
   the second facet would land on the front, where the paint of that facet does not go.
 - **A toast.** The other inspectors put such a notice beside the field that caused it. A toast sits
@@ -151,16 +170,24 @@ Paint keys keep their form. There is no new field and no schema revision.
 - Deleting a bay, or its host wall, removes the paint of the facets and leaves the areas as they are.
   An area that names a deleted wall is kept (ADR-0326, decision 5), and the id of a deleted bay is not
   used again, so the area cannot land on another side.
-- The message under the Type field counts facets that lose paint. It does not count areas.
+- A corner that leaves a ceiling outline does not come back with the facets. A panel on a bow of five
+  that becomes a box bay and then a bow again is drawn with corners on three of the five facets. Undo
+  brings back all of them. The inspector says nothing about such a corner, because the panel is still
+  there.
 - A redo removes the paint again without a message. The message answers a choice in the Type field.
 
 ## Known limits
 
 - Changing the number of facets of a bow in the inspector still follows the old rule: paint and areas
-  stay with the facet number, and the paint of a lost facet goes without a message. The facet windows
-  stay by number there too, so moving the paint alone would part a facet's paint from its window. All
-  three should move together in a change of their own. The functions of this record take two facet counts and can
-  serve it.
+  stay with the facet number, and the paint of a lost facet goes without a message. A shape on such a
+  facet stops being drawn without one too, because that field has no hint. The facet windows stay by
+  number there as well, so moving the paint alone would part a facet's paint from its window. All
+  three should move together in a change of their own. The functions of this record take two facet
+  counts and can serve it.
+- The rule for corners counts them and does not look at the shape. Three corners that stay on one line
+  bound nothing. The inspector then says that the shape crosses itself, and the hint under the Type
+  field does not count it. The panel that the inspector offers did not do this for any bow of three to
+  nine facets, in three sizes, on any change to fewer facets.
 - When the front of a bay may stand out of parallel (#1725), it is still one facet between two ends, so
   this rule holds unchanged.
 
