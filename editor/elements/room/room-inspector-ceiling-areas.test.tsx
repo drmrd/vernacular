@@ -37,6 +37,7 @@ import {
   plainRoom,
   renderOnCeilingAreas,
   roomNorthOfAThinWall,
+  steppedRoom,
   threeWallRoom,
 } from './room-inspector-ceiling-areas-test-support'
 import { renderWithRoomSelected } from './room-inspector-walls-test-support'
@@ -107,6 +108,22 @@ describe('"An area" of the ceiling of a room', () => {
 
     expect(stored).toHaveLength(corners.length)
     expect(cornersOf(placesOf(session, stored))).toEqual(cornersOf(corners))
+  })
+
+  it('moves a panel closer to the walls where it would cross itself further in', async () => {
+    const { session } = await withShape('Panel', steppedRoom())
+
+    const stored = outlineCornersOf(session)
+
+    expect(stored).toHaveLength(6)
+    const places = placesOf(session, stored).map(({ x, y }) => ({
+      x: Math.round(x),
+      y: Math.round(y),
+    }))
+    expect(cornersOf(places)).toEqual(
+      cornersOf(ring([249, 304], [4199, 304], [4199, 249], [4472, 249], [1083, 4351], [249, 4351])),
+    )
+    expect(screen.queryByText(/not drawn|crosses itself/)).not.toBeInTheDocument()
   })
 
   it('keeps a panel 600 from both walls of every corner of a room of three walls', async () => {

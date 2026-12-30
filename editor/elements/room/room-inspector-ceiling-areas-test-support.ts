@@ -111,6 +111,20 @@ export const sliverHouse = (): Project => {
 }
 /** A point that only the sliver of the sliver house holds. */
 export const IN_THE_SLIVER: Point = { x: 650, y: 150 }
+/** A point that only the thin room beside that sliver holds. */
+export const IN_THE_THIN_ROOM: Point = { x: 3000, y: 250 }
+
+/** A room of 13.2 square meters whose south side steps 55 mm where its thicker wall ends. */
+export const steppedRoom = (): Project => {
+  const [south, ...others] = loopWalls({
+    south: { x: 0, y: 0 },
+    step: { x: 4000, y: 0 },
+    east: { x: 5000, y: 0 },
+    north: { x: 1200, y: 4600 },
+    west: { x: 0, y: 4600 },
+  })
+  return roomOf([{ ...south!, thickness: 210 }, ...others])
+}
 
 /** The inspector with the room selected and "An area" chosen for its ceiling. A project with more
  *  rooms than one takes a point that picks the room. */
