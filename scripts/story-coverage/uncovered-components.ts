@@ -448,6 +448,24 @@ export const UNCOVERED_COMPONENTS: {
       'the choice of the one wall of a part, drawn only among the fields of a chosen area, so the CustomShapeWithItsDiagram story of the finish areas section shows it (see ADR-0111).',
   },
   {
+    component: 'CeilingPartFields',
+    file: 'editor/plan/finish-area-ceiling.tsx',
+    reason:
+      'the fields of a part on the ceiling, drawn only among the fields of a chosen area, so the BorderOnACeiling and DivisionOfACeiling stories of the finish areas section show them (see ADR-0111).',
+  },
+  {
+    component: 'CeilingDiagram',
+    file: 'editor/plan/ceiling-diagram.tsx',
+    reason:
+      'the drawing of a ceiling with the shape of one part, drawn only below the fields of that part, so the BorderOnACeiling and DivisionOfACeiling stories of the finish areas section show it (see ADR-0111).',
+  },
+  {
+    component: 'HandleDiagram',
+    file: 'editor/plan/handle-diagram.tsx',
+    reason:
+      'the frame with the handles that the wall diagram and the ceiling diagram share, which draws nothing of its own without one of them, so the CustomShapeWithItsDiagram story of the finish areas section shows it (see ADR-0111).',
+  },
+  {
     component: 'FinishAreaOutline',
     file: 'editor/plan/finish-area-outline.tsx',
     reason:
