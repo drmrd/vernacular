@@ -4,7 +4,7 @@
 import { addPorch } from '../handlers/porch-commands'
 import { addRoofs } from '../handlers/roof-commands'
 import { addChimney, setChimney } from '../handlers/chimney-commands'
-import { setSiteGradeElevation, setSiteLocation } from '../handlers/site-commands'
+import { setSiteGradeElevation, setSiteLocation, setSiteTimezone } from '../handlers/site-commands'
 import { translateElements } from '../handlers/element-commands'
 import {
   placeOpening,
@@ -16,7 +16,7 @@ import { addStair } from '../handlers/stair-commands'
 import { renameProject, setFloorCeilingHeight, setStoryHeight } from '../handlers/project-commands'
 import { calibrateUnderlay, setUnderlayOpacity } from '../handlers/underlay-commands'
 import { assignSurfaceTreatment } from '../handlers/paint-commands'
-import { addWall } from '../handlers/wall-commands'
+import { addWall, setWallThickness } from '../handlers/wall-commands'
 import {
   createChimney,
   createDimension,
@@ -48,6 +48,7 @@ const CLEAR_OF_THE_WALLS = { x: -5000, y: -5000 }
 const INTO_THE_UPPER_FLOOR_MM = 2951
 const SAMPLE_STORY_HEIGHT_MM = 3000
 const JOINT_THICKER_THAN_A_COURSE_MM = 80
+const TYPED_THICKNESS_MM = 300
 
 const OPENING_ON_NO_WALL = createOpening({
   id: 'opening-added',
@@ -149,6 +150,9 @@ export const OTHER_RULE_SAMPLES = [
   entry('wall/minimum-length', () =>
     addWall(ids.groundFloor, CLEAR_OF_THE_WALLS, CLEAR_OF_THE_WALLS),
   ),
+  entry('wall/thickness-from-profile', () =>
+    setWallThickness(ids.groundFloor, ids.sideWall, TYPED_THICKNESS_MM),
+  ),
   entry('dimension/minimum-length', () => addDimension(ids.groundFloor, DIMENSION_OF_NO_LENGTH)),
   entry('stair/floor-above', () => addStair(STAIR_FROM_THE_TOP_FLOOR)),
   entry('name/not-empty', () => renameProject('   ')),
@@ -157,6 +161,7 @@ export const OTHER_RULE_SAMPLES = [
   ),
   entry('underlay/opacity', () => setUnderlayOpacity(ids.groundFloor, ids.mainUnderlay, 2)),
   entry('site/location', () => setSiteLocation({ latitude: 95, longitude: 0 })),
+  entry('site/timezone', () => setSiteTimezone('Eastern')),
   entry('floor/height', () => setFloorCeilingHeight(ids.groundFloor, 0)),
   entry('floor/story-fit', () => setFloorCeilingHeight(ids.groundFloor, INTO_THE_UPPER_FLOOR_MM)),
   entry('floor/no-floor-above', () => setStoryHeight(ids.upperFloor, SAMPLE_STORY_HEIGHT_MM)),

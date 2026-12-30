@@ -1,7 +1,7 @@
 import {
   assignSurfaceTreatment,
-  formatAssetReference,
-  surfaceTint,
+  isSameAssetReference,
+  storedTint,
   tiledImageTreatment,
   type AssetReference,
   type ProjectCommand,
@@ -28,15 +28,12 @@ export function chooseTextureCommand(
   texture: AssetReference,
 ): ProjectCommand | undefined {
   const image = tiledTexture(current)
-  if (
-    image !== undefined &&
-    formatAssetReference(image.texture) === formatAssetReference(texture)
-  ) {
+  if (image !== undefined && isSameAssetReference(image.texture, texture)) {
     return undefined
   }
   const rotation = image?.rotation ?? 0
   return assignSurfaceTreatment(
     surface,
-    tiledImageTreatment(texture, { tint: surfaceTint(current), rotation }),
+    tiledImageTreatment(texture, { tint: storedTint(current), rotation }),
   )
 }

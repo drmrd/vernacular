@@ -127,6 +127,20 @@ describe('the fields of the inspector of a bow', () => {
     expect(session.canUndo()).toBe(false)
   })
 
+  it('shows a stored number of facets that the list leaves out, and offers it no longer after another is chosen', async () => {
+    const { session } = renderBayInspector(sampleBowBay({ segments: 12 }))
+    const field = screen.getByLabelText('Number of facets')
+
+    expect(field).toHaveDisplayValue('12')
+    expect(within(field).getAllByRole('option').at(-1)).toHaveTextContent('12')
+    expect(session.canUndo()).toBe(false)
+
+    await userEvent.setup().selectOptions(field, '3')
+
+    expect(storedBay(session)).toMatchObject({ segments: 3 })
+    expect(within(field).queryByRole('option', { name: '12' })).toBeNull()
+  })
+
   it('shows the one facet length in a field that can be read and focused but not typed into', async () => {
     const { session } = renderBayInspector(NEGATIVE_SIDE_BOW)
     const field = screen.getByLabelText('Facet length')

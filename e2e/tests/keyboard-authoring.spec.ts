@@ -167,7 +167,7 @@ test.describe('Keyboard plan authoring', () => {
     await page.keyboard.press('Enter')
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('Enter')
-    await expect(live).toHaveText('Dimension measured 100 mm')
+    await expect(live).toHaveText('Dimension measured 3 7/8"')
     await expect(selectors.dimensionProxies(page)).toHaveCount(1)
   })
 

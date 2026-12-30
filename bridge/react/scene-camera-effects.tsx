@@ -5,7 +5,9 @@ import {
   doorwayPose,
   entryPose,
   frameSceneCamera,
+  sceneDepthRange,
   withDepthRangeOf,
+  type Bounds3,
   type CameraPose,
   type PlanDirection,
   type Side,
@@ -81,13 +83,18 @@ interface PresetView {
   side: Side | undefined
 }
 
+function hasSize(box: Bounds3 | null): box is Bounds3 {
+  return sceneDepthRange(box) !== null
+}
+
 // Derives the pose for a preset request: the doorway view needs the resolved door and the
 // elevation of its floor, the entrance view needs the front and side of the house, and the
 // axis-aligned views fit the framing box to the live viewport. A missing door, front, or side
-// means no pose. Every pose takes its depth range from the box of everything drawn.
+// means no pose, and so does a scene with nothing to show. Every pose takes its depth range
+// from the box of everything drawn.
 function poseForRequest(request: PresetRequest, view: PresetView): CameraPose | null {
   const { framingBounds, bounds } = view.boxes
-  if (bounds === null) return null
+  if (!hasSize(bounds) || !hasSize(framingBounds)) return null
   if (request.preset === 'doorway') {
     return view.doorway === null
       ? null

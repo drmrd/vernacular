@@ -8,6 +8,7 @@ import {
   serializeClipboard,
   type ClipboardSnapshot,
 } from '../../core'
+import { NOTHING_TO_PASTE_NOTICE } from './clipboard-test-support'
 import {
   buildEditorWithoutFloor,
   buildEditorWithSelectedWallDoorAndDimension,
@@ -15,6 +16,7 @@ import {
   firstWall,
   mountSelectionKeyboard,
   pressKey,
+  refuseSystemClipboardReads,
   settlePendingPaste,
   type Editor,
 } from './selection-keyboard-test-support'
@@ -36,6 +38,12 @@ function copiedWall(editor: Editor): ClipboardSnapshot {
     dimensions: [],
     source: { schemaVersion: CURRENT_SCHEMA_VERSION, schemaRevision: CURRENT_SCHEMA_REVISION },
   }
+}
+
+function stubSystemClipboard(text: string) {
+  const standIn = { writeText: vi.fn(async () => undefined), readText: vi.fn(async () => text) }
+  Object.defineProperty(navigator, 'clipboard', { value: standIn, configurable: true })
+  return standIn
 }
 
 describe('copying a selection with the clipboard keys', () => {
@@ -152,16 +160,29 @@ describe('pasting from the clipboard keys', () => {
     ])
   })
 
-  it('dispatches nothing when the clipboard store is empty', async () => {
-    const editor = buildEditorWithSelectedWall()
-    mountSelectionKeyboard(editor)
-    const dispatch = vi.spyOn(editor.session, 'dispatch')
+  it.each([
+    { system: 'no system clipboard', given: () => {} },
+    { system: 'an empty system clipboard', given: () => void stubSystemClipboard('') },
+    { system: 'other text there', given: () => void stubSystemClipboard('a shopping list') },
+    { system: 'a system clipboard that refuses', given: refuseSystemClipboardReads },
+  ])(
+    'dispatches nothing and says why when the clipboard store is empty, with $system',
+    async ({ given }) => {
+      const editor = buildEditorWithSelectedWall()
+      const show = vi.fn()
+      mountSelectionKeyboard(editor, { show })
+      const dispatch = vi.spyOn(editor.session, 'dispatch')
+      given()
 
-    pressKey('v', { ctrlKey: true })
-    await settlePendingPaste()
+      pressKey('v', { ctrlKey: true })
+      await settlePendingPaste()
 
-    expect(dispatch).not.toHaveBeenCalled()
-  })
+      expect(dispatch).not.toHaveBeenCalled()
+      expect(show).toHaveBeenCalledWith(
+        expect.objectContaining({ notice: NOTHING_TO_PASTE_NOTICE }),
+      )
+    },
+  )
 
   it.each(['c', 'x', 'v'])('%s without Ctrl or Meta is no clipboard shortcut', async (key) => {
     const editor = buildEditorWithSelectedWall()
@@ -180,12 +201,6 @@ describe('pasting from the clipboard keys', () => {
 })
 
 describe('the system clipboard', () => {
-  function stubSystemClipboard(text: string) {
-    const standIn = { writeText: vi.fn(async () => undefined), readText: vi.fn(async () => text) }
-    Object.defineProperty(navigator, 'clipboard', { value: standIn, configurable: true })
-    return standIn
-  }
-
   it('receives the serialized snapshot of a copy', () => {
     const editor = buildEditorWithSelectedWall()
     const { clipboard } = mountSelectionKeyboard(editor)

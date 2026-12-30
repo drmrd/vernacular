@@ -45,7 +45,7 @@ export async function answerShellDocument(
   return networkInTime ?? network
 }
 
-/** Answer a precached file from the cache of this build, then from another build, then the network. */
+/** Answer a file of this or another build from this build's cache, then the other caches, then the network. */
 export async function answerPrecachedFile(
   deps: AnswerShellDeps,
   request: Request,

@@ -41,6 +41,7 @@ const HANDLE_MEMBERS = [
   'id',
   'location',
   'onNotice',
+  'recoveryCopyMissing',
   'ruleBreaks',
   'save',
   'saveStatus',

@@ -12,6 +12,7 @@ import { houseFloor, houseProject } from '../../../core/bay/bay-house-test-suppo
 import { GROUND_FLOOR_ID } from '../../../core/commands/testing/room-record-fixtures'
 import { L_WALLS, loopWalls } from '../../../core/scene/finish-region-ceiling-covers-test-support'
 import { cornersOnCeiling } from '../../../core/scene/finish-region-ceiling-covers'
+import { wall } from '../../../core/scene/outdoor-faces-test-support'
 import { turned } from '../../../core/scene/scope-faces-test-support'
 import type { EditorSession } from '../../../session'
 import { button } from '../../plan/room-finish-section-test-support'
@@ -68,9 +69,67 @@ export const threeWallRoom = (): Project =>
     }),
   )
 
-/** The inspector with the room selected and "An area" chosen for its ceiling. */
-export async function renderOnCeilingAreas(project: Project = plainRoom()) {
-  const rendered = renderWithRoomSelected(project)
+const plainWalls = (): Wall[] => [...plainRoom().floors[0]!.walls]
+
+/** The plain room around a smaller one, whose outer faces are 1500 by 1100 mm. */
+export const roomAroundARoom = (): Project =>
+  roomOf([
+    ...plainWalls(),
+    ...loopWalls({
+      innerSouth: { x: 2500, y: 2000 },
+      innerEast: { x: 3900, y: 2000 },
+      innerNorth: { x: 3900, y: 3000 },
+      innerWest: { x: 2500, y: 3000 },
+    }),
+  ])
+
+/** The plain room with a thin wall from its south-west corner to the middle of the east wall. North
+ *  of it, 8 mm of the south wall is in sight between the west wall and the thin wall. */
+export const roomNorthOfAThinWall = (): Project =>
+  roomOf([
+    ...plainWalls(),
+    { ...wall('across', { x: 0, y: 0 }, { x: 5000, y: 2000 }), thickness: 50 },
+  ])
+
+/**
+ * A house 6000 by 4000 mm with a south wall 450 mm thick and two walls 50 mm thick that cross its
+ * south-west corner, so that they leave a sliver of a room there.
+ */
+export const sliverHouse = (): Project => {
+  const [south, ...others] = loopWalls({
+    south: { x: 0, y: 0 },
+    east: { x: 6000, y: 0 },
+    north: { x: 6000, y: 4000 },
+    west: { x: 0, y: 4000 },
+  })
+  return roomOf([
+    { ...south!, thickness: 450 },
+    ...others,
+    { ...wall('long', { x: 0, y: 0 }, { x: 6000, y: 600 }), thickness: 50 },
+    { ...wall('cross', { x: 5000, y: 4000 }, { x: 500, y: 0 }), thickness: 50 },
+  ])
+}
+/** A point that only the sliver of the sliver house holds. */
+export const IN_THE_SLIVER: Point = { x: 650, y: 150 }
+/** A point that only the thin room beside that sliver holds. */
+export const IN_THE_THIN_ROOM: Point = { x: 3000, y: 250 }
+
+/** A room of 13.2 square meters whose south side steps 55 mm where its thicker wall ends. */
+export const steppedRoom = (): Project => {
+  const [south, ...others] = loopWalls({
+    south: { x: 0, y: 0 },
+    step: { x: 4000, y: 0 },
+    east: { x: 5000, y: 0 },
+    north: { x: 1200, y: 4600 },
+    west: { x: 0, y: 4600 },
+  })
+  return roomOf([{ ...south!, thickness: 210 }, ...others])
+}
+
+/** The inspector with the room selected and "An area" chosen for its ceiling. A project with more
+ *  rooms than one takes a point that picks the room. */
+export async function renderOnCeilingAreas(project: Project = plainRoom(), at?: Point) {
+  const rendered = renderWithRoomSelected(project, { at })
   await click(button('Ceiling'))
   await click(button('An area'))
   return rendered

@@ -1,5 +1,5 @@
 import { checkCurrentSchema } from '../format/current-schema'
-import { checkModeFor, readRevision } from '../format/codec/revision'
+import { isSavedByNewerBuild } from '../format/codec/revision'
 import type { DecodeFailure } from '../format/codec/codec-types'
 import type { Project } from '../model/types'
 import type { DataRemovingRepair } from './data-removing-repair'
@@ -28,7 +28,7 @@ function isObjectWithMeta(document: unknown): document is { readonly meta: objec
 
 // A newer build may define the fields that a repair would remove, so a repair there could lose data.
 function isFromNewerBuild(document: { readonly meta: object }): boolean {
-  return checkModeFor(readRevision(document as Project)) === 'tolerant'
+  return isSavedByNewerBuild(document as Project)
 }
 
 function applyRepairs(

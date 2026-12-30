@@ -15,6 +15,7 @@ import {
 import { Field } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
+import { StoredOpeningTypeOption } from '../../plan/opening-type-chooser'
 import { groupedOpeningTypes, openingTypeLabel } from '../../plan/opening-type-options'
 import { facetsFromTheLeft } from './bay-facet-names'
 import { windowOffset, windowPosition, type FacetAtFace } from './bay-window-position'
@@ -71,16 +72,16 @@ export function WindowTypeField({
   type,
   onChoose,
 }: WindowTypeFieldProps): ReactElement {
+  const windowTypes = groupedOpeningTypes().windows.filter(fitsInAFacet)
   return (
     <Field htmlFor={inputId} label={label}>
       <select id={inputId} value={type} onChange={(event) => onChoose(event.target.value)}>
-        {groupedOpeningTypes()
-          .windows.filter(fitsInAFacet)
-          .map((windowType) => (
-            <option key={windowType.id} value={windowType.id}>
-              {openingTypeLabel(windowType)}
-            </option>
-          ))}
+        {windowTypes.map((windowType) => (
+          <option key={windowType.id} value={windowType.id}>
+            {openingTypeLabel(windowType)}
+          </option>
+        ))}
+        <StoredOpeningTypeOption type={type} listed={windowTypes} />
       </select>
     </Field>
   )

@@ -47,13 +47,14 @@ describe('planContentBounds', () => {
   it('bounds a plan from its wall, room, opening, and dimension geometry', () => {
     const graph = deriveSceneGraph(wallLoopHouse())
 
+    // The two walls have one corner; their other two ends are free and square.
     expect(planContentBounds(graph, [])).toEqual({
-      min: { x: -57, y: -57 },
-      max: { x: 4057, y: 3057 },
+      min: { x: 0, y: -57 },
+      max: { x: 4057, y: 3000 },
     })
   })
 
-  it('grows each wall end by half of the effective thickness of its wall', () => {
+  it('grows each wall face by half of the effective thickness of its wall', () => {
     const project = wallLoopHouse()
     project.floors = project.floors.map((floor) => ({
       ...floor,
@@ -61,8 +62,8 @@ describe('planContentBounds', () => {
     }))
 
     expect(planContentBounds(deriveSceneGraph(project), [])).toEqual({
-      min: { x: -158, y: -158 },
-      max: { x: 4158, y: 3158 },
+      min: { x: 0, y: -158 },
+      max: { x: 4158, y: 3000 },
     })
   })
 
@@ -101,7 +102,7 @@ describe('planContentBounds', () => {
     ])
 
     expect(planContentBounds(deriveSceneGraph(wallLoopHouse()), [stack])).toEqual({
-      min: { x: -57, y: -57 },
+      min: { x: 0, y: -57 },
       max: { x: 5000, y: 4000 },
     })
   })

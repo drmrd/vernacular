@@ -3,19 +3,21 @@ import type { Point } from '../model/types'
 import { planBoundsOf, planBoundsOverlap } from '../geometry/plan-bounds'
 import { polygonPerimeter } from '../geometry/polygon'
 import { regionsArea, subtractFootprints, type PlanRegion } from '../geometry/region-difference'
+import { regionsOutsideRings } from '../geometry/regions-outside-rings'
 import { isDegenerateFace, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { clearHolesOf } from '../topology/room-holes'
 import { ceilingHeight } from './ceiling-height'
 import type { RoomSceneNode } from './scene-graph'
 
 /** A room's regions after the element footprints on its floor are taken out of them. */
 export interface RoomCut {
-  /** Cut from the centerline `polygon`. */
+  /** Cut from the centerline `polygon` less `holes`. */
   readonly plan: readonly PlanRegion[]
-  /** Cut from `clearPolygon`; the room's `area` is the area of these pieces. */
+  /** Cut from `clearPolygon` less `clearHoles`; the room's `area` is the area of these pieces. */
   readonly clear: readonly PlanRegion[]
-  /** Cut from `outerPolygon`, which bounds the floor slab. */
+  /** Cut from `outerPolygon` less `clearHoles`, which bounds the floor slab. */
   readonly outer: readonly PlanRegion[]
-  /** Cut from `clearPolygon` only by the elements whose top is above the room's ceiling. */
+  /** As `clear`, but cut only by the elements whose top is above the room's ceiling. */
   readonly ceiling: readonly PlanRegion[]
 }
 
@@ -38,11 +40,12 @@ function overlapsRegion(footprint: readonly Point[], region: PlanRegion): boolea
   return boxesMeet && takesMoreThanASliver(footprint, region)
 }
 
-function subtractShapes(region: PlanRegion, shapes: readonly RoomCutShape[]): PlanRegion[] {
-  return subtractFootprints(
-    region,
-    shapes.map(({ footprint }) => footprint),
-  )
+function subtractShapes(
+  regions: readonly PlanRegion[],
+  shapes: readonly RoomCutShape[],
+): PlanRegion[] {
+  const footprints = shapes.map(({ footprint }) => footprint)
+  return regions.flatMap((region) => subtractFootprints(region, footprints))
 }
 
 /** Whether the element goes through the room's ceiling; one that ends at the ceiling does not. */
@@ -71,23 +74,26 @@ export function roomCutKey(
  */
 export function cutRoomNode(room: RoomSceneNode, shapes: readonly RoomCutShape[]): RoomSceneNode {
   const holes = room.holes ?? []
-  const outerRegion = { outline: room.outerPolygon ?? room.clearPolygon, holes }
-  const overlapping = shapes.filter(({ footprint }) => overlapsRegion(footprint, outerRegion))
+  const outerOutline = room.outerPolygon ?? room.clearPolygon
+  const overlapping = shapes.filter(({ footprint }) =>
+    overlapsRegion(footprint, { outline: outerOutline, holes }),
+  )
   if (overlapping.length === 0) return room
-  const clearRegion = { outline: room.clearPolygon, holes }
-  const clear = subtractShapes(clearRegion, overlapping)
+  const clearHoles = clearHolesOf(room)
+  const clearRegions = regionsOutsideRings(room.clearPolygon, clearHoles)
+  const clear = subtractShapes(clearRegions, overlapping)
   const throughCeiling = overlapping.filter((shape) => risesThroughCeiling(shape, room))
   return {
     ...room,
     area: regionsArea(clear),
     cut: {
-      plan: subtractShapes({ outline: room.polygon, holes }, overlapping),
+      plan: subtractShapes([{ outline: room.polygon, holes }], overlapping),
       clear,
-      outer: subtractShapes(outerRegion, overlapping),
+      outer: subtractShapes(regionsOutsideRings(outerOutline, clearHoles), overlapping),
       ceiling:
         throughCeiling.length === overlapping.length
           ? clear
-          : subtractShapes(clearRegion, throughCeiling),
+          : subtractShapes(clearRegions, throughCeiling),
     },
   }
 }

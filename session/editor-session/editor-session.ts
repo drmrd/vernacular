@@ -78,15 +78,19 @@ export interface EditorSession {
   subscribe(listener: ChangeListener): () => void
 }
 
+type ChangeOrigin = Pick<SessionChange, 'fromHistory'>
+
+const FROM_HISTORY: ChangeOrigin = { fromHistory: true }
+
 export function createEditorSession(project: Project): EditorSession {
   const dispatcher = createProjectDispatcher(project)
   const notifier = createChangeNotifier()
   const sceneGraph = createMemoizedSceneGraph(project)
 
-  const announced = (outcome: DispatchOutcome): DispatchOutcome => {
+  const announced = (outcome: DispatchOutcome, origin: ChangeOrigin = {}): DispatchOutcome => {
     if (outcome.status === 'applied') {
       sceneGraph.invalidate()
-      notifier.notify({ working: outcome.changes, committed: outcome.changes })
+      notifier.notify({ working: outcome.changes, committed: outcome.changes, ...origin })
     }
     return outcome
   }
@@ -103,9 +107,9 @@ export function createEditorSession(project: Project): EditorSession {
   // keeper. The dispatcher also commits an open transaction before a write, but silently: a path
   // that skipped the keeper would leave subscribers, autosave, and the saved mark unaware of it.
   // Revert is the exception, since it never has an uncommitted change to announce.
-  const afterCommit = (write: () => DispatchOutcome): DispatchOutcome => {
+  const afterCommit = (write: () => DispatchOutcome, origin?: ChangeOrigin): DispatchOutcome => {
     transactions.commitOpen()
-    return announced(write())
+    return announced(write(), origin)
   }
 
   return {
@@ -114,8 +118,8 @@ export function createEditorSession(project: Project): EditorSession {
       afterCommit(() => dispatcher.transact(description, commands)),
     beginTransaction: transactions.begin,
     commitChangeInProgress: transactions.commitOpen,
-    undo: () => afterCommit(() => dispatcher.undo()),
-    redo: () => afterCommit(() => dispatcher.redo()),
+    undo: () => afterCommit(() => dispatcher.undo(), FROM_HISTORY),
+    redo: () => afterCommit(() => dispatcher.redo(), FROM_HISTORY),
     ...historyMethods(dispatcher, announced),
     getProject: () => project,
     getCommittedProject: () => dispatcher.committed(),
@@ -137,11 +141,11 @@ function hashesHeldBy(
  */
 function historyMethods(
   dispatcher: Dispatcher<Project, ProjectCommandMap>,
-  announced: (outcome: DispatchOutcome) => DispatchOutcome,
+  announced: (outcome: DispatchOutcome, origin: ChangeOrigin) => DispatchOutcome,
 ): Pick<EditorSession, 'standingStep' | 'revert' | 'canUndo' | 'canRedo' | 'forgetUndone'> {
   return {
     standingStep: () => dispatcher.standingStep(),
-    revert: (step) => announced(dispatcher.revert(step)),
+    revert: (step) => announced(dispatcher.revert(step), FROM_HISTORY),
     canUndo: () => dispatcher.canUndo(),
     canRedo: () => dispatcher.canRedo(),
     forgetUndone: () => dispatcher.forgetUndone(),

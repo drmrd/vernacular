@@ -24,8 +24,11 @@ export function UnderlayMenuPanel() {
       onLoadImage={underlay.loadImage}
       onCalibrate={underlay.startCalibration}
       armedUnderlayId={underlay.armedUnderlayId}
-      knownDistance={underlay.knownDistanceText}
-      onKnownDistanceChange={underlay.setKnownDistanceText}
+      knownDistance={{
+        value: underlay.knownDistance,
+        units: project.meta.units,
+        onChange: underlay.setKnownDistance,
+      }}
     />
   )
 }

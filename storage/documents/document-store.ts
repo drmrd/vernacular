@@ -20,6 +20,7 @@ import type {
 import { ProjectNotFoundError } from '../project-store'
 import { keepUnreadablePrevious, writeBackup, storedVersionOf } from './document-backups'
 import { warnAboutEncodeProblems } from './open-decoded'
+import { keepFileThatSaveReplaces, type WrittenCopy } from './keep-before-restore'
 import { createProjectSnapshots, type ProjectSnapshots } from './project-snapshots'
 import { hashesToCopy, replaceStoredDocument } from './replace-stored'
 import { encodeForSave, type SecondFileWritten } from './save-target'
@@ -282,6 +283,17 @@ export class DocumentStore {
       ...(graftDropped === undefined ? {} : { graftDropped }),
       ...(lastChangedAt === undefined ? {} : { lastChangedAt }),
     }
+  }
+
+  /**
+   * Copies the file that `save` would write to into the backups as
+   * `replaced-by-restore-v<version>-<digest>.json`, byte for byte. `version` is the schema version
+   * of the stored bytes, 0 when they do not decode and carry none. Does nothing when that file is
+   * missing or empty, or when the same bytes are kept already. Resolves with the copy when this
+   * call wrote it. Rejects when the copy cannot be written; it removes and replaces nothing.
+   */
+  async keepBeforeRestore(id: string): Promise<WrittenCopy | undefined> {
+    return keepFileThatSaveReplaces(this.files.projectDirectory(id), this.options)
   }
 
   /**

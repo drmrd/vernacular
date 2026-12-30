@@ -6,6 +6,7 @@ import {
   createElementKindRegistry,
   placeFurniture,
   removeElements,
+  type ElementRef,
 } from '../../core'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
@@ -17,6 +18,8 @@ import {
   sofaLibraryItem,
   sofaPiece,
 } from './editor-commands-test-support'
+import type { CommandContext } from './command'
+import { rejectedOutcome } from '../plan/rejected-outcome-test-support'
 
 const SEVEN_KINDS = [
   WALL_NODE_PREFIX + FIXTURE_IDS.sideWall,
@@ -206,5 +209,72 @@ describe('delete-selection with another floor active', () => {
     expect(context.session.getProject().floors.find((f) => f.id === floorId)!.walls).toHaveLength(0)
     context.session.undo()
     expect(context.session.getProject()).toEqual(before)
+  })
+})
+
+const SIDE_WALL = elementRefOf(WALL_NODE_PREFIX + FIXTURE_IDS.sideWall)
+const REFUSAL = { rule: 'floor/missing', message: 'No such floor', detail: null } as const
+
+/** The context of the document with one more listener, the one that speaks a delete. */
+function announcingContext(keys: readonly ElementRef[]) {
+  const { context } = documentContext()
+  context.selection.setSelection(keys)
+  const announceDeleted = vi.fn<(elements: readonly ElementRef[]) => void>()
+  return { context: { ...context, announceDeleted }, announceDeleted }
+}
+
+/** Adds a piece and takes it back with an undo, which leaves it selectable and not stored. */
+function placeAndUndoAPiece(context: CommandContext): ElementRef {
+  context.session.dispatch(placeFurniture(FIXTURE_IDS.groundFloor, sofaPiece('undone')))
+  context.session.undo()
+  return elementRefOf('furniture:undone')
+}
+
+describe('what delete-selection says it deleted', () => {
+  it('names the removed elements, after the delete and the clear of the selection', () => {
+    const room = elementRefOf(FIXTURE_IDS.roomKey)
+    const { context, announceDeleted } = announcingContext([SIDE_WALL, room])
+    const atTheCall = vi.fn()
+    announceDeleted.mockImplementation(() =>
+      atTheCall({
+        walls: context.session.getProject().floors.flatMap((floor) => floor.walls.map((w) => w.id)),
+        selected: context.selection.getSelectedIds().size,
+      }),
+    )
+
+    commandById('delete-selection').run(context)
+
+    expect(announceDeleted.mock.calls).toEqual([[[SIDE_WALL]]])
+    expect(atTheCall).toHaveBeenCalledWith({
+      walls: expect.not.arrayContaining([FIXTURE_IDS.sideWall]),
+      selected: 0,
+    })
+  })
+
+  it('leaves out an element that an undo had removed before', () => {
+    const { context, announceDeleted } = announcingContext([])
+    context.selection.setSelection([placeAndUndoAPiece(context), SIDE_WALL])
+
+    commandById('delete-selection').run(context)
+
+    expect(announceDeleted.mock.calls).toEqual([[[SIDE_WALL]]])
+  })
+
+  it('says nothing when an undo had removed all that is selected', () => {
+    const { context, announceDeleted } = announcingContext([])
+    context.selection.select(placeAndUndoAPiece(context))
+
+    commandById('delete-selection').run(context)
+
+    expect(announceDeleted).not.toHaveBeenCalled()
+  })
+
+  it('says nothing when the removal is rejected', () => {
+    const { context, announceDeleted } = announcingContext([SIDE_WALL])
+    vi.spyOn(context.session, 'dispatch').mockReturnValue(rejectedOutcome(REFUSAL))
+
+    commandById('delete-selection').run(context)
+
+    expect(announceDeleted).not.toHaveBeenCalled()
   })
 })

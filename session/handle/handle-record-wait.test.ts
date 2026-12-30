@@ -28,6 +28,7 @@ import {
 } from './handle-test-kit'
 import type { TestPorts } from './handle-test-kit'
 import { openDocumentHandle } from './open-document-handle'
+import { untilRecordWaitStarts } from './record-wait-test-kit'
 
 const PROJECT_ID = 'a'
 const OTHER_ID = 'b'
@@ -100,8 +101,10 @@ describe('a close, a restore, and a switch when a record write does not end', ()
     await handle.save()
     await snapshotRecovered(handle)
 
+    const recordWaitStarted = untilRecordWaitStarts(handle)
     const restoring = restoreSnapshot(handle)
     const restoreState = settlementOf(restoring)
+    await recordWaitStarted
     await advanceToJustBeforeTheLimit()
     expect(restoreState()).toEqual({ status: 'pending' })
 

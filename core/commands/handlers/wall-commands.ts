@@ -1,7 +1,11 @@
 import { pathLength, wallPath } from '../../geometry/wall-path'
 import { createWall } from '../../model/factories'
 import type { Floor, Point, Project, Wall, WallEnd } from '../../model/types'
-import { requireWallLength, requireWallThickness } from '../../model/wall-rules'
+import {
+  requireOwnThickness,
+  requireWallLength,
+  requireWallThickness,
+} from '../../model/wall-rules'
 import { uncoveredParts } from '../../topology/uncovered-parts'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -129,13 +133,18 @@ export function setWallThickness(
   }
 }
 
+function withThickness(wall: Wall, thickness: number): Wall {
+  requireOwnThickness(wall)
+  return { ...wall, thickness }
+}
+
 const setWallThicknessHandler: CommandHandler<Project, SetWallThicknessParams> = {
   apply(state, params) {
     requireWallThickness(params.thickness)
     mapTargetFloor(state, params.floorId, (floor) => ({
       ...floor,
       walls: floor.walls.map((wall) =>
-        wall.id === params.wallId ? { ...wall, thickness: params.thickness } : wall,
+        wall.id === params.wallId ? withThickness(wall, params.thickness) : wall,
       ),
     }))
   },

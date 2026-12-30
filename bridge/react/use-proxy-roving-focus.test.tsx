@@ -71,3 +71,16 @@ describe('a key in a list of the 3D pane with more entries', () => {
     expect(entryNamed('Wall 1')).toHaveFocus()
   })
 })
+
+describe('an entry of the 3D list that takes the focus without a key', () => {
+  it('has the only tab stop, and the next arrow starts there', () => {
+    focusTheFirstOfThree()
+
+    act(() => entryNamed('Wall 3').focus())
+
+    const stops = screen.getAllByRole('option').filter((option) => option.tabIndex === 0)
+    expect(stops).toEqual([entryNamed('Wall 3')])
+    expect(leftStandingOnTheFocus('ArrowUp')).toBe(false)
+    expect(entryNamed('Wall 2')).toHaveFocus()
+  })
+})

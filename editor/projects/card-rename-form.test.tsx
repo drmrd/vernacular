@@ -29,6 +29,14 @@ describe('the rename form of a card', () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, NAME.length])
   })
 
+  it('replaces the name with what is typed first, and keeps each later letter', async () => {
+    const { user, field } = renderForm()
+
+    await user.keyboard(NEW_NAME)
+
+    expect(field).toHaveValue(NEW_NAME)
+  })
+
   it('saves the trimmed name from "Save name"', async () => {
     const { user, onSave, field } = renderForm()
     await user.clear(field)
@@ -92,5 +100,24 @@ describe('the rename form of a card', () => {
 
     expect(onSave).toHaveBeenCalledOnce()
     expect(screen.getByRole('textbox', { name: 'Project name' })).toHaveValue(NEW_NAME)
+  })
+})
+
+// user-event never marks a keydown as a repeat, so the repeat is fired by hand.
+describe('Enter in the name field of a card', () => {
+  it('does not submit the form while it is held', () => {
+    const { field } = renderForm()
+
+    const isDefaultAllowed = fireEvent.keyDown(field, { key: 'Enter', repeat: true })
+
+    expect(isDefaultAllowed).toBe(false)
+  })
+
+  it('keeps its default for a fresh press', () => {
+    const { field } = renderForm()
+
+    const isDefaultAllowed = fireEvent.keyDown(field, { key: 'Enter' })
+
+    expect(isDefaultAllowed).toBe(true)
   })
 })

@@ -1,4 +1,4 @@
-import { removableElements, removeElements } from '../../core'
+import { removableElements, removeElements, withoutMissingElements } from '../../core'
 import type { CommandContext, EditorCommand } from './command'
 
 function removableSelection(context: CommandContext) {
@@ -9,15 +9,20 @@ function removableSelection(context: CommandContext) {
  * The single owner of Delete and Backspace: one keystroke removes every selected
  * element whose kind can be removed, as one history entry, then clears the selection.
  * The plan's selection keyboard deliberately leaves the key alone, so nothing removes
- * the same element twice and a deleted wall comes back on one undo.
+ * the same element twice and a deleted wall comes back on one undo. An undo leaves the
+ * elements it removes in the selection, so only those still in the project are announced.
  */
 function deleteSelection(context: CommandContext): void {
   const removable = removableSelection(context)
   if (removable.length === 0) {
     return
   }
-  context.session.dispatch(removeElements(removable))
+  const deleted = withoutMissingElements(context.session.getProject(), context.kinds, removable)
+  const outcome = context.session.dispatch(removeElements(removable))
   context.selection.clear()
+  if (outcome.status !== 'rejected' && deleted.length > 0) {
+    context.announceDeleted?.(deleted)
+  }
 }
 
 const undoCommand: EditorCommand = {

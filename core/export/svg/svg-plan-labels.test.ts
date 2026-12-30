@@ -5,20 +5,20 @@ import {
   DEFAULT_METRIC_PREFERENCES,
   deriveSceneGraph,
   formatArea,
-  formatLength,
-  lengthFormatOptions,
 } from '../../'
 import { createDimension } from '../../model/factories'
 import type { Project } from '../../model/types'
 import { roomLabelAnchor } from '../../scene/room-label-anchor'
 import { SvgPlanExporter } from './svg-plan-exporter'
 import {
+  FIRST_FLOOR_ID,
+  FIRST_FLOOR_WALL_OVERHANG_MM,
   createSingleRoomProject,
   createTwoFloorProject,
-  soleDerivedDimension,
   soleDerivedRoom,
 } from './svg-plan-exporter-test-fixtures'
 import { svgPlanLabelBounds, svgPlanLabels } from './svg-plan-labels'
+import { wallBoxOf } from './wall-ink-test-support'
 
 const LINE_ADVANCE_MM = 320
 const EM_MM = 280
@@ -26,8 +26,8 @@ const DESCENT_MM = 84
 /** The fixture room is 4000 wide; its south dimension lies 600 outside the wall. */
 const SOUTH_MIDPOINT = { x: 2000, y: -600 }
 const UNIT_SYSTEMS = [
-  { system: 'metric', preferences: DEFAULT_METRIC_PREFERENCES },
-  { system: 'imperial', preferences: DEFAULT_IMPERIAL_PREFERENCES },
+  { system: 'metric', preferences: DEFAULT_METRIC_PREFERENCES, southLength: '4.00 m' },
+  { system: 'imperial', preferences: DEFAULT_IMPERIAL_PREFERENCES, southLength: `13'1 1/2"` },
 ]
 
 /** The fixture room with a dimension outside its south wall. */
@@ -48,11 +48,10 @@ function dimensionedRoom(name?: string): Project {
 describe('svgPlanLabels', () => {
   it.each(UNIT_SYSTEMS)(
     'lists the name and area of a room, then the dimension texts, in $system units',
-    ({ preferences }) => {
+    ({ preferences, southLength }) => {
       const project = dimensionedRoom('Parlor')
       const room = soleDerivedRoom(project)
       const anchor = roomLabelAnchor(room)
-      const { length } = soleDerivedDimension(project)
 
       expect(svgPlanLabels(deriveSceneGraph(project), preferences)).toEqual([
         { text: 'Parlor', at: anchor },
@@ -60,7 +59,7 @@ describe('svgPlanLabels', () => {
           text: formatArea(room.area, preferences),
           at: { x: anchor.x, y: anchor.y - LINE_ADVANCE_MM },
         },
-        { text: formatLength(length, lengthFormatOptions(preferences)), at: SOUTH_MIDPOINT },
+        { text: southLength, at: SOUTH_MIDPOINT },
       ])
     },
   )
@@ -100,10 +99,11 @@ describe('the text of the SVG plan export', () => {
     const labels = svgPlanLabels(deriveSceneGraph(project), DEFAULT_METRIC_PREFERENCES)
     const { content } = new SvgPlanExporter().export(project)
     const document = new DOMParser().parseFromString(content, 'image/svg+xml')
-    // The first wall of the first floor starts at the plan origin; the SVG y axis points down.
-    const originWall = document.querySelector('line[data-node-id="wall:first-wall-a"]')
-    const originX = Number(originWall?.getAttribute('x1'))
-    const originY = Number(originWall?.getAttribute('y1'))
+    // The outer faces of the first floor's west and south walls lie half a wall past the plan
+    // origin; the SVG y axis points down.
+    const walls = wallBoxOf(document, FIRST_FLOOR_ID)
+    const originX = walls.minX + FIRST_FLOOR_WALL_OVERHANG_MM
+    const originY = walls.maxY - FIRST_FLOOR_WALL_OVERHANG_MM
 
     const texts = [...document.querySelectorAll('text')].map((element) => ({
       text: element.textContent,

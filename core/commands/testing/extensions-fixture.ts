@@ -43,6 +43,9 @@ export const UNKNOWN_PROBE_KEY = 'x-unknown-probe'
 
 const EXTENSION_NAMESPACE = 'org.example.probe'
 
+/** The side wall has a construction profile, so that profile sets its thickness. */
+const SIDE_WALL_PROFILE = 'platform-framed-drywall'
+
 /** The ids the fixture uses, for building command parameters against it. */
 export const FIXTURE_IDS = {
   groundFloor: 'floor-ground',
@@ -133,9 +136,10 @@ function probed<T extends object>(value: T, carrier: string): T {
 function walls(): Wall[] {
   const { mainWall, sideWall } = FIXTURE_IDS
   const origin = { x: 0, y: 0 }
+  const side = createWall(origin, { x: 0, y: SIDE_WALL_LENGTH_MM }, { id: sideWall })
   return [
     probed(createWall(origin, { x: MAIN_WALL_LENGTH_MM, y: 0 }, { id: mainWall }), mainWall),
-    probed(createWall(origin, { x: 0, y: SIDE_WALL_LENGTH_MM }, { id: sideWall }), sideWall),
+    probed({ ...side, constructionProfile: SIDE_WALL_PROFILE }, sideWall),
   ]
 }
 

@@ -1,4 +1,5 @@
 import { polygonArea } from '../geometry/polygon'
+import type { PlanEdge } from '../geometry/ring-edges'
 import { enteredNameOf } from '../model/room-name'
 import type { Point, RoomOverride, Wall, WallSide } from '../model/types'
 import { ROOM_ID_PREFIX, roomElementOf, roomIdOfElement, roomKey } from './room-key'
@@ -17,6 +18,11 @@ export interface OutlineWall {
    * effective thickness, or 0 where another room lies along the wall's other side.
    */
   readonly outsetMm: number
+  /**
+   * The side of `outerPolygon` that runs along the outward face of this wall. Absent on a side
+   * between two rooms, and on a piece of wall that is buried in others and has no side of its own.
+   */
+  readonly outerSide?: PlanEdge
 }
 
 /** A bounded region of floor enclosed by walls, derived from the wall topology. */
@@ -26,8 +32,9 @@ export interface Room {
   /** Corner points of the room boundary, in floor-plan space. */
   polygon: Point[]
   /**
-   * The centerline `polygon` inset inward by each bounding wall's half effective (construction-profile
-   * assembly) thickness: the thickness-aware clear floor area boundary, in floor-plan space.
+   * The drawn faces of the bounding walls toward the room, each half the wall's effective
+   * (construction-profile assembly) thickness inside the centerline `polygon`: the thickness-aware
+   * clear floor area boundary, in floor-plan space. Where two walls step, it has two points.
    */
   clearPolygon: Point[]
   /**
@@ -65,6 +72,12 @@ export interface Room {
    * with no interior void omits the field entirely.
    */
   holes?: Point[][]
+  /**
+   * The outer faces of the walls of each room inside this one, in the order of `holes`: the voids of
+   * `clearPolygon` and `outerPolygon`. These rings can overlap each other, pass the outline, or hold
+   * it whole. Absent where `holes` is absent.
+   */
+  clearHoles?: Point[][]
 }
 
 /** Apply one room's override, or return it unchanged when there is no override. */

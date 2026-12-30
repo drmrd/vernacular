@@ -1,18 +1,19 @@
 import { midpoint } from '../geometry/point'
 import { expandBounds, planBoundsOf, planBoundsOverlap } from '../geometry/plan-bounds'
-import { outsetEdges, polygonArea } from '../geometry/polygon'
+import { polygonArea } from '../geometry/polygon'
 import { pointInRegion, type PlanRegion } from '../geometry/region-difference'
 import { ringEdges, splitEdges, type PlanEdge } from '../geometry/ring-edges'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { leftNormal, shift } from '../geometry/vector'
 import type { SurfaceRef } from '../model/paint'
 import type { Point } from '../model/types'
+import { clearHolesOf } from '../topology/room-holes'
 import type { PlanRoom } from '../topology/wall-face-records'
 
-type RoomArea = Pick<PlanRoom, 'outerPolygon' | 'holes'>
+type RoomArea = Pick<PlanRoom, 'outerPolygon' | 'holes' | 'clearHoles'>
 
-/** What tells where a room has a ceiling: in its clear outline and none of its holes, if at all. */
-export type CeilingArea = Pick<PlanRoom, 'clearPolygon' | 'holes' | 'openToSky'>
+/** What tells where a room has a ceiling: in its clear outline and none of its voids, if at all. */
+export type CeilingArea = Pick<PlanRoom, 'clearPolygon' | 'holes' | 'clearHoles' | 'openToSky'>
 
 /** A stretch of a room's outer outline and the wall face that stands behind it. */
 export interface OutlineWallFace extends PlanEdge {
@@ -37,7 +38,7 @@ function boxesMeet(outline: readonly Point[], other: readonly Point[]): boolean 
 function nearbyRegions(room: RoomArea, rooms: readonly RoomArea[]): PlanRegion[] {
   return rooms
     .filter((other) => other !== room && boxesMeet(room.outerPolygon, other.outerPolygon))
-    .map((other) => ({ outline: other.outerPolygon, holes: other.holes ?? [] }))
+    .map((other) => ({ outline: other.outerPolygon, holes: clearHolesOf(other) }))
 }
 
 /** The sides of `outline`, in its direction, split where they meet the sides of the regions. */
@@ -54,7 +55,7 @@ function besideMiddle({ from, to }: PlanEdge, distance: number): Point {
 
 /**
  * The stretches of the room's outer outline, in its direction, with another of the `rooms` just
- * outside them: inside that room's outer outline and in none of its holes.
+ * outside them: inside that room's outer outline and in none of its voids.
  */
 export function sharedSidesOf(room: RoomArea, rooms: readonly RoomArea[]): PlanEdge[] {
   const neighbors = nearbyRegions(room, rooms)
@@ -75,7 +76,7 @@ export function sidesOverCeilingOf(
 ): PlanEdge[] {
   const ceilings = roomsBelow
     .filter((room) => room.openToSky !== true && boxesMeet(outline, room.clearPolygon))
-    .map((room) => ({ outline: room.clearPolygon, holes: room.holes ?? [] }))
+    .map((room) => ({ outline: room.clearPolygon, holes: clearHolesOf(room) }))
   return stretchesOf(outline, ceilings).filter((stretch) => {
     const bothSides = [PROBE_DISTANCE_MM, -PROBE_DISTANCE_MM].map((side) =>
       besideMiddle(stretch, side),
@@ -90,16 +91,11 @@ export function sidesOverCeilingOf(
  * has the step between two walls of different thickness, nor any side of a custom outline.
  */
 export function outerWallFacesOf({
-  polygon,
   outlineWalls = [],
-}: Pick<PlanRoom, 'polygon' | 'outlineWalls'>): OutlineWallFace[] {
-  const outerSides = outsetEdges(
-    polygon,
-    outlineWalls.map((wall) => wall.outsetMm),
+}: Pick<PlanRoom, 'outlineWalls'>): OutlineWallFace[] {
+  return outlineWalls.flatMap(({ wallId, outwardSide, outerSide }) =>
+    outerSide === undefined
+      ? []
+      : [{ ...outerSide, wallId, side: outwardSide === 'positive' ? 'left' : 'right' }],
   )
-  return outlineWalls.flatMap(({ wallId, outwardSide, outsetMm }, index) => {
-    const outerSide = outerSides[index]
-    if (outerSide === undefined || outsetMm === 0) return []
-    return [{ ...outerSide, wallId, side: outwardSide === 'positive' ? 'left' : 'right' }]
-  })
 }

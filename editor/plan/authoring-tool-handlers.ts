@@ -1,11 +1,14 @@
 import {
   createFurnitureInstance,
   distance,
+  formatAdaptiveLength,
   FURNITURE_KIND_ID,
   placeFurniture,
+  preferencesForUnits,
   type Point,
   type SceneGraph,
   type LibraryItem,
+  type UnitPreferences,
 } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import { candidateSentence, CANDIDATE_STEP_MM, nudgeCandidate } from './keyboard-candidate'
@@ -20,10 +23,6 @@ import {
 import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import { claimKeystroke } from './keyboard-guard'
 import { placeOpeningNear } from './use-opening-placement'
-
-// core distance() reports spans in millimetres, so dimension announcements name
-// that unit explicitly rather than embedding a bare literal at the callsite.
-const DISTANCE_UNIT = 'mm'
 
 // The tool-independent state and setters one keystroke reads, threaded so the
 // per-tool key handlers can compose their own context object.
@@ -80,9 +79,9 @@ export function resolveFloorId(ctx: AuthoringRun): string | undefined {
   return ctx.activeFloorId ?? ctx.session.getProject().floors[0]?.id
 }
 
-// The announcement for a measured dimension, naming its span and unit.
-function dimensionAnnouncement(span: number): string {
-  return `Dimension measured ${span} ${DISTANCE_UNIT}`
+// The announcement for a measured dimension, its span written as the dimension label writes it.
+function dimensionAnnouncement(span: number, preferences: UnitPreferences): string {
+  return `Dimension measured ${formatAdaptiveLength(span, preferences)}`
 }
 
 // The announcement for a placed opening, named by the placement type so a door
@@ -126,7 +125,8 @@ function dropDimensionEndpoint(ctx: DimensionKeyContext): void {
   if (result.command !== undefined) {
     ctx.session.dispatch(result.command)
     const span = distance(result.command.params.dimension.start, ctx.candidate)
-    ctx.setAnnouncement(dimensionAnnouncement(span))
+    const preferences = preferencesForUnits(ctx.session.getProject().meta.units)
+    ctx.setAnnouncement(dimensionAnnouncement(span, preferences))
   }
   ctx.setToolState(result.state)
 }

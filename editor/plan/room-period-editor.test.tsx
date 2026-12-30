@@ -69,13 +69,14 @@ describe('RoomPeriodEditor', () => {
     expect(optionTexts()[0]).toBe('Inherit (Edwardian)')
   })
 
-  it('keeps a period the registry does not list selected, marked as not listed', () => {
+  it('keeps a period the registry does not list selected, last in the list', () => {
     const dispatch = vi.fn()
 
     renderEditor('modern', dispatch)
 
     expect(screen.getByLabelText('Period')).toHaveValue('modern')
-    expect(selectedText()).toBe('modern (not listed)')
+    expect(selectedText()).toBe('Unknown (modern)')
+    expect(optionTexts().at(-1)).toBe('Unknown (modern)')
     expect(dispatch).not.toHaveBeenCalled()
   })
 

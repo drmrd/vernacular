@@ -4,12 +4,9 @@ import {
   clearMainEntrance,
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
-  inchesToMillimeters,
   markMainEntrance,
-  millimetersToInches,
   openingHeadIsAboveWall,
   openingKindOfType,
-  roundToDecimalPlaces,
   setOpeningType,
   type Bay,
   type ProjectCommand,
@@ -21,9 +18,10 @@ import {
   type Wall,
 } from '../../core'
 import { Stack } from '../design-system'
+import { activeFractionLabel, FRACTION_CHIPS, withFractionSetMm } from './fraction-chips'
 import { OpeningControls } from './opening-controls'
 import { LengthField } from './length-field'
-import { OpeningOptionGroup } from './opening-type-chooser'
+import { OpeningOptionGroup, StoredOpeningTypeOption } from './opening-type-chooser'
 import { groupedOpeningTypes } from './opening-type-options'
 import {
   explainedByLimit,
@@ -32,54 +30,6 @@ import {
   widthLimitNotice,
 } from './opening-width-limits'
 import { commitRefusal, type CommitOutcome } from './rejection-message'
-
-// Decimal places the rounded millimeter value keeps after the whole-plus-fraction
-// inch conversion below, chosen to erase floating point noise (e.g. 774.6999999999999)
-// without discarding any precision a fractional inch could plausibly need in mm.
-const FRACTION_RESULT_PRECISION = 4
-
-/* eslint-disable no-magic-numbers -- the inch-fraction table is data: each numerator and denominator is the fraction it names. */
-const FRACTION_CHIPS = [
-  { label: '1/16"', text: '1/16', fraction: 1 / 16 },
-  { label: '1/8"', text: '1/8', fraction: 1 / 8 },
-  { label: '1/4"', text: '1/4', fraction: 1 / 4 },
-  { label: '3/8"', text: '3/8', fraction: 3 / 8 },
-  { label: '1/2"', text: '1/2', fraction: 1 / 2 },
-  { label: '5/8"', text: '5/8', fraction: 5 / 8 },
-  { label: '3/4"', text: '3/4', fraction: 3 / 4 },
-  { label: '7/8"', text: '7/8', fraction: 7 / 8 },
-] as const
-/* eslint-enable no-magic-numbers */
-
-/**
- * Replaces the fractional part of a dimension while preserving its whole inches:
- * a width of 30 1/4" pressed with the 1/2" chip becomes 30 1/2", not 30 3/4".
- * Idempotent by construction, since it always derives from the whole inches
- * already present in valueMm rather than accumulating onto the previous press.
- */
-function withFractionSetMm(valueMm: number, fraction: number): number {
-  const wholeInches = Math.floor(millimetersToInches(valueMm))
-  return roundToDecimalPlaces(
-    inchesToMillimeters(wholeInches + fraction),
-    FRACTION_RESULT_PRECISION,
-  )
-}
-
-/**
- * The label of the fraction chip matching a dimension's current fractional inches,
- * or null when the value is a whole number of inches. Rounded to the same precision
- * as withFractionSetMm to erase the floating point noise a millimeter round trip
- * introduces (e.g. 774.7mm converts to 30.500000000000004", not exactly 30.5").
- */
-function activeFractionLabel(valueMm: number): string | null {
-  const inches = millimetersToInches(valueMm)
-  const fractionalInches = roundToDecimalPlaces(
-    inches - Math.floor(inches),
-    FRACTION_RESULT_PRECISION,
-  )
-  const activeChip = FRACTION_CHIPS.find((chip) => chip.fraction === fractionalInches)
-  return activeChip ? activeChip.label : null
-}
 
 // Default unit preferences for each system. The inspector formats and parses
 // against the active system's defaults, mirroring the wall thickness editor.
@@ -263,6 +213,7 @@ function OpeningTypeField({ opening, onChangeType }: OpeningTypeFieldProps): Rea
         <OpeningOptionGroup label="Doors" types={doors} />
         <OpeningOptionGroup label="Windows" types={windows} />
         <OpeningOptionGroup label="Passages" types={passages} />
+        <StoredOpeningTypeOption type={opening.type} listed={[...doors, ...windows, ...passages]} />
       </select>
     </Stack>
   )

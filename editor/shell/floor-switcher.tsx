@@ -1,6 +1,14 @@
-import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
+import { useEffect, useState, type FormEvent, type ReactElement, type Ref } from 'react'
 import { planBasement, planUpperFloor, type PlannedFloor } from '../../core'
-import { Button, Field, isComposingKey, Segmented } from '../design-system'
+import {
+  answerRenameKey,
+  Button,
+  Field,
+  holdBackHeldKey,
+  Segmented,
+  useFocusOnOpen,
+  useOpenerFocus,
+} from '../design-system'
 import './floor-switcher.css'
 
 export interface FloorSummary {
@@ -69,6 +77,7 @@ function useFloorRename({
   onRenameFloor: FloorSwitcherProps['onRenameFloor']
 }) {
   const [rename, setRename] = useState<FloorRename | null>(null)
+  const opener = useOpenerFocus<HTMLButtonElement>()
   useEffect(() => {
     if (rename === null) return
     const renamed = floors.find((floor) => floor.id === rename.floorId)
@@ -78,13 +87,17 @@ function useFloorRename({
       onRenameFloor?.(renamed.id, rename.draft)
     }
   }, [rename, floors, activeFloorId, onRenameFloor])
+  const closeRename = (): void => {
+    opener.giveBack()
+    setRename(null)
+  }
   const commitRename = (): void => {
     if (rename !== null) {
       onRenameFloor?.(rename.floorId, rename.draft)
     }
-    setRename(null)
+    closeRename()
   }
-  return { rename, setRename, commitRename }
+  return { rename, setRename, commitRename, closeRename, renameButtonRef: opener.ref }
 }
 
 interface FloorRenameFormProps {
@@ -102,6 +115,7 @@ function FloorRenameForm({
   onCommit,
   onCancel,
 }: FloorRenameFormProps): ReactElement {
+  const inputRef = useFocusOnOpen()
   const submit = (event: FormEvent): void => {
     event.preventDefault()
     onCommit()
@@ -113,14 +127,9 @@ function FloorRenameForm({
           id={FLOOR_NAME_INPUT_ID}
           className="floor-switcher__rename-input"
           value={draft}
-          autoFocus
+          ref={inputRef}
           onChange={(event) => onDraftChange(event.target.value)}
-          onKeyDown={(event) => {
-            // An Escape that cancels an input method candidate is not a cancel of the rename.
-            if (event.key === 'Escape' && !isComposingKey(event)) {
-              onCancel()
-            }
-          }}
+          onKeyDown={(event) => answerRenameKey(event, onCancel)}
         />
       </Field>
       <Button type="submit">Save name</Button>
@@ -133,6 +142,7 @@ interface FloorSwitcherActionsProps {
   canRename: boolean
   onAddFloor: (placement: PlannedFloor) => void
   onStartRename: () => void
+  renameButtonRef: Ref<HTMLButtonElement>
 }
 
 // The read-only switcher controls: rename the active floor (when supported), add
@@ -142,10 +152,15 @@ function FloorSwitcherActions({
   canRename,
   onAddFloor,
   onStartRename,
+  renameButtonRef,
 }: FloorSwitcherActionsProps): ReactElement {
   return (
     <>
-      {canRename ? <Button onClick={onStartRename}>Rename floor</Button> : null}
+      {canRename ? (
+        <Button ref={renameButtonRef} onClick={onStartRename} onKeyDown={holdBackHeldKey}>
+          Rename floor
+        </Button>
+      ) : null}
       <Button onClick={() => onAddFloor(planUpperFloor(floors))}>Add floor</Button>
       <Button onClick={() => onAddFloor(planBasement(floors))}>Add basement</Button>
     </>
@@ -159,7 +174,7 @@ export function FloorSwitcher({
   onAddFloor,
   onRenameFloor,
 }: FloorSwitcherProps): ReactElement {
-  const { rename, setRename, commitRename } = useFloorRename({
+  const { rename, setRename, commitRename, closeRename, renameButtonRef } = useFloorRename({
     floors,
     activeFloorId,
     onRenameFloor,
@@ -173,13 +188,14 @@ export function FloorSwitcher({
           draft={rename.draft}
           onDraftChange={(draft) => setRename({ ...rename, draft })}
           onCommit={commitRename}
-          onCancel={() => setRename(null)}
+          onCancel={closeRename}
         />
       ) : (
         <FloorSwitcherActions
           floors={floors}
           canRename={onRenameFloor !== undefined && activeFloor !== undefined}
           onAddFloor={onAddFloor}
+          renameButtonRef={renameButtonRef}
           onStartRename={() => {
             if (activeFloor) {
               const { id, name } = activeFloor

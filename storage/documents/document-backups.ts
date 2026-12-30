@@ -18,6 +18,7 @@ export const BACKUP_KINDS = [
   'replaced-by-second-file',
   'set-aside-second-file',
   'earlier-recovered-copy',
+  'replaced-by-restore',
 ] as const
 
 /** Why a copy of a stored file is kept. */
@@ -45,18 +46,21 @@ export interface StoredDocumentBytes {
  * Keeps a verbatim copy of stored bytes as `<kind>-v<version>-<digest>.json` in the backup
  * directory. The name carries the version the file was stored at and a digest of its bytes, so the
  * same bytes give one backup and different bytes give another. A write replaces no file but an
- * empty one, which a stopped write leaves and which therefore is not yet a backup.
+ * empty one, which a stopped write leaves and which therefore is not yet a backup. Resolves with
+ * the path of the backup that this call wrote, or undefined when the same bytes were kept already.
  */
 export async function writeBackup(
   directory: DirectoryPort,
   kind: BackupKind,
   stored: StoredDocumentBytes,
-): Promise<void> {
+): Promise<string | undefined> {
   const digest = await sha256Hex(stored.bytes)
   const path = `${BACKUP_DIRECTORY}/${kind}-v${stored.version}-${digest}.json`
-  if (!(await directory.byteLengthOf(path))) {
-    await directory.writeFile(path, stored.bytes)
+  if (await directory.byteLengthOf(path)) {
+    return undefined
   }
+  await directory.writeFile(path, stored.bytes)
+  return path
 }
 
 /**

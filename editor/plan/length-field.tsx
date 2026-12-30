@@ -15,13 +15,13 @@ interface UnitPickerProps {
   label: string
   system: UnitSystem
   entryUnit: AssumedUnit
-  onSelect: (value: string) => void
+  onSelect: (unit: AssumedUnit) => void
   onPress: (event: MouseEvent) => void
 }
 
 // The entry-unit picker. Naming the group through `title` keeps it out of label-text
 // queries that target the input.
-function UnitPicker({
+export function UnitPicker({
   label,
   system,
   entryUnit,
@@ -34,7 +34,8 @@ function UnitPicker({
         title={`${label} unit`}
         options={entryOptions(system)}
         value={entryUnit}
-        onSelect={onSelect}
+        // The options are the entry units, so a selected value is one of them.
+        onSelect={(unit) => onSelect(unit as AssumedUnit)}
       />
     </span>
   )

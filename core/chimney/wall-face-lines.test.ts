@@ -1,14 +1,19 @@
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { rotatePoint } from '../geometry/point'
+import { distance, rotatePoint } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
+import { openPointsOffTheLines, starArbitrary, starWalls } from '../topology/open-face-test-support'
 import { at, partitionEndingAt, wallOf } from '../topology/partition-end-test-support'
 import { wallNetworkFor } from '../topology/wall-network-memo'
 import { LONG_WALL_MM, ORIGIN, radiansOf } from './chimney-sharp-corner-test-support'
+import { chimneyPoseAgainstWall } from './chimney-wall-snap'
 import {
   closedRectangleWalls,
   RECTANGLE_EAST_MM as EAST_MM,
+  SNAP_RADIUS_MM,
   WALL_THICKNESS_MM as THICKNESS_MM,
   floorOf,
 } from './chimney-wall-test-support'
@@ -17,6 +22,8 @@ import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
 const HALF_THICKNESS_MM = 100
 const PROBE_MM = 10
 const FREE_WALL_LENGTH_MM = 4000
+const STAR_RUNS = 200
+const STAR_SEED = 20261228
 
 function lineBetween(
   lines: readonly WallFaceLine[],
@@ -173,4 +180,74 @@ describe('wallFaceLines where a thin wall ends on the face of a thick one at a s
       expect(lineKeys(onNearFace)).toEqual(lineKeys(openPiecesOfNearFace(side)))
     },
   )
+})
+
+describe('wallFaceLines where a face holds only part of the end of a thinner wall', () => {
+  it('stops both outer faces of a corner at a partition that stands across it', () => {
+    const walls = [
+      wallOf('east', [ORIGIN, at(3000, 0)], 300),
+      wallOf('north', [ORIGIN, at(0, 3000)], 300),
+      wallOf('partition', [ORIGIN, at(-2121.32, -2121.32)], 2 * THIN_HALF_MM),
+    ]
+
+    const keys = lineKeys(wallFaceLines(floorOf(walls)))
+
+    expect(keys).toHaveLength(6)
+    expect(keys).toContain('(3000, -150) (-69, -150) false')
+    expect(keys).toContain('(-150, -69) (-150, 3000) true')
+  })
+
+  it('stops a face at both corners of a mouth where a wall on the far side splits it', () => {
+    const walls = [
+      wallOf('thick', [ORIGIN, at(3000, 0)], 450),
+      wallOf('thin', [ORIGIN, at(2121.32, 2121.32)], 2 * THIN_HALF_MM),
+      wallOf('beyond', [at(200, 0), at(200, -3000)], 2 * THIN_HALF_MM),
+    ]
+
+    const keys = lineKeys(wallFaceLines(floorOf(walls)))
+
+    expect(keys).toHaveLength(8)
+    expect(keys).toContain('(0, 225) (144, 225) true')
+    expect(keys).toContain('(306, 225) (3000, 225) true')
+  })
+})
+
+describe('wallFaceLines where a stub inside a thick wall ends on the start of its face', () => {
+  // The stub is 450 mm thick, so its end covers the north face of the thick wall from x = 0 to 450.
+  const walls = [
+    wallOf('thick', [ORIGIN, at(3000, 0)], 2 * THICK_HALF_MM),
+    wallOf('stub', [at(225, THICK_HALF_MM), at(225, 105)], 450),
+  ]
+  const faces = wallFaceLines(floorOf(walls))
+
+  it('has no line whose ends coincide at the start of the face', () => {
+    const tooShort = faces.filter(({ start, end }) => distance(start, end) < LENGTH_TOLERANCE_MM)
+
+    expect(tooShort).toEqual([])
+  })
+
+  it('stands a chimney beside the start of the face flush on the face that is left', () => {
+    const pose = chimneyPoseAgainstWall(at(-60, THICK_HALF_MM), {
+      faces,
+      toleranceMm: SNAP_RADIUS_MM,
+    })!
+
+    expect(pose.position.x).toBeCloseTo(-THICK_HALF_MM)
+    expect(pose.position.y).toBeCloseTo(THICK_HALF_MM)
+    expect(pose.rotation).toBeCloseTo(Math.PI / 2)
+  })
+})
+
+describe('wallFaceLines where walls leave one point', () => {
+  it('has a line at each point of a face with open ground beside it', () => {
+    fc.assert(
+      fc.property(starArbitrary(), (arms) => {
+        const walls = starWalls(arms)
+        const lines = wallFaceLines(floorOf(walls)).map(({ start, end }) => [start, end] as const)
+
+        expect(openPointsOffTheLines(walls, lines)).toEqual([])
+      }),
+      { numRuns: STAR_RUNS, seed: STAR_SEED },
+    )
+  })
 })

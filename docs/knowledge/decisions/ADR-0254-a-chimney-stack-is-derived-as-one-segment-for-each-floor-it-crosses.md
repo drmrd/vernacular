@@ -11,6 +11,7 @@ related:
     decisions/ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity,
     decisions/ADR-0246-porches-and-chimney-stacks-join-the-public-beta,
     decisions/ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor,
+    decisions/ADR-0329-where-doors-open-stacks-end-and-names-follow-their-walls,
   ]
 sourceFiles:
   [
@@ -26,7 +27,7 @@ sourceFiles:
     core/export/svg/svg-plan-primitives.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # ADR-0254: A chimney stack is derived as one segment for each floor it crosses
@@ -49,6 +50,10 @@ crosses, which reverses the ruling here that it takes no room area
 
 Note, 2026-12-24: the handler that refuses to remove a floor under a stack (decision 5) now stands in
 `core/commands/handlers/project-command-handlers.ts`.
+
+Note, 2026-12-26: decision 2 covered a stack on the lowest floor only. A stack that stands outside the
+house now also goes down to grade when a basement lies under its base floor
+([[ADR-0329-where-doors-open-stacks-end-and-names-follow-their-walls]], decisions 3 to 5).
 
 ## Context
 

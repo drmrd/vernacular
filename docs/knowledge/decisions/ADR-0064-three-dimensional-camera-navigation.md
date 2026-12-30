@@ -25,6 +25,7 @@ tags:
   ]
 related:
   [
+    decisions/ADR-0330-how-the-3d-camera-zooms-near-its-pivot-which-key-press-a-walk-takes-and-what-a-file-or-folder-reports,
     decisions/ADR-0063-three-dimensional-opening-voids,
     decisions/ADR-0062-three-dimensional-floor-slabs-and-ceilings,
     decisions/ADR-0061-three-dimensional-wall-shell-junctions-and-visual-tier,
@@ -58,7 +59,7 @@ sourceFiles:
     e2e/tests/journeys/walk-follows-the-active-floor.spec.ts,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-12-26
 ---
 
 # ADR-0064: Camera navigation for the three-dimensional preview: orbit, walk, and reset as per-view state
@@ -321,3 +322,12 @@ floor in sight.
 
 One reader of an opening's height still ignores the floor: the Doorway camera
 preset (issue #922).
+
+## Update (2026-12-26): a preset takes the camera when its pose lands, and a walk leaves the pivot ahead
+
+The automatic framing stops when the pose of a preset reaches the camera, and no longer at the press
+of the button. A preset in an empty scene has no pose, so the first wall is still framed. When a walk
+ends, the orbit pivot goes to the line of sight just ahead of the camera, so the first orbit step
+starts from the present view. While a walk runs, a tool with something to place takes R, and one
+press of E changes a door or sash once. See
+[[ADR-0330-how-the-3d-camera-zooms-near-its-pivot-which-key-press-a-walk-takes-and-what-a-file-or-folder-reports]].

@@ -1,5 +1,5 @@
 import { distance, formatAdaptiveLength, type UnitPreferences } from '../../core'
-import { DEGREES_PER_TURN, RAD_TO_DEG } from './angles'
+import { DEGREES_PER_TURN, RAD_TO_DEG, wholeBearing } from './angles'
 import type { PreviewSegment } from './draw-plan'
 
 export interface DrawReadout {
@@ -20,5 +20,5 @@ export function segmentReadout(segment: PreviewSegment): DrawReadout {
 
 /** The chip text: the adaptive length and the rounded bearing, e.g. "2.40 m 45°". */
 export function formatReadout(readout: DrawReadout, preferences: UnitPreferences): string {
-  return `${formatAdaptiveLength(readout.lengthMm, preferences)} ${Math.round(readout.bearingDeg)}°`
+  return `${formatAdaptiveLength(readout.lengthMm, preferences)} ${wholeBearing(readout.bearingDeg)}°`
 }

@@ -1,4 +1,7 @@
+import { bayGrounds, type BayGrounds } from '../bay/bay-ground'
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
+import { cornersOf } from '../geometry/convex-loop-rules'
+import { planBoundsOf, planBoundsOverlap } from '../geometry/plan-bounds'
 import type { Porch } from '../model/porch'
 import { resolveGradeElevation } from '../model/site'
 import { standsOverStory } from '../model/story-below'
@@ -29,6 +32,7 @@ interface CachedPorchNode {
   floorAboveId: string | undefined
   overlapping: readonly OverlappingBody[]
   roofLimits: string
+  bayGrounds: BayGrounds
   node: PorchSceneNode
 }
 
@@ -41,13 +45,27 @@ interface PorchAmongBodies extends PorchNodeContext {
    * walls, as a key.
    */
   roofLimits: string
+  bayGrounds: BayGrounds
+}
+
+/** The grounds whose box meets the box of the porch, the only ones that can lie in it. */
+function groundsNear(porch: Porch, grounds: BayGrounds): BayGrounds {
+  const porchBounds = planBoundsOf(cornersOf(porch.outline))
+  return grounds.filter((ground) => {
+    const bounds = planBoundsOf(ground)
+    return porchBounds !== null && bounds !== null && planBoundsOverlap(porchBounds, bounds)
+  })
+}
+
+function sameGrounds(first: BayGrounds, second: BayGrounds): boolean {
+  return JSON.stringify(first) === JSON.stringify(second)
 }
 
 /**
  * Whether `cached` was built from what the node reads: the same porch object, the floor's id,
  * elevation, and ceiling height, grade, whether the floor stands over another story, the floor
- * above, and the walls that the roof and the roofs near it end against, by value, and the same
- * overlapping bodies.
+ * above, and the walls that the roof and the roofs near it end against, by value, the same
+ * overlapping bodies, and the same grounds of bays.
  */
 function isCurrent(cached: CachedPorchNode, porch: Porch, context: PorchAmongBodies): boolean {
   const { floor, gradeElevation } = context
@@ -60,7 +78,8 @@ function isCurrent(cached: CachedPorchNode, porch: Porch, context: PorchAmongBod
     cached.overStory === context.overStory &&
     cached.floorAboveId === context.floorAboveId &&
     cached.roofLimits === context.roofLimits &&
-    sameOverlapping(cached.overlapping, context.overlapping)
+    sameOverlapping(cached.overlapping, context.overlapping) &&
+    sameGrounds(cached.bayGrounds, context.bayGrounds)
   )
 }
 
@@ -84,6 +103,7 @@ function memoizedPorchNode(
     floorAboveId,
     overlapping,
     roofLimits,
+    bayGrounds: context.bayGrounds,
     node: porchSceneNodeOf(porch, accepted, context),
   }
 }
@@ -95,8 +115,9 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
     const gradeElevation = resolveGradeElevation(project.site)
     const seen = new Map<string, CachedPorchNode>()
     const among = placedBodiesOfContext(project, context)
-    const nodes = project.floors.flatMap((floor) =>
-      (floor.porches ?? []).flatMap((porch) => {
+    const nodes = project.floors.flatMap((floor) => {
+      const grounds = bayGrounds(floor)
+      return (floor.porches ?? []).flatMap((porch) => {
         const { floorAboveId, joined, overlapping } = porchRoofSurroundingsOf(among, floor, porch)
         const entry = memoizedPorchNode(cache.get(porch.id), porch, {
           floor,
@@ -108,12 +129,13 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
           roofLimits: JSON.stringify(
             joined.map((body) => wallCoverLimitsNear(body, porch, floor.walls)),
           ),
+          bayGrounds: groundsNear(porch, grounds),
         })
         if (entry === undefined) return []
         seen.set(porch.id, entry)
         return [entry.node]
-      }),
-    )
+      })
+    })
     cache = seen
     previous = sameItems(previous, nodes) ? previous : nodes
     return previous

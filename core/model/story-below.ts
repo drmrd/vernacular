@@ -15,6 +15,17 @@ function liesUnder(lower: Floor, floor: Floor): boolean {
   return floor.elevation - lower.elevation >= STORY_RISE_FRACTION * lower.defaultCeilingHeight
 }
 
+/** Whether a floor that starts at or above grade lies under `floor`, so not only basements do. */
+export function standsOverFloorFromGrade(
+  floors: readonly Floor[],
+  floor: Floor,
+  gradeElevation: number,
+): boolean {
+  return floors.some(
+    (candidate) => liesUnder(candidate, floor) && candidate.elevation >= gradeElevation,
+  )
+}
+
 /** Whether a floor that stands above ground lies under `floor`, by the two fractions above. */
 export function standsOverStory(
   floors: readonly Floor[],

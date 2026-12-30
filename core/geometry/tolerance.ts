@@ -48,6 +48,16 @@ export function snapPointToDerivedGrid(point: Point): Point {
   return { x: snapToDerivedGrid(point.x), y: snapToDerivedGrid(point.y) }
 }
 
+const GRID_STEPS_BESIDE_AN_EDGE = 2
+
+/**
+ * A point at most this far from an edge of a polygon is on that edge (core/geometry/polygon.ts).
+ * Rounding to the derived-coordinate grid moves a point, and each end of an edge, by up to 0.71 of
+ * a grid step, so the two can end 1.42 steps apart. The limit covers rounding only: with the
+ * length tolerance in its place, a stack a hair off a wall would count as touching it.
+ */
+export const POINT_ON_EDGE_LIMIT_MM = GRID_STEPS_BESIDE_AN_EDGE * DERIVED_COORDINATE_GRID_MM
+
 /** The point `fraction` of the way from `from` to `to`, rounded to the derived-coordinate grid. */
 export function snappedPointBetween(from: Point, to: Point, fraction: number): Point {
   return snapPointToDerivedGrid(pointBetween(from, to, fraction))
@@ -268,6 +278,13 @@ export const UNIT_NORMAL_DOT_LIMIT = 1e-9
  * the lawn wins; owned by the picking work (engine/scene/pick-scene.ts).
  */
 export const GROUND_PICK_TIE_MM = 1
+
+/**
+ * The share of the distance from the camera to its pivot that rounding can change
+ * (engine/scene/orbit-controls.ts). A larger change is a zoom: the slowest scroll changes the
+ * distance by far more.
+ */
+export const CAMERA_DISTANCE_ROUNDING_SHARE = 1e-9
 
 /** The summed turning angle of a roof outline matches one full turn within this many radians. */
 export const FULL_TURN_TOLERANCE_RAD = 1e-6

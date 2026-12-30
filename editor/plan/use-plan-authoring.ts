@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type LibraryItem, type Point, type SceneGraph } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
-import { isActivationPressAlreadyHandled, isRepeatedEnter } from './activation-keys'
+import { isRepeatedEnter } from '../design-system'
+import { isActivationPressAlreadyHandled } from './activation-keys'
 import { buttonOwnsEnter, fieldOwnsKey } from './keyboard-guard'
 import { IDLE_DIMENSION_TOOL, type DimensionToolState } from './dimension-tool'
 import {
@@ -136,7 +137,8 @@ function buildAuthoringTools(
 // An entity proxy selects on Enter or Space and prevents the default, so the tool
 // must not act on the same press. Other handled keys such as Escape still reach
 // the tool, because the tool must still cancel a run. A focused button owns Enter
-// (ADR-0155), except the armed tool's chip.
+// (ADR-0155), except the armed tool's chip and a pressed control that armed the
+// tool.
 function listenForAuthoringKeys(tools: AuthoringTools): () => void {
   const listener = (event: KeyboardEvent): void => {
     if (fieldOwnsKey(event.target, event.key) || buttonOwnsEnter(event.target, event.key)) {

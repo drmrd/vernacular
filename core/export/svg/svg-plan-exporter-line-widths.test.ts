@@ -13,6 +13,7 @@ import type { Dimension, Opening, Project } from '../../model/types'
 import { sampleRoof } from '../../roof/roof-samples-test-support'
 import { createPlanPreview } from './plan-preview'
 import { SvgPlanExporter } from './svg-plan-exporter'
+import { wallPathsOf } from './wall-ink-test-support'
 
 const JAMB_WIDTH = '20'
 const THIN_WIDTH = '10'
@@ -102,15 +103,17 @@ describe('the lines of the SVG plan export', () => {
     const document = exportOf(fullHouse())
 
     expect(kindsDrawn(document)).toEqual(
-      expect.arrayContaining(['chimney', 'dimension', 'opening', 'roof', 'wall']),
+      expect.arrayContaining(['chimney', 'dimension', 'opening', 'roof']),
     )
+    expect(wallPathsOf(document)).toHaveLength(2)
     expect(linesWithoutAWidth(document)).toEqual([])
   })
 
   it('states a width above zero on every line of the preview of that house', () => {
     const document = parse(createPlanPreview(fullHouse()) ?? '')
 
-    expect(kindsDrawn(document)).toEqual(expect.arrayContaining(['chimney', 'opening', 'wall']))
+    expect(kindsDrawn(document)).toEqual(expect.arrayContaining(['chimney', 'opening']))
+    expect(wallPathsOf(document)).toHaveLength(1)
     expect(linesWithoutAWidth(document)).toEqual([])
   })
 

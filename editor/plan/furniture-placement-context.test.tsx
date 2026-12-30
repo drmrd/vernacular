@@ -19,6 +19,15 @@ const chair: LibraryItem = {
   height: 750,
 }
 
+const table: LibraryItem = {
+  ...chair,
+  reference: { scope: 'user', contentHash: 'hash-2' },
+  name: 'Table',
+}
+
+/** The chair as a second listing of the library gives it: equal, and a new object. */
+const chairListedAgain: LibraryItem = { ...chair, reference: { ...chair.reference } }
+
 function Probe() {
   const { armed, rotation, armItem, disarm, rotateArmed } = useFurniturePlacement()
   return (
@@ -27,6 +36,12 @@ function Probe() {
       <span data-testid="rotation">{rotation}</span>
       <button type="button" onClick={() => armItem(chair)}>
         Arm
+      </button>
+      <button type="button" onClick={() => armItem(chairListedAgain)}>
+        Arm the chair as listed again
+      </button>
+      <button type="button" onClick={() => armItem(table)}>
+        Arm the table
       </button>
       <button type="button" onClick={() => rotateArmed()}>
         Rotate
@@ -45,6 +60,18 @@ function ToolSwitcher() {
       Use the wall tool
     </button>
   )
+}
+
+async function armTheChairAndTurnIt() {
+  const user = userEvent.setup()
+  render(
+    <FurniturePlacementProvider>
+      <Probe />
+    </FurniturePlacementProvider>,
+  )
+  await user.click(screen.getByRole('button', { name: 'Arm' }))
+  await user.click(screen.getByRole('button', { name: 'Rotate' }))
+  return user
 }
 
 describe('furniture-placement-context', () => {
@@ -93,6 +120,37 @@ describe('furniture-placement-context', () => {
     expect(screen.getByTestId('rotation')).toHaveTextContent(
       String(2 * FURNITURE_ROTATION_STEP_DEGREES),
     )
+  })
+
+  it.each(['Arm', 'Arm the chair as listed again'])(
+    'keeps the turn when the armed item is chosen again with "%s"',
+    async (choice) => {
+      const user = await armTheChairAndTurnIt()
+
+      await user.click(screen.getByRole('button', { name: choice }))
+
+      expect(screen.getByTestId('rotation')).toHaveTextContent(
+        String(FURNITURE_ROTATION_STEP_DEGREES),
+      )
+    },
+  )
+
+  it('sets the turn to zero when another item is chosen', async () => {
+    const user = await armTheChairAndTurnIt()
+
+    await user.click(screen.getByRole('button', { name: 'Arm the table' }))
+
+    expect(screen.getByTestId('armed')).toHaveTextContent('Table')
+    expect(screen.getByTestId('rotation')).toHaveTextContent('0')
+  })
+
+  it('sets the turn to zero when an item is armed again after a disarm', async () => {
+    const user = await armTheChairAndTurnIt()
+    await user.click(screen.getByRole('button', { name: 'Disarm' }))
+
+    await user.click(screen.getByRole('button', { name: 'Arm' }))
+
+    expect(screen.getByTestId('rotation')).toHaveTextContent('0')
   })
 
   it('clears the armed item on disarm', async () => {

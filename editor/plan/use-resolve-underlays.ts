@@ -28,16 +28,21 @@ interface DecodeDeps {
   failed: Set<string>
   notify: NotifyUser
   onDecoded: () => void
+  isMounted: () => boolean
 }
 
 // Resolve one underlay's source bytes from the asset cache and decode them into
 // the bitmap cache. Returns true when a bitmap was cached. A missing asset (the
 // backend did not persist it) or a decode failure still leaves the underlay
 // undrawn (returns false), but the user is told which of the two happened and
-// what to do about it rather than the open degrading in silence.
+// what to do about it rather than the open degrading in silence. Bytes that arrive
+// after an unmount are not decoded.
 async function resolveUnderlayBitmap(deps: DecodeDeps, contentHash: string): Promise<boolean> {
   try {
     const bytes = await deps.assets.get(contentHash)
+    if (!deps.isMounted()) {
+      return false
+    }
     if (bytes === undefined) {
       deps.notify(MISSING_UNDERLAY_IMAGE_MESSAGE)
       return false
@@ -60,9 +65,12 @@ function rasterDecodeRefs(node: UnderlaySceneNode): UnderlayRef[] {
 // Decode each pending hash in turn, clearing its in-flight mark and signalling a
 // repaint after each success so a resolved underlay paints as soon as it is ready.
 // A hash that fails joins the failed set, which keeps a later effect run from
-// re-fetching it and telling the user the same thing twice.
+// re-fetching it and telling the user the same thing twice. An unmount ends the loop.
 async function decodePendingUnderlays(pending: readonly string[], deps: DecodeDeps): Promise<void> {
   for (const contentHash of pending) {
+    if (!deps.isMounted()) {
+      return
+    }
     const decoded = await resolveUnderlayBitmap(deps, contentHash)
     deps.inFlight.delete(contentHash)
     if (decoded) {
@@ -100,8 +108,8 @@ function useMountedRef(): RefObject<boolean> {
  * returned tick so the resolver memo re-runs and the underlay paints. The
  * in-flight set guards against a double decode across re-renders; the failed set
  * keeps each unresolvable underlay to a single report for the hook's lifetime;
- * the mounted flag drops answers that come after the unmount, and a graph change
- * does not set it.
+ * the mounted flag ends the decoding at the unmount and drops answers that come
+ * after it, and a graph change does not set it.
  */
 export function useResolveUnderlaysOnOpen({
   graph,
@@ -123,18 +131,20 @@ export function useResolveUnderlaysOnOpen({
     for (const contentHash of pending) {
       inFlight.add(contentHash)
     }
+    const isMounted = () => mountedRef.current
     void decodePendingUnderlays(pending, {
       assets,
       cache,
       inFlight,
       failed,
+      isMounted,
       notify: (message) => {
-        if (mountedRef.current) {
+        if (isMounted()) {
           notify(message)
         }
       },
       onDecoded: () => {
-        if (mountedRef.current) {
+        if (isMounted()) {
           setDecodeTick((tick) => tick + 1)
         }
       },

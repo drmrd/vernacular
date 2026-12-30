@@ -4,6 +4,8 @@ import {
   canonicalHoleLoop,
   canonicalOuterLoop,
   ceilingHeight,
+  clearHolesOf,
+  regionsOutsideRings,
   ringEdges,
   roomSlabThickness,
   roomSurfaceRef,
@@ -69,10 +71,10 @@ interface RoomCapGeometry {
 
 function roomCapGeometry(
   boundary: readonly Point[],
-  holes?: readonly (readonly Point[])[],
+  holes: readonly (readonly Point[])[],
 ): RoomCapGeometry {
   const canonicalBoundary = canonicalOuterLoop([...boundary])
-  const holeLoops = (holes ?? []).map((hole) => canonicalHoleLoop([...hole]))
+  const holeLoops = holes.map((hole) => canonicalHoleLoop([...hole]))
   return {
     boundary: canonicalBoundary,
     holeLoops,
@@ -86,24 +88,23 @@ function regionCaps(regions: readonly PlanRegion[]): RoomCapGeometry[] {
 }
 
 /**
- * The caps of the floor slab: one per piece of the cut room's outer footprint, so no cap
- * lies under a stack, or the room's own cap when no element cuts it.
+ * The caps of the floor slab: one per piece of the room's outer footprint outside the walls of the
+ * rooms in it, less what cuts the room, so no cap lies under an inner room or a stack.
  */
 function slabCaps(node: RoomSceneNode): RoomCapGeometry[] {
-  if (node.cut === undefined) {
-    return [roomCapGeometry(node.outerPolygon ?? node.clearPolygon, node.holes)]
-  }
-  return regionCaps(node.cut.outer)
+  return regionCaps(
+    node.cut?.outer ??
+      regionsOutsideRings(node.outerPolygon ?? node.clearPolygon, clearHolesOf(node)),
+  )
 }
 
-/** The caps of the ceiling: one per ceiling piece of a cut room, or the room's own clear cap. */
+/** The caps of the ceiling: one per ceiling piece of a cut room, or per piece of its clear floor. */
 function ceilingCaps(node: RoomSceneNode): RoomCapGeometry[] {
-  if (node.cut === undefined) return [roomCapGeometry(node.clearPolygon, node.holes)]
-  return regionCaps(node.cut.ceiling)
+  return regionCaps(node.cut?.ceiling ?? regionsOutsideRings(node.clearPolygon, clearHolesOf(node)))
 }
 
 /**
- * The loops that side faces can stand on: the outline of the room's own cap, which keeps an
+ * The loops that side faces can stand on: the outlines of the room's own caps, which keep an
  * uncut interior void without side faces, or the outline and holes of every piece
  * of a cut room. An uncut room must build exactly as it did before elements could cut it,
  * which is why only a cut room's holes are here.
@@ -124,7 +125,7 @@ function slabSideEdges(node: RoomSceneNode, caps: RoomCapGeometry[]) {
   const edges = slabSideLoops(node, caps).flatMap(ringEdges)
   if (node.slabThickness === undefined) return { floor: edges, band: [] }
   const { along, apart } = splitEdgesAlongRing(edges, node.outerPolygon ?? node.clearPolygon)
-  const voidSides = (node.holes ?? []).flatMap(ringEdges)
+  const voidSides = clearHolesOf(node).flatMap(ringEdges)
   return {
     floor: splitEdgesAlong(apart, voidSides).apart,
     band: splitEdgesAlong(along, node.sharedSides ?? []).apart,
@@ -198,7 +199,7 @@ function buildBaseMesh(
  * side stands where the slab meets another room (see `slabSideEdges`). Every
  * vertex passes through `planToWorld`, so the slab shares the walls' axis map.
  * The base cap is a mesh of its own, and the band has meshes of its own, if the slab has one.
- * A room that a stack covers whole has no slab.
+ * A room that a stack or an inner room covers whole has no slab.
  */
 function buildSlabMeshes(
   node: RoomSceneNode,

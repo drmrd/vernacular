@@ -24,7 +24,7 @@ sourceFiles:
     storage/snapshots/set-aside-refused.ts,
   ]
 status: current
-updated: 2026-11-22
+updated: 2026-12-29
 ---
 
 # ADR-0182: Migration backups live in their own directory until the project is deleted
@@ -65,6 +65,12 @@ prune (`storage/snapshots/snapshot-store.ts`) removes only the snapshot files it
 > `replaced-by-second-file` for a `vernacular.json` that the user replaced with a second document
 > file, and `set-aside-second-file` for a second document file that the user's choice removed. The
 > never-replace rule holds for all three.
+
+> Amended by [[ADR-0332-a-recovery-copy-that-cannot-be-written-does-not-stop-a-save]] on
+> 2026-12-29. One more kind of backup exists: `replaced-by-restore` for the stored plan file that
+> a Restore of a recovered copy replaces. The Restore writes it before it stores the restored
+> document. The never-replace rule holds for it. When that Restore does not go through, it removes
+> the copies that it wrote itself, because nothing was replaced.
 
 ## Context
 

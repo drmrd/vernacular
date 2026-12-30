@@ -1,0 +1,251 @@
+import { describe, expect, it } from 'vitest'
+
+import type { Point, Wall } from '../model/types'
+import { snapped } from './mixed-junction-test-support'
+import { at, deriveDrawing, wallOf } from './partition-end-test-support'
+import {
+  inARow,
+  onlyRoom,
+  spikesAndRepeats,
+  startingAt,
+  stepWalls,
+} from './room-at-a-wall-step-test-support'
+import {
+  AREA_TOLERANCE_MM2,
+  freeFloorArea,
+  headingWithFaceThrough,
+  roomAtTheOrigin,
+  runsThrough,
+  thickWall,
+  type RoomAtTheOrigin,
+  type WallAtTheOrigin,
+} from './room-outline-at-a-wall-end-test-support'
+import type { Room } from './rooms'
+import { isPointFootprint } from './wall-footprint'
+
+const DRAWN = [
+  { drawn: 'from the junction', towardTheJunction: false },
+  { drawn: 'toward the junction', towardTheJunction: true },
+]
+
+type ThinWallsOnAThickOne = WallAtTheOrigin & RoomAtTheOrigin
+
+/** A thick wall and two thin ones that leave the origin, the thin ones closed on a far side. */
+const wallsOnAThickOne = (junction: ThinWallsOnAThickOne): Wall[] => [
+  thickWall(junction),
+  ...roomAtTheOrigin(junction),
+]
+
+describe.each(DRAWN)(
+  'a room where two thin walls end on both faces of a thicker one drawn $drawn',
+  ({ towardTheJunction }) => {
+    it.each<ThinWallsOnAThickOne>([
+      { thickness: 610, headings: [120, 240] },
+      { thickness: 610, headings: [120, 210] },
+      { thickness: 450, headings: [135, 225] },
+    ])(
+      'has the floor that the walls leave free, $thickness mm wall, others at $headings',
+      (junction) => {
+        const walls = wallsOnAThickOne({ ...junction, towardTheJunction })
+
+        const { area } = onlyRoom(walls)
+
+        expect(Math.abs(area - freeFloorArea(walls))).toBeLessThan(AREA_TOLERANCE_MM2)
+      },
+    )
+
+    it('has a clear outline that goes along the end of the thick wall', () => {
+      const walls = wallsOnAThickOne({ thickness: 610, headings: [120, 240], towardTheJunction })
+
+      const { clearPolygon } = onlyRoom(walls)
+
+      expect(inARow(clearPolygon, [at(0, 305), at(0, -305)])).toBe(true)
+    })
+  },
+)
+
+describe.each(DRAWN)(
+  'a room with a thick wall inside it, drawn $drawn',
+  ({ towardTheJunction }) => {
+    const walls = [
+      thickWall({ thickness: 610, heading: 0, length: 1500, towardTheJunction }),
+      ...roomAtTheOrigin({ headings: [60, 300], farSideX: 4000 }),
+    ]
+
+    it('has an outer outline that goes around the end of that wall at the corner', () => {
+      const { outerPolygon } = onlyRoom(walls)
+
+      const end = [at(110.3, 305), at(0, 305), at(0, -305), at(110.3, -305)]
+      expect(runsThrough(outerPolygon, end)).toBe(true)
+    })
+  },
+)
+
+interface OpenCorner {
+  readonly corner: string
+  readonly thickWalls: readonly WallAtTheOrigin[]
+  readonly room: RoomAtTheOrigin
+  /** The points that the clear outline runs through at the corner. */
+  readonly faces: readonly Point[]
+}
+
+/** Two thick walls that make a house corner, with two thin walls of a room that go on from them. */
+const houseCorner = (west: number, south: number, faces: readonly Point[]): OpenCorner => ({
+  corner: `past a ${west} and ${south} mm corner`,
+  thickWalls: [{ thickness: west }, { thickness: south, heading: 270 }],
+  room: { headings: [90, 0], farSideX: 4000 },
+  faces,
+})
+
+/** A room beside a 300 mm wall that runs straight through the junction in two pieces. */
+const besideASplitWall = (headings: [number, number], faces: readonly Point[]): OpenCorner => ({
+  corner: `at ${headings.join(' and ')} beside a 300 mm wall split at 165 and 345`,
+  thickWalls: [
+    { thickness: 300, heading: 165 },
+    { thickness: 300, heading: 345 },
+  ],
+  room: { headings, farSideX: 4000, downThickness: 200 },
+  faces,
+})
+
+/** Where the face of the room wall at 0 ends, on a face of the 610 mm wall at 30. */
+const SHARED_FACE_END = at(610 - 57 * Math.sqrt(3), -57)
+
+/** A room with one wall on a face of a thick wall and one that leaves its square end. */
+const atASquareEnd = (
+  thick: WallAtTheOrigin,
+  headings: [number, number],
+  faces: readonly Point[],
+): OpenCorner => ({
+  corner: `at ${headings.join(' and ')} on the end of a ${thick.thickness} mm wall headed ${thick.heading ?? 180}`,
+  thickWalls: [thick],
+  room: { headings, farSideX: 4000 },
+  faces,
+})
+
+/** A room that spans a thick wall westward and the wall that goes on in line with it eastward. */
+const acrossWallsInLine = (
+  [west, east]: [number, number],
+  headings: [number, number],
+  faces: readonly Point[],
+): OpenCorner => ({
+  corner: `at ${headings.join(' and ')} where a ${west} mm wall goes on in line as a ${east} mm wall`,
+  thickWalls: [{ thickness: west }, { thickness: east, heading: 0 }],
+  room: { headings, farSideX: 4000 },
+  faces,
+})
+
+describe.each<OpenCorner>([
+  houseCorner(610, 610, [at(57, 305), at(305, 305), at(305, 57)]),
+  houseCorner(300, 300, [at(57, 150), at(150, 150), at(150, 57)]),
+  houseCorner(610, 300, [at(57, 305), at(150, 305), at(150, 57)]),
+  {
+    corner: 'at 105 and 195 on one face of 300 mm',
+    thickWalls: [{ thickness: 300 }],
+    room: { headings: [105, 195] },
+    faces: [at(99.2, -150), at(-339.6, -150)],
+  },
+  {
+    corner: 'at 145 and 235 on one face of 450 mm',
+    thickWalls: [{ thickness: 450 }],
+    room: { headings: [145, 235], downThickness: 300 },
+    faces: [at(-222, 225), at(340.7, 225)],
+  },
+  {
+    corner: 'at 200 and 240, short of the end of a 300 mm wall',
+    thickWalls: [{ thickness: 300 }],
+    room: { headings: [200, 240], farSideX: -4000 },
+    faces: [at(-245.5, -150), at(-152.4, -150)],
+  },
+  besideASplitWall([120, 0], [at(-28.2, 162.8), at(206.4, 100)]),
+  besideASplitWall([150, 0], [at(-289.2, 232.8), at(206.4, 100)]),
+  atASquareEnd({ thickness: 610 }, [135, 0], [at(-224.4, 305), at(0, 305), at(0, 57)]),
+  atASquareEnd({ thickness: 610 }, [120, 0], [at(-110.3, 305), at(0, 305), at(0, 57)]),
+  atASquareEnd({ thickness: 450 }, [150, 0], [at(-275.7, 225), at(0, 225), at(0, 57)]),
+  atASquareEnd({ thickness: 610, heading: 90 }, [45, -90], [at(305, 224.4), at(305, 0), at(57, 0)]),
+  atASquareEnd({ thickness: 610 }, [0, 225], [at(-224.4, -305), at(0, -305), at(0, -57)]),
+  atASquareEnd(
+    { thickness: 610, heading: 30 },
+    [0, 225],
+    [at(511.3, -57), at(152.5, -264.1), at(29.5, -51.1)],
+  ),
+  {
+    corner: 'at 0 and 225, where a 150 and a 610 mm wall both hold one face end',
+    thickWalls: [
+      { thickness: 150, heading: headingWithFaceThrough(SHARED_FACE_END, 150) },
+      { thickness: 610, heading: 30 },
+    ],
+    room: { headings: [0, 225], farSideX: 4000 },
+    faces: [SHARED_FACE_END, at(152.5, -264.1), at(29.5, -51.1)],
+  },
+  acrossWallsInLine([610, 114], [150, 30], [at(-414.3, 305), at(0, 305), at(0, 65.8)]),
+  acrossWallsInLine(
+    [610, 300],
+    [150, 30],
+    [at(-414.3, 305), at(0, 305), at(0, 150), at(145.8, 150)],
+  ),
+  acrossWallsInLine(
+    [300, 610],
+    [150, 30],
+    [at(414.3, 305), at(0, 305), at(0, 150), at(-145.8, 150)],
+  ),
+  acrossWallsInLine(
+    [610, 450],
+    [120, 30],
+    [at(-110.3, 305), at(0, 305), at(0, 225), at(275.7, 225)],
+  ),
+  acrossWallsInLine(
+    [610, 450],
+    [135, 30],
+    [at(-224.4, 305), at(0, 305), at(0, 225), at(275.7, 225)],
+  ),
+])('a room $corner', ({ thickWalls, room, faces }) => {
+  const walls = [...thickWalls.map(thickWall), ...roomAtTheOrigin(room)]
+
+  it('has the floor that the walls leave free', () => {
+    const { area } = onlyRoom(walls)
+
+    expect(Math.abs(area - freeFloorArea(walls))).toBeLessThan(AREA_TOLERANCE_MM2)
+  })
+
+  it('has a clear outline that follows the faces of the thick walls', () => {
+    const { clearPolygon } = onlyRoom(walls)
+
+    expect(runsThrough(clearPolygon, faces)).toBe(true)
+  })
+
+  it('has a clear outline without a spike or a repeated point', () => {
+    const { clearPolygon } = onlyRoom(walls)
+
+    expect(spikesAndRepeats(clearPolygon)).toEqual([])
+  })
+})
+
+const outerSidesAtTheStep = (room: Room): Point[][] =>
+  ['step-0', 'step-1'].map((wallId) => {
+    const side = room.outlineWalls?.find((wall) => wall.wallId === wallId)?.outerSide
+    return side ? [side.from, side.to] : []
+  })
+
+const outlinesLike = (room: Room, other: Room): Point[][] => [
+  startingAt(room.clearPolygon, other.clearPolygon[0]!),
+  startingAt(room.outerPolygon, other.outerPolygon[0]!),
+]
+
+describe.each([
+  { into: 'into the room', end: at(2900, 100) },
+  { into: 'out of the room', end: at(2900, -100) },
+])('a room with a short wall at its step that draws nothing, pointing $into', ({ end }) => {
+  const walls = [...stepWalls(), wallOf('stub', [at(3000, 0), end], 50)]
+  const plain = onlyRoom(stepWalls())
+
+  it('has the outlines of the room without that wall', () => {
+    const room = onlyRoom(walls)
+    const expected = [plain.clearPolygon, plain.outerPolygon].map((ring) => [...ring])
+    const sides = outerSidesAtTheStep(plain)
+
+    expect(deriveDrawing(walls).footprints.filter(isPointFootprint)).toHaveLength(1)
+    expect(snapped(outlinesLike(room, plain), expected)).toEqual(expected)
+    expect(snapped(outerSidesAtTheStep(room), sides)).toEqual(sides)
+  })
+})

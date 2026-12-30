@@ -70,13 +70,18 @@ export {
   createWall,
 } from './model/factories'
 export type { AssetReference, AssetScope } from './model/asset-reference'
-export { formatAssetReference, parseAssetReference } from './model/asset-reference'
+export {
+  formatAssetReference,
+  isSameAssetReference,
+  parseAssetReference,
+} from './model/asset-reference'
 export type { Rejection } from './model/rejection'
 export { openingHeadIsAboveWall } from './model/opening-length-rules'
 export { ruleBreaksOf, type RuleBreak } from './model/rule-breaks-of'
 export { floorAbove, floorAboveOf, floorBelow, floorBelowOf } from './model/floor-above'
 export { storyHeightUpTo } from './model/story-height'
 export { isBlankName } from './model/name-rules'
+export { WALL_THICKNESS_FROM_PROFILE_MESSAGE } from './model/wall-rules'
 export { UNDERLAY_OPACITY_RANGE } from './model/underlay-rules'
 export { furnitureFootprintCorners } from './model/furniture-footprint'
 export {
@@ -717,6 +722,7 @@ export {
   faceExtent,
   finishRegionFaces,
   isSameFace,
+  outlineProblem,
   PLAN_FINISH_HEIGHT_MM,
   wallFaceCovers,
 } from './scene/finish-region-covers'
@@ -772,6 +778,8 @@ export { createSceneGraphDeriver } from './scene/scene-graph-deriver'
 export { roomAfterChange } from './scene/room-after-change'
 export { sceneGraphForFloor } from './scene/scene-graph-for-floor'
 export { roomFloor, roomInteriorPoint, roomLabelAnchor } from './scene/room-label-anchor'
+export type { RoomLabelLines } from './scene/room-label-place'
+export { boxOnFloor, placeRoomLabel } from './scene/room-label-place'
 export type { ScopedSceneGraph } from './scene/scene-scope'
 export { scopeSceneGraph } from './scene/scene-scope'
 export { sceneGraphHasGeometry } from './scene/scene-graph-empty'
@@ -799,7 +807,7 @@ export { cameraPresetPose, doorwayPose } from './scene/camera-presets'
 export { signedArea, loopWorldNormal, canonicalOuterLoop, canonicalHoleLoop } from './scene/winding'
 export { wallVerticalSpan, floorSlabVerticalSpan } from './scene/vertical-datum'
 export { storyWallTopMm, wallHeight } from './scene/wall-height'
-export { wallTopOver } from './scene/wall-top'
+export { planeOf, wallTopOver } from './scene/wall-top'
 export { raisedCover, type WallCover } from './roof/wall-cover'
 export { ceilingHeight } from './scene/ceiling-height'
 export { DEFAULT_FLOOR_SLAB_THICKNESS_MM, floorStructureDepth } from './model/floor-rules'
@@ -828,9 +836,12 @@ export { resolveTrimProfileSection, trimProfileSection } from './scene/trim-prof
 export {
   constructionTotalThickness,
   effectiveWallThickness,
+  profileSetsThickness,
   resolveConstructionProfile,
 } from './scene/construction-profile'
 export type { ResolvedConstruction } from './scene/construction-profile'
+export type { HostWallRun } from './scene/wall-cut-of-floor'
+export { cutWallsOfFloor, openingSpansAlong } from './scene/wall-cut-of-floor'
 export {
   openingFill,
   LEAF_REVEAL_GAP_MM,
@@ -920,7 +931,7 @@ export {
   roundToDecimalPlaces,
   roundToNearestFraction,
 } from './units'
-export { MAX_LENGTH_MM, MIN_POSITIVE_LENGTH_MM } from './units/length-bounds'
+export { MAX_LENGTH_MM, MIN_POSITIVE_LENGTH_MM, assertPositiveLength } from './units/length-bounds'
 export type { MigrateOptions, ProjectShape, RegistryMigration, SchemaMigration } from './migrations'
 export {
   MalformedProjectError,
@@ -935,7 +946,13 @@ export { applyCalibration, calibrationScale, isUnderlayScale } from './geometry/
 export type { DimensionGeometry } from './geometry/dimension'
 export { dimensionGeometry, dimensionLength } from './geometry/dimension'
 export type { HalfPlane } from './geometry/convex-clip'
-export { clipConvexPolygon, halfPlaneLeftOf } from './geometry/convex-clip'
+export {
+  clipConvexPolygon,
+  clipToHalfPlanes,
+  halfPlaneLeftOf,
+  insideHalfPlanes,
+  reversed,
+} from './geometry/convex-clip'
 export type { CoverCells, Triangle } from './geometry/cut-by-covers'
 export { cutTrianglesByCovers } from './geometry/cut-by-covers'
 export { convexHull } from './geometry/convex-hull'
@@ -978,6 +995,7 @@ export type { OutlineSnap } from './geometry/outline-snap'
 export { snapToOutlines } from './geometry/outline-snap'
 export {
   ANGLE_TOLERANCE_RAD,
+  CAMERA_DISTANCE_ROUNDING_SHARE,
   CAP_AREA_LIMIT_MM2,
   DEFAULT_JUNCTION_TOLERANCE_MM,
   DEGENERATE_SQUARED_LENGTH_MM2,
@@ -1041,10 +1059,14 @@ export { isPointFootprint, MITER_LIMIT, wallFootprints } from './topology/wall-f
 export { wallFaceOffsets } from './topology/wall-face-offsets'
 export type { JunctionFill } from './topology/junction-fill'
 export { junctionFills } from './topology/junction-fill'
+export { wallJunctions } from './topology/wall-junctions'
+export type { JunctionOpeningInput, OpeningGround } from './topology/junction-openings'
+export { openingGroundAt } from './topology/junction-openings'
 export { cutWalls } from './topology/wall-cut'
 export type { OpeningPlacement, ResolvedOpeningEdge } from './topology/opening-edge'
 export { edgeCarriesWall, resolveOpeningEdge } from './topology/opening-edge'
 export type { Room } from './topology/rooms'
+export { clearHolesOf } from './topology/room-holes'
 export {
   ROOM_ID_PREFIX,
   deriveRooms,
@@ -1209,6 +1231,7 @@ export { contrastRatio, linearLuminance, relativeLuminance } from './color/contr
 export { readableTextColor } from './color/readable-text-color'
 export type { Color, NamedColor } from './color/color'
 export { colorFromHex, colorFromOkLab } from './color/color'
+export { NEUTRAL_COLOR, shownColor } from './color/shown-color'
 export {
   mixColors,
   nearestColor,
@@ -1253,6 +1276,7 @@ export {
   storySurfaceOf,
   surfaceKey,
   surfaceKeyOwnerId,
+  storedTint,
   surfaceTint,
   surfaceTintHex,
   tiledImageTreatment,
@@ -1286,6 +1310,8 @@ export {
 export type { LatLong, Obstruction, Site } from './model/site'
 export { DEFAULT_GRADE_ELEVATION_MM, resolveGradeElevation } from './model/site'
 export { isSiteLocation, SITE_LOCATION_MESSAGE } from './model/site-rules'
+export type { SiteTimezone } from './model/site-timezone'
+export { timezoneOf } from './model/site-timezone'
 export type {
   AddPaletteColorParams,
   CreateProjectPaletteParams,
@@ -1433,6 +1459,7 @@ export { decodeDocument } from './format/codec/decode-document'
 export { encodeDocument } from './format/codec/encode-document'
 export type { OwnFloorIds } from './format/codec/own-floor-ids'
 export { withOwnIds } from './format/codec/own-ids'
+export { isSavedByNewerBuild } from './format/codec/revision'
 export {
   bestEffortProjectName,
   readStoredFacts,
@@ -1676,6 +1703,7 @@ export type { HouseSolid, HouseSolidKind } from './porch/house-solids'
 export { houseSolids } from './porch/house-solids'
 export type { SettledFlight } from './porch/flight-beside-house'
 export { settledFlight, solidMetByFlight } from './porch/flight-beside-house'
+export { houseSolidNewlyMetBySteps } from './porch/house-newly-met-by-steps'
 export { HOUSE_SOLID_NAMES, stepsInTheWaySentence } from './porch/steps-in-the-way-sentences'
 export type { PorchGeometry } from './porch/porch-geometry'
 export { derivePorchGeometry } from './porch/porch-geometry'
@@ -1731,19 +1759,25 @@ export { roofShapeOf } from './roof/roof-shape-of'
 export { endsJoiningAnotherRoof, roofEndsOnFloor } from './roof/ends-joining-another-roof'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
 export type { PlanRegion } from './geometry/region-difference'
+export { regionsOutsideRings } from './geometry/regions-outside-rings'
 export type { PlanEdge } from './geometry/ring-edges'
 export { ringEdges, sideAlong, splitEdgesAlong, splitEdgesAlongRing } from './geometry/ring-edges'
 export type { PlacedRoofBody } from './roof/placed-roof-bodies'
 export { placedRoofBodies, placedRoofBodyOf } from './roof/placed-roof-bodies'
 export type { HeightPlane, OwnedSurface } from './roof/roof-hidden-regions'
-export { eaveHeightPlane, hiddenRegions } from './roof/roof-hidden-regions'
+export { eaveHeightPlane, heightPlaneAt, hiddenRegions } from './roof/roof-hidden-regions'
 export { visibleRoofFaces } from './roof/visible-roof-faces'
 export { joinedRoofLines, ROOF_LINE_SAMPLE_MM } from './roof/joined-roof-lines'
 export { joinedGableEndWalls } from './roof/joined-gable-end-walls'
 export { joinedRoofEaves } from './roof/joined-roof-eaves'
 export { deriveJoinedRoofGeometry } from './roof/joined-roof-geometry'
 export { gableEdgesAboveAnotherRoof } from './roof/roof-notices'
-export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
+export type {
+  ChimneyExtent,
+  ChimneyExtentContext,
+  HouseOutlines,
+  RoofHeightQuery,
+} from './chimney/chimney-extent'
 export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'
 export { chimneyFootprintCorners } from './chimney/chimney-footprint'
 export type { ChimneyPose } from './chimney/chimney-pose'

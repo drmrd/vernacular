@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ActiveFloorProvider,
   AssetRegistryProvider,
+  ClipboardProvider,
   EditorSessionProvider,
   harnessRevisit,
   SceneHarnessView,
@@ -39,6 +40,7 @@ import { useFlushOnHidden } from './use-flush-on-hidden'
 import type { HistoryNavigation } from './use-history-navigation'
 import { useDegradedStorageBanner } from './use-degraded-storage-banner'
 import { useProjectBoot } from './use-project-boot'
+import { useRecoveryCopyNotice } from './use-recovery-copy-notice'
 import { useSessionKey } from './use-session-key'
 import { useStaleSaveNotice } from './use-stale-save-notice'
 import { useDiscardPrompt } from './use-discard-prompt'
@@ -95,7 +97,10 @@ export function App(props: AppProps) {
   return (
     <AppSettings port={props.settings}>
       <NotificationProvider>
-        <AppWorkspace {...props} />
+        {/* Above the workspace, so a copy outlives the editor and the open project. */}
+        <ClipboardProvider>
+          <AppWorkspace {...props} />
+        </ClipboardProvider>
       </NotificationProvider>
     </AppSettings>
   )
@@ -131,6 +136,7 @@ function AppWorkspace(props: AppProps) {
   const { screen } = navigation
   const capabilities = useStorageCapabilities()
   useStaleSaveNotice(navigation.handle)
+  useRecoveryCopyNotice(navigation.handle)
   useDegradedStorageBanner(durabilityOfWork(navigation.handle, ports), capabilities)
   // Lives above the editor, which unmounts while the page shows over the open project.
   const [offeredRecovery] = useState(() => new WeakSet<DocumentHandle>())

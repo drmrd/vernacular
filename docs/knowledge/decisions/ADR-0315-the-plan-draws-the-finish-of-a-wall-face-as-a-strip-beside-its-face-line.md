@@ -112,6 +112,12 @@ At a sharp corner, a piece of the near face of the thick wall lies outside the t
 450 and 114 mm at 45 degrees it is 144 mm long. It has no strip: the rest of that face lies in the
 room, and one side of an edge has one finish.
 
+A partition that leaves the inner corner of two thicker walls ends on the near face of one of them
+([[ADR-0331-a-thinner-wall-leaves-the-corner-of-thicker-walls-whole]]). The piece of that face
+between the corner and the partition has no strip for the same reason. Beside a partition of 114 mm
+that leaves the corner of two 450 mm walls at 20 degrees it is 226 mm long. The 3D view draws the
+finish of the wall there.
+
 ### 2. Each edge shows what its face draws
 
 The strip of an edge asks for the finish at the middle of that edge. In an outdoor face it is the

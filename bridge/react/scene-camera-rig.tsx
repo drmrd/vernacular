@@ -20,8 +20,8 @@ export interface SceneCameraRigProps {
 // and the presets carry, and it sees the walk step of the same frame. The framing and the presets
 // frame from the project front and the entry side. The navigation state decides which control is
 // active and whether the user has taken over from the automatic framing. The orbit pivot follows
-// the framing until the user steers; after that only an applied preset moves it, so a rebuild of
-// the scene leaves a panned pivot alone.
+// the framing until the user steers; after that only an applied preset or the end of a walk moves
+// it, so a rebuild of the scene leaves a panned pivot alone.
 export function SceneCameraRig({ nav, framed, doorway }: SceneCameraRigProps) {
   const { root, pose } = framed
   const front = useFrontDirection()

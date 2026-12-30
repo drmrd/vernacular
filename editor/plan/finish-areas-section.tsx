@@ -1,6 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
 import { type FinishRegion, type FinishRegionPart, type FinishRegionProblem } from '../../core'
-import { Button } from '../design-system'
+import { Button, isRepeatedEnter } from '../design-system'
 import { areaNameOf, type StartingShape } from '../paint/finish-area-shapes'
 import { AddShapeMenu } from './add-shape-menu'
 import { FinishAreaFields, type FinishAreaFieldsProps } from './finish-area-fields'
@@ -32,9 +32,11 @@ export interface FinishAreasSectionProps extends Omit<
 
 const REMOVAL_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace'])
 
-/** Keeps the keys that would remove the selected element of the plan from the window. */
-function keepRemovalKeys(event: KeyboardEvent): void {
+/** Keeps the keys that would remove the selected element of the plan from the window. A held Enter
+ *  presses one button, because a removal gives the focus to the button beside it (ADR-0328). */
+function answerKey(event: KeyboardEvent): void {
   if (REMOVAL_KEYS.has(event.key)) event.stopPropagation()
+  if (isRepeatedEnter(event)) event.preventDefault()
 }
 
 const ADD_CONTROL = 'add'
@@ -229,7 +231,7 @@ export function FinishAreasSection({
   const isUnfinished = (region: FinishRegion): boolean => isFinished?.(region) === false
   const chosen = areas.find(({ region }) => region.id === activeAreaId)
   return (
-    <div ref={sectionRef} className="finish-areas" onKeyDown={keepRemovalKeys}>
+    <div ref={sectionRef} className="finish-areas" onKeyDown={answerKey}>
       <AreaList
         {...{ areas, chosen, isUnfinished, onChoose }}
         walls={fields.walls}

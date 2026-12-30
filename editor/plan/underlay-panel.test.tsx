@@ -160,18 +160,17 @@ describe('UnderlayRow', () => {
         dispatch={vi.fn()}
         onCalibrate={vi.fn()}
         calibrating
-        knownDistance=""
-        onKnownDistanceChange={onKnownDistanceChange}
+        knownDistance={{ value: { text: '' }, units: 'metric', onChange: onKnownDistanceChange }}
       />,
     )
 
-    const distance = screen.getByLabelText(/known distance/i)
+    const distance = screen.getByRole('textbox', { name: 'Known distance' })
     expect(distance).toBeInTheDocument()
     expect(distance).toHaveValue('')
     expect(screen.getByText('Set a known distance to scale the image')).toBeInTheDocument()
 
     fireEvent.change(distance, { target: { value: '3 m' } })
-    expect(onKnownDistanceChange).toHaveBeenCalledWith('3 m')
+    expect(onKnownDistanceChange).toHaveBeenCalledWith(expect.objectContaining({ text: '3 m' }))
   })
 
   it('wires the calibration helper text as the known-distance input accessible description', () => {
@@ -183,12 +182,11 @@ describe('UnderlayRow', () => {
         dispatch={vi.fn()}
         onCalibrate={vi.fn()}
         calibrating
-        knownDistance=""
-        onKnownDistanceChange={vi.fn()}
+        knownDistance={{ value: { text: '' }, units: 'metric', onChange: vi.fn() }}
       />,
     )
 
-    const input = screen.getByLabelText(/known distance/i)
+    const input = screen.getByRole('textbox', { name: 'Known distance' })
     expect(input).toHaveAccessibleDescription('Set a known distance to scale the image')
   })
 

@@ -3,7 +3,7 @@ import {
   assignSurfacePaint,
   assignSurfaceTreatment,
   formatAssetReference,
-  surfaceTint,
+  storedTint,
   tiledImageTreatment,
   type AssetReference,
   type ProjectCommand,
@@ -12,6 +12,7 @@ import {
 } from '../../core'
 import { useTextureChoices } from '../../bridge'
 import type { TextureItem } from '../../session'
+import { UnknownOption } from '../design-system'
 import { chooseTextureCommand } from './texture-choice'
 
 export interface TexturePickerProps {
@@ -46,6 +47,11 @@ function RotationSelect({ rotation, onChange }: RotationSelectProps): ReactEleme
             {`${degrees}°`}
           </option>
         ))}
+        <UnknownOption
+          value={String(rotation)}
+          known={ROTATIONS.includes(rotation)}
+          label={`${rotation}°`}
+        />
       </select>
     </label>
   )
@@ -118,7 +124,7 @@ export function TexturePicker({
   dispatch,
 }: TexturePickerProps): ReactElement {
   const image = chosenImage(treatment)
-  const tint = surfaceTint(treatment)
+  const tint = storedTint(treatment)
   const assignRotation = (texture: AssetReference, rotation: number): void =>
     dispatch(assignSurfaceTreatment(surface, tiledImageTreatment(texture, { tint, rotation })))
   return (

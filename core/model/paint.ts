@@ -1,4 +1,5 @@
-import { colorFromHex, type Color } from '../color/color'
+import type { Color } from '../color/color'
+import { NEUTRAL_COLOR, shownColor } from '../color/shown-color'
 import type { AssetReference } from './asset-reference'
 
 /**
@@ -108,13 +109,14 @@ export function tiledImageTreatment(
   return { kind: 'tiled-image', texture, rotation: options.rotation ?? 0, tint: options.tint }
 }
 
-/** The tint of a surface with no treatment, and of a pattern with no colors (which the registry never seeds). */
-const NEUTRAL_TINT: Color = colorFromHex('#d8d4cc')
-
-/** The color a surface shows without an image: solid color, first pattern color, tint, or neutral. */
-export function surfaceTint(treatment: SurfaceTreatment | undefined): Color {
+/**
+ * The color that stands for a surface as it is stored: solid color, first pattern color, tint, or
+ * neutral. A change that does not choose a color stores this one again, so a color that cannot be
+ * read keeps its text (ADR-0330).
+ */
+export function storedTint(treatment: SurfaceTreatment | undefined): Color {
   if (treatment === undefined) {
-    return NEUTRAL_TINT
+    return NEUTRAL_COLOR
   }
   switch (treatment.kind) {
     case 'solid':
@@ -122,8 +124,13 @@ export function surfaceTint(treatment: SurfaceTreatment | undefined): Color {
     case 'tiled-image':
       return treatment.tint
     case 'pattern':
-      return treatment.colors[0] ?? NEUTRAL_TINT
+      return treatment.colors[0] ?? NEUTRAL_COLOR
   }
+}
+
+/** The color a surface shows without an image: its stored tint, drawn as `shownColor` says. */
+export function surfaceTint(treatment: SurfaceTreatment | undefined): Color {
+  return shownColor(storedTint(treatment))
 }
 
 /** The sRGB hex a 2D plan tints a surface with: the solid color, a pattern's base color, or a tint. */

@@ -45,7 +45,7 @@ describe('a refusal notice of the Porch tool', () => {
 })
 
 describe('"Porch placed" once the selection changed after it', () => {
-  it('does not come back when undo and redo bring the porch selection back', async () => {
+  it('does not come back when an undo removes the porch and a redo restores it', async () => {
     const { session } = await mountArmed()
     await setPorchCornersFromTheFace()
     expect(liveRegionText()).toBe('Porch placed')
@@ -55,7 +55,7 @@ describe('"Porch placed" once the selection changed after it', () => {
     act(() => session.redo())
 
     expect(liveRegionText()).not.toBe('Porch placed')
-    expect(liveRegionText()).toMatch(/^Selected Porch 1/)
+    expect(liveRegionText()).not.toMatch(/^Selected Porch 1/)
   })
 })
 

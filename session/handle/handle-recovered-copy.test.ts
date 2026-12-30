@@ -10,7 +10,6 @@ import {
   failureOf,
   handleOf,
   rename,
-  settlementOf,
   storedName,
   workspaceRequest,
 } from './handle-test-kit'
@@ -49,14 +48,15 @@ async function restoredName(handle: DocumentHandle): Promise<string> {
   return handleOf(await restoreSnapshot(handle)).session.getProject().meta.name
 }
 
-/** Ends each held save, also one that starts meanwhile, until `work` has settled. */
+/** Ends each held save, also one that starts later, until `work` has settled. */
 async function endSavesUntilSettled(gate: SaveGate, work: Promise<unknown>): Promise<void> {
-  const settlement = settlementOf(work)
-  let ended = 0
-  while (settlement().status === 'pending' && ended < gate.started()) {
+  const settled = work.then(
+    () => 'settled' as const,
+    () => 'settled' as const,
+  )
+  const nextSaveHeld = () => gate.untilSaveHeld().then(() => 'held' as const)
+  while ((await Promise.race([settled, nextSaveHeld()])) === 'held') {
     gate.endOldestSave()
-    ended += 1
-    await settle()
   }
 }
 

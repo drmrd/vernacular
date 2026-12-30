@@ -132,14 +132,20 @@ export interface RoomSceneNode extends ElementSceneNode {
   /** Interior void rings in floor-plan space, mirroring the derived room's holes. */
   holes?: Point[][]
   /**
+   * Outer faces of the walls of each room inside this one, mirroring the derived room's
+   * `clearHoles`; the voids of `clearPolygon` and `outerPolygon`. A node made by hand with `holes`
+   * only uses those.
+   */
+  clearHoles?: Point[][]
+  /**
    * The stretches of `outerPolygon` with another room of the floor just outside them: inside that
-   * room's `outerPolygon` and in none of its `holes`. Absent when there are none.
+   * room's `outerPolygon` and in none of its `clearHoles`. Absent when there are none.
    */
   readonly sharedSides?: readonly PlanEdge[]
   /**
    * The stretches of `outerPolygon` that lie over a ceiling of the floor below: inside the
    * `clearPolygon` of a room there that is not open to the sky, not along its edge, and in none of
-   * its `holes`. Absent when there are none, and on every node of `deriveRoomNodesForFloor`.
+   * its `clearHoles`. Absent when there are none, and on every node of `deriveRoomNodesForFloor`.
    */
   readonly sidesOverCeiling?: readonly PlanEdge[]
   /**

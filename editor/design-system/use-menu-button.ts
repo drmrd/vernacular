@@ -8,12 +8,9 @@ import {
   type RefObject,
 } from 'react'
 
-type MenuKeyboardEvent = KeyboardEvent | ReactKeyboardEvent
+import { holdBackHeldKey, isRepeatedEnter } from './held-key'
 
-// Shared no-op for the trigger key handler. This slot is reserved for an
-// ArrowDown-opens-and-focuses-first nicety (a deferred WAI-ARIA Menu Button
-// refinement); it is intentionally inert until that tested behavior lands.
-const noop = (): void => {}
+type MenuKeyboardEvent = KeyboardEvent | ReactKeyboardEvent
 
 // Roving target for ArrowDown/ArrowUp. Returns the index of the menu item to
 // focus next, or `null` when there is nothing to rove (no items). When the
@@ -32,7 +29,8 @@ function nextRovingIndex(items: HTMLElement[], key: 'ArrowDown' | 'ArrowUp'): nu
 }
 
 // Moves focus to the roving target when an arrow key fires on an open menu, and
-// suppresses the default scroll. A no-op for other keys or an absent container.
+// suppresses the default scroll. The key goes no further, so that it does not also
+// nudge the selection. A no-op for other keys or an absent container.
 function roveMenuFocus(event: MenuKeyboardEvent, container: HTMLElement | null): void {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
     return
@@ -46,6 +44,7 @@ function roveMenuFocus(event: MenuKeyboardEvent, container: HTMLElement | null):
     return
   }
   event.preventDefault()
+  event.stopPropagation()
   items[target]?.focus()
 }
 
@@ -56,8 +55,10 @@ function focusTrigger(container: HTMLElement | null): void {
 }
 
 // Dispatches an open-menu keydown: Escape returns focus to the trigger and
-// closes the menu (focus first, since the trigger is not unmounted on close);
-// arrow keys rove. Other keys fall through.
+// closes the menu (focus first, since the trigger is not unmounted on close), and
+// goes no further, so that it does not also cancel the work behind the menu;
+// arrow keys rove. A repeat of a held Enter presses nothing, so that the press that
+// opened the menu does not also run its first entry. Other keys fall through.
 function handleMenuKeyDown(
   event: MenuKeyboardEvent,
   container: HTMLElement | null,
@@ -65,8 +66,13 @@ function handleMenuKeyDown(
 ): void {
   if (event.key === 'Escape') {
     event.preventDefault()
+    event.stopPropagation()
     focusTrigger(container)
     close()
+    return
+  }
+  if (isRepeatedEnter(event)) {
+    event.preventDefault()
     return
   }
   roveMenuFocus(event, container)
@@ -103,10 +109,26 @@ function useDismissOnOutsidePointerDown<C extends HTMLElement>(
   }, [open, close])
 }
 
+// When the menu opens, move DOM focus to its first item so keyboard users land
+// inside the menu. The items render only while `open`, and the effect runs after
+// commit, so they are present in the DOM when this lookup runs.
+function useFocusFirstItemOnOpen<C extends HTMLElement>(
+  open: boolean,
+  containerRef: RefObject<C | null>,
+): void {
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+    const firstItem = containerRef.current?.querySelector<HTMLElement>('[role="menuitem"]')
+    firstItem?.focus()
+  }, [open, containerRef])
+}
+
 export interface MenuButton<C extends HTMLElement> {
   open: boolean
-  toggle: () => void
-  close: () => void
+  /** Runs the action of an entry: the focus goes to the button and the menu closes first. */
+  choose: (action: () => void) => void
   containerRef: RefObject<C | null>
   triggerProps: {
     /* eslint-disable @typescript-eslint/naming-convention -- ARIA attribute names are spread onto an element, not renamable identifiers. */
@@ -118,6 +140,8 @@ export interface MenuButton<C extends HTMLElement> {
   }
   menuProps: {
     role: 'menu'
+    /** Keeps the focus inside the menu when the padding of the list is pressed. */
+    tabIndex: -1
     onKeyDown: (event: MenuKeyboardEvent) => void
   }
 }
@@ -127,8 +151,9 @@ export interface MenuButton<C extends HTMLElement> {
  * (Project, Export). A consumer spreads `triggerProps` onto its trigger and
  * `menuProps` onto the `role="menu"` list; `open` gates rendering the list. The
  * menu key handler roves focus across the items and closes the menu on Escape;
- * a pointer-down outside the container also closes an open menu. The trigger key
- * handler is still a no-op.
+ * a pointer-down outside the container also closes an open menu. The trigger
+ * answers the same keys while the menu is open, and only holds back a key that is
+ * still held while it is closed. An entry runs its action through `choose`.
  */
 export function useMenuButton<C extends HTMLElement = HTMLDivElement>(): MenuButton<C> {
   const [open, setOpen] = useState(false)
@@ -137,22 +162,19 @@ export function useMenuButton<C extends HTMLElement = HTMLDivElement>(): MenuBut
   const toggle = useCallback(() => setOpen((current) => !current), [])
   const close = useCallback(() => setOpen(false), [])
 
-  // When the menu opens, move DOM focus to its first item so keyboard users land
-  // inside the menu. The items render only while `open`, and the effect runs after
-  // commit, so they are present in the DOM when this lookup runs.
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-    const firstItem = containerRef.current?.querySelector<HTMLElement>('[role="menuitem"]')
-    firstItem?.focus()
-  }, [open])
+  // The focus moves before the action runs, so that a dialog or a form that the
+  // action opens takes it from the trigger and can give it back.
+  const choose = useCallback(
+    (action: () => void) => {
+      focusTrigger(containerRef.current)
+      close()
+      action()
+    },
+    [close],
+  )
 
+  useFocusFirstItemOnOpen(open, containerRef)
   useDismissOnOutsidePointerDown(open, containerRef, close)
-
-  // The trigger key handler is the reserved no-op (see `noop`). Widening the
-  // annotation matches the keyboard signature the `MenuButton` interface requires.
-  const onKeyDown: (event: MenuKeyboardEvent) => void = noop
 
   // Arrow keys rove focus between the menu items, wrapping past the last item
   // back to the first and before the first back to the last; Escape closes the
@@ -161,6 +183,8 @@ export function useMenuButton<C extends HTMLElement = HTMLDivElement>(): MenuBut
     (event: MenuKeyboardEvent) => handleMenuKeyDown(event, containerRef.current, close),
     [close],
   )
+  // ArrowDown does not open a closed menu yet (a deferred WAI-ARIA Menu Button refinement).
+  const onKeyDown = open ? onMenuKeyDown : holdBackHeldKey
 
   const triggerProps = useMemo(
     () =>
@@ -176,13 +200,9 @@ export function useMenuButton<C extends HTMLElement = HTMLDivElement>(): MenuBut
   )
 
   const menuProps = useMemo(
-    () =>
-      ({
-        role: 'menu',
-        onKeyDown: onMenuKeyDown,
-      }) as const,
+    () => ({ role: 'menu', tabIndex: -1, onKeyDown: onMenuKeyDown }) as const,
     [onMenuKeyDown],
   )
 
-  return { open, toggle, close, containerRef, triggerProps, menuProps }
+  return { open, choose, containerRef, triggerProps, menuProps }
 }

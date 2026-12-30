@@ -1,10 +1,12 @@
 import { dimensionGeometry } from '../../geometry/dimension'
 import type { PlanBounds } from '../../geometry/plan-bounds'
+import type { PlanRegion } from '../../geometry/region-difference'
 import type { Point } from '../../model/types'
-import { roomLabelAnchor } from '../../scene/room-label-anchor'
+import { roomFloor } from '../../scene/room-label-anchor'
+import { boxOnFloor, placeRoomLabel } from '../../scene/room-label-place'
 import type { DimensionSceneNode, RoomSceneNode, SceneGraph } from '../../scene/scene-graph'
 import type { UnitPreferences } from '../../units'
-import { formatArea, formatLength, lengthFormatOptions } from '../../units'
+import { formatAdaptiveLength, formatArea } from '../../units'
 
 /** Font size of every line of text, in world millimeters. */
 export const SVG_PLAN_LABEL_FONT_SIZE_MM = 280
@@ -38,20 +40,39 @@ export function svgPlanLabels(
   ]
 }
 
-/** A room's name above its area, or just the area when unnamed. */
+/**
+ * A room's name above its area, or just the area when unnamed, where the most lines fit on the
+ * floor. Every line is written, also when no place holds it.
+ */
 export function roomLabels(
   room: RoomSceneNode,
   preferences: UnitPreferences,
 ): readonly SvgPlanLabel[] {
-  const anchor = roomLabelAnchor(room)
   const area = formatArea(room.area, preferences)
-  if (room.name === undefined) {
-    return [{ text: area, at: anchor }]
-  }
-  return [
-    { text: room.name, at: anchor },
-    { text: area, at: { x: anchor.x, y: anchor.y - LINE_ADVANCE_MM } },
-  ]
+  const texts = room.name === undefined ? [area] : [room.name, area]
+  const floor = roomFloor(room)
+  const { place } = placeRoomLabel(room, {
+    count: texts.length,
+    shownAt: (candidate) => leadingLabelsOnFloor(labelLinesAt(texts, candidate), floor),
+  })
+  return labelLinesAt(texts, place)
+}
+
+/** The lines of one label from the top down, the first with its baseline at `place`. */
+function labelLinesAt(texts: readonly string[], place: Point): readonly SvgPlanLabel[] {
+  return texts.map((text, index) => ({
+    text,
+    at: { x: place.x, y: place.y - index * LINE_ADVANCE_MM },
+  }))
+}
+
+/** How many labels lie on the floor before the first one that does not. */
+function leadingLabelsOnFloor(
+  labels: readonly SvgPlanLabel[],
+  floor: readonly PlanRegion[],
+): number {
+  const firstOff = labels.findIndex((label) => !boxOnFloor(svgPlanLabelBounds(label), floor))
+  return firstOff === -1 ? labels.length : firstOff
 }
 
 /** A dimension's length at the middle of its offset line. */
@@ -61,7 +82,7 @@ export function dimensionLabel(
 ): SvgPlanLabel {
   const { lineStart, lineEnd } = dimensionGeometry(dimension.start, dimension.end, dimension.offset)
   return {
-    text: formatLength(dimension.length, lengthFormatOptions(preferences)),
+    text: formatAdaptiveLength(dimension.length, preferences),
     at: { x: (lineStart.x + lineEnd.x) / 2, y: (lineStart.y + lineEnd.y) / 2 },
   }
 }

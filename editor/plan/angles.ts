@@ -8,6 +8,11 @@ const ANGLE_DECIMAL_PLACES = 2
 // Enough places to keep any angle a person types, and few enough to drop the noise of the radians.
 const STORED_DEGREE_PLACES = 9
 
+/** A bearing in whole degrees from 0 to 359. */
+export function wholeBearing(bearingDeg: number): number {
+  return (Math.round(bearingDeg) + DEGREES_PER_TURN) % DEGREES_PER_TURN
+}
+
 // Render degrees without trailing-zero cruft so a right angle shows "90".
 export function formatDegrees(radians: number): string {
   return String(Number((radians * RAD_TO_DEG).toFixed(ANGLE_DECIMAL_PLACES)))

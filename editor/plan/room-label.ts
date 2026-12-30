@@ -1,11 +1,9 @@
 import {
-  boundsInsidePolygon,
+  boxOnFloor,
   formatArea,
-  interiorRowPoints,
+  placeRoomLabel,
   planBoundsOf,
-  polygonCrossesBounds,
   roomFloor,
-  roomInteriorPoint,
   roomLabelAnchor,
   type PlanBounds,
   type PlanRegion,
@@ -128,11 +126,7 @@ function projectedFloor(room: RoomSceneNode, viewport: Viewport): PlanRegion[] {
 
 /** Whether a label line of `text` centered on `center` lies wholly on one piece of the floor. */
 function lineOnFloor(text: string, center: Point, floor: readonly PlanRegion[]): boolean {
-  const box = labelBox(text, center, { sizePx: LABEL_FONT_SIZE_PX })
-  return floor.some(
-    ({ outline, holes }) =>
-      boundsInsidePolygon(box, outline) && !holes.some((hole) => polygonCrossesBounds(hole, box)),
-  )
+  return boxOnFloor(labelBox(text, center, { sizePx: LABEL_FONT_SIZE_PX }), floor)
 }
 
 /** The screen centers of the name and area rows of a block centered on `anchor`. */
@@ -182,29 +176,6 @@ function shownLineCount({ showName, showArea }: RoomLabelPlacement): number {
   return Number(showName) + Number(showArea)
 }
 
-/** The points of the plan where the label of a room may stand, the preferred ones first. */
-function* labelPlaces(room: RoomSceneNode, anchor: Point): Generator<Point> {
-  yield anchor
-  yield roomInteriorPoint(room) ?? anchor
-  yield* roomFloor(room).flatMap(({ outline, holes }) => interiorRowPoints(outline, holes))
-}
-
-/** The first of `places` that shows the most lines. No place is tried after one that shows all. */
-function fullestPlacement(
-  content: RoomLabelContent,
-  places: Iterable<Point>,
-  space: RoomLabelSpace,
-): RoomLabelPlacement {
-  const lineCount = content.name === undefined ? 1 : 2
-  let fullest = hiddenPlacement(content.anchor)
-  for (const anchor of places) {
-    const placement = placementAtAnchor({ ...content, anchor }, space)
-    if (shownLineCount(placement) > shownLineCount(fullest)) fullest = placement
-    if (shownLineCount(fullest) === lineCount) break
-  }
-  return fullest
-}
-
 /**
  * Decide which label lines a room shows at the current zoom, and where. A line shows only when
  * it seats within the room's on-screen footprint and, where it is painted, lies wholly on the
@@ -224,5 +195,10 @@ export function roomLabelPlacement(
     return hiddenPlacement(content.anchor)
   }
   const space = { viewport, footprint, floor: projectedFloor(room, viewport) }
-  return fullestPlacement(content, labelPlaces(room, content.anchor), space)
+  const placementAt = (anchor: Point) => placementAtAnchor({ ...content, anchor }, space)
+  const { place } = placeRoomLabel(room, {
+    count: content.name === undefined ? 1 : 2,
+    shownAt: (candidate) => shownLineCount(placementAt(candidate)),
+  })
+  return placementAt(place)
 }

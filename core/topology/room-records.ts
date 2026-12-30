@@ -1,7 +1,8 @@
-import { interiorPoint } from '../geometry/interior-point'
 import { pointInPolygon } from '../geometry/polygon'
+import { largestRegionInteriorPoint, regionsOutsideRings } from '../geometry/regions-outside-rings'
 import { enteredNameOf } from '../model/room-name'
 import type { Point, RoomFaceRef, RoomOverride, RoomRecord } from '../model/types'
+import { clearHolesOf } from './room-holes'
 import type { PlanRoom } from './wall-face-records'
 import type { WallNetwork } from './wall-network'
 
@@ -73,7 +74,7 @@ function exactWallSetScore(room: PlanRoom, record: RoomRecord, facetHosts: Facet
 export function holdsAnchor(room: PlanRoom, record: RoomRecord): boolean {
   const { anchor } = record
   if (anchor === undefined || !pointInPolygon(anchor, room.clearPolygon)) return false
-  return !(room.holes ?? []).some((hole) => pointInPolygon(anchor, hole))
+  return !clearHolesOf(room).some((hole) => pointInPolygon(anchor, hole))
 }
 
 function admittedCandidates(
@@ -120,6 +121,18 @@ function byPriority(first: Candidate, second: Candidate): number {
     second.area - first.area ||
     first.recordIndex - second.recordIndex
   )
+}
+
+export function bearsEveryFace(room: PlanRoom, record: RoomRecord): boolean {
+  return faceScore(room, record) === 1
+}
+
+/**
+ * Whether the anchor of the record lies in the room or under its walls, and the room bears enough
+ * faces of the record to bind it there.
+ */
+export function bindsAtAnchor(room: PlanRoom, record: RoomRecord): boolean {
+  return faceScore(room, record) >= MINIMUM_SCORE_WITH_ANCHOR && anchorUnderWalls(room, record)
 }
 
 type BindingKey = Exclude<keyof RoomRecord, keyof RoomOverride>
@@ -185,9 +198,10 @@ export function bindRoomRecords(
 }
 
 /**
- * A point strictly inside the room's clear outline and outside its holes, the same for the same
- * room. Undefined when the clear outline has no height, so the room has no interior.
+ * A point strictly inside the room's clear outline and outside the walls of the rooms in it, on the
+ * largest piece of floor, the same for the same room. Undefined when the clear outline has no
+ * height or no floor is left, so the room has no interior.
  */
 export function roomAnchor(room: PlanRoom): Point | undefined {
-  return interiorPoint(room.clearPolygon, room.holes)
+  return largestRegionInteriorPoint(regionsOutsideRings(room.clearPolygon, clearHolesOf(room)))
 }

@@ -136,24 +136,28 @@ function partCountOf(params: OpeningTypeParameters): number {
   return params.double === true ? PAIRED_PARTS : SINGLE_PART
 }
 
+function facingSign(opening: OpeningSceneNode): number {
+  return opening.orientation.facing === 'negative' ? -1 : 1
+}
+
 /**
  * A vertical-axis hinge about the opening's hinge jamb, the jamb taken from the
- * opening's orientation and the swing direction signed by its facing.
+ * opening's orientation. The leaf swings to the side of the wall that its facing names.
  */
 function jambHinge(opening: OpeningSceneNode, partCount: number): HingeMotion {
   const ends = openingPlanEnds(opening)
-  const pivot = planToWorld(opening.orientation.hinge === 'end' ? ends.end : ends.start, 0)
-  const facingSign = opening.orientation.facing === 'negative' ? -1 : 1
+  const hingesAtEnd = opening.orientation.hinge === 'end'
+  const pivot = planToWorld(hingesAtEnd ? ends.end : ends.start, 0)
+  const hingeSign = hingesAtEnd ? -1 : 1
   return {
     kind: 'hinge',
     edge: 'jamb',
     pivot,
     axis: WORLD_UP,
-    // The axis map is orientation-preserving (a proper rotation onto the ground
-    // plane), so a world rotation about +Y reads in plan as the opposite turn the
-    // old mirrored map produced. Negating the angle keeps the leaf swinging toward
-    // the same plan-space side its facing names.
-    openAngle: -QUARTER_TURN_RAD * facingSign,
+    // Hinged at the start jamb, the shut leaf points along the wall, and a positive turn
+    // about world +Y brings it to the positive normal. Hinged at the end jamb, the shut
+    // leaf points the other way, so the same side needs the opposite turn.
+    openAngle: QUARTER_TURN_RAD * facingSign(opening) * hingeSign,
     partId: REPRESENTATIVE_PART,
     partCount,
   }
@@ -178,8 +182,7 @@ function crankHinge(opening: OpeningSceneNode, edge: HingeEdge | undefined): Hin
 function horizontalHinge(opening: OpeningSceneNode, edge: Exclude<HingeEdge, 'jamb'>): HingeMotion {
   const height = opening.sillHeight + (edge === 'head' ? heightBelowWallTop(opening) : 0)
   const pivot = planToWorld({ x: opening.center.x, y: opening.center.y }, height)
-  const facingSign = opening.orientation.facing === 'negative' ? -1 : 1
-  const edgeSense = edge === 'head' ? -1 : 1
+  const hingeSign = edge === 'head' ? 1 : -1
   return {
     kind: 'hinge',
     edge,
@@ -187,10 +190,10 @@ function horizontalHinge(opening: OpeningSceneNode, edge: Exclude<HingeEdge, 'ja
     // Plan north (+y) maps to world -Z, so the along-wall axis Z negates along.y.
     // `0 - along.y` rather than `-along.y` keeps an axis-aligned wall's Z a clean +0.
     axis: { x: opening.along.x, y: 0, z: 0 - opening.along.y },
-    // Orientation-preserving axis map: as with the jamb hinge, the world rotation
-    // sign flips relative to the old mirrored map to keep the sash cranking toward
-    // the side its facing names.
-    openAngle: -QUARTER_TURN_RAD * facingSign * edgeSense,
+    // A sash hung from the head points down when shut, and a positive turn about the
+    // along-wall axis brings it to the positive normal. A sash on the sill points up, so
+    // the same side needs the opposite turn.
+    openAngle: QUARTER_TURN_RAD * facingSign(opening) * hingeSign,
     partId: REPRESENTATIVE_PART,
     partCount: SINGLE_PART,
   }

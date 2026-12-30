@@ -1,45 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useRovingEntries, type RovingEntries } from './use-roving-entries'
 
-const OPTION_SELECTOR = '[role="option"]'
+export type ProxyRovingFocus = Pick<
+  RovingEntries,
+  'focusIndex' | 'containerRef' | 'onFocus' | 'focusEntry' | 'onKeyDown'
+>
 
-export interface ProxyRovingFocus {
-  focusIndex: number
-  containerRef: RefObject<HTMLDivElement | null>
-  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
-}
+/** Roving-tabindex focus for the 3D proxy options, which goes around at the ends of the list. */
+export function useProxyRovingFocus(ids: readonly string[]): ProxyRovingFocus {
+  const { focusIndex, containerRef, onFocus, focusEntry, onKeyDown } = useRovingEntries(ids, 'wrap')
 
-function nextIndex(key: string, current: number, count: number): number {
-  if (key === 'ArrowDown' || key === 'ArrowRight') return (current + 1) % count
-  if (key === 'ArrowUp' || key === 'ArrowLeft') return (current - 1 + count) % count
-  if (key === 'Home') return 0
-  if (key === 'End') return count - 1
-  return current
-}
-
-/** Roving-tabindex focus for the 3D proxy options: one option in the tab order at a time,
- *  arrow/Home/End move DOM focus. A minimal copy of the plan overlay's pattern, since the
- *  bridge layer cannot import the editor layer. */
-export function useProxyRovingFocus(count: number): ProxyRovingFocus {
-  const [focusIndex, setFocusIndex] = useState(0)
-  const containerRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    setFocusIndex((current) => Math.min(current, Math.max(0, count - 1)))
-  }, [count])
-
-  const onKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLElement>) => {
-      if (count === 0) return
-      const next = nextIndex(event.key, focusIndex, count)
-      const moves = next !== focusIndex
-      // An arrow key belongs to a list with entries, also where the focus cannot move further.
-      if (moves || event.key.startsWith('Arrow')) event.preventDefault()
-      if (!moves) return
-      setFocusIndex(next)
-      containerRef.current?.querySelectorAll<HTMLElement>(OPTION_SELECTOR)[next]?.focus()
-    },
-    [count, focusIndex],
-  )
-
-  return { focusIndex, containerRef, onKeyDown }
+  return { focusIndex, containerRef, onFocus, focusEntry, onKeyDown }
 }

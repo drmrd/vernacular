@@ -307,8 +307,8 @@ export interface Chimney {
   /** Rotation in radians about `position`, as on a stair. */
   rotation: number
   /**
-   * The stack starts at this floor's finished floor. On the lowest floor it starts at the lower of
-   * that floor and grade (section 8.2, ADR-0254).
+   * The stack starts at this floor's finished floor, or at grade when that is lower and the stack
+   * stands on the lowest floor or outside the house (section 8.2, ADR-0254, ADR-0329).
    */
   baseFloorId: string
   /** Height of the top above the highest roof surface the stack passes through. */
@@ -622,7 +622,7 @@ side of a shed roof it is a strip. For the inner end of a cross gable, `bottom` 
 and no wall is left when the main roof is the higher one.
 
 The wall is as thick as the exterior wall that lies under the edge, when one does, and as thick
-as the default wall otherwise. It has an outside face and an inside face. The two heights above say
+as the default wall otherwise. The front of a box bay is such a wall (ADR-0329). It has an outside face and an inside face. The two heights above say
 where along the edge the wall stands. Across its thickness the top follows the roof planes and the
 bottom follows the plate or the other body, so on the high side of a shed roof the inside face is
 lower than the outside face (ADR-0322). At a corner of two gable edges, both walls run to the
@@ -806,7 +806,8 @@ All heights come from the host floor and the site grade (`resolveGradeElevation`
   and end faces of all its bodies, and two sides of a trough that lie end to end on one line are
   one side (ADR-0307).
 - **Ceiling.** The outline polygon at the plate height, facing down, derived only when the porch
-  has a roof.
+  has a roof. It leaves out the ground of a bay window whose walls reach that height. The deck leaves
+  that ground out when its top is level with the finished floor (ADR-0329).
 - **Railing.** Along each open edge between neighboring columns or piers, except across a flight
   of steps: a top rail at `railing.height`, a bottom rail, and square balusters at a derived
   spacing, merged into one mesh for each run.
@@ -826,7 +827,8 @@ The porch has a name and a derived area, shown in its inspector.
 The stack is a rectangular prism. The bottom is the base floor's finished floor. When the base
 floor is the lowest floor, the bottom is the lower of that floor and grade, so a stack on a raised
 first floor still reaches the ground and a stack on a basement floor starts in the basement
-(ADR-0254). The top is `heightAboveRoof` above the highest value of `roofSurfaceHeightAt` over the
+(ADR-0254). A stack that stands at least in part outside the house does the same when only basements
+lie under its base floor (ADR-0329). The top is `heightAboveRoof` above the highest value of `roofSurfaceHeightAt` over the
 four corners and the center, and the height runs to the top of the cap. With no roof over any of
 those five points, the top is `heightAboveRoof` above the highest wall top in the building, which
 is the largest `elevation + defaultCeilingHeight` of any floor (ADR-0254). Until the scene

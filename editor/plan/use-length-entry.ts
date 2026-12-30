@@ -13,7 +13,7 @@ import {
 } from './use-live-entry'
 
 // parseLength throws for unparseable text, so the field says what it accepts.
-const UNREADABLE_ENTRY_MESSAGE = 'Enter a number, or a length such as 2.4 m or 8 ft 6 in.'
+export const UNREADABLE_ENTRY_MESSAGE = 'Enter a number, or a length such as 2.4 m or 8 ft 6 in.'
 
 // The selectable entry units per system, in display order. The value and label
 // are both the unit string so the picker reads as plain "m / cm / mm".
@@ -101,7 +101,7 @@ function readLength(text: string, entryUnit: AssumedUnit): EntryReading {
   }
 }
 
-function readableMm(text: string, entryUnit: AssumedUnit): number | undefined {
+export function readableMm(text: string, entryUnit: AssumedUnit): number | undefined {
   const reading = readLength(text, entryUnit)
   return 'value' in reading ? reading.value : undefined
 }

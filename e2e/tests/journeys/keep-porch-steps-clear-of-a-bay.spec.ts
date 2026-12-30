@@ -2,8 +2,9 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { addSteps, besideThe, flightsOn, porchNamed } from './porch-steps-support'
 import { armTool, editAndWaitForTheSave, gotoEditor, reloadByScript, selectors } from './support'
 
-// A person draws a porch on the front wall of a room and puts a bay window on that wall beside it,
-// so that the bay covers the near end of the porch's east edge. Steps aimed there land at the
+// A person draws a porch on the front wall of a room, adds steps at the near end of its east edge,
+// and puts a bay window on that wall beside it, so that the bay runs into the steps. A message says
+// so, and says it again when the bay is undone and placed again. Steps aimed there land at the
 // nearest free place, and a position typed into the bay moves the flight there and the inspector
 // says so. Undo gives the earlier places back, and a reload keeps the last one. A deep box bay then
 // leaves the edge no free place: the inspector names the collision, and a new press on that edge is
@@ -32,6 +33,7 @@ const MOVED_SENTENCE = 'Moved to the nearest place clear of a bay window.'
 const COLLIDES_SENTENCE = 'These steps run into a bay window. Move or remove them.'
 const NO_PLACE_SENTENCE =
   'The steps would run into a bay window, and this edge has no other place for them'
+const MET_SENTENCE = 'The porch steps now run into a bay window.'
 
 const porch = (page: Page) => porchNamed(page, 'Porch 1')
 const bayWindow = (page: Page) => page.getByRole('option', { name: /^Bay window 1,/ })
@@ -58,7 +60,7 @@ async function drawTheRoom(page: Page): Promise<void> {
   for (const corner of corners) await selectors.planCanvas(page).click({ position: corner })
 }
 
-async function drawAPorchAndABayBesideIt(page: Page): Promise<void> {
+async function drawAPorch(page: Page): Promise<void> {
   const groundLevel = page
     .getByRole('region', { name: /site/i })
     .getByRole('textbox', { name: 'Ground level' })
@@ -71,14 +73,20 @@ async function drawAPorchAndABayBesideIt(page: Page): Promise<void> {
   await canvas.click({ position: { x: PORCH.left, y: ROOM.bottom + OUTER_FACE_PX } })
   await canvas.click({ position: { x: PORCH.right, y: PORCH.far } })
   await expect(porch(page)).toHaveAttribute('aria-selected', 'true')
+  await selectors.selectTool(page).click()
+}
+
+async function placeABayBesideThePorch(page: Page): Promise<void> {
   await armTool(page, 'Bay window')
-  await canvas.click({ position: { x: BAY_CENTER_X, y: ROOM.bottom + ON_THE_WALL_PX } })
+  await selectors
+    .planCanvas(page)
+    .click({ position: { x: BAY_CENTER_X, y: ROOM.bottom + ON_THE_WALL_PX } })
   await expect(bayWindow(page)).toHaveCount(1)
   await selectors.selectTool(page).click()
 }
 
-/** Adds a flight with a press beside the bay and answers the position it landed at. */
-async function addStepsAimedAtTheBay(page: Page): Promise<string> {
+/** Adds a flight with a press at the wall end of the east edge and answers the position it landed at. */
+async function addStepsBesideTheWall(page: Page): Promise<string> {
   const middle = await besideThe(page, 'East')
   await addSteps(page).click()
   await page.mouse.move(middle.x, middle.y - TOWARD_THE_BAY_PX)
@@ -86,6 +94,11 @@ async function addStepsAimedAtTheBay(page: Page): Promise<string> {
   await expect(eastSteps(page)).toHaveCount(1)
   await expect(flightNotice(page)).toHaveCount(0)
   return position(page).inputValue()
+}
+
+async function removeTheEastSteps(page: Page): Promise<void> {
+  await eastSteps(page).getByRole('button', { name: 'Remove east steps' }).press('Enter')
+  await expect(eastSteps(page)).toHaveCount(0)
 }
 
 async function typeAPosition(page: Page, feet: string): Promise<void> {
@@ -102,14 +115,32 @@ async function deepenTheBay(page: Page): Promise<void> {
   await expect(depth).toHaveValue(DEEP_BAY)
 }
 
+/** Places the bay where steps stand, reads the message, and dismisses it. */
+async function placeTheBayInTheStepsAndReadTheMessage(page: Page): Promise<void> {
+  const message = page.getByRole('status').filter({ hasText: MET_SENTENCE })
+  await expect(message).toHaveCount(0)
+  await placeABayBesideThePorch(page)
+  await expect(message).toHaveCount(1)
+  await message.getByRole('button', { name: /dismiss/i }).click()
+  await expect(message).toHaveCount(0)
+}
+
 test('moves porch steps clear of a bay window, says so, and refuses an edge with no free place', async ({
   page,
 }) => {
   await gotoEditor(page)
-  await drawAPorchAndABayBesideIt(page)
-  await selectByKeyboard(page, porch(page))
+  await drawAPorch(page)
 
-  const clearPlace = await addStepsAimedAtTheBay(page)
+  await addStepsBesideTheWall(page)
+  await placeTheBayInTheStepsAndReadTheMessage(page)
+  await selectors.undoButton(page).click()
+  await expect(bayWindow(page)).toHaveCount(0)
+  await placeTheBayInTheStepsAndReadTheMessage(page)
+
+  await selectByKeyboard(page, porch(page))
+  await removeTheEastSteps(page)
+
+  const clearPlace = await addStepsBesideTheWall(page)
   expect(Number(clearPlace)).toBeGreaterThan(Number(FREE_POSITION))
   expect(Number(clearPlace)).toBeLessThan(Number(POSITION_BESIDE_THE_BAY))
 
@@ -139,8 +170,7 @@ test('moves porch steps clear of a bay window, says so, and refuses an edge with
   await deepenTheBay(page)
   await selectByKeyboard(page, porch(page))
   await expect(flightNotice(page)).toHaveText(COLLIDES_SENTENCE)
-  await eastSteps(page).getByRole('button', { name: 'Remove east steps' }).press('Enter')
-  await expect(eastSteps(page)).toHaveCount(0)
+  await removeTheEastSteps(page)
 
   const middle = await besideThe(page, 'East')
   await addSteps(page).click()

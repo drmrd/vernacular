@@ -51,10 +51,10 @@ export const UnknownMaterial: Story = {
     const select = materialSelectIn(canvasElement)
     const options = within(select).getAllByRole('option')
     await expect(options.map((option) => option.textContent)).toEqual([
-      'Unknown (made-up)',
       'Wood',
       'Masonry',
       'Stone',
+      'Unknown (made-up)',
     ])
     await expect(select).toHaveDisplayValue('Unknown (made-up)')
     await expect(select).toHaveAccessibleDescription('Drawn as wood')

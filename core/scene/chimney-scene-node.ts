@@ -1,6 +1,6 @@
 import { chimneyFootprintCorners } from '../chimney/chimney-footprint'
 import { chimneySegments, type ChimneySegment } from '../chimney/chimney-segments'
-import type { RoofHeightQuery } from '../chimney/chimney-extent'
+import type { HouseOutlines, RoofHeightQuery } from '../chimney/chimney-extent'
 import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
 import { resolveGradeElevation } from '../model/site'
 import type { Chimney, Point, Project } from '../model/types'
@@ -82,11 +82,13 @@ function segmentNode(
 export function deriveChimneyNodes(
   project: Project,
   roofHeightAt: RoofHeightQuery,
+  houseOutlines?: HouseOutlines,
 ): ChimneySceneNode[] {
   const context = {
     floors: project.floors,
     gradeElevation: resolveGradeElevation(project.site),
     roofHeightAt,
+    houseOutlines,
   }
   const stacks = (project.chimneys ?? []).filter((chimney) =>
     project.floors.some((floor) => floor.id === chimney.baseFloorId),

@@ -28,6 +28,7 @@ import {
   useKeybindings,
 } from '../commands'
 import { ChimneyToolProvider } from '../elements/chimney/chimney-tool-rotation'
+import { useStepsInTheWayToast } from '../elements/porch/use-steps-in-the-way-toast'
 import { useEntitySurfaceBridge } from '../paint/use-entity-surface-bridge'
 import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
 import { RoofToolShapeProvider } from '../elements/roof/roof-tool-shape-provider'
@@ -109,6 +110,13 @@ function RemovedFloorFollower() {
       })
     })
   }, [session, activeFloorStore, info])
+  return null
+}
+
+// A render-nothing layer that says when an edit makes the house run into porch steps. It sits in the
+// shell so that it hears every edit, whichever tool, field, or paste made it.
+function StepsInTheWaySayer() {
+  useStepsInTheWayToast()
   return null
 }
 
@@ -209,6 +217,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
         <EntitySurfaceBridge />
         <FloorSwitchSelectionClearer />
         <RemovedFloorFollower />
+        <StepsInTheWaySayer />
         <HiddenPlanToolDisarmer />
         <SelectionScopeKeeper />
         <ToolSentenceEnder />

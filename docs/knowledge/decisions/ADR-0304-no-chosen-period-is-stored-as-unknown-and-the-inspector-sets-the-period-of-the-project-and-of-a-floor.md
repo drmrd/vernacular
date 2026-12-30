@@ -43,7 +43,7 @@ sourceFiles:
     editor/shell/period-section.tsx,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # ADR-0304: No chosen period is stored as unknown, and the inspector sets the period of the project and of a floor
@@ -106,8 +106,9 @@ Issue #1702 says that stairs read the period. In the code they do not.
    subtitle. People often know the year of an old house and not the name of its period.
 
 7. **A stored period that is not in the registry stays until the user picks another.** The select
-   shows it as "modern (not listed)", selected, below the other choices. Opening and saving a file
-   does not touch it. After another choice it leaves the list, and undo brings it back. This holds
+   shows it as "Unknown (modern)", selected, below the other choices, as every list does
+   (ADR-0328, decision 10). It read "modern (not listed)" at first. Opening and saving a file does
+   not touch it. After another choice it leaves the list, and undo brings it back. This holds
    for the project, a floor, and a room. The room select used to show "Inherit" for such a value,
    which was wrong. No migration rewrites `modern`: the app cannot know whether a person or an
    earlier version of the app put it in the file.
@@ -149,7 +150,7 @@ Issue #1702 says that stairs read the period. In the code they do not.
   shows "Not set" in its period select until the user picks another.
 - A floor or a room cannot be set to "Not set" in the app. It can follow a project that is not set, and
   then reads "Inherit (Not set)".
-- A project made before this change shows "modern (not listed)" until the user picks a period.
+- A project made before this change shows "Unknown (modern)" until the user picks a period.
 - The inspector with nothing selected is taller by one group.
 - A new entry in the period registry appears in all three selects. The preset registries already
   have tests that ask for an entry for each period.

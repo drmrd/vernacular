@@ -4,13 +4,10 @@ import {
   DEFAULT_METRIC_PREFERENCES,
   DIMENSION_NODE_PREFIX,
   OPENING_NODE_PREFIX,
-  WALL_NODE_PREFIX,
   deriveSceneGraph,
   dimensionGeometry,
   effectiveWallThickness,
   formatArea,
-  formatLength,
-  lengthFormatOptions,
   polygonCentroid,
 } from '../../'
 import {
@@ -28,7 +25,8 @@ import {
 import { svgPlanLabels } from './svg-plan-labels'
 import { createSvgView, planContentBounds } from './svg-view'
 import { SvgPlanExporter } from './svg-plan-exporter'
-import { pathEnd, pathStart } from '../../geometry/wall-path'
+import type { Project } from '../../model/types'
+import { bareOf, inkedOf, wallBoxOf, wallFloorIdsOf, withPlanOrigin } from './wall-ink-test-support'
 
 describe('SvgPlanExporter emitting openings', () => {
   it('emits an opening element group per opening carrying the opening node id', () => {
@@ -47,7 +45,7 @@ describe('SvgPlanExporter emitting openings', () => {
 
   it('leaves the room fill beneath an opening unpainted', () => {
     // A door on one wall of a closed room. The room fill is painted first and the
-    // wall stroke now breaks at the jambs, so an opening still painting a fill of
+    // wall ink stops at the jambs, so an opening still painting a fill of
     // its own would lay an opaque tab over that room fill across the doorway.
     const project = createRoomWithOpeningProject()
     const opening = soleDerivedOpening(project)
@@ -148,22 +146,20 @@ describe('SvgPlanExporter emitting walls', () => {
     expect(result.content.trimEnd().endsWith('</svg>')).toBe(true)
   })
 
-  it('emits one line per wall with projected endpoints and the wall node id', () => {
-    const project = createTwoWallProject()
+  it('inks every wall of a floor in one path carrying the floor id', () => {
+    const project = withPlanOrigin(createTwoWallProject())
 
-    const result = new SvgPlanExporter().export(project)
-    const document = new DOMParser().parseFromString(result.content, 'image/svg+xml')
-    const lines = document.querySelectorAll('line')
+    const document = exportedDocument(project)
 
-    expect(lines).toHaveLength(2)
-    for (const line of lines) {
-      const nodeId = line.getAttribute('data-node-id')
-      expect(nodeId).not.toBeNull()
-      expect(nodeId?.startsWith('wall:')).toBe(true)
-    }
+    expect(wallFloorIdsOf(document)).toEqual([project.floors[0]?.id])
+    const midpoints = [
+      { x: 2000, y: 0 },
+      { x: 4000, y: 1500 },
+    ]
+    expect(bareOf(document, midpoints)).toEqual([])
   })
 
-  it('strokes a construction-profiled wall at its assembly thickness, not its raw thickness', () => {
+  it('draws a construction-profiled wall at its assembly thickness, not its raw thickness', () => {
     const project = createConstructionProfiledWallProject()
     const wall = project.floors[0]?.walls[0]
     if (wall === undefined) {
@@ -173,12 +169,9 @@ describe('SvgPlanExporter emitting walls', () => {
     // Sanity: the fixture only proves the point if the assembly and raw figures differ.
     expect(expectedThickness).not.toBe(wall.thickness)
 
-    const result = new SvgPlanExporter().export(project)
-    const document = new DOMParser().parseFromString(result.content, 'image/svg+xml')
-    const line = document.querySelector('line[data-node-id^="wall:"]')
+    const box = wallBoxOf(exportedDocument(project))
 
-    expect(line).not.toBeNull()
-    expect(Number(line?.getAttribute('stroke-width'))).toBe(expectedThickness)
+    expect(box.maxY - box.minY).toBeCloseTo(expectedThickness, 2)
   })
 
   it('is deterministic: equal projects yield byte-identical SVG', () => {
@@ -197,61 +190,32 @@ describe('SvgPlanExporter emitting walls', () => {
     expect(project).toEqual(untouched)
   })
 
-  it('keeps the round linecap on a wall stroke that has no opening to cut it', () => {
-    // Characterization: the exporter draws each authored wall end to end with no
-    // mitring, so the round cap is what fills the notch where two walls meet at a
-    // corner. Only a stretch a cut bounds may square off instead.
-    const project = createSingleWallProject()
+  it('ends a wall with no opening square, at the ends of its centerline', () => {
+    const box = wallBoxOf(exportedDocument(createSingleWallProject()))
 
-    const result = new SvgPlanExporter().export(project)
-    const document = new DOMParser().parseFromString(result.content, 'image/svg+xml')
-    const line = document.querySelector('line[data-node-id^="wall:"]')
-
-    expect(line).not.toBeNull()
-    expect(line?.getAttribute('stroke-linecap')).toBe('round')
+    expect(box.maxX - box.minX).toBeCloseTo(4000, 2)
   })
 
-  it('stops the wall stroke at each jamb of an opening that cuts it', () => {
-    const project = createSingleOpeningProject()
-    const graph = deriveSceneGraph(project)
+  it('stops the wall ink at each jamb of an opening that cuts it', () => {
+    const project = withPlanOrigin(createSingleOpeningProject())
     const opening = soleDerivedOpening(project)
-    const wallId = `${WALL_NODE_PREFIX}wall-a`
-    const wall = graph.walls.find((candidate) => candidate.id === wallId)
-    if (wall === undefined) {
-      throw new Error('expected the fixture to derive its host wall')
-    }
-    const labels = svgPlanLabels(graph, DEFAULT_METRIC_PREFERENCES)
-    const view = createSvgView(planContentBounds(graph, [], labels))
+    const beyond = (distance: number) => ({
+      x: opening.center.x + opening.along.x * distance,
+      y: opening.center.y + opening.along.y * distance,
+    })
     const half = opening.width / 2
-    const jambStart = {
-      x: opening.center.x - opening.along.x * half,
-      y: opening.center.y - opening.along.y * half,
-    }
-    const jambEnd = {
-      x: opening.center.x + opening.along.x * half,
-      y: opening.center.y + opening.along.y * half,
-    }
 
-    const result = new SvgPlanExporter().export(project)
-    const document = new DOMParser().parseFromString(result.content, 'image/svg+xml')
-    const wallLines = [...document.querySelectorAll('line')].filter(
-      (line) => line.getAttribute('data-node-id') === wallId,
-    )
+    const document = exportedDocument(project)
 
-    expect(wallLines).toHaveLength(2)
-    expect(
-      inkedLineForSegment(wallLines, view.project(pathStart(wall.path)), view.project(jambStart)),
-    ).toBe(true)
-    expect(
-      inkedLineForSegment(wallLines, view.project(jambEnd), view.project(pathEnd(wall.path))),
-    ).toBe(true)
-    // A round cap would extend the ink half the wall's thickness past the jamb,
-    // bulging back into the doorway. The cut must read square.
-    for (const line of wallLines) {
-      expect(line.getAttribute('stroke-linecap')).toBe('butt')
-    }
+    expect(inkedOf(document, [beyond(1 - half), beyond(0), beyond(half - 1)])).toEqual([])
+    expect(bareOf(document, [beyond(-half - 1), beyond(half + 1)])).toEqual([])
   })
 })
+
+function exportedDocument(project: Project): Document {
+  const { content } = new SvgPlanExporter().export(project)
+  return new DOMParser().parseFromString(content, 'image/svg+xml')
+}
 
 /** True when an inked `<line>` carries the projected endpoints in either direction. */
 function inkedLineForSegment(
@@ -311,14 +275,13 @@ describe('SvgPlanExporter emitting dimensions', () => {
   })
 
   it('labels the dimension with its formatted length at the line midpoint', () => {
-    const { node, group, view, geometry } = exportSingleDimension()
+    const { group, view, geometry } = exportSingleDimension()
     const midpoint = view.project({
       x: (geometry.lineStart.x + geometry.lineEnd.x) / 2,
       y: (geometry.lineStart.y + geometry.lineEnd.y) / 2,
     })
-    const expectedText = formatLength(node.length, lengthFormatOptions(DEFAULT_METRIC_PREFERENCES))
     const labels = group ? [...group.querySelectorAll('text')] : []
-    const label = labels.find((text) => text.textContent === expectedText) ?? null
+    const label = labels.find((text) => text.textContent === '4.00 m') ?? null
 
     expect(label).not.toBeNull()
     expect(Number(label?.getAttribute('x'))).toBeCloseTo(midpoint.x, 2)

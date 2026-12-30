@@ -1,5 +1,6 @@
 import type { Color } from '../color/color'
 import { parseHex } from '../color/hex'
+import { shownColor } from '../color/shown-color'
 
 const BYTES_PER_PIXEL = 4
 const MAX_CHANNEL = 255
@@ -17,7 +18,7 @@ function toByte(channel: number): number {
 }
 
 function rgbaOf(color: Color): Rgba {
-  const { r, g, b } = parseHex(color.srgbHex)
+  const { r, g, b } = parseHex(shownColor(color).srgbHex)
   return [toByte(r), toByte(g), toByte(b), MAX_CHANNEL]
 }
 

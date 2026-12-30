@@ -3,7 +3,7 @@ import { useSceneGraph } from '../../bridge'
 import {
   assignSurfaceTreatment,
   laidBrickOf,
-  surfaceTint,
+  storedTint,
   type Color,
   type PatternFinish,
   type ProjectCommand,
@@ -43,7 +43,7 @@ function SecondColor({ names, treatment, recent, onChange }: SecondColorProps) {
         chosenHex={colors[1]?.srgbHex}
         recent={recent}
         onChoose={(second) =>
-          onChange({ ...treatment, colors: [surfaceTint(treatment), second, ...colors.slice(2)] })
+          onChange({ ...treatment, colors: [storedTint(treatment), second, ...colors.slice(2)] })
         }
       />
     </fieldset>

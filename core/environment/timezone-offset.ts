@@ -1,4 +1,5 @@
 const MINUTES_PER_HOUR = 60
+const SECONDS_PER_MINUTE = 60
 const NOON_HOUR_UTC = 12
 /** The fallback offset (UTC itself) for an undefined or unrecognized timezone id. */
 const UTC_OFFSET_MINUTES = 0
@@ -7,16 +8,20 @@ const DEGREES_PER_HOUR_OF_LONGITUDE = 15
 
 /**
  * The localized GMT offset token `Intl` emits for `timeZoneName: 'longOffset'`
- * in the `en-US` locale: `GMT-04:00`, `GMT+05:30`, or a bare `GMT` for UTC.
+ * in the `en-US` locale: `GMT-04:00`, `GMT+05:30`, or a bare `GMT` for UTC. The
+ * local times before standard time have seconds too: `GMT-04:56:02`.
  */
-const GMT_OFFSET_PATTERN = /^GMT(?:([+-])(\d{1,2}):(\d{2}))?$/
+const GMT_OFFSET_PATTERN = /^GMT(?:([+-])(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/
 
 function parseGmtOffsetMinutes(token: string): number | undefined {
   const match = GMT_OFFSET_PATTERN.exec(token)
   if (match === null) return undefined
-  const [, sign, hours = '0', minutes = '0'] = match
+  const [, sign, hours = '0', minutes = '0', seconds = '0'] = match
   if (sign === undefined) return UTC_OFFSET_MINUTES
-  const magnitude = Number(hours) * MINUTES_PER_HOUR + Number(minutes)
+  const magnitude =
+    Number(hours) * MINUTES_PER_HOUR +
+    Number(minutes) +
+    Math.round(Number(seconds) / SECONDS_PER_MINUTE)
   return sign === '-' ? -magnitude : magnitude
 }
 
@@ -69,7 +74,7 @@ export function utcOffsetMinutesFor(
   const instant = new Date(Date.UTC(year, month - 1, day, NOON_HOUR_UTC))
   let token: string | undefined
   try {
-    token = gmtOffsetTokenAt(timezone, instant)
+    token = gmtOffsetTokenAt(timezone.trim(), instant)
   } catch {
     return fallbackOffsetMinutes(fallbackLongitude)
   }

@@ -14,13 +14,13 @@ import {
   type WallSceneNode,
 } from '../../core'
 import {
-  createClipboardStore,
+  dropMarkedText,
   useActiveFloorId,
+  useClipboard,
   useEditorSession,
   useSceneGraph,
   useSelection,
   useSelectionIds,
-  type ClipboardStore,
   type SelectionStore,
 } from '../../bridge'
 import { useNotifications, useTheme } from '../design-system'
@@ -217,18 +217,6 @@ function planInteractionDeps(
   return { ...base, walls: graph.walls, ...(tracePoints ? { tracePoints } : {}) }
 }
 
-/**
- * The in-app clipboard backing copy/cut/paste; created once and held for the
- * session, mirroring the bridge-owned selection store (it stays outside undo).
- * The ref starts null and is lazily filled on first render, so the store is
- * never rebuilt on a re-render; the returned value is non-null from here on.
- */
-function useClipboardStore(): ClipboardStore {
-  const clipboardRef = useRef<ClipboardStore | null>(null)
-  clipboardRef.current ??= createClipboardStore()
-  return clipboardRef.current
-}
-
 /** The scene graph narrowed to the active floor, so downstream layers see only it. */
 function useActiveFloorGraph(): SceneGraph {
   const fullGraph = useSceneGraph()
@@ -278,9 +266,9 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     () => hiddenPlanNodeIds({ graph, primitives: elementPrimitives, overlay: viewOverlay }),
     [graph, elementPrimitives, viewOverlay],
   )
+  const selectables = { graph: selectableGraph, kinds, hiddenNodeIds }
   const catchMm = catchDistanceMm(viewport)
-  const clickTargetAt = (world: Point) =>
-    planClickTarget({ graph: selectableGraph, kinds, hiddenNodeIds }, world, catchMm)
+  const clickTargetAt = (world: Point) => planClickTarget(selectables, world, catchMm)
   const planSelection = usePlanSelection({
     graph: selectableGraph,
     selection,
@@ -330,7 +318,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     viewport,
     activeFloorId,
   })
-  const clipboard = useClipboardStore()
+  const clipboard = useClipboard()
   useSelectionKeyboard({
     session,
     selection,
@@ -368,7 +356,13 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     preferences,
     scope: { tool, activeFloorId },
   })
-  const elementHandles = useElementHandles({ session, tool, viewport, activeFloorId })
+  const elementHandles = useElementHandles({
+    session,
+    tool,
+    viewport,
+    activeFloorId,
+    drawn: selectables,
+  })
   const controls = useViewportControls(canvasRef, setViewport)
   useFitToContent({ graph, kinds, size: stageSize }, setViewport)
   // A calibration that cannot commit reports through the shell's notifications rather
@@ -614,6 +608,7 @@ export function PlanView() {
       ref={stageRef}
       className="plan-stage"
       style={{ minWidth: MIN_PLAN_STAGE_WIDTH, minHeight: MIN_PLAN_STAGE_HEIGHT }}
+      onPointerDownCapture={dropMarkedText}
     >
       <canvas
         ref={canvasRef}

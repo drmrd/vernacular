@@ -5,6 +5,7 @@ import { houseFloor, houseProject, southBay } from '../../bay/bay-house-test-sup
 import { createFloor, createOpening, createWall } from '../../model/factories'
 import type { Opening, Point, Project, Wall } from '../../model/types'
 import { SvgPlanExporter } from './svg-plan-exporter'
+import { bareOf, inkedOf, withPlanOrigin } from './wall-ink-test-support'
 
 const SIDE_MM = 4000
 const SOUTH_WEST: Point = { x: 0, y: 0 }
@@ -12,20 +13,15 @@ const SOUTH_EAST: Point = { x: SIDE_MM, y: 0 }
 const NORTH_EAST: Point = { x: SIDE_MM, y: SIDE_MM }
 const NORTH_WEST: Point = { x: 0, y: SIDE_MM }
 const WINDOW_WIDTH_MM = 800
-/** Half of the 114 mm of a wall that states no thickness. */
-const HALF_DEFAULT_WALL_MM = 57
-/** Half of the 150 mm of the walls of the house with a bay. */
-const HALF_HOUSE_WALL_MM = 75
-const WALL_INK = '#222222'
-const BAY_FACETS = [0, 1, 2]
-const CUT_WALL = ['line', 'circle', 'line', 'circle']
 
-interface Disc {
-  nodeId: string | null
-  at: Point
-  radius: number
-  fill: string | null
-}
+const at = (x: number, y: number): Point => ({ x, y })
+
+/** Each x of the list at both faces of a south wall of 114 mm and on its centerline. */
+const across = (...xs: number[]): Point[] => xs.flatMap((x) => [at(x, -56), at(x, 0), at(x, 56)])
+
+/** 5 mm inside each outer corner of the square house, and 5 mm outside it. */
+const INSIDE_CORNERS = [at(-52, -52), at(4052, -52), at(4052, 4052), at(-52, 4052)]
+const OUTSIDE_CORNERS = [at(-62, -62), at(4062, -62), at(4062, 4062), at(-62, 4062)]
 
 const southWall = (): Wall => createWall(SOUTH_WEST, SOUTH_EAST, { id: 'south' })
 
@@ -45,7 +41,7 @@ function windowAt(position: number, width = WINDOW_WIDTH_MM): Opening {
 }
 
 function planOf(project: Project): Document {
-  const { content } = new SvgPlanExporter().export(project)
+  const { content } = new SvgPlanExporter().export(withPlanOrigin(project))
   return new DOMParser().parseFromString(content, 'image/svg+xml')
 }
 
@@ -53,131 +49,68 @@ function planWith(walls: Wall[], openings: Opening[]): Document {
   return planOf(houseProject({ ...createFloor('Ground', { id: 'ground', walls }), openings }))
 }
 
-function inkOf(document: Document, wallId: string): Element[] {
-  return [...document.querySelectorAll(`[data-layer="walls"] [data-node-id="wall:${wallId}"]`)]
-}
-
-function tagsOf(document: Document, wallId: string): string[] {
-  return inkOf(document, wallId).map((element) => element.localName)
-}
-
-function capsOf(document: Document, wallId: string): (string | null)[] {
-  return inkOf(document, wallId)
-    .filter((element) => element.localName === 'line')
-    .map((line) => line.getAttribute('stroke-linecap'))
-}
-
-function numberOf(element: Element | undefined, name: string): number {
-  return Number(element?.getAttribute(name) ?? 'NaN')
-}
-
-/** The start and the end of every line of a wall, in the order of its stretches. */
-function endsOf(document: Document, wallId: string): Point[] {
-  return inkOf(document, wallId)
-    .filter((element) => element.localName === 'line')
-    .flatMap((line) => [
-      { x: numberOf(line, 'x1'), y: numberOf(line, 'y1') },
-      { x: numberOf(line, 'x2'), y: numberOf(line, 'y2') },
-    ])
-}
-
-/** The two ends of a wall itself: the start of its first line and the end of its last one. */
-function outerEndsOf(document: Document, wallId: string): (Point | undefined)[] {
-  const ends = endsOf(document, wallId)
-  return [ends[0], ends.at(-1)]
-}
-
-/** The discs in the walls layer, of one wall or of all of them. */
-function discsOf(document: Document, wallId?: string): Disc[] {
-  return [...document.querySelectorAll('[data-layer="walls"] circle')]
-    .filter((disc) => !wallId || disc.getAttribute('data-node-id') === `wall:${wallId}`)
-    .map((disc) => ({
-      nodeId: disc.getAttribute('data-node-id'),
-      at: { x: numberOf(disc, 'cx'), y: numberOf(disc, 'cy') },
-      radius: numberOf(disc, 'r'),
-      fill: disc.getAttribute('fill'),
-    }))
-}
-
-function discAt(
-  wallId: string,
-  at: Point | undefined,
-  radius = HALF_DEFAULT_WALL_MM,
-): Disc | object {
-  return { nodeId: `wall:${wallId}`, at, radius, fill: WALL_INK }
-}
-
-/** The corners of the south wall, read from the walls that no opening cuts. */
-function southCorners(document: Document): { west: Point | undefined; east: Point | undefined } {
-  return { west: endsOf(document, 'west')[1], east: endsOf(document, 'east')[0] }
-}
-
 describe('SVG export of the corners of a wall with an opening', () => {
-  it('fills the corner at each end of a wall with a window, after the stretch that reaches it', () => {
+  it('fills every corner of a house with a window up to its outer faces', () => {
     const document = planWith(squareWalls(), [windowAt(2000)])
-    const { west, east } = southCorners(document)
 
-    expect(tagsOf(document, 'south')).toEqual(CUT_WALL)
-    expect(discsOf(document)).toEqual([discAt('south', west), discAt('south', east)])
-    expect(capsOf(document, 'south')).toEqual(['butt', 'butt'])
-    for (const wallId of ['east', 'north', 'west']) {
-      expect(tagsOf(document, wallId)).toEqual(['line'])
-      expect(capsOf(document, wallId)).toEqual(['round'])
-    }
+    expect(bareOf(document, INSIDE_CORNERS)).toEqual([])
+    expect(inkedOf(document, OUTSIDE_CORNERS)).toEqual([])
+    expect(inkedOf(document, across(1601, 2000, 2399))).toEqual([])
+    expect(bareOf(document, across(1599, 2401))).toEqual([])
   })
 
-  it('draws two discs for a wall with two openings, and none at a jamb', () => {
+  it('ends the ink square at each jamb of a wall with two openings', () => {
     const document = planWith(squareWalls(), [windowAt(1000), windowAt(3000)])
-    const { west, east } = southCorners(document)
 
-    expect(tagsOf(document, 'south')).toEqual(['line', 'circle', 'line', 'line', 'circle'])
-    expect(discsOf(document)).toEqual([discAt('south', west), discAt('south', east)])
+    expect(bareOf(document, INSIDE_CORNERS)).toEqual([])
+    expect(inkedOf(document, across(601, 1399, 2601, 3399))).toEqual([])
+    expect(bareOf(document, across(599, 1401, 2599, 3401))).toEqual([])
   })
 
-  it('draws no disc at an end of a wall that an opening is flush with', () => {
+  it('puts no ink in an opening that is flush with an end of its wall', () => {
     const atStart = planWith(squareWalls(), [windowAt(WINDOW_WIDTH_MM / 2)])
     const atEnd = planWith(squareWalls(), [windowAt(SIDE_MM - WINDOW_WIDTH_MM / 2)])
 
-    expect(discsOf(atStart)).toEqual([discAt('south', southCorners(atStart).east)])
-    expect(discsOf(atEnd)).toEqual([discAt('south', southCorners(atEnd).west)])
+    expect(inkedOf(atStart, across(60, 400, 799))).toEqual([])
+    expect(bareOf(atStart, across(801))).toEqual([])
+    expect(inkedOf(atEnd, across(3201, 3600, 3940))).toEqual([])
+    expect(bareOf(atEnd, across(3199))).toEqual([])
   })
 
-  it('draws no line and no disc for a wall that an opening spans from end to end', () => {
+  it('puts no ink along a wall that an opening spans from end to end', () => {
     const document = planWith(squareWalls(), [windowAt(SIDE_MM / 2, SIDE_MM)])
 
-    expect(tagsOf(document, 'south')).toEqual([])
-    expect(discsOf(document)).toEqual([])
+    expect(inkedOf(document, across(60, 2000, 3940))).toEqual([])
+    expect(bareOf(document, [at(0, 2000), at(4000, 2000), at(2000, 4000)])).toEqual([])
   })
 
-  it('sizes the disc of a masonry wall from its effective thickness', () => {
+  it('fills the corner of a masonry wall up to its effective thickness', () => {
     const south = { ...southWall(), constructionProfile: 'solid-masonry-brick' }
-    const radius = effectiveWallThickness(south) / 2
     const document = planWith(squareWalls(south), [windowAt(2000)])
 
-    expect(radius).toBeGreaterThan(HALF_DEFAULT_WALL_MM)
-    expect(discsOf(document).map((disc) => disc.radius)).toEqual([radius, radius])
+    expect(effectiveWallThickness(south)).toBe(231)
+    expect(bareOf(document, [at(-52, -110), at(4052, -110)])).toEqual([])
+    const outside = [at(-62, -110), at(-52, -120), at(4062, -110), at(4052, -120)]
+    expect(inkedOf(document, outside)).toEqual([])
   })
 
-  it('puts the discs of a slanted wall on the two ends of the wall', () => {
+  it('ends a slanted wall square at its two ends', () => {
     const slope = createWall(SOUTH_WEST, { x: 3000, y: 4000 }, { id: 'south' })
     const document = planWith([slope], [windowAt(2500)])
-    const [start, end] = outerEndsOf(document, 'south')
+    const along = (distance: number, off: number): Point =>
+      at(0.6 * distance - 0.8 * off, 0.8 * distance + 0.6 * off)
+    const inside = [along(1, -56), along(1, 56), along(4999, -56), along(4999, 56)]
+    const past = [-50, 0, 50].flatMap((off) => [along(-1, off), along(5001, off)])
 
-    expect(discsOf(document)).toEqual([discAt('south', start), discAt('south', end)])
+    expect(bareOf(document, inside)).toEqual([])
+    expect(inkedOf(document, past)).toEqual([])
   })
 
-  it('fills the ends of the facets of a bay and of the wall that the bay opens', () => {
+  it('fills the corners of a bay and the ends of the wall that the bay opens', () => {
     const document = planOf(houseProject(houseFloor([southBay()])))
-    const cut = ['south', ...BAY_FACETS.map((index) => `bay:bay-1:facet:${index}`)]
+    const facetCorners = [at(2800, 0), at(3400, -600), at(4600, -600), at(5200, 0)]
 
-    for (const wallId of cut) {
-      const [start, end] = outerEndsOf(document, wallId)
-
-      expect(tagsOf(document, wallId)).toEqual(CUT_WALL)
-      expect(discsOf(document, wallId)).toEqual([
-        discAt(wallId, start, HALF_HOUSE_WALL_MM),
-        discAt(wallId, end, HALF_HOUSE_WALL_MM),
-      ])
-    }
+    expect(bareOf(document, [at(0, 0), at(8000, 0), ...facetCorners])).toEqual([])
+    expect(inkedOf(document, [at(3000, 0), at(4000, 0), at(5000, 0)])).toEqual([])
   })
 })

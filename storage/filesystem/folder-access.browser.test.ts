@@ -158,6 +158,14 @@ function describeReopening(): void {
     expect(await access.reopen('none')).toBe('missing')
   })
 
+  it('reports a remembered folder that was removed as missing on reopen', async () => {
+    const access = await accessRemembering('house')
+    await scratch.removeEntry('house', { recursive: true })
+
+    expect(await access.permission(FOLDER_ID)).toBe('granted')
+    expect(await access.reopen(FOLDER_ID)).toBe('missing')
+  })
+
   it('reads an asset from the shared pool when the folder holds none', async () => {
     const shared = new InMemoryAssetCache()
     await shared.put(ASSET_HASH, ASSET_BYTES)

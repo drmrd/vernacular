@@ -1,3 +1,4 @@
+import { wallsWithFacets } from '../bay/bay-expansion'
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
 import type { Roof } from '../model/roof'
 import type { Floor } from '../model/types'
@@ -62,7 +63,8 @@ function floorKeyOf(roof: Roof, floor: Floor, floorAboveId: string | undefined):
  * What the gable walls of the node read from the walls of the floor: the wall under each gable edge
  * and the ends of the walls in its line. The walls that the roof ends against are in the floor key.
  */
-function wallsKeyOf(roof: Roof, { walls }: Floor): string {
+function wallsKeyOf(roof: Roof, floor: Floor): string {
+  const walls = wallsWithFacets(floor)
   const wallsUnderGableEdges = roof.outline.flatMap((edge, index) => {
     if (edge.kind !== 'gable') return []
     const end = nextEdge(roof, index, edge).start

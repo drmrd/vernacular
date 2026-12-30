@@ -21,6 +21,7 @@ related:
     decisions/ADR-0006-registry-pattern,
     decisions/ADR-0121-opening-type-conversion-resets-type-defining-dimensions,
     decisions/ADR-0216-hung-window-sashes-stay-in-their-frame,
+    decisions/ADR-0329-where-doors-open-stacks-end-and-names-follow-their-walls,
   ]
 sourceFiles:
   [
@@ -111,7 +112,9 @@ tracked outside this record. (Updated 2026-11-17: a hung window now uses this se
 the lower sash, the engine moves only the meshes of that sash, and the reach test keeps the shut
 rectangle of a part that slides inside its frame. See ADR-0216.) (Updated 2026-11-22: each sash of a
 hung window now has its own openness, and the upper sash of a double-hung window lowers. See the
-amendment of 2026-11-22 in ADR-0216.)
+amendment of 2026-11-22 in ADR-0216.) (Updated 2026-12-26: a leaf hinged on the start jamb used to
+open to the side opposite to its facing. It now opens to the side that the plan shows, as a leaf
+hinged on the end jamb always did. See ADR-0329.)
 
 ## Consequences
 

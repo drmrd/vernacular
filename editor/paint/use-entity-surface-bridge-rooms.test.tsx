@@ -8,6 +8,7 @@ import {
   createSurfaceSelectionStore,
 } from '../../bridge'
 import {
+  addWall,
   removeElements,
   roomSurfaceRef,
   roomTarget,
@@ -23,7 +24,13 @@ import {
   roomNodeAt,
   twoRoomProject,
 } from '../../core/commands/testing/room-finish-fixtures'
-import { GROUND_FLOOR_ID, UPPER_FLOOR_ID } from '../../core/commands/testing/room-record-fixtures'
+import {
+  GROUND_FLOOR_ID,
+  PARTITION_END,
+  PARTITION_START,
+  twoLoopsWithoutRecords,
+  UPPER_FLOOR_ID,
+} from '../../core/commands/testing/room-record-fixtures'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { createEditorSession } from '../../session/testing'
 import { useEntitySurfaceBridge } from './use-entity-surface-bridge'
@@ -37,8 +44,8 @@ function Bridge() {
   return null
 }
 
-function mountBridge() {
-  const session = createEditorSession(twoRoomProject())
+function mountBridge(project = twoRoomProject()) {
+  const session = createEditorSession(project)
   const selection = createSelectionStore()
   const surfaces = createSurfaceSelectionStore()
   render(
@@ -168,5 +175,27 @@ describe('useEntitySurfaceBridge when another room is selected after the story w
     bridge.selectRoom(RIGHT_POINT)
 
     expect(bridge.active()).toEqual(bridge.surfaceAt('room-floor', RIGHT_POINT))
+  })
+})
+
+describe('useEntitySurfaceBridge when an undo takes the partition of a room away', () => {
+  const addPartition = addWall(GROUND_FLOOR_ID, PARTITION_START, PARTITION_END)
+  const partition = elementRefOf(`wall:${addPartition.params.wall.id}`)
+
+  it.each([
+    ['the partition', () => partition],
+    ['the room', ({ roomAt }: MountedBridge) => elementRefOf(roomAt(LEFT_POINT).id)],
+  ])('leaves no walls of the room as the target with %s selected', (_, elementOf) => {
+    const bridge = mountBridge(twoLoopsWithoutRecords())
+    act(() => void bridge.session.dispatch(addPartition))
+    const walls = bridge.surfaceAt('room-walls', LEFT_POINT)
+    act(() => bridge.selection.select(elementOf(bridge)))
+    bridge.choose(walls)
+    expect(bridge.active()).toEqual(walls)
+
+    act(() => void bridge.session.undo())
+
+    expect(bridge.selection.getSelectedElements()).toEqual([])
+    expect(bridge.active()).toBeNull()
   })
 })

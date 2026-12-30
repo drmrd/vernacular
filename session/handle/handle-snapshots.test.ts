@@ -253,16 +253,16 @@ describe('a write of a handle whose step fails', () => {
     })
   })
 
-  it('a snapshot write that fails stops the write before the store save', async () => {
+  it('a snapshot write that fails stops neither the store save, the saved status, nor the prune', async () => {
     const log: string[] = []
-    const error = new Error('the snapshot write failed')
-    const { handle } = await openRecorded(log, { step: 'writeSnapshot', error })
-    rename(handle, 'Never stored')
+    const failure = { step: 'writeSnapshot', error: new Error('no snapshot') } as const
+    const { handle } = await openRecorded(log, failure, { durable: true })
+    rename(handle, 'Stored without a recovery copy')
 
     await handle.save()
 
-    expect(log).toEqual([`writeSnapshot:${PROJECT_ID}`])
-    expect(handle.saveStatus()).toBe('error')
+    expect(log).toEqual(WRITE_OF_THE_ID)
+    expect(handle.saveStatus()).toBe('saved')
   })
 })
 

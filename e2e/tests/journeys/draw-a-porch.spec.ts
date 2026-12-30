@@ -68,9 +68,14 @@ test('draws a porch against a wall, adds steps, and reshapes it with a handle', 
   await selectors.redoButton(page).click()
   await expect(porchNamed(page, 'Porch 1')).toBeVisible()
 
-  // The porch comes with no steps; a flight goes where the person puts it, on an open side.
+  // The undo took the porch out of the selection, and the redo does not select it again.
   await selectors.selectTool(page).click()
+  await expect(porchNamed(page, 'Porch 1')).toHaveAttribute('aria-selected', 'false')
+  await porchNamed(page, 'Porch 1').focus()
+  await page.keyboard.press('Enter')
   await expect(porchNamed(page, 'Porch 1')).toHaveAttribute('aria-selected', 'true')
+
+  // The porch comes with no steps; a flight goes where the person puts it, on an open side.
   await expect(allFlights(page)).toHaveCount(0)
   const eastSide = await centerOf(handleOf(page, 'East edge'))
   await page.getByRole('button', { name: 'Add steps' }).click()

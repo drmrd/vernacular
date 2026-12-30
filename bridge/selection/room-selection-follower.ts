@@ -3,7 +3,11 @@ import type { EditorSession } from '../../session'
 import { canMoveARoom } from './room-id-change'
 import type { SelectionStore } from './selection-store'
 
-const isRoom = (element: ElementRef): boolean => element.kind === 'room'
+export const isRoom = (element: ElementRef): boolean => element.kind === 'room'
+
+/** Whether the plan has a room of this id now. */
+export const isRoomOfPlan = (session: EditorSession, { id }: ElementRef): boolean =>
+  session.getSceneGraph().rooms.some((room) => room.element.id === id)
 
 /**
  * Keeps each selected room selected when its id changes: a room's id moves between its faces and
@@ -16,13 +20,11 @@ export function followSelectedRooms(session: EditorSession, selection: Selection
   const remember = (): void => {
     previous = selection.getSelectedElements().some(isRoom) ? session.getSceneGraph() : undefined
   }
-  const stillPresent = (element: ElementRef): boolean =>
-    session.getSceneGraph().rooms.some((room) => room.element.id === element.id)
   /** Returns whether it changed the selection. */
   const follow = (before: SceneGraph): boolean => {
     const selected = selection.getSelectedElements()
     const followed = selected.map((element) =>
-      !isRoom(element) || stillPresent(element)
+      !isRoom(element) || isRoomOfPlan(session, element)
         ? element
         : (roomAfterChange(before, session.getSceneGraph(), element) ?? element),
     )

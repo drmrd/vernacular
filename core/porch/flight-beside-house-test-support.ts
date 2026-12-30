@@ -12,7 +12,7 @@ import {
 import { sampleBoxBay } from '../bay/bay-test-support'
 import type { Bay } from '../model/bay'
 import type { Porch, PorchCheekWalls, PorchSteps } from '../model/porch'
-import type { Floor, Point, Project } from '../model/types'
+import type { Chimney, Floor, Point, Project, Wall } from '../model/types'
 import { createPorch } from './create-porch'
 import type { HouseSolid } from './house-solids'
 import { porchContextOf } from './porch-context-of'
@@ -91,6 +91,25 @@ export function onGrade(project: Project, gradeElevation = GRADE_MM): Project {
 
 export function house(bays: readonly Bay[] = [], gradeElevation = GRADE_MM): Project {
   return onGrade(houseProject(houseFloor(bays)), gradeElevation)
+}
+
+interface HouseParts {
+  bays?: Bay[]
+  chimneys?: Chimney[]
+  walls?: Wall[]
+  porches?: Porch[]
+}
+
+/** The house with these parts, and on its ground floor the porch beside the bays unless said. */
+export function houseWith(parts: HouseParts = {}): Project {
+  const { bays = [], chimneys = [], walls = [], porches = [porchOf(BESIDE, [SIDE_STEPS])] } = parts
+  const ground = houseFloor(bays, { walls: [...houseWalls(), ...walls], porches })
+  return { ...onGrade(houseProject(ground)), chimneys }
+}
+
+/** A free wall east of the porch that runs north and ends at this y. */
+export function fence(endY: number): Wall {
+  return houseWall('fence', { x: 2600, y: -3000 }, { x: 2600, y: endY })
 }
 
 export function boxBay(changes: Partial<Bay> = {}): Bay {

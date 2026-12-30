@@ -3,18 +3,7 @@ import { StrictMode, type ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { Vector3 } from '../../core'
 import { OrbitCameraControls } from './orbit-camera-controls'
-
-interface FakeController {
-  pivot: Vector3
-  setTarget: Mock<(target: Vector3) => void>
-  getTarget: () => Vector3
-  setEnabled: Mock<(enabled: boolean) => void>
-  update: Mock<() => void>
-  onChange: Mock<(listener: () => void) => () => void>
-  changeListeners: Array<() => void>
-  unsubscribe: Mock<() => void>
-  dispose: Mock<() => void>
-}
+import { fakeController, type FakeController } from './orbit-camera-controls-test-support'
 
 const CAMERA_POSITION: Vector3 = { x: 4000, y: 3000, z: 9000 }
 const FRAMED_TARGET: Vector3 = { x: 2000, y: 1200, z: -1500 }
@@ -42,22 +31,7 @@ vi.mock('@react-three/fiber', () => ({
 
 vi.mock('../../engine', () => ({
   createOrbitController: () => {
-    const fake: FakeController = {
-      pivot: { x: 0, y: 0, z: 0 },
-      setTarget: vi.fn((target: Vector3) => {
-        fake.pivot = { ...target }
-      }),
-      getTarget: () => ({ ...fake.pivot }),
-      setEnabled: vi.fn(),
-      update: vi.fn(),
-      onChange: vi.fn((listener: () => void) => {
-        fake.changeListeners.push(listener)
-        return fake.unsubscribe
-      }),
-      changeListeners: [],
-      unsubscribe: vi.fn(),
-      dispose: vi.fn(),
-    }
+    const fake = fakeController()
     collaborators.controllers.push(fake)
     return fake
   },

@@ -1,5 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 
+import { ignoreKeyUntilReleased, isRepeatedEnter } from './held-key'
+
 const FOCUSABLE_SELECTOR = [
   'input:not([disabled])',
   'button:not([disabled])',
@@ -53,19 +55,35 @@ const mountedTraps: HTMLElement[] = []
 
 // The keydown that started while a trap was the active one, and that may still be on its way to
 // the body. The capture listener records it before React's handlers run; the shared body listener
-// stops it there even when the trap has unmounted in the meantime. Only the event in flight is
-// held, so nothing else is kept and a later key is never touched. Like `mountedTraps`, it is
-// module state that a keyboard router with a modal scope is meant to replace.
+// stops it there even when the trap has unmounted in the meantime. This record covers only the
+// event in flight; `ignoreKeyUntilReleased` holds the repeats that follow it. Like `mountedTraps`,
+// it is module state that a keyboard router with a modal scope is meant to replace.
 let keyDownInFlight: KeyboardEvent | null = null
 
 function isActiveTrap(container: HTMLElement): boolean {
   return mountedTraps[mountedTraps.length - 1] === container
 }
 
-function trapTab(event: KeyboardEvent, container: HTMLElement): void {
-  if (event.key !== 'Tab' || !isActiveTrap(container)) {
+// A repeat of a held Enter presses nothing, so that the press that opened a dialog does not also
+// answer it. Any Enter or Escape heard inside the container may close the dialog and give the focus
+// back to the opener, so the repeats after it are held back until the key is released. A repeat
+// counts too: when the press began on the page body, the first one heard inside is a repeat.
+function handleTrapKeyDown(event: KeyboardEvent, container: HTMLElement): void {
+  if (!isActiveTrap(container)) {
     return
   }
+  if (isRepeatedEnter(event)) {
+    event.preventDefault()
+  }
+  if (event.key === 'Enter' || event.key === 'Escape') {
+    ignoreKeyUntilReleased(event.key)
+  }
+  if (event.key === 'Tab') {
+    wrapTab(event, container)
+  }
+}
+
+function wrapTab(event: KeyboardEvent, container: HTMLElement): void {
   const target = tabTarget(focusableDescendants(container), document.activeElement, event.shiftKey)
   if (target) {
     event.preventDefault()
@@ -110,7 +128,7 @@ function pullFocusIntoTrap(event: KeyboardEvent, container: HTMLElement): void {
   first.focus()
 }
 
-// The one place that holds a key back: it stops the event, so the bubble-phase listeners on
+// Holds back the key press in flight: it stops the event, so the bubble-phase listeners on
 // `document` and `window` do not see it, when a trap was the active one as the dispatch started.
 // It is a single shared listener, so adding it again for another key is a no-op rather than a
 // second copy. It acts for the recorded event only and removes itself on whatever event reaches
@@ -157,6 +175,10 @@ function restoreFocus(opener: HTMLElement | null, container: HTMLElement): void 
  * one a browser focuses). While it is mounted:
  * - Tab and Shift+Tab wrap inside the container. When focus is on none of the focusable
  *   descendants (on the container itself, say), Tab goes to the first and Shift+Tab to the last.
+ * - A repeat of a held Enter inside the container has its default prevented, so it presses no
+ *   button and submits no form.
+ * - After any Enter or Escape heard inside the container, a repeat included, the further repeats
+ *   reach nothing on the page until the key is released, also when that key closed the trap.
  * - The container can hold focus: it gets `tabindex="-1"` unless it already has a tabindex, so a
  *   press on a part of it that cannot take focus focuses the container instead of the page body.
  * - A mouse press outside the container, its shade included, leaves focus where it is.
@@ -169,16 +191,18 @@ function restoreFocus(opener: HTMLElement | null, container: HTMLElement): void 
  *   focusable descendant (the container when there is none), not to the one marked with
  *   `data-initial-focus`. A `keydown` that starts while a trap
  *   is the active one is held back from the bubble-phase listeners on `document` and `window`
- *   even when the trap unmounts while that event is being handled. The hold is for that one event
+ *   even when the trap unmounts while that event is being handled. That hold is for the one event
  *   only.
  * - When several traps are mounted, only the most recently mounted one acts.
  *
  * Keys are held back at `document.body`, which assumes that the React root renders inside the
  * body. A capture-phase listener, an earlier listener on the body itself, and an event
- * dispatched straight at `document` or `window` still see every key. The editor's global key
- * listeners that run commands listen in the bubble phase; the one capture-phase `keydown` listener
- * on `window`, in `use-keybindings.ts`, only prevents the browser default of a bound chord and
- * runs no command.
+ * dispatched straight at `document` or `window` still see every key. A capture-phase `keydown`
+ * listener on `window` therefore sees a key while a dialog is open, so it may only claim the key,
+ * hold back its repeats (`ignoreKeyUntilReleased`), or prevent its default, and the action stays in
+ * the bubble phase. The one exception is the Escape listener in
+ * `editor/plan/use-transaction-drag.ts`, which cancels a drag in the capture phase. ADR-0106 lists
+ * the listeners.
  */
 export function useFocusTrap<T extends HTMLElement = HTMLElement>(): RefObject<T | null> {
   const ref = useRef<T | null>(null)
@@ -190,7 +214,7 @@ export function useFocusTrap<T extends HTMLElement = HTMLElement>(): RefObject<T
     const opener = document.activeElement as HTMLElement | null
     const undoFocusable = makeContainerFocusable(container)
     firstFocusTarget(container)?.focus()
-    const onKeyDown = (event: KeyboardEvent) => trapTab(event, container)
+    const onKeyDown = (event: KeyboardEvent) => handleTrapKeyDown(event, container)
     const onMouseDown = (event: MouseEvent) => keepFocusOnPressOutside(event, container)
     const onBodyKeyDown = (event: KeyboardEvent) => pullFocusIntoTrap(event, container)
     const onCaptureKeyDown = (event: KeyboardEvent) => recordKeyDownInFlight(event, container)

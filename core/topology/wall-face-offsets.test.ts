@@ -190,13 +190,29 @@ describe('wallFaceOffsets in a wedge past the miter limit', () => {
   )
 
   it.each([
-    { thickness: THICK, degrees: 150, distanceMm: 0, deep: 250, half: 57, cut: 32.9 },
-    { thickness: THICK, degrees: 150, distanceMm: 53, deep: 303, half: 110, cut: 63.5 },
-    { thickness: 231, degrees: 175, distanceMm: 0, deep: 115.5, half: 57, cut: 5 },
-    { thickness: 231, degrees: 175, distanceMm: 53, deep: 168.5, half: 110, cut: 9.6 },
+    {
+      thickness: THICK,
+      degrees: 150,
+      distanceMm: 0,
+      deep: 250,
+      half: 57,
+      outer: 32.9,
+      inner: 32.9,
+    },
+    {
+      thickness: THICK,
+      degrees: 150,
+      distanceMm: 53,
+      deep: 303,
+      half: 110,
+      outer: 32.9,
+      inner: 63.5,
+    },
+    { thickness: 231, degrees: 175, distanceMm: 0, deep: 115.5, half: 57, outer: 5, inner: 5 },
+    { thickness: 231, degrees: 175, distanceMm: 53, deep: 168.5, half: 110, outer: 5, inner: 9.6 },
   ])(
-    'starts a thin wall $degrees degrees from a $thickness mm wall on open ground, $distanceMm mm out',
-    ({ thickness, degrees, distanceMm, deep, half, cut }) => {
+    'starts a thin wall $degrees degrees from a $thickness mm wall on the end of that wall, $distanceMm mm out',
+    ({ thickness, degrees, distanceMm, deep, half, outer, inner }) => {
       const thick = { id: 'deep', start: ORIGIN, end: polar(0), thickness }
       const thin = { id: 'slight', start: ORIGIN, end: polar(degrees), thickness: THIN }
       const start = startOfWallAt([thick, thin], distanceMm)
@@ -206,25 +222,25 @@ describe('wallFaceOffsets in a wedge past the miter limit', () => {
         right: { along: 0, across: -deep },
       })
       expect(start('slight', degrees)).toEqual({
-        left: { along: 0, across: half },
-        right: { along: cut, across: -half },
+        left: { along: -outer, across: half },
+        right: { along: inner, across: -half },
       })
     },
   )
 
   it.each([
-    { distanceMm: 0, deep: 250, half: 57, cut: 32.9 },
-    { distanceMm: 53, deep: 303, half: 110, cut: 63.5 },
+    { distanceMm: 0, deep: 250, half: 57, outer: 32.9, inner: 32.9 },
+    { distanceMm: 53, deep: 303, half: 110, outer: 32.9, inner: 63.5 },
   ])(
-    'starts a thin wall on open ground with the thick wall counterclockwise of it, $distanceMm mm out',
-    ({ distanceMm, deep, half, cut }) => {
+    'starts a thin wall on the end of the thick wall counterclockwise of it, $distanceMm mm out',
+    ({ distanceMm, deep, half, outer, inner }) => {
       const thin = { id: 'slight', start: ORIGIN, end: polar(0), thickness: THIN }
       const thick = { id: 'deep', start: ORIGIN, end: polar(150), thickness: THICK }
       const start = startOfWallAt([thin, thick], distanceMm)
 
       expect(start('slight', 0)).toEqual({
-        left: { along: cut, across: half },
-        right: { along: 0, across: -half },
+        left: { along: inner, across: half },
+        right: { along: -outer, across: -half },
       })
       expect(start('deep', 150)).toEqual({
         left: { along: 0, across: deep },

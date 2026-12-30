@@ -15,7 +15,7 @@ import {
   createActiveFloorStore,
   type EditorSession,
 } from '../../bridge'
-import { ActiveToolProvider } from '../tools/active-tool-provider'
+import { ActiveToolContext } from '../tools/active-tool-context'
 import { NotificationProvider } from '../design-system'
 import { CALIBRATE_UNDERLAY, type SceneGraph, type UnderlaySceneNode } from '../../core'
 import type { Viewport } from './viewport'
@@ -38,13 +38,13 @@ describe('useUnderlay context value', () => {
     expect('setTraceMode' in value).toBe(false)
   })
 
-  it('exposes the entered known-distance text as context state defaulting to an empty string', () => {
+  it('exposes the entered known distance as context state that starts empty', () => {
     let captured: UnderlayContextValue | undefined
     render(<Probe onValue={(value) => (captured = value)} />)
 
     const value = captured as UnderlayContextValue
-    expect(value.knownDistanceText).toBe('')
-    expect(typeof value.setKnownDistanceText).toBe('function')
+    expect(value.knownDistance).toEqual({ text: '' })
+    expect(typeof value.setKnownDistance).toBe('function')
   })
 })
 
@@ -74,14 +74,11 @@ function calibrationGraph(): SceneGraph {
   })
 }
 
-// Two world points one calibration segment apart; the exact geometry is
-// irrelevant here, only that commitCalibration consumes the supplied known
-// distance text rather than reaching for window.prompt.
-const segment = { start: { x: 1200, y: 500 }, end: { x: 1700, y: 500 } }
+// Two pixels of the image, 50 apart.
+const segment = { start: { x: 20, y: 0 }, end: { x: 70, y: 0 } }
 
 const KNOWN_DISTANCE = '3 m'
 const BLANK_DISTANCE = ''
-const UNPARSEABLE_DISTANCE = 'abc'
 
 // The armed underlay has been deleted (or never landed in the graph) by the
 // time the second calibration click arrives.
@@ -91,17 +88,17 @@ function graphMissingTheArmedUnderlay(): SceneGraph {
 
 // Commits one calibration and hands back the two effects a user can observe:
 // what was dispatched and what they were told.
-function attemptCalibration(graph: SceneGraph, knownDistanceText: string) {
+function attemptCalibration(graph: SceneGraph, knownDistanceText: string, measured = segment) {
   const dispatch = vi.fn()
   const notify = vi.fn()
   const session = { dispatch } as unknown as CalibrationCommit['session']
 
-  const committed = commitCalibration(segment, {
+  const committed = commitCalibration(measured, {
     session,
     graph,
     armedUnderlayId: ARMED_ID,
     units: 'metric',
-    knownDistanceText,
+    knownDistance: { text: knownDistanceText },
     notify,
   })
 
@@ -138,7 +135,7 @@ describe('commitCalibration consumes the entered known distance', () => {
     const command = dispatch.mock.calls[0]![0] as {
       params: { placement: { millimetersPerPixel: number } }
     }
-    // The 500 mm segment spans 50 pixels at the armed scale of 10 mm per pixel.
+    // The distance is spread over the 50 pixels of the segment.
     expect(command.params.placement.millimetersPerPixel).toBeCloseTo(3200.4 / 50, 9)
   })
 
@@ -154,16 +151,39 @@ describe('commitCalibration consumes the entered known distance', () => {
     expect(promptSpy).not.toHaveBeenCalled()
   })
 
-  it('tells the user the known distance is unreadable when the supplied text is not a length', () => {
+  it.each([
+    {
+      why: 'is not a length',
+      text: 'abc',
+      sentence: 'Enter a number, or a length such as 2.4 m or 8 ft 6 in.',
+    },
+    {
+      why: 'is zero',
+      text: '0',
+      sentence: 'Known distance must be a positive length up to 100 m',
+    },
+  ])('gives the sentence of the field when the supplied text $why', ({ text, sentence }) => {
+    const { dispatch, notify, committed } = attemptCalibration(calibrationGraph(), text)
+
+    expect(committed).toBe(false)
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(notify).toHaveBeenCalledWith(sentence)
+  })
+
+  it('asks only for two different points when both clicks are on one pixel', () => {
+    const samePixel = { start: segment.start, end: segment.start }
+
     const { dispatch, notify, committed } = attemptCalibration(
       calibrationGraph(),
-      UNPARSEABLE_DISTANCE,
+      KNOWN_DISTANCE,
+      samePixel,
     )
 
     expect(committed).toBe(false)
     expect(dispatch).not.toHaveBeenCalled()
     expect(notify).toHaveBeenCalledTimes(1)
-    expect(notify).toHaveBeenCalledWith(expect.stringMatching(/known distance/i))
+    expect(notify).toHaveBeenCalledWith('Click two different points on the underlay.')
   })
 
   it('tells the user the underlay is gone when the graph holds no node for the armed id', () => {
@@ -239,6 +259,7 @@ function HarnessProbe({
 function mountArmedCalibration(knownDistanceText: string = KNOWN_DISTANCE) {
   const dispatch = vi.fn()
   const notify = vi.fn()
+  const setTool = vi.fn()
   const graph = calibrationGraph()
   const session = {
     dispatch,
@@ -250,7 +271,7 @@ function mountArmedCalibration(knownDistanceText: string = KNOWN_DISTANCE) {
   render(
     <EditorSessionProvider session={session}>
       <ActiveFloorProvider store={createActiveFloorStore(FLOOR_ID)}>
-        <ActiveToolProvider initialTool="calibrate">
+        <ActiveToolContext.Provider value={{ tool: 'calibrate', setTool }}>
           <NotificationProvider>
             <UnderlayProvider>
               <HarnessProbe
@@ -263,21 +284,21 @@ function mountArmedCalibration(knownDistanceText: string = KNOWN_DISTANCE) {
               />
             </UnderlayProvider>
           </NotificationProvider>
-        </ActiveToolProvider>
+        </ActiveToolContext.Provider>
       </ActiveFloorProvider>
     </EditorSessionProvider>,
   )
   const current = (): CalibrationHarness => harness as CalibrationHarness
   act(() => {
     current().underlay.startCalibration(ARMED_ID)
-    current().underlay.setKnownDistanceText(knownDistanceText)
+    current().underlay.setKnownDistance({ text: knownDistanceText })
   })
-  return { dispatch, notify, current }
+  return { dispatch, notify, setTool, current }
 }
 
 describe('a committed calibration disarms the underlay', () => {
-  it('clears the armed underlay once the second click has dispatched the new scale', () => {
-    const { dispatch, current } = mountArmedCalibration()
+  it('clears the armed underlay and returns to Select after the second click', () => {
+    const { dispatch, setTool, current } = mountArmedCalibration()
 
     act(() => {
       current().layer.calibration.onPointerDown(clickAt(FIRST_CLICK))
@@ -288,12 +309,13 @@ describe('a committed calibration disarms the underlay', () => {
 
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(current().underlay.armedUnderlayId).toBe(null)
+    expect(setTool).toHaveBeenLastCalledWith('select')
   })
 })
 
 describe('a calibration that cannot commit stays armed', () => {
   it('reports the missing known distance on the second click and leaves the underlay armed', () => {
-    const { dispatch, notify, current } = mountArmedCalibration(BLANK_DISTANCE)
+    const { dispatch, notify, setTool, current } = mountArmedCalibration(BLANK_DISTANCE)
 
     act(() => {
       current().layer.calibration.onPointerDown(clickAt(FIRST_CLICK))
@@ -306,12 +328,13 @@ describe('a calibration that cannot commit stays armed', () => {
     expect(notify).toHaveBeenCalledWith(expect.stringMatching(/known distance/i))
     expect(dispatch).not.toHaveBeenCalled()
     expect(current().underlay.armedUnderlayId).toBe(ARMED_ID)
+    expect(setTool).not.toHaveBeenCalledWith('select')
   })
 })
 
 describe('a calibration between two clicks on one point', () => {
   it('says so, sends nothing, and leaves the underlay armed', () => {
-    const { dispatch, notify, current } = mountArmedCalibration()
+    const { dispatch, notify, setTool, current } = mountArmedCalibration()
 
     act(() => {
       current().layer.calibration.onPointerDown(clickAt(FIRST_CLICK))
@@ -323,5 +346,6 @@ describe('a calibration between two clicks on one point', () => {
     expect(notify).toHaveBeenCalledTimes(1)
     expect(dispatch).not.toHaveBeenCalled()
     expect(current().underlay.armedUnderlayId).toBe(ARMED_ID)
+    expect(setTool).not.toHaveBeenCalledWith('select')
   })
 })

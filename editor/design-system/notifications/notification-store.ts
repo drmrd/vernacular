@@ -15,7 +15,8 @@ export function notificationReducer(
   action: StoreAction,
 ): NotificationState {
   if (action.type === 'dismiss') {
-    return { notifications: state.notifications.filter((n) => n.id !== action.id) }
+    const remaining = state.notifications.filter((n) => n.id !== action.id)
+    return remaining.length === state.notifications.length ? state : { notifications: remaining }
   }
   return { notifications: capToasts(upsert(state.notifications, action.notification)) }
 }

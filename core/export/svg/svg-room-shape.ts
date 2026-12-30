@@ -5,7 +5,7 @@ import { SVG_PLAN_PALETTE } from './svg-plan-palette'
 import type { SvgView } from './svg-view'
 
 /** One closed subpath: a move to the first point, a line to each other point, then close. */
-function closedSubpath(ring: readonly Point[]): string {
+export function closedSubpath(ring: readonly Point[]): string {
   const [first, ...rest] = ring.map(
     (point) => `${roundCoordinate(point.x)} ${roundCoordinate(point.y)}`,
   )

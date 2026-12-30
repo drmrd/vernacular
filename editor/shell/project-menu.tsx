@@ -1,10 +1,12 @@
 import { useState, type FormEvent, type ReactElement } from 'react'
 import {
+  answerRenameKey,
   Button,
   Field,
   IconButton,
-  isComposingKey,
+  useFocusOnOpen,
   useMenuButton,
+  useOpenerFocus,
   type MenuButton,
 } from '../design-system'
 import './project-menu.css'
@@ -96,6 +98,7 @@ function ProjectRenameForm({
   onCancel,
 }: ProjectRenameFormProps): ReactElement {
   const [draft, setDraft] = useState(initialName)
+  const inputRef = useFocusOnOpen()
   const submit = (event: FormEvent): void => {
     event.preventDefault()
     onCommit(draft)
@@ -107,14 +110,9 @@ function ProjectRenameForm({
           id={PROJECT_NAME_INPUT_ID}
           className="project-menu__rename-input"
           value={draft}
-          autoFocus
+          ref={inputRef}
           onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            // An Escape that cancels an input method candidate is not a cancel of the rename.
-            if (event.key === 'Escape' && !isComposingKey(event)) {
-              onCancel()
-            }
-          }}
+          onKeyDown={(event) => answerRenameKey(event, onCancel)}
         />
       </Field>
       <Button type="submit">Save name</Button>
@@ -127,7 +125,7 @@ interface ProjectMenuListProps {
   menu: MenuButton<HTMLDivElement>
 }
 
-// The open menu list: each entry runs its handler, then closes the menu.
+// The open menu list: each entry closes the menu and runs its handler.
 function ProjectMenuList({ items, menu }: ProjectMenuListProps): ReactElement {
   return (
     <ul className="project-menu__list" {...menu.menuProps}>
@@ -136,10 +134,7 @@ function ProjectMenuList({ items, menu }: ProjectMenuListProps): ReactElement {
           <Button
             role="menuitem"
             className="project-menu__row"
-            onClick={() => {
-              item.onSelect()
-              menu.close()
-            }}
+            onClick={() => menu.choose(item.onSelect)}
           >
             {item.label}
           </Button>
@@ -171,34 +166,51 @@ function projectMenuContent({
   return null
 }
 
+// Whether the inline rename form is open. Closing it gives the focus back to the menu button.
+function useProjectRename() {
+  const [renaming, setRenaming] = useState(false)
+  const opener = useOpenerFocus<HTMLButtonElement>()
+  const startRename = (): void => setRenaming(true)
+  const closeRename = (): void => {
+    opener.giveBack()
+    setRenaming(false)
+  }
+  return { renaming, startRename, closeRename, triggerRef: opener.ref }
+}
+
 // The project menu anchored near the wordmark. It collapses the project actions and the recent
 // projects into one dropdown, rendering only the entries whose handler is wired
 // and nothing at all when none are.
 export function ProjectMenu(props: ProjectMenuProps) {
   const menu = useMenuButton<HTMLDivElement>()
-  const [renaming, setRenaming] = useState(false)
+  const { renaming, startRename, closeRename, triggerRef } = useProjectRename()
   const { projectName, onRename } = props
   const items = projectMenuItems({
     ...props,
-    onStartRename: onRename ? () => setRenaming(true) : undefined,
+    onStartRename: onRename ? startRename : undefined,
   })
   if (items.length === 0) {
     return null
   }
   const commitRename = (name: string): void => {
     onRename?.(name)
-    setRenaming(false)
+    closeRename()
   }
   const renameForm = (
     <ProjectRenameForm
       initialName={projectName ?? ''}
       onCommit={commitRename}
-      onCancel={() => setRenaming(false)}
+      onCancel={closeRename}
     />
   )
   return (
     <div className="project-menu" ref={menu.containerRef}>
-      <IconButton labeled className="project-menu__trigger-shape" {...menu.triggerProps}>
+      <IconButton
+        labeled
+        ref={triggerRef}
+        className="project-menu__trigger-shape"
+        {...menu.triggerProps}
+      >
         <span>Project</span>
         <span aria-hidden="true">▾</span>
       </IconButton>

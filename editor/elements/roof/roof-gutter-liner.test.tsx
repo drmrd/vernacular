@@ -5,6 +5,7 @@ import {
   ROOF_KIND_ID,
   solidTreatment,
   surfaceKey,
+  type GutterLiner,
   type Project,
   type Roof,
   type RoofGutter,
@@ -26,6 +27,8 @@ afterEach(cleanup)
 
 const LINER_NAMES = ['Copper', 'Terne (tin)', 'Lead', 'EPDM rubber', 'Roofing felt', 'Asphalt']
 const EPDM_GUTTER: RoofGutter = { ...TERNE_GUTTER, liner: 'epdm' }
+// A liner that only a file from elsewhere can hold, so the type does not list it.
+const ZINC_GUTTER: RoofGutter = { ...TERNE_GUTTER, liner: 'zinc' as GutterLiner }
 
 function renderRoof(roof: Roof, paint: Project['paint'] = {}) {
   return renderElementInspector(roofEditor, {
@@ -83,6 +86,34 @@ describe('Roof inspector "Liner"', () => {
     expect(storedGutters(session.getProject())['south']?.liner).toBe('lead')
     expect(session.getProject().paint).toEqual(paint)
     act(() => session.undo())
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('shows a stored liner that it does not hold after the six and stores nothing', () => {
+    const gutters = onEverySide(ZINC_GUTTER)
+    const { session } = renderRoof(roofWithGutters(gutters))
+
+    const options = within(linerSelect()).getAllByRole('option')
+
+    expect(linerSelect()).toHaveValue('zinc')
+    expect(linerSelect()).toHaveDisplayValue('Unknown (zinc)')
+    expect(options.map((option) => option.textContent)).toEqual([...LINER_NAMES, 'Unknown (zinc)'])
+    expect(storedGutters(session.getProject())).toStrictEqual(gutters)
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('takes the first liner of the list in one step in place of an unknown one', async () => {
+    const gutters = onEverySide(ZINC_GUTTER)
+    const { session } = renderRoof(roofWithGutters(gutters))
+    expect(linerSelect()).not.toHaveDisplayValue('Copper')
+
+    await chooseLiner('Copper')
+
+    const relined = onEverySide({ ...TERNE_GUTTER, liner: 'copper' })
+    expect(storedGutters(session.getProject())).toStrictEqual(relined)
+    expect(within(linerSelect()).queryByRole('option', { name: /^Unknown \(/ })).toBeNull()
+    act(() => session.undo())
+    expect(storedGutters(session.getProject())).toStrictEqual(gutters)
     expect(session.canUndo()).toBe(false)
   })
 

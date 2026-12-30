@@ -1,3 +1,4 @@
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch } from '../model/porch'
 import type { RoofGeometry } from '../roof/roof-geometry'
 import { deriveRoofGeometry } from '../roof/roof-geometry'
@@ -50,6 +51,10 @@ function emptyPorchParts(candidate: Porch, context: PorchContext): PorchPartsGeo
 
 function acceptedPorchParts(porch: Porch, context: PorchContext): PorchPartsGeometry {
   const levels = porchLevels(porch, context)
+  const { floor, bayGrounds } = context
+  const isCeilingBesideBays = levels.plateHeight <= floor.defaultCeilingHeight + LENGTH_TOLERANCE_MM
+  // A bay may hang over a deck that lies lower than its floor (ADR-0329).
+  const isDeckLevelWithBays = levels.deckTop >= -LENGTH_TOLERANCE_MM
   const parts: PorchPartsGeometry = {
     porchId: porch.id,
     area: porchArea(porch),
@@ -59,10 +64,10 @@ function acceptedPorchParts(porch: Porch, context: PorchContext): PorchPartsGeom
     piers: porchPiers(porch, levels),
     beams: porchBeams(porch, levels),
     railings: porchRailing(porch, levels),
-    deck: porchDeck(porch, levels),
+    deck: porchDeck(porch, levels, isDeckLevelWithBays ? bayGrounds : undefined),
     flights: porchFlights(porch, levels),
   }
-  const ceiling = porchCeiling(porch, levels)
+  const ceiling = porchCeiling(porch, levels, isCeilingBesideBays ? bayGrounds : undefined)
   if (ceiling !== undefined) parts.ceiling = ceiling
   return parts
 }

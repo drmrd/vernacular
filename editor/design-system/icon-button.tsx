@@ -1,7 +1,7 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ComponentPropsWithRef } from 'react'
 import './icon-button.css'
 
-export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface IconButtonProps extends ComponentPropsWithRef<'button'> {
   // The labeled affordance relaxes the square icon button to fit an icon plus a
   // text label (or a text-only readout), widening the padding from the icon shape.
   labeled?: boolean

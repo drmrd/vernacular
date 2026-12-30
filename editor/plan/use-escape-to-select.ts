@@ -36,7 +36,7 @@ export function useEscapeToSelect(deps: EscapeToSelectDeps): void {
     }
     const pendingTimers = new Set<ReturnType<typeof setTimeout>>()
     const listener = (event: KeyboardEvent): void => {
-      if (ownsKeystroke(event.target, event.key) || event.key !== ESCAPE_KEY) {
+      if (ownsKeystroke(event) || event.key !== ESCAPE_KEY) {
         return
       }
       const timer = setTimeout(() => {

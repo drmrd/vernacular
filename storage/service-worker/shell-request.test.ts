@@ -56,10 +56,29 @@ describe('classifyShellRequest', () => {
     expect(classifyShellRequest(facts, context)).toBe('not-handled')
   })
 
-  it('does not handle a model of an older pack version', () => {
-    const facts = request({ url: `${ORIGIN}/packs/p-1.0.0/assets/ab.glb` })
+  it.each(['/assets/scene-NEW.js', '/packs/p-1.0.0/assets/ab.glb'])(
+    'treats %s, which the list does not name, as a file of another build',
+    (path) => {
+      const plain = request({ url: `${ORIGIN}${path}` })
+      const withQuery = request({ url: `${ORIGIN}${path}?v=2` })
 
-    expect(classifyShellRequest(facts, context)).toBe('not-handled')
+      expect(classifyShellRequest(plain, context)).toBe('other-build')
+      expect(classifyShellRequest(withQuery, context)).toBe('other-build')
+    },
+  )
+
+  it.each<[string, Partial<ShellRequestFacts>]>([
+    ['a navigation under /assets/', { mode: 'navigate', url: `${ORIGIN}/assets/x.js` }],
+    ['a POST under /assets/', { method: 'POST', url: `${ORIGIN}/assets/scene-NEW.js` }],
+    ['another origin', { url: 'https://other.example/assets/scene-NEW.js' }],
+    ['an unlisted file outside both folders', { url: `${ORIGIN}/not-listed.png` }],
+    ['a folder whose name only starts like one of them', { url: `${ORIGIN}/assetsx/a.js` }],
+    [
+      'a file whose path holds one of the folders further in',
+      { url: `${ORIGIN}/other/assets/a.js` },
+    ],
+  ])('leaves %s to the browser', (_case, overrides) => {
+    expect(classifyShellRequest(request(overrides), context)).toBe('not-handled')
   })
 
   it('does not handle a request to another origin', () => {

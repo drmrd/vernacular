@@ -1,6 +1,6 @@
 import type { MutableRefObject } from 'react'
 import type { Point } from '../../../core'
-import { isRepeatedEnter } from '../../plan/activation-keys'
+import { isRepeatedEnter } from '../../design-system'
 import { CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
 import { claimKeystroke, keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
 

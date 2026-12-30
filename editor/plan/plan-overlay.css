@@ -39,13 +39,16 @@
  * The plan stage stacks the Canvas and the overlay. It is the positioned ancestor
  * the overlay's inset:0 resolves against. It fills its pane and clips (never a scroll
  * container), and the size observer measures it; the Canvas is absolutely positioned
- * inside it so the Canvas size cannot hold the stage open.
+ * inside it so the Canvas size cannot hold the stage open. A drag on the plan draws,
+ * moves, or pans, so it marks no text.
  */
 .plan-stage {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: clip;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .plan-stage > .plan-view {
@@ -63,6 +66,12 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+/* Inset, because the plan stage clips what lies outside it. */
+.plan-overlay:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
 }
 
 /*

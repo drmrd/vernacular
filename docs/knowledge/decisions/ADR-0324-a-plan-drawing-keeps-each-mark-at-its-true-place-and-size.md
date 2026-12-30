@@ -28,6 +28,8 @@ related:
     decisions/ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses,
     decisions/ADR-0262-an-element-kind-carries-its-hit-test-its-marquee-test-and-its-label,
     decisions/ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture,
+    decisions/ADR-0329-where-doors-open-stacks-end-and-names-follow-their-walls,
+    decisions/ADR-0331-a-thinner-wall-leaves-the-corner-of-thicker-walls-whole,
   ]
 sourceFiles:
   [
@@ -47,7 +49,7 @@ sourceFiles:
     editor/plan/use-viewport-controls.ts,
   ]
 status: current
-updated: 2026-12-25
+updated: 2026-12-28
 ---
 
 # ADR-0324: A plan drawing keeps each mark at its true place and size
@@ -95,6 +97,9 @@ an L or U room, and in a ring around a court. The box is as high as the font, an
 estimate from the number of characters. The layout tests a label where it stands before two labels
 are pushed apart, so a label that was pushed is not tested again.
 
+Note, 2026-12-26: the exports look for the place of a label in the same way. They always write both
+lines ([[ADR-0329-where-doors-open-stacks-end-and-names-follow-their-walls]], decision 11).
+
 ### 3. A pattern raster has enough pixels for its finest line
 
 Each axis of the raster has the smallest power of two that gives the motif's line at least one
@@ -109,6 +114,10 @@ A stretch of wall that an opening cuts keeps its square line. Where the stretch 
 its wall, the export adds a disc as wide as the wall. The disc fills the corner in the same way as
 the round end of a wall with no opening. The export remains a drawing of centerlines; drawing the
 wall faces as the canvas does is the subject of #1477 and #1501.
+
+Note (2026-12-28): decision 9 of ADR-0331 replaces the paragraph above. The export now fills the
+same cut of the walls as the plan, one path for each floor, so it strokes no centerlines and adds
+no discs. The line widths below still apply.
 
 Every line in the export states its width. Jambs have the width of the layer at the walls, and
 dimensions, arrowheads, and the boxes of projecting windows have the width of the annotation layer.

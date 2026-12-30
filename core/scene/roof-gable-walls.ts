@@ -1,7 +1,8 @@
+import { wallsWithFacets } from '../bay/bay-expansion'
 import { DEFAULT_WALL_THICKNESS_MM } from '../model/factories'
 import type { SurfaceRef } from '../model/paint'
 import { outdoorFaceDrawList, storyExteriorRef } from '../paint/outdoor-face-surfaces'
-import type { Floor, Point } from '../model/types'
+import type { Floor, Point, Wall } from '../model/types'
 import type { GableEndWall } from '../roof/gable-end-walls'
 import type { StandingGableWall } from '../roof/gable-wall-miter'
 import { gableWallParts, type GableWallBodies, type GableWallPart } from '../roof/gable-wall-parts'
@@ -45,8 +46,8 @@ interface GableWallOnFloor extends StandingGableWall {
   under: WallUnderEdge | undefined
 }
 
-function standOnFloor(wall: GableEndWall, floor: Floor): GableWallOnFloor {
-  const below = wallsUnderEdge(floor.walls, wall.from, wall.to)
+function standOnFloor(wall: GableEndWall, walls: readonly Wall[]): GableWallOnFloor {
+  const below = wallsUnderEdge(walls, wall.from, wall.to)
   const under = below?.wall
   const strip = {
     thickness: under?.thickness ?? DEFAULT_WALL_THICKNESS_MM,
@@ -83,8 +84,9 @@ export function gableWallNodesOf(
   floor: Floor,
   bodies: GableWallBodies,
 ): GableWallNode[] {
-  const walls = gableEndWalls.map((wall) => standOnFloor(wall, floor))
-  return walls.map((standing) =>
-    gableWallNode(standing, floor, gableWallParts(standing, walls, bodies)),
+  const walls = wallsWithFacets(floor)
+  const standingWalls = gableEndWalls.map((wall) => standOnFloor(wall, walls))
+  return standingWalls.map((standing) =>
+    gableWallNode(standing, floor, gableWallParts(standing, standingWalls, bodies)),
   )
 }

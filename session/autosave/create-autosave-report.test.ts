@@ -40,6 +40,12 @@ function recordingSnapshots(order: string[]) {
     prune: vi.fn().mockImplementation(async () => {
       order.push('prune')
     }),
+    releaseSpareCopies: vi.fn().mockImplementation(async () => {
+      order.push('releaseSpareCopies')
+    }),
+    releaseSessionStart: vi.fn().mockImplementation(async () => {
+      order.push('releaseSessionStart')
+    }),
   }
 }
 

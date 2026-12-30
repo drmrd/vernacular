@@ -8,6 +8,7 @@ import { setAsideRefusedCopies } from '../handle/set-aside-refused-copies'
 import type { OpenedProject } from '../handle/read-for-open'
 import { storageUnavailable } from '../handle/thrown-failures'
 import { type FlowResult, flushFailed } from './flow-result'
+import { handOverWithStoredKept } from './keep-stored-before-restore'
 
 /** Why a recovered copy did not replace the open project, besides a failed flush or storage. */
 export type RestoreRefusal =
@@ -34,8 +35,8 @@ function refused(failure: RestoreRefusal): Refused {
 /** The document of the recovered copy, or why the copy does not restore. */
 function decideDocument(restored: DecodeResult): OpenedProject | Refused {
   if (restored.ok) {
-    const { project, floorIdsReplaced } = restored.value
-    return { project, savedByNewerBuild: false, floorIdsReplaced }
+    const { project, savedByNewerBuild, floorIdsReplaced } = restored.value
+    return { project, savedByNewerBuild, floorIdsReplaced }
   }
   return refused({ kind: 'did-not-restore', decode: restored.failure })
 }
@@ -70,14 +71,18 @@ async function prepareRestore(current: DocumentHandle): Promise<Prepared> {
 
 /**
  * Replaces the open project with its recovered copy, or else its newest recovery snapshot. The
- * current handle writes what is unsaved and ends, and its lock passes to a new handle on the same
- * id, location, and store, so the lock is held at every moment and two handles never write at once.
+ * current handle writes what is unsaved, copies the stored project to the backups, and ends, and its
+ * lock passes to a new handle on the same id, location, and store, so the lock is held at every
+ * moment and two handles never write at once. When the storage lacks room for that copy or for the
+ * save of the restored document, nothing is replaced and the failure says so.
  * The restored document is saved at once; the result holds the new handle whatever that save's
- * outcome. Only a save that succeeds removes the recovered copy, and a removal that fails is only
- * logged. The new handle reuses the snapshots object of the current one, so the restore asks the
- * store for no new one after the hand-over. A failure leaves the current handle open, with one
- * exception: when the restore overlaps a close of the same handle, the result is flush-failed
- * although the handle is closed. The promise never rejects.
+ * outcome. Only a save that succeeds removes the recovered copy and the snapshots that are not newer
+ * than it, so the next start does not offer them again, also when that save could write no snapshot
+ * of its own. A handle that leaves its snapshots removes only the recovered copy. A removal that
+ * fails is only logged. The new handle reuses the snapshots object of the current one, so the
+ * restore asks the store for no new one after the hand-over. A failure leaves the current handle
+ * open, with one exception: when the restore overlaps a close of the same handle, the result is
+ * flush-failed although the handle is closed. The promise never rejects.
  */
 export async function restoreSnapshot(current: DocumentHandle): Promise<RestoreResult> {
   const prepared = await prepareRestore(current)
@@ -85,9 +90,9 @@ export async function restoreSnapshot(current: DocumentHandle): Promise<RestoreR
     return prepared
   }
   const { opened, session, internals } = prepared
-  const handedOver = await internals.handOver()
+  const handedOver = await handOverWithStoredKept(current, opened.project)
   if (!handedOver.ok) {
-    return flushFailed()
+    return 'failure' in handedOver ? handedOver : flushFailed()
   }
   const { request, store, build, records } = internals
   let handle: DocumentHandle
@@ -114,7 +119,7 @@ export async function restoreSnapshot(current: DocumentHandle): Promise<RestoreR
   }
   const saved = await handle.save()
   if (saved.ok) {
-    await callGuardedAsync(() => handle.snapshots.removeRecoveredCopy())
+    await callGuardedAsync(() => handle.snapshots.discardRecoveredCopy())
   }
   return { ok: true, handle }
 }

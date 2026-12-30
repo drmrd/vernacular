@@ -11,6 +11,7 @@ import {
 } from '../../core'
 
 import { openPartsWith } from '../open-parts-test-support'
+import { heldKeyDowns } from './walk-interaction-test-support'
 import { walkKeyHandlers } from './walk-session'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -150,5 +151,93 @@ describe('walk camera controls: interact key', () => {
 
     handlers.onKeyDown(new KeyboardEvent('keydown', { code: 'KeyE' }))
     expect(session.onOpenDoors).toHaveBeenLastCalledWith(new Map())
+  })
+})
+
+// A key that an armed tool claimed before the walk saw it.
+function claimedKeyDown(code: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { code, ...init, cancelable: true })
+  event.preventDefault()
+  return event
+}
+
+function sessionThatCanWalk() {
+  const input = { forward: false, back: false, left: false, right: false }
+  return {
+    ...sessionFacing(frontDoor()),
+    interaction: { current: { openParts: DOOR_OPEN } },
+    input: { current: { ...input, yawDelta: 0, pitchDelta: 0 } },
+  }
+}
+
+describe('walk camera controls: a key that was claimed already', () => {
+  it.each(['KeyR', 'KeyE', 'KeyW'])('changes nothing on a claimed %s', (code) => {
+    const session = sessionThatCanWalk()
+
+    handlersFor(session).onKeyDown(claimedKeyDown(code))
+
+    expect(session.interaction.current).toEqual({ openParts: DOOR_OPEN })
+    expect(session.input.current.forward).toBe(false)
+    expect(session.onOpenDoors).not.toHaveBeenCalled()
+    expect(session.onUserControl).not.toHaveBeenCalled()
+  })
+
+  it('walks forward on a W that nobody claimed', () => {
+    const session = sessionThatCanWalk()
+
+    handlersFor(session).onKeyDown(new KeyboardEvent('keydown', { code: 'KeyW' }))
+
+    expect(session.input.current.forward).toBe(true)
+  })
+
+  it('still releases the movement when a claimed modifier goes down', () => {
+    const session = sessionThatCanWalk()
+    const handlers = handlersFor(session)
+    handlers.onKeyDown(new KeyboardEvent('keydown', { code: 'KeyW' }))
+
+    handlers.onKeyDown(claimedKeyDown('ControlLeft', { key: 'Control', ctrlKey: true }))
+
+    expect(session.input.current.forward).toBe(false)
+  })
+})
+
+describe('walk camera controls: a key that is held', () => {
+  it('opens a door once while E is held', () => {
+    const session = sessionFacing(frontDoor())
+
+    heldKeyDowns('KeyE').forEach(handlersFor(session).onKeyDown)
+
+    expect(isOpeningOpen(session.interaction.current, DOOR_ID)).toBe(true)
+    expect(session.onOpenDoors).toHaveBeenCalledExactlyOnceWith(DOOR_OPEN)
+  })
+
+  it('shuts the door on the next press of E after the held key came up', () => {
+    const session = sessionFacing(frontDoor())
+    const handlers = handlersFor(session)
+    heldKeyDowns('KeyE').forEach(handlers.onKeyDown)
+    handlers.onKeyUp(new KeyboardEvent('keyup', { code: 'KeyE' }))
+
+    handlers.onKeyDown(new KeyboardEvent('keydown', { code: 'KeyE' }))
+
+    expect(isOpeningOpen(session.interaction.current, DOOR_ID)).toBe(false)
+    expect(session.onOpenDoors).toHaveBeenCalledTimes(2)
+    expect(session.onOpenDoors).toHaveBeenLastCalledWith(new Map())
+  })
+
+  it('leaves a door alone on a repeat of an E held since before the walker faced it', () => {
+    const session = sessionFacing(frontDoor())
+
+    handlersFor(session).onKeyDown(new KeyboardEvent('keydown', { code: 'KeyE', repeat: true }))
+
+    expect(session.interaction.current).toEqual(emptyOpeningInteraction())
+    expect(session.onOpenDoors).not.toHaveBeenCalled()
+  })
+
+  it('walks forward on a repeat of W', () => {
+    const session = sessionThatCanWalk()
+
+    handlersFor(session).onKeyDown(new KeyboardEvent('keydown', { code: 'KeyW', repeat: true }))
+
+    expect(session.input.current.forward).toBe(true)
   })
 })

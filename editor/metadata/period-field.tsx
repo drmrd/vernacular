@@ -8,12 +8,12 @@ import {
   UNSET_PERIOD,
   type PeriodId,
 } from '../../core'
-import { Field } from '../design-system'
+import { Field, UnknownOption } from '../design-system'
 
 export interface PeriodFieldProps {
   inputId: string
   label: string
-  /** The stored period. A period that the registry does not list shows as it is stored. */
+  /** The stored period, which the registry may not list. */
   period: PeriodId
   hint?: string
   onPick: (period: PeriodId) => void
@@ -45,11 +45,6 @@ function periodOption(period: PeriodId): PeriodOption {
   return { value: period, text: periodLabel(period) }
 }
 
-function storedOption(period: PeriodId): PeriodOption {
-  const listed = getEntry(builtinPeriods, period) !== undefined
-  return { value: period, text: listed ? periodName(period) : `${periodName(period)} (not listed)` }
-}
-
 /** The leading options, then the dated periods, then the stored value if neither offers it. */
 function PeriodSelect({
   inputId,
@@ -63,18 +58,20 @@ function PeriodSelect({
     ...leadingOptions,
     ...Object.keys(builtinPeriods.entries).filter(isDatedPeriod).map(periodOption),
   ]
-  const options = offered.some((option) => option.value === period)
-    ? offered
-    : [...offered, storedOption(period)]
 
   return (
     <Field htmlFor={inputId} label={label} hint={hint}>
       <select id={inputId} value={period} onChange={(event) => onPick(event.target.value)}>
-        {options.map((option) => (
+        {offered.map((option) => (
           <option key={option.value} value={option.value}>
             {option.text}
           </option>
         ))}
+        <UnknownOption
+          value={period}
+          known={offered.some((option) => option.value === period)}
+          label={getEntry(builtinPeriods, period) === undefined ? undefined : periodName(period)}
+        />
       </select>
     </Field>
   )

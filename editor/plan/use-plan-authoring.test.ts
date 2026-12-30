@@ -39,7 +39,7 @@ function fakeSession(dispatch: (command: unknown) => void): EditorSession {
       dispatch(command)
       return { status: 'applied', changes: APPLIED_CHANGES }
     },
-    getProject: () => ({ floors: [{ id: 'g' }] }),
+    getProject: () => ({ floors: [{ id: 'g' }], meta: { units: 'metric' } }),
     // The wall run is mounted under every tool and follows the session.
     getSceneGraph: () => FAKE_SCENE_GRAPH,
     subscribe: vi.fn(() => vi.fn()),

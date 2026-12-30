@@ -11,6 +11,7 @@ import {
   createTwoFloorProject,
 } from './svg-plan-exporter-test-fixtures'
 import { oneStoryHouseWithRoofAndStack, withoutRoofs } from './svg-plan-roof-test-support'
+import { wallFloorIdsOf } from './wall-ink-test-support'
 
 function exportOf(project: Project, options?: SvgPlanExportOptions): Document {
   const content = new SvgPlanExporter().export(project, options).content
@@ -50,9 +51,7 @@ describe('SvgPlanExporter with annotations left out', () => {
     const document = exportOf(project, { annotations: false })
 
     expect(layersOf(plain)).toEqual(expect.arrayContaining([...SHAPE_LAYERS, ...ANNOTATION_LAYERS]))
-    expect([...new Set(nodeIdsOf(document, 'wall:'))].sort()).toEqual(
-      graph.walls.map((wall) => wall.id).sort(),
-    )
+    expect(wallFloorIdsOf(document)).toEqual([FIRST_FLOOR_ID, SECOND_FLOOR_ID])
     expect(nodeIdsOf(document, 'room:').sort()).toEqual(graph.rooms.map((room) => room.id).sort())
     expect(graph.rooms.map((room) => room.floorId).sort()).toEqual([
       FIRST_FLOOR_ID,
@@ -85,7 +84,7 @@ describe('SvgPlanExporter with a list of floor ids', () => {
     const document = exportOf(createTwoFloorProject(), { floorIds: [] })
 
     expect(document.querySelectorAll('parsererror')).toHaveLength(0)
-    expect(document.querySelectorAll('line, polygon, text')).toHaveLength(0)
+    expect(document.querySelectorAll('line, path, polygon, text')).toHaveLength(0)
     expect(nodeIdsOf(document, '')).toEqual([])
   })
 
@@ -95,9 +94,7 @@ describe('SvgPlanExporter with a list of floor ids', () => {
 
     const document = exportOf(project, { floorIds: [FIRST_FLOOR_ID, SECOND_FLOOR_ID] })
 
-    expect([...new Set(nodeIdsOf(document, 'wall:'))].sort()).toEqual(
-      graph.walls.map((wall) => wall.id).sort(),
-    )
+    expect(wallFloorIdsOf(document)).toEqual([FIRST_FLOOR_ID, SECOND_FLOOR_ID])
     expect(new Set(graph.walls.map((wall) => wall.floorId))).toEqual(
       new Set([FIRST_FLOOR_ID, SECOND_FLOOR_ID]),
     )
@@ -109,14 +106,15 @@ describe('SvgPlanExporter narrowed to one floor', () => {
   it('draws the walls, rooms, and dimensions of that floor and none of the other', () => {
     const project = createTwoFloorProject()
     const graph = deriveSceneGraph(project)
-    const idsOnFirstFloor = [...graph.walls, ...graph.rooms, ...graph.dimensions]
+    const idsOnFirstFloor = [...graph.rooms, ...graph.dimensions]
       .filter((node) => node.floorId === FIRST_FLOOR_ID)
       .map((node) => node.id)
 
     const document = exportOf(project, { floorIds: [FIRST_FLOOR_ID] })
 
     const drawn = [...new Set(nodeIdsOf(document, ''))]
-    const drawnShapes = drawn.filter((id) => /^(wall|room|dimension):/.test(id))
+    const drawnShapes = drawn.filter((id) => /^(room|dimension):/.test(id))
+    expect(wallFloorIdsOf(document)).toEqual([FIRST_FLOOR_ID])
     expect(idsOnFirstFloor.length).toBeGreaterThan(0)
     expect(drawnShapes.sort()).toEqual(idsOnFirstFloor.sort())
   })

@@ -17,6 +17,7 @@ import {
   type PreparedPaste,
 } from '../../core'
 import {
+  hasMarkedText,
   readSystemClipboard,
   writeSystemClipboard,
   type ClipboardStore,
@@ -45,6 +46,8 @@ type PasteRefusalReason = Extract<PreparedPaste, { ok: false }>['reason']
 function pasteRefusalMessage(reason: PasteRefusalReason): string {
   return reason === 'other-version' ? OTHER_FORMAT_MESSAGE : NOT_VALID_MESSAGE
 }
+
+const NOTHING_TO_PASTE_NOTICE = 'There is nothing to paste. Copy walls or dimensions first.'
 
 const SEVERAL_STORIES_NOTICE = 'Copy and cut take the walls and dimensions of one story at a time.'
 const NOTHING_TO_COPY_NOTICE =
@@ -103,8 +106,8 @@ function cutLeftOutNotice(count: number): string {
 }
 
 // Writes what the selection gives to both clipboards and returns it. A selection that gives
-// nothing leaves the clipboards as they were, and a notice says why. An undo leaves the elements it
-// removes in the selection, where the user no longer sees them, so they do not count here.
+// nothing leaves the clipboards as they were, and a notice says why. An element that the open
+// transaction removed stays in the selection until its commit, so it does not count here.
 function takeSelection(
   ctx: SelectionKeyContext,
 ): Extract<ClipboardTake, { status: 'taken' }> | undefined {
@@ -147,12 +150,13 @@ function currentFloor(ctx: SelectionKeyContext, floor: Floor): Floor {
   return ctx.session.getProject().floors.find(({ id }) => id === floor.id) ?? floor
 }
 
-// Prefers a valid operating-system payload, falling back to the in-app store, so
-// paste works within a session and across tabs when clipboard access is granted.
+// Prefers a valid operating-system payload, which also comes from other tabs, and
+// falls back to the copy that this tab keeps across views and projects.
 // A refused paste adds nothing, so the selection stays on what it was.
 async function pasteSelection(ctx: SelectionKeyContext, floor: Floor): Promise<void> {
   const snapshot = (await readSystemClipboard()) ?? ctx.clipboard.read()
   if (snapshot === undefined) {
+    ctx.showRefusal?.(NOTHING_TO_PASTE_NOTICE)
     return
   }
   const prepared = preparePaste(snapshot, ctx.session.getProject())
@@ -173,9 +177,17 @@ async function pasteSelection(ctx: SelectionKeyContext, floor: Floor): Promise<v
   }
 }
 
+// Marked text is the browser's to copy (ADR-0328). An entry of the plan list or of the 3D list that
+// has the focus stands for an element, so there the key stays with the plan.
+function browserCopiesMarkedText(target: EventTarget | null): boolean {
+  const isListEntry = target instanceof Element && target.matches('[role="option"]')
+  return !isListEntry && hasMarkedText()
+}
+
 function handleClipboardKey(event: KeyboardEvent, ctx: SelectionKeyContext, floor: Floor): void {
   const key = event.key.toLowerCase()
   if (key === 'c') {
+    if (browserCopiesMarkedText(event.target)) return
     event.preventDefault()
     copySelection(ctx)
   } else if (key === 'x' && ctx.selection.getSelectedElements().length > 0) {
@@ -200,7 +212,7 @@ function handleNudgeKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
 
 /** One keydown under the select tool: an arrow key nudges; copy, cut, and paste use the clipboard. */
 export function handleSelectionKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
-  if (ownsKeystroke(event.target, event.key)) {
+  if (ownsKeystroke(event)) {
     return
   }
   if (!event.metaKey && !event.ctrlKey) {

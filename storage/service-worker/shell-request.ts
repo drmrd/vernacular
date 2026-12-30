@@ -1,6 +1,6 @@
 import type { PrecacheManifest } from './precache-manifest'
 
-export type ShellRequestClass = 'document' | 'precached' | 'not-handled'
+export type ShellRequestClass = 'document' | 'precached' | 'other-build' | 'not-handled'
 
 export interface ShellRequestFacts {
   readonly method: string
@@ -17,6 +17,9 @@ export interface ShellRequestContext {
 export const SHELL_DOCUMENT_PATH = '/'
 const DOCUMENT_PATHS: readonly string[] = [SHELL_DOCUMENT_PATH, '/index.html']
 
+/** The folders whose file names change with their content or version, so a copy from any build's cache is never stale. */
+const VERSIONED_FOLDERS: readonly string[] = ['/assets/', '/packs/']
+
 /** The path of an absolute address (`new URL` throws on a relative one), without query or fragment. */
 export function precachePath(url: string): string {
   return new URL(url).pathname
@@ -24,6 +27,10 @@ export function precachePath(url: string): string {
 
 function isPrecachedFile(path: string, manifest: PrecacheManifest): boolean {
   return path !== SHELL_DOCUMENT_PATH && manifest.entries.some((entry) => entry.url === path)
+}
+
+function isInVersionedFolder(path: string): boolean {
+  return VERSIONED_FOLDERS.some((folder) => path.startsWith(folder))
 }
 
 export function classifyShellRequest(
@@ -39,6 +46,9 @@ export function classifyShellRequest(
   }
   if (isPrecachedFile(url.pathname, context.manifest)) {
     return 'precached'
+  }
+  if (request.mode !== 'navigate' && isInVersionedFolder(url.pathname)) {
+    return 'other-build'
   }
   return 'not-handled'
 }

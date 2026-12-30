@@ -120,7 +120,8 @@ describe('taking back the step of a wall in a session', () => {
     if (outcome.status !== 'applied') throw new Error(`expected applied, got ${outcome.status}`)
     expect(outcome.changes.removed).toEqual([{ kind: 'wall', id: wallId }])
     expect(outcome.changes.created).toEqual([])
-    expect(changes).toEqual([{ working: outcome.changes, committed: outcome.changes }])
+    const { changes: reversed } = outcome
+    expect(changes).toEqual([{ working: reversed, committed: reversed, fromHistory: true }])
     expect(session.getSceneGraph()).not.toBe(graph)
   })
 })

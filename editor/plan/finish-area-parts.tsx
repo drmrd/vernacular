@@ -152,6 +152,11 @@ export function FinishAreaParts({ problems, shapes, ...props }: FinishAreaPartsP
       {hasProblem('outline-crosses-itself') && (
         <p className="finish-section__hint">This shape crosses itself, so it is not drawn.</p>
       )}
+      {hasProblem('too-few-corners') && (
+        <p className="finish-section__hint">
+          This shape has fewer than three corners, so it is not drawn.
+        </p>
+      )}
     </>
   )
 }

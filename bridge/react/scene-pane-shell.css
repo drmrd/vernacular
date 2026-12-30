@@ -1,0 +1,8 @@
+/*
+ * A drag in the 3D pane turns or moves the view, so it marks no text, here or on the page around
+ * the pane. The layout of the pane is in its inline style.
+ */
+.scene-camera-pane {
+  -webkit-user-select: none;
+  user-select: none;
+}

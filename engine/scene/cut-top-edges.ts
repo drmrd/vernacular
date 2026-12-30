@@ -10,7 +10,7 @@ import { CORNERS_PER_TRIANGLE, verticesOf } from './void-prism'
 const ACROSS_THE_GAP_MM = SLAB_SIDE_FACE_INSET_MM + LENGTH_TOLERANCE_MM
 
 /** The edges of all triangles of the sections, each in the direction of the winding. */
-function triangleEdges(sections: readonly GeometrySection[]): THREE.Line3[] {
+export function triangleEdges(sections: readonly GeometrySection[]): THREE.Line3[] {
   const vertices = sections.flatMap(({ positions }) => verticesOf(positions))
   return vertices.map((from, index) => {
     const isLastCorner = index % CORNERS_PER_TRIANGLE === CORNERS_PER_TRIANGLE - 1
@@ -47,6 +47,15 @@ export function omitCutTopEdges(
   const cutEdges = triangleEdges(sections.filter(({ role }) => role === 'top')).filter(
     ({ start, end }) => Math.max(start.y, end.y) < flatHeight - LENGTH_TOLERANCE_MM,
   )
+  omitEdgesAlong(mesh, sections, cutEdges)
+}
+
+/** Makes the edge overlay draw no line on the mesh along the edges of a top that the roof lowers. */
+export function omitEdgesAlong(
+  mesh: THREE.Mesh,
+  sections: readonly GeometrySection[],
+  cutEdges: readonly THREE.Line3[],
+): void {
   if (cutEdges.length === 0) return
   const underTheRoof = triangleEdges(sections).filter((edge) => runsAlong(edge, cutEdges))
   // Either of the two faces at an edge can give the line its direction.

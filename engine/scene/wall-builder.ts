@@ -7,16 +7,16 @@ import {
   dot,
   effectiveWallThickness,
   isPointFootprint,
-  junctionFills,
   linePath,
   pathEnd,
   pathStart,
   subtract,
-  wallFootprints,
   wallHeight,
+  wallJunctions,
   type DrawnIndoorFace,
   type GraphEdge,
   type JunctionFill,
+  type JunctionOpeningInput,
   type OpeningSceneNode,
   type PlanarGraph,
   type Point,
@@ -27,8 +27,8 @@ import {
 import type { MaterialProvider } from '../materials/material-provider'
 
 import { reverseTriangleWinding, type GeometrySection } from './geometry-utils'
-import { buildJunctionFill } from './junction-fill-builder'
 import { withIndoorFaces } from './indoor-wall-sections'
+import { buildJunctionFillBesideOpenings, voidsByEdge } from './junction-fill-openings'
 import { withOutdoorFaces, type OutdoorWalls } from './outdoor-wall-sections'
 import { withFinishRegions } from './region-wall-sections'
 import { buildWallSectionMesh, wallFaceSection, wallPrismSections } from './wall-prism'
@@ -72,8 +72,9 @@ export interface WallBuildInput {
  * yields one mesh per edge, all carrying the wall node's entity id. An edge with
  * no openings takes the solid prism path; an edge that hosts one or more openings
  * takes the profile path, cutting each opening's void out of the long faces. An edge
- * that is buried in other walls has a footprint of one point and takes the solid path,
- * because the profile path would draw it at the full thickness of its wall.
+ * that is buried in other walls, or a short piece that draws nothing, has a footprint of one
+ * point and takes the solid path, because the profile path would draw it at the full thickness
+ * of its wall.
  */
 export function buildWalls(input: WallBuildInput): THREE.Group {
   const group = new THREE.Group()
@@ -82,7 +83,7 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
     const node = wallsByModelId.get(edge.wallId)
     return node === undefined ? 0 : effectiveWallThickness(node)
   })
-  const footprints = wallFootprints(input.graph, thicknessByEdge)
+  const { footprints, fills, endFootprints } = wallJunctions(input.graph, thicknessByEdge)
   const cuts = openingsByEdge(input.graph, input.openingsByWall)
   input.graph.edges.forEach((edge, index) => {
     const host = wallsByModelId.get(edge.wallId)
@@ -94,22 +95,25 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
       openings.length === 0 || isPointFootprint(footprint)
         ? wallPrismSections(node, footprint)
         : openingPieceSections({ edge, wall: node, openings, footprint }, input.graph)
-    const edgePath = node.path
-    const piece = { host, path: edgePath }
+    const piece = { host, path: node.path }
     const clad = withOutdoorFaces(plain, piece, input.outdoor)
     const finished = withIndoorFaces(clad, piece, input.indoor)
     const sections = withFinishRegions(finished, piece, input.regions ?? [])
     const mesh = buildWallSectionMesh(node, sections, input.materials)
     markWallSpan(mesh, pathStart(host.path), {
-      start: pathStart(edgePath),
-      end: pathEnd(edgePath),
+      start: pathStart(piece.path),
+      end: pathEnd(piece.path),
     })
     group.add(mesh)
   })
-  for (const mesh of buildJunctionFills(input, thicknessByEdge, wallsByModelId)) {
+  for (const mesh of buildJunctionFills(
+    { ...input, thicknessByEdge, footprints: endFootprints },
+    fills,
+    wallsByModelId,
+  )) {
     group.add(mesh)
   }
-  addHeadBands(group, { ...input, footprints })
+  addHeadBands(group, { ...input, footprints: endFootprints })
   return group
 }
 
@@ -137,17 +141,26 @@ export function buildFloorWalls({ openings, ...input }: FloorWallsInput): THREE.
  * incident walls all resolve to no wall node is skipped (no height to rise to).
  */
 function buildJunctionFills(
-  input: WallBuildInput,
-  thicknessByEdge: number[],
+  input: WallBuildInput & Pick<JunctionOpeningInput, 'thicknessByEdge' | 'footprints'>,
+  fills: readonly JunctionFill[],
   wallsByModelId: Map<string, WallSceneNode>,
 ): THREE.Mesh[] {
+  const heightsByEdge = input.graph.edges.map((edge) => {
+    const node = wallsByModelId.get(edge.wallId)
+    return node === undefined ? 0 : wallHeight(node)
+  })
+  const beside = {
+    ...input,
+    heightsByEdge,
+    voidsByEdge: voidsByEdge(input.graph, input.openingsByWall),
+  }
   const meshes: THREE.Mesh[] = []
-  for (const fill of junctionFills(input.graph, thicknessByEdge)) {
+  for (const fill of fills) {
     const walls = incidentWalls(fill, input.graph, wallsByModelId)
     if (walls.length === 0) continue
     const height = Math.max(...walls.map(wallHeight))
     const topCut = walls.flatMap((wall) => wall.topCut ?? [])
-    meshes.push(buildJunctionFill({ ...fill, topCut }, height, input.materials))
+    meshes.push(buildJunctionFillBesideOpenings({ ...beside, fill: { ...fill, topCut } }, height))
   }
   return meshes
 }
@@ -214,7 +227,8 @@ function footprintCorner(footprint: WallFootprint, atA: boolean, plusSide: boole
  * mitered footprint corners (interior/`+normal` -> `aPlus` and `bPlus`,
  * exterior/`-normal` -> `aMinus` and `bMinus`). A point on an end of the edge goes to
  * the mitered corner of that end; every other point keeps its `u`, up to those corners.
- * The mitered corner sits on the same face line, so only the along distance shifts.
+ * A mitered corner sits on the same face line, so only the along distance shifts. The tip of a
+ * short piece's triangle lies off that line, and only its along distance is taken.
  *
  * A miter can cut the face back past the points of a curved head next to the end. They
  * stop at the corner, because a point left outside it would fold the face over.

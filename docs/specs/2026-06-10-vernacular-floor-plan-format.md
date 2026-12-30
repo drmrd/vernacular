@@ -334,8 +334,9 @@ surface of the format.
   last stack removes the key, and the encoder drops an empty list that a document arrives with.
   The format stores no top height and no list of crossed floors. A reader derives both: the
   stack stands from the base floor's finished floor, or from grade when grade is lower and the
-  base floor is the lowest floor, rises through each floor above, and ends `heightAboveRoof`
-  above the roof over it. With no roof over the stack, the top is `heightAboveRoof` above the
+  base floor is the lowest floor, or when only basements lie under the base floor and the stack is at
+  least in part outside the house (ADR-0329). It rises through each floor above, and ends
+  `heightAboveRoof` above the roof over it. With no roof over the stack, the top is `heightAboveRoof` above the
   largest `elevation + defaultCeilingHeight` of any floor. A top at or below the bottom equals
   the bottom. The schema checks the types and keys of a
   stack and no more. The commands hold these rules. `baseFloorId` names a floor of the Document,

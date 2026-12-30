@@ -18,7 +18,7 @@ sourceFiles:
     docs/specs/2026-06-10-vernacular-floor-plan-format.md,
   ]
 status: current
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # ADR-0302: A porch stores the material of its deck and of each flight as a registry id
@@ -184,12 +184,13 @@ This record leaves that section to it and says in decision 12 what the two branc
     field of a gutter. A choice is one undo step. The select stores the id it shows, `wood`
     included.
 
-    A stored id that the registry does not hold gets one more option, first in the list and
-    selected. For a stored `stone` it reads "Unknown material (stone)", and a hint under the
-    field reads "Drawn as wood". The hint describes the select (`aria-describedby`), and a known
-    or absent id has none. The value of the option is the stored id, so the file keeps the id
-    until the user chooses. Choosing Wood or Masonry replaces the id, and the extra option and
-    the hint go away.
+    A stored id that the registry does not hold gets one more option, last in the list and
+    selected. For a stored `slate` it reads "Unknown (slate)", as in every list (ADR-0328,
+    decision 10), and a hint under the field reads "Drawn as wood". The option was first in the
+    list and read "Unknown material (slate)" until the project owner ruled for one wording. The
+    hint describes the select (`aria-describedby`), and a known or absent id has none. The value
+    of the option is the stored id, so the file keeps the id until the user chooses. Choosing
+    Wood or Masonry replaces the id, and the extra option and the hint go away.
 
     The hint is separate from the option because a closed select cuts off text that does not
     fit. As one sentence, the option was wider than the inspector, and the words about wood were
@@ -243,7 +244,7 @@ This record leaves that section to it and says in decision 12 what the two branc
 - Adding concrete, stone, or tile is a registry entry and one row of an engine table. The
   compiler points at the table when the row is missing.
 - A mistyped material id in a file edited by hand draws as wood, and nothing reports it when the
-  file opens. The inspector lists it as an unknown material until a choice there replaces it.
+  file opens. The inspector lists it as "Unknown" with the id until a choice there replaces it.
 - Two values mean wood: an absent field and `wood`. A porch that nobody edits writes no key.
 - A click on the side of a deck or on an apron now picks the base, and a click on a flight of
   the selected porch picks that flight. The Finish section lists the base and the flights, so a

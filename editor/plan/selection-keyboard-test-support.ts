@@ -15,12 +15,14 @@ import {
   type Wall,
 } from '../../core'
 import type { ToolId } from '../tools/active-tool-context'
+import { ToolFeedbackContext, type ToolFeedbackValue } from '../tools/tool-feedback-context'
 import type { CommandContext } from '../commands/command'
 import { createEditorCommands } from '../commands/editor-commands'
 import { useKeybindings } from '../commands/use-keybindings'
 import { ElementKindsProvider } from './element-kinds-context'
 import { useSelectionKeyboard } from './use-selection-keyboard'
 import { handleSelectionKey, type SelectionKeyContext } from './selection-key-actions'
+import { inertToolFeedbackValue } from './tool-feedback-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 export interface Editor {
@@ -123,15 +125,22 @@ export interface KeyboardMountOptions {
   clipboard?: ClipboardStore
   /** The registry the hook reads; left out, no provider is mounted and the built-in registry applies. */
   kinds?: ElementKindRegistry
+  /** Receives what the hook shows over the plan; left out, it is shown nowhere. */
+  show?: ToolFeedbackValue['show']
 }
 
 interface KeyboardProps {
   tool: ToolId
 }
 
-function providerOf(kinds: ElementKindRegistry) {
-  return ({ children }: { children: ReactNode }): ReactNode =>
-    createElement(ElementKindsProvider, { value: kinds }, children)
+function providersOf({ kinds, show }: KeyboardMountOptions) {
+  return ({ children }: { children: ReactNode }): ReactNode => {
+    const value = show === undefined ? null : { ...inertToolFeedbackValue({}), show }
+    const shown = createElement(ToolFeedbackContext.Provider, { value }, children)
+    return kinds === undefined
+      ? shown
+      : createElement(ElementKindsProvider, { value: kinds }, shown)
+  }
 }
 
 // Mounts only the plan's selection keyboard, the owner of the arrow-key nudge
@@ -151,7 +160,7 @@ export function mountSelectionKeyboard(editor: Editor, options: KeyboardMountOpt
       }),
     {
       initialProps: { tool: options.tool ?? 'select' },
-      ...(options.kinds === undefined ? {} : { wrapper: providerOf(options.kinds) }),
+      wrapper: providersOf(options),
     },
   )
   return { clipboard, rerender: mounted.rerender, unmount: mounted.unmount }
@@ -216,4 +225,15 @@ export function stubSystemClipboard(): SystemClipboardStandIn {
 
 export function restoreSystemClipboard(): void {
   Reflect.deleteProperty(navigator, 'clipboard')
+}
+
+/**
+ * A system clipboard that takes a write and refuses every read, as a browser without the permission
+ * does. `userEvent` installs a clipboard of its own, so call this after its last call, and pair it
+ * with `restoreSystemClipboard`.
+ */
+export function refuseSystemClipboardReads(): void {
+  const refuse = () => Promise.reject(new Error('The browser refused to read the clipboard'))
+  const standIn = { writeText: async () => undefined, read: refuse, readText: refuse }
+  Object.defineProperty(navigator, 'clipboard', { value: standIn, configurable: true })
 }

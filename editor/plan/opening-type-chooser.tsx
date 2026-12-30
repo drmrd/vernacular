@@ -1,5 +1,6 @@
 import { type ReactElement } from 'react'
-import { type ElementType } from '../../core'
+import { builtinElementTypes, getEntry, type ElementType } from '../../core'
+import { UnknownOption } from '../design-system'
 import { useOpeningTool } from './opening-tool-context'
 import { groupedOpeningTypes, openingTypeLabel } from './opening-type-options'
 
@@ -22,6 +23,26 @@ export function OpeningOptionGroup({ label, types }: OpeningOptionGroupProps): R
         </option>
       ))}
     </optgroup>
+  )
+}
+
+interface StoredOpeningTypeOptionProps {
+  type: string
+  listed: readonly ElementType[]
+}
+
+/** The option for a stored opening type that the list leaves out, with its name when the registry holds it. */
+export function StoredOpeningTypeOption({
+  type,
+  listed,
+}: StoredOpeningTypeOptionProps): ReactElement {
+  const entry = getEntry(builtinElementTypes, type)
+  return (
+    <UnknownOption
+      value={type}
+      known={listed.some(({ id }) => id === type)}
+      label={entry && openingTypeLabel(entry)}
+    />
   )
 }
 

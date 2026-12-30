@@ -1,5 +1,5 @@
+import type { BayGrounds } from '../bay/bay-ground'
 import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
-import { convexParts } from '../geometry/convex-parts'
 import { polygonArea } from '../geometry/polygon'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
@@ -10,6 +10,7 @@ import {
   PORCH_DECK_WALL_LAP_MM,
 } from './porch-dimensions'
 import type { PorchLevels } from './porch-levels'
+import { partsOutsideBays } from './porch-parts-outside-bays'
 import { setBackCorners } from './porch-set-back-outline'
 import { columnsStandOnPiers } from './porch-supports'
 
@@ -21,7 +22,7 @@ export interface PorchDeck {
    * behind them on the open edges and just past the wall line on the attached ones.
    */
   edge: Point[]
-  /** Convex, counterclockwise parts that tile the solid deck once. */
+  /** Convex, counterclockwise parts that tile the solid deck once, less the bays that reach it. */
   parts: Point[][]
   top: number
   bottom: number
@@ -53,12 +54,17 @@ export function solidDeckEdge(porch: Porch, levels: PorchLevels): Point[] {
     : cornersOf(porch.outline)
 }
 
-export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
+/** The deck of a porch, less the ground of the given bays. */
+export function porchDeck(
+  porch: Porch,
+  levels: PorchLevels,
+  bayGrounds: BayGrounds = [],
+): PorchDeck {
   const edge = solidDeckEdge(porch, levels)
   return {
     outline: cornersOf(porch.outline),
     edge,
-    parts: convexParts(edge),
+    parts: partsOutsideBays(edge, bayGrounds),
     top: levels.deckTop,
     bottom: levels.deckBottom,
     material: porchMaterialFor(porch.deckMaterial).id,

@@ -12,6 +12,7 @@ import {
   addWall,
   createEmptyProject,
   createFloor,
+  createFurnitureInstance,
   createWall,
   roomSurfaceRef,
   type RoomSurfaceKind,
@@ -37,7 +38,14 @@ function Bridge() {
 
 const FLOOR_ID = 'g'
 
-/** One floor `g` holding a closed square of walls, which derives exactly one room. */
+const CHAIR = createFurnitureInstance({
+  id: 'chair-1',
+  assetRef: { scope: 'user', contentHash: 'chair' },
+  position: { x: 2000, y: 1500 },
+  footprint: { width: 500, depth: 500 },
+})
+
+/** One floor `g` holding a chair in a closed square of walls, which derives exactly one room. */
 function buildSquareRoomSession() {
   const project = createEmptyProject({
     name: 'T',
@@ -51,7 +59,7 @@ function buildSquareRoomSession() {
     createWall({ x: 4000, y: 3000 }, { x: 0, y: 3000 }),
     createWall({ x: 0, y: 3000 }, { x: 0, y: 0 }),
   ]
-  project.floors = [createFloor('G', { id: FLOOR_ID, walls })]
+  project.floors = [{ ...createFloor('G', { id: FLOOR_ID, walls }), furniture: [CHAIR] }]
   return createEditorSession(project)
 }
 

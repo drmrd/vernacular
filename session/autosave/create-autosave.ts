@@ -17,14 +17,25 @@ export const DEFAULT_AUTOSAVE_DELAY_MS = 500
 
 const noop = (): void => {}
 
-/** Writes a rolling autosave snapshot (the SnapshotStore write side). */
+/**
+ * Writes a rolling autosave snapshot (the SnapshotStore write side). An error it throws or a promise
+ * it rejects goes to console.error; the save of the project still runs.
+ */
 export interface SnapshotWriter {
   writeSnapshot(project: Project): Promise<void>
 }
 
-/** Prunes autosave snapshots on explicit save (the SnapshotStore prune side). */
+/** Prunes autosave snapshots after a save that worked (the SnapshotStore prune side). */
 export interface SnapshotPruner {
   prune(): Promise<void>
+}
+
+/** Frees room for a save that lacks it (the SnapshotStore release side). */
+export interface SnapshotRoom {
+  /** Removes the recovery files that protect nothing newer. */
+  releaseSpareCopies(): Promise<void>
+  /** Removes the session-start snapshot only. */
+  releaseSessionStart(): Promise<void>
 }
 
 export interface AutosaveOptions {
@@ -32,15 +43,25 @@ export interface AutosaveOptions {
   onStatusChange?: (status: AutosaveStatus) => void
 }
 
+/** What became of the recovery copy of a write. */
+export type RecoveryCopyOutcome = 'written' | 'missing'
+
 export interface AutosaveConfig extends AutosaveOptions {
   session: EditorSession
   store: ProjectStore
   projectId: string
-  snapshots?: SnapshotWriter & SnapshotPruner
+  snapshots?: SnapshotWriter & SnapshotPruner & SnapshotRoom
   /** Called each time a store save resolves, with what the save found. */
   onReport?: (report: SaveReport) => void
+  /**
+   * Called with 'written' as soon as a snapshot is written, and with 'missing' when a store save
+   * resolves whose snapshot could not be written. Not called when both fail, and never by an
+   * autosave without snapshots or one that leaves them.
+   */
+  onRecoveryCopy?: (outcome: RecoveryCopyOutcome) => void
 }
 
+/** A write stores the project also when its recovery snapshot cannot be written. */
 export interface Autosave {
   /** Cancels the wait and asks for a write now, also when nothing changed. Resolves when a write
    *  that started after this call has ended, and rejects with that write's error. */

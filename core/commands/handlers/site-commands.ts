@@ -4,9 +4,16 @@ import {
   requireGroundLevel,
   requireNorthBearing,
   requireSiteLocation,
+  requireSiteTimezone,
 } from '../../model/site-rules'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
+
+function siteWithout(site: Site, key: 'timezone' | 'gradeElevation'): Site {
+  const rebuilt: Site = { ...site }
+  delete rebuilt[key]
+  return rebuilt
+}
 
 export const SET_SITE_LOCATION = 'site/set-location'
 
@@ -67,7 +74,14 @@ export function setSiteTimezone(
 
 const setSiteTimezoneHandler: CommandHandler<Project, SetSiteTimezoneParams> = {
   apply(state, params) {
-    state.site = { ...state.site, timezone: params.timezone }
+    requireSiteTimezone(params.timezone)
+    const timezone = params.timezone.trim()
+    if (timezone !== '') {
+      state.site = { ...state.site, timezone }
+      return
+    }
+    if (state.site?.timezone === undefined) return
+    state.site = siteWithout(state.site, 'timezone')
   },
 }
 
@@ -110,9 +124,7 @@ export function clearSiteGradeElevation(): CommandOf<
 const clearSiteGradeElevationHandler: CommandHandler<Project, Record<string, never>> = {
   apply(state) {
     if (!state.site) return
-    const rebuilt: Site = { ...state.site }
-    delete rebuilt.gradeElevation
-    state.site = rebuilt
+    state.site = siteWithout(state.site, 'gradeElevation')
   },
 }
 

@@ -160,7 +160,7 @@ describe('a close of the old handle during a running restore', () => {
     const closing = opened.handle.close()
     await settle()
     gate.endOldestSave()
-    await settle()
+    await gate.untilSaveHeld()
     gate.endOldestSave()
     await settle()
     return { ...opened, gate, closing, restoring }

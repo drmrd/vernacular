@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import {
   formatArea,
   isPorchSceneNode,
@@ -9,7 +10,6 @@ import {
   type PeriodId,
   type Porch,
   type PorchContext,
-  type PorchEdge,
   type PorchParameters,
   type Project,
   preferencesForUnits,
@@ -41,6 +41,7 @@ import { PorchStepsList } from './porch-steps-list'
 import { porchStepsListProps } from './porch-steps-props'
 import { PorchSupportsGroup } from './porch-supports-group'
 import { useArmPorchTool } from './use-arm-porch-tool'
+import type { PorchFloorRef } from './use-show-floor-of-porch'
 import { useStepsPlacement } from './use-steps-placement'
 
 function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspectorProps) {
@@ -56,8 +57,8 @@ function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspecto
  * Arms the placement of an arm on the plan. A press from the keyboard also moves the focus to the
  * plan, where the arrow keys and Enter set the two corners.
  */
-function AddArmButton(): ReactElement {
-  const armTool = useArmPorchTool(ADD_PORCH_ARM_TOOL_ID)
+function AddArmButton({ porchFloorRef }: { porchFloorRef: PorchFloorRef }): ReactElement {
+  const armTool = useArmPorchTool(ADD_PORCH_ARM_TOOL_ID, porchFloorRef)
   const arm = () => armTool?.()
   const planShown = usePlanShown()
   return (
@@ -66,7 +67,8 @@ function AddArmButton(): ReactElement {
       unavailableReason={planShown ? undefined : 'Show the plan to add an arm'}
       onPointerPress={arm}
       onKeyboardPress={() => {
-        arm()
+        // The plan must have drawn the porch of another floor before it can take the focus.
+        flushSync(arm)
         focusSelectedProxy()
       }}
     />
@@ -99,7 +101,8 @@ function gutterChange(
 function PorchInspectorBody(props: PorchInspectorBodyProps) {
   const { floor, porch, period, units, site, context, dispatch, children } = props
   const { refusal, commit, press } = usePressRefusal(dispatch, [floor, porch])
-  const placement = useStepsPlacement(porch, context)
+  const porchFloorRef = { floorId: floor.id, porch }
+  const placement = useStepsPlacement(porchFloorRef, context)
   const parametersCommand = (parameters: PorchParameters) =>
     setPorchParameters(floor.id, porch.id, parameters)
   const partProps: PorchPartProps = {
@@ -108,7 +111,6 @@ function PorchInspectorBody(props: PorchInspectorBodyProps) {
     onCommit: (parameters, apply) => commit(parametersCommand(parameters), apply),
     onPress: (parameters) => press(parametersCommand(parameters)),
   }
-  const pressOutline = (outline: PorchEdge[]) => press(setPorchOutline(floor.id, porch.id, outline))
   return (
     <Stack gap="space-2">
       <PorchDeckFields
@@ -122,14 +124,14 @@ function PorchInspectorBody(props: PorchInspectorBodyProps) {
         {...partProps}
         northBearing={site?.northBearing}
         period={period}
-        onPressOutline={pressOutline}
+        onPressOutline={(outline) => press(setPorchOutline(floor.id, porch.id, outline))}
         onPressForm={(change) => press(setPorchRoofForm(floor.id, porch.id, change))}
         onChangeGutters={gutterChange(props, { commit, press })}
       />
       <PorchStepsList
         {...porchStepsListProps({ floor, porch, units, site, context, commit, press, placement })}
       />
-      <AddArmButton />
+      <AddArmButton porchFloorRef={porchFloorRef} />
       {refusal === null ? null : <PorchRefusalNotice message={refusal} />}
       <p>Area: {formatArea(porchArea(porch), preferencesForUnits(units))}</p>
       {children}

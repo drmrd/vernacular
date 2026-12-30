@@ -62,15 +62,25 @@ describe('useSceneNavigation', () => {
     expect(result.current.presetPose).toBeNull()
   })
 
-  it('takes camera control and requests the named preset when a preset is applied', () => {
+  it('requests the named preset and leaves the camera to the framing until a pose lands', () => {
     const { result } = renderHook(() => useSceneNavigation())
 
     act(() => {
       result.current.applyPreset('north')
     })
 
-    expect(result.current.userControlled).toBe(true)
+    expect(result.current.userControlled).toBe(false)
     expect(result.current.presetRequest?.preset).toBe('north')
+  })
+
+  it('takes camera control when the pose of a preset is applied', () => {
+    const { result } = renderHook(() => useSceneNavigation())
+
+    act(() => {
+      result.current.notePresetApplied(SOME_POSE)
+    })
+
+    expect(result.current.userControlled).toBe(true)
   })
 
   it('issues a fresh request nonce when the same preset is re-picked, so the camera snaps again', () => {

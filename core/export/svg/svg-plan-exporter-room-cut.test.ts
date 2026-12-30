@@ -20,9 +20,11 @@ import {
 const PROBE: Point = { x: 500, y: 500 }
 /** Half of the default wall thickness, which the frame holds outside each wall line. */
 const HALF_WALL_MM = 57
+/** The wall shapes; the room of this file that has no stack is a polygon. */
+const WALL_PATHS = /<path\b[^>]*?(\/>|><\/path>)/g
 
 describe('the SVG export of a room that no stack cuts', () => {
-  it('is the same text as before rooms could be cut', () => {
+  it('is the same text as before rooms could be cut, around one wall shape', () => {
     const expected =
       '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4314 3314" width="4314" height="3314">' +
@@ -30,17 +32,19 @@ describe('the SVG export of a room that no stack cuts', () => {
       '<polygon points="157,3157 4157,3157 4157,157 157,157" fill="#eef2f6" ' +
       'data-node-id="room:faces:wall-a:positive|wall-b:positive|wall-c:positive|wall-d:positive"/>' +
       '</g><g data-layer="walls">' +
-      '<line x1="157" y1="3157" x2="4157" y2="3157" stroke="#222222" stroke-width="114" stroke-linecap="round" data-node-id="wall:wall-a"/>' +
-      '<line x1="4157" y1="3157" x2="4157" y2="157" stroke="#222222" stroke-width="114" stroke-linecap="round" data-node-id="wall:wall-b"/>' +
-      '<line x1="4157" y1="157" x2="157" y2="157" stroke="#222222" stroke-width="114" stroke-linecap="round" data-node-id="wall:wall-c"/>' +
-      '<line x1="157" y1="157" x2="157" y2="3157" stroke="#222222" stroke-width="114" stroke-linecap="round" data-node-id="wall:wall-d"/>' +
       '</g><g data-layer="openings"></g><g data-layer="room-labels">' +
       '<text x="2157" y="1657" fill="#37414d" font-size="280" text-anchor="middle">11.2 m²</text>' +
       '</g><g data-layer="dimensions"></g></g></svg>'
 
     const { content } = new SvgPlanExporter().export(createSingleRoomProject())
 
-    expect(content).toBe(expected)
+    expect(content.replace(WALL_PATHS, '')).toBe(expected)
+    expect(content.match(WALL_PATHS)).toHaveLength(1)
+    const points = ringsOfPathData(pathDataOf(content) ?? '').flatMap((ring) => ring.points)
+    const xs = points.map((point) => point.x)
+    const ys = points.map((point) => point.y)
+    expect([Math.min(...xs), Math.min(...ys)]).toEqual([MARGIN_MM, MARGIN_MM])
+    expect([Math.max(...xs), Math.max(...ys)]).toEqual([4214, 3214])
   })
 })
 

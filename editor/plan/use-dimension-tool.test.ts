@@ -3,11 +3,15 @@ import { act, renderHook, cleanup } from '@testing-library/react'
 import { ADD_DIMENSION, type AddDimensionParams, type Point, type ProjectCommand } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { ESCAPES_OF_A_LIST, focusedList } from './focused-list-test-support'
 import { wasKeystrokeClaimed } from './keyboard-guard'
 import { useDimensionTool, type DimensionTool } from './use-dimension-tool'
 import type { Viewport } from './viewport'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  document.body.replaceChildren()
+})
 
 const VIEWPORT: Viewport = { scale: 1, offset: { x: 0, y: 0 } }
 const FLOOR_ID = 'ground'
@@ -50,10 +54,13 @@ function clickAt(click: { x: number; y: number }) {
 
 // Escape is settled once every listener on the keystroke has had its say, so the
 // press is flushed before the claim is read.
-async function pressEscape(): Promise<KeyboardEvent> {
-  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+async function pressEscape(
+  target: EventTarget = window,
+  modifiers: KeyboardEventInit = {},
+): Promise<KeyboardEvent> {
+  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, ...modifiers })
   await act(async () => {
-    window.dispatchEvent(event)
+    target.dispatchEvent(event)
   })
   return event
 }
@@ -188,4 +195,23 @@ describe('useDimensionTool drops a measurement when the active floor changes', (
       end: world(FRESH_START),
     })
   })
+})
+
+describe('useDimensionTool leaves Escape on a focused list to the list', () => {
+  it.each(ESCAPES_OF_A_LIST)(
+    'does not claim %s and keeps the half-taken measurement',
+    async (_press, modifiers) => {
+      const { dispatch, click } = mountDimensionTool()
+      click(ABANDONED)
+
+      const event = await pressEscape(focusedList(), modifiers)
+      click(FRESH_END)
+
+      expect(wasKeystrokeClaimed(event)).toBe(false)
+      expect(measurementOf(dispatch)).toMatchObject({
+        start: world(ABANDONED),
+        end: world(FRESH_END),
+      })
+    },
+  )
 })

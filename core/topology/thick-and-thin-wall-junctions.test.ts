@@ -156,6 +156,15 @@ function squareEnd(thickness: number, degrees: number): Point[] {
   return [across, { x: -across.x, y: -across.y }]
 }
 
+/** Where the faces of a wall at `degrees` cross the line of the square end of an eastward wall. */
+function onTheEndLine(thickness: number, degrees: number): Point[] {
+  const reach = thickness / 2 / Math.abs(Math.cos((degrees * Math.PI) / 180))
+  return [
+    { x: 0, y: reach },
+    { x: 0, y: -reach },
+  ]
+}
+
 describe('a thick and a thin wall that meet at a bend', () => {
   it.each([
     { first: 450, second: 100, degrees: 80 },
@@ -173,18 +182,24 @@ describe('a thick and a thin wall that meet at a bend', () => {
     },
   )
 
+  it('keep square ends at 5 degrees between 450 and 100 mm', () => {
+    const walls = bend(450, 100, 5)
+
+    expectPoints(cornersAtOrigin(walls, 'first'), squareEnd(450, 0))
+    expectPoints(cornersAtOrigin(walls, 'second'), squareEnd(100, 5))
+  })
+
   it.each([
-    { first: 450, second: 100, degrees: 5 },
     { first: THICK, second: THIN, degrees: 165 },
     { first: THICK, second: THIN, degrees: 160 },
     { first: 450, second: 100, degrees: 165 },
   ])(
-    'keep square ends at $degrees degrees between $first and $second mm',
+    'end the thinner wall on the line of the thick end at $degrees degrees between $first and $second mm',
     ({ first, second, degrees }) => {
       const walls = bend(first, second, degrees)
 
       expectPoints(cornersAtOrigin(walls, 'first'), squareEnd(first, 0))
-      expectPoints(cornersAtOrigin(walls, 'second'), squareEnd(second, degrees))
+      expectPoints(cornersAtOrigin(walls, 'second'), onTheEndLine(second, degrees))
     },
   )
 

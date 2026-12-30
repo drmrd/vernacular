@@ -8,6 +8,7 @@ related:
     decisions/ADR-0154-arris-visual-design-language,
     decisions/ADR-0106-modal-focus-trap-and-focus-restore,
     decisions/ADR-0272-a-tool-is-one-entry-in-a-tool-registry-and-its-readers-name-no-tool,
+    decisions/ADR-0328-a-key-does-one-thing-the-focus-has-a-place-to-go-and-a-field-says-what-is-in-use,
   ]
 sourceFiles:
   [
@@ -67,7 +68,7 @@ sourceFiles:
     editor/tools/use-armed-tool-keeps-selection.ts,
   ]
 status: current
-updated: 2026-12-19
+updated: 2026-12-26
 ---
 
 # ADR-0155: Adopt the keyboard and command model as a target
@@ -568,3 +569,14 @@ over it with no deferred check.
 
 Tests: `editor/plan/use-viewport-controls.test.ts` holds "does not fit when a tool claimed the key
 press" and "drops a fit that is still pending when the hook unmounts".
+
+## Update (2026-12-26): chords pass a list, a checkbox, a radio button, and a slider
+
+[[ADR-0328-a-key-does-one-thing-the-focus-has-a-place-to-go-and-a-field-says-what-is-in-use]]
+narrows the rule of 2026-12-19 for toggles, and the rule of 2026-08-17 for lists and sliders. These
+controls still own every key without a modifier, except the Escape of a toggle. A chord now goes to
+the editor: Cmd or Ctrl without Alt, with one printable character other than Space. The control keeps
+every other key with Cmd or Ctrl, such as Backspace, Delete, and the arrows. A text field keeps all
+its chords, because it has its own undo and its own clipboard. The same record says where the focus
+goes when a menu, a form, or a focused element goes away, and that a menu stops the Escape that
+closes it.

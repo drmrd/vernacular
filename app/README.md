@@ -101,6 +101,10 @@ Where things happen:
 - `use-degraded-storage-banner.ts` raises the storage banner once for each load of the page, when
   the open project lives in the tab alone or, with no project open, when the workspace does. The
   banner shows in the editor and on the Projects page, the empty page included.
+  `useRecoveryCopyNotice` (in `use-recovery-copy-notice.ts`) raises a banner when the open project
+  was saved but its recovery copy could not be written. The banner goes when a later recovery copy
+  is written or the project closes. A dismissed one returns only after a recovery copy has worked
+  and a later one fails.
 - `use-open-project.ts` is the one owner of the open project. It holds the one open document
   handle, runs the start, and runs one flow at a time through `runFlow`, which resolves `undefined`
   while the start or another flow runs. It closes the handle when its effects are cleaned up.
