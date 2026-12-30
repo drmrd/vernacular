@@ -22,7 +22,7 @@ const THE_REGISTRY = [
   ['masonry', 'Masonry'],
   ['stone', 'Stone'],
 ]
-const UNKNOWN_OPTION = 'Unknown material (invented-material)'
+const UNKNOWN_OPTION = 'Unknown (invented-material)'
 const UNKNOWN_DESCRIPTION = 'Drawn as wood'
 const UNKNOWN_AND_THE_REGISTRY = [['invented-material', UNKNOWN_OPTION], ...THE_REGISTRY]
 const NEW_DECK_DROP_MM = 600

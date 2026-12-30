@@ -51,12 +51,12 @@ export const UnknownMaterial: Story = {
     const select = materialSelectIn(canvasElement)
     const options = within(select).getAllByRole('option')
     await expect(options.map((option) => option.textContent)).toEqual([
-      'Unknown material (made-up)',
+      'Unknown (made-up)',
       'Wood',
       'Masonry',
       'Stone',
     ])
-    await expect(select).toHaveDisplayValue('Unknown material (made-up)')
+    await expect(select).toHaveDisplayValue('Unknown (made-up)')
     await expect(select).toHaveAccessibleDescription('Drawn as wood')
     await document.fonts.ready
     await expectPanelNotToScrollSideways(canvasElement)
