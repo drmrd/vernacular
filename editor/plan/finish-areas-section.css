@@ -31,16 +31,6 @@
   align-items: flex-start;
 }
 
-/* An unavailable shape stays quiet under the pointer. */
-.finish-areas__shape[aria-disabled='true']:hover {
-  background: transparent;
-  color: inherit;
-}
-
-[data-design-language='arris'] .finish-areas__shape[aria-disabled='true']:hover::before {
-  border-color: transparent;
-}
-
 .finish-areas__reason {
   display: block;
   padding-inline: var(--space-2);

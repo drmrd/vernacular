@@ -92,3 +92,14 @@
   border-width: var(--border-width-active);
   border-color: var(--color-border);
 }
+
+/* An unavailable row stays quiet under the pointer. These come last, to win over the hover
+   rules above that they tie with. */
+.ds-menu-surface__row[aria-disabled='true']:hover {
+  background: transparent;
+  color: inherit;
+}
+
+[data-design-language='arris'] .ds-menu-surface__row[aria-disabled='true']:hover::before {
+  border-color: transparent;
+}
