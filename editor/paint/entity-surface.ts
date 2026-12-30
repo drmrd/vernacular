@@ -50,8 +50,9 @@ export type PaintTargetChange =
  * clears the target too, because no inspector then shows it. A surface that already belongs to the
  * selected entity is kept, but a wall that is newly selected keeps the walls of a room that it faces
  * only when a side of it toward that room has no finish of its own. When each such side has one, the
- * wall targets the first of them. While a wall, a bay, or a room stays selected, a surface of its
- * whole story is kept too.
+ * wall targets the first of them. For a newly selected wall, an area that is only on the ceiling of a
+ * room counts as the walls of that room. While a wall, a bay, or a room stays selected, a surface of
+ * its whole story is kept too.
  */
 export function paintTargetForSelection(
   selectedIds: ReadonlySet<string>,

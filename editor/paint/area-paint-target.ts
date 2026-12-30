@@ -4,6 +4,7 @@ import {
   rawWallId,
   roomSurfaceRef,
   storyExteriorRef,
+  type FinishRegion,
   type FinishRegionScope,
   type RoomSceneNode,
   type SceneGraph,
@@ -14,6 +15,12 @@ import { isAreaOn } from './area-surface'
 import { isStoryExteriorOfWalls, type PaintTargetScene } from './outdoor-paint-target'
 
 type AreasOfProject = Pick<PaintTargetScene, 'finishRegions'>
+
+/** The area that a surface is, or nothing when it is no area of the project. */
+function areaAt(surface: SurfaceRef, { finishRegions }: AreasOfProject): FinishRegion | undefined {
+  if (surface.kind !== 'finish-region') return undefined
+  return finishRegions?.find(({ id }) => id === surface.regionId)
+}
 
 /** Whether a surface is an area of the room. A room that is open to the sky shows none. */
 export function isAreaOfRoom(
@@ -26,18 +33,10 @@ export function isAreaOfRoom(
 }
 
 /** The walls of the room that an area is in, or the surface itself when it is no area of a room. */
-export function roomWallsOfArea(
-  surface: SurfaceRef,
-  { graph, finishRegions }: PaintTargetScene,
-): SurfaceRef {
-  const scope =
-    surface.kind === 'finish-region'
-      ? finishRegions?.find(({ id }) => id === surface.regionId)?.scope
-      : undefined
-  const room =
-    scope?.kind === 'room'
-      ? graph.rooms.find(({ recordId }) => recordId === scope.roomRecordId)
-      : undefined
+export function roomWallsOfArea(surface: SurfaceRef, scene: PaintTargetScene): SurfaceRef {
+  const scope = areaAt(surface, scene)?.scope
+  if (scope?.kind !== 'room') return surface
+  const room = scene.graph.rooms.find(({ recordId }) => recordId === scope.roomRecordId)
   return room ? roomSurfaceRef('room-walls', room) : surface
 }
 
@@ -62,9 +61,8 @@ function isScopeOfWalls(
 export function isAreaOfWalls(
   surface: SurfaceRef,
   walls: readonly WallSceneNode[],
-  { finishRegions = [], ...graph }: Pick<SceneGraph, 'planGeometry'> & AreasOfProject,
+  { finishRegions, ...graph }: Pick<SceneGraph, 'planGeometry'> & AreasOfProject,
 ): boolean {
-  if (surface.kind !== 'finish-region') return false
-  const area = finishRegions.find(({ id }) => id === surface.regionId)
+  const area = areaAt(surface, { finishRegions })
   return area !== undefined && isAreaOn(area, 'walls') && isScopeOfWalls(area.scope, walls, graph)
 }
