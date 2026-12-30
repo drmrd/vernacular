@@ -28,6 +28,11 @@ related:
     decisions/ADR-0223-trim-wall-features-and-ceiling-features-in-the-public-beta,
     decisions/ADR-0218-exterior-walls-follow-the-rooms-along-the-wall,
     decisions/ADR-0230-vernacular-is-free-software-and-stays-free,
+    decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
+    decisions/ADR-0308-a-selected-room-is-finished-alone-or-with-every-room-of-its-story,
+    decisions/ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish,
+    decisions/ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line,
+    decisions/ADR-0190-strict-check-refuses-and-two-classes-of-repair,
   ]
 sourceFiles:
   [
@@ -50,17 +55,43 @@ sourceFiles:
     bridge/react/scene-selection.tsx,
     editor/plan/draw-surface-paint.ts,
     editor/plan/wall-finish-section.tsx,
+    core/model/finish-regions.ts,
+    core/commands/handlers/finish-region-commands.ts,
+    core/scene/finish-region-covers.ts,
+    core/scene/finish-region-anchors.ts,
+    core/scene/finish-region-ceiling-covers.ts,
+    core/scene/finish-region-problems.ts,
+    core/scene/scope-faces.ts,
+    core/scene/visible-wall-stretches.ts,
+    core/format/codec/finish-regions-on-each-floor.ts,
+    engine/scene/region-wall-sections.ts,
+    engine/scene/region-ceiling-sections.ts,
+    engine/scene/cut-section-by-covers.ts,
+    engine/scene-view/finish-region-covers.ts,
+    editor/paint/finish-area-shapes.ts,
+    editor/paint/ceiling-shapes.ts,
+    editor/paint/area-paint-target.ts,
+    editor/plan/finish-areas-section.tsx,
+    editor/plan/finish-area-fields.tsx,
+    editor/plan/face-diagram.tsx,
+    editor/plan/ceiling-diagram.tsx,
+    editor/plan/marked-faces.ts,
+    editor/plan/wall-face-finish.ts,
+    editor/elements/scope-areas.tsx,
+    editor/elements/areas-on-plan.ts,
+    docs/user-guide/several-finishes-on-one-wall-or-ceiling.md,
   ]
 status: current
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # ADR-0326: A finish region is a record with anchored parts that lies over the finishes of a room or of the outside of a story
 
 ## Status
 
-Current. It designs the feature of issue #1790 before any of it is built, and it widens that
-issue from cladding to the walls and ceilings of a room. It carries out decision 15 of
+Current. It was written before any of the feature of issue #1790 was built. The update of
+2026-12-29 below says what is built and where that differs. The record widens the issue from
+cladding to the walls and ceilings of a room. It carries out decision 15 of
 [[ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story]],
 which left room for cladding regions and did not design them. ADR-0296, ADR-0130, and ADR-0056
 carry dated notes that point here.
@@ -80,8 +111,7 @@ build plan is `docs/plans/2026-12-25-divide-finishes-on-walls-and-ceilings.md`.
 
 Until now a finish belonged to something whole. ADR-0296 gives a cladding to the outdoor part of
 one wall side or to a story. The interior work gives a finish to one wall side, to the walls of
-a room, and to the walls of a story (ADR-0314, which lands with #378), and to one room's floor
-and ceiling (ADR-0298, which lands with #1560).
+a room, and to the walls of a story (ADR-0314), and to one room's floor and ceiling (ADR-0298).
 
 Two statements of the owner ask for more. On 2026-12-24, about cladding: it should in principle
 be independent of walls, with several claddings on one wall, and with a cladding that does or
@@ -323,7 +353,7 @@ of a `wall-face` ref keeps `exterior` as its one value. ADR-0130 carries a dated
 one `wall-face` ref. A subdivided face is now one key for each finish region that reaches it,
 and the face keeps its own key. ADR-0056 carries a dated note.
 
-ADR-0314, which lands with #378, lists the draw order of a wall face in a room. The regions of
+ADR-0314 lists the draw order of a wall face in a room. The regions of
 the room go in front of that list. Its rule for the paint target gains the third option.
 
 ## References
@@ -332,3 +362,33 @@ the room go in front of that list. Its rule for the paint target gains the third
   one wall or ceiling", with the sources for the period practice.
 - `docs/plans/2026-12-25-divide-finishes-on-walls-and-ceilings.md`.
 - Issues #1790, #378, #379, #364, #1323.
+
+## Update, 2026-12-29: areas are built
+
+Bands, outlines, and the three kinds of ceiling part are built, with their commands, the 3D view,
+the plan, and the inspector. The `finishRegions` field came with schema version 19, revision 10.
+`docs/user-guide/several-finishes-on-one-wall-or-ceiling.md` explains the feature to users.
+
+The build differs from this record in one point:
+
+- Decision 12 offers "An area" wherever a wall takes a finish, and starts a click in the 3D view on
+  the area that was clicked. The Finish section of a bay window does neither. It has no "An area",
+  and a click on a piece of an area on a facet starts on the cladding of the story, or on a facet
+  when the story is clad. Areas do cover the facets, as decision 7 says. They are edited from a
+  wall of the room or from an outside wall of the story.
+
+Three points that this record left open came out like this:
+
+- A room that is open to the sky offers no area, since its walls take claddings and it has no
+  ceiling. Its walls are in the areas of the outside of the story.
+- With a room selected, "An area" stands after "This room" and "All rooms on this floor", and only
+  while "Surface" is on Walls or Ceiling. When the next room is selected after an area, the target
+  is the walls of that room.
+- The corners of an outline on a wall have fields and buttons. The corners of an outline on a
+  ceiling have fields, but adding and removing one takes the keys of the diagram.
+
+The section on finish regions in `docs/specs/2026-06-29-finishes-system.md` gives more detail than the
+build in two places. It puts a swatch in each row of the list, and the rows have none. It also has the
+user type the width of an accent panel, and the panel has a field for each end and none for the width.
+The section "Interior wall finishes" still says that a covering reaches the full height of the wall
+until the views draw regions, which they do now.

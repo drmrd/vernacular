@@ -25,6 +25,8 @@ related:
     decisions/ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane,
     decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
     decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
+    decisions/ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish,
+    decisions/ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story,
   ]
 sourceFiles:
   [
@@ -45,7 +47,7 @@ sourceFiles:
     editor/shell/inspector.tsx,
   ]
 status: current
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # ADR-0308: A selected room is finished alone or with every room of its story
@@ -139,3 +141,17 @@ back.
   roof. Rooms on one story often differ in finish and the planes of one roof seldom do.
 - A list of all rooms of the story in the section. Selecting a room already names it, and a long
   list would push the colors out of view.
+
+## Update (2026-12-29): walls and areas join the switches
+
+[[ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish]]
+puts the walls of a room beside its floor and its ceiling, so the "Surface" switch of decision 6 now
+reads Floor, Walls, Ceiling. A room that is open to the sky has no Walls. The rule of decision 4 for
+the ceiling holds for the walls too: when the walls of a room or of the story are the target and
+another room of that story is selected, its own walls are the target.
+
+[[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]]
+adds "An area" to "Applies to" while "Surface" is on Walls or Ceiling. When an area inside a room is the
+target and another room is selected, that room starts on its walls. Decision 3 still holds for
+the finish of a ceiling. The outline of an area on a ceiling is drawn on the plan as a dashed line while
+that area is the target, so a user can see its place but not its color.

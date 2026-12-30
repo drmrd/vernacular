@@ -31,6 +31,9 @@ related:
     decisions/ADR-0178-schema-version-and-revision,
     decisions/ADR-0006-registry-pattern,
     decisions/ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line,
+    decisions/ADR-0310-an-opening-has-a-sill-setting-and-a-lintel-setting-and-masonry-cladding-makes-them-stone,
+    decisions/ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish,
+    decisions/ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story,
   ]
 sourceFiles:
   [
@@ -71,9 +74,13 @@ sourceFiles:
     bridge/selection/selection-store.ts,
     editor/paint/color-picker.tsx,
     editor/paint/pattern-picker.tsx,
+    core/registries/brick-sizes.ts,
+    editor/paint/brick-size-fields.tsx,
+    editor/elements/bay/bay-finish-section.tsx,
+    editor/plan/marked-faces.ts,
   ]
 status: current
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # ADR-0296: A cladding is a finish on the outdoor faces of a wall, with one default for each story
@@ -660,3 +667,20 @@ Read on 24 December 2026. The quotes are in the "Sources" list of the spec secti
 ADR-0314 gives the walls of a room, and those of all rooms of a story, a finish. A stretch of a wall
 side toward a room draws its whole-side entry, then the walls of its room, then the walls of its
 story. The list of an outdoor face does not change, and no finish of a room reaches it.
+
+## Update, 2026-12-29: the rest of the list is built
+
+Everything under "Not built yet" in the update of 2026-12-27 is built now:
+
+- The size of the brick is a field of its own, with the named sizes and a custom one. It came with schema
+  version 19, revision 11.
+- An outdoor face lights up under the pointer on the plan while its wall is selected.
+- A bay window and a chimney stack have a Finish section, and the Finish section of a roof lists its gable
+  walls. A facet therefore has the control that the consequences above say it lacks.
+
+Decision 15 is built as ADR-0326 designs it. The areas of a story come before the list of decision 3.
+
+[[ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish]]
+replaces two rows of the table in decision 5, for a wall that faces a room. A click on a face toward a
+room starts on all walls of that room. So does selecting a wall with no outdoor face on the plan. In both
+cases a side with a finish of its own starts on that side. The row for a bay with no outdoor face stands.

@@ -10,7 +10,9 @@ related:
     decisions/ADR-0159-plan-ink-weight-hierarchy,
     decisions/ADR-0056-surface-paint-selection-and-treatments,
     decisions/ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings,
-    decisions/ADR-0320-an-opening-keeps-its-place-when-its-wall-changes-and-a-wall-is-solid-where-it-is-drawn,
+    decisions/ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn,
+    decisions/ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish,
+    decisions/ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story,
   ]
 sourceFiles:
   [
@@ -26,9 +28,13 @@ sourceFiles:
     core/topology/wall-footprint.ts,
     core/topology/wall-face-offsets.ts,
     core/geometry/wall-face.ts,
+    editor/plan/wall-face-strips.ts,
+    editor/plan/marked-faces.ts,
+    editor/plan/wall-face-finish.ts,
+    editor/elements/bay/bay-finish-section.tsx,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # ADR-0315: The plan draws the finish of a wall face as a strip beside its face line
@@ -82,7 +88,7 @@ A jamb that is nearer to an inside corner than the reach of the strip cuts throu
 the stub of wall beside it keeps the part of the strip on its side.
 
 The footprint of a wall decides how the strip ends, by the rules of
-[[ADR-0320-an-opening-keeps-its-place-when-its-wall-changes-and-a-wall-is-solid-where-it-is-drawn]].
+[[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]].
 Both lines of the strip take the decision from the face. Judged by itself, the outer line could pass
 a miter limit that the face fails, and the strip would paint a wedge over the masonry.
 
@@ -199,3 +205,19 @@ ADR-0296 stands on both. The strip is one flat color, also for a brick bond.
   lookup, by place along a side.
 - A click on the plan still selects a bay as a whole. A facet is chosen in the inspector or in
   the 3D view.
+
+## Update, 2026-12-29: an edge can show more than one finish
+
+Two later records change what decision 2 says about an edge.
+
+- [[ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish]]
+  gives a stretch toward a room a list of its own: the entry of the whole side, then the walls of the
+  room, then the walls of the story. Decision 2 knew only the first.
+- [[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]]
+  lets an area cover part of a face. The strip shows the finish at 1200 mm above the floor and is divided
+  where an area begins or ends at that height. One question for each edge is therefore no longer enough
+  on a face that an area reaches.
+
+The marks of decision 3 also stand beside the walls of a room, the walls of a story, and an area while
+one of them is the target. The mark of an area runs along its walls whatever its height, and before it has
+a finish.

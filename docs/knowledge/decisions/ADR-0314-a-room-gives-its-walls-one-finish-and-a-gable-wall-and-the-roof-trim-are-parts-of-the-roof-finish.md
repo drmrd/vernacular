@@ -28,6 +28,10 @@ related:
     decisions/ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture,
     decisions/ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane,
     decisions/ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story,
+    decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
+    decisions/ADR-0308-a-selected-room-is-finished-alone-or-with-every-room-of-its-story,
+    decisions/ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line,
+    decisions/ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story,
   ]
 sourceFiles:
   [
@@ -41,6 +45,8 @@ sourceFiles:
     editor/plan/room-finish-section.tsx,
     editor/elements/roof/roof-finish-section.tsx,
     editor/paint/entity-surface.ts,
+    core/scene/indoor-faces.ts,
+    core/registries/interior-wall-coverings.ts,
   ]
 status: current
 updated: 2026-12-29
@@ -195,3 +201,22 @@ on the inside face would be mirrored, and stripes would not meet those of the wa
 - `docs/plans/2026-12-24-finish-interior-walls-gables-and-trim.md`.
 - `docs/specs/2026-06-29-finishes-system.md`, "Interior wall finishes".
 - Issues #378 and #1616.
+
+## Update, 2026-12-29: built, and the list of a wall has areas in front
+
+The decisions are built. The two forms of paint key came with schema version 19, revision 12.
+
+[[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]]
+adds areas, which are parts of the walls or the ceiling of a room with their own finish. Three
+decisions here gain from it:
+
+- The areas that cover a piece of a wall come before the whole list of decision 4.
+- "An area" is the last option of "Applies to" in decisions 6 and 7, for the walls and the ceiling of
+  a room.
+- A click on a piece that an area draws starts on that area, and not on the walls of the room.
+
+A record that has an area stays, also when the last finish of its room goes.
+
+The band in which the plan draws a covering is the strip of
+[[ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line]].
+It shows the finish at 1200 mm above the floor.
