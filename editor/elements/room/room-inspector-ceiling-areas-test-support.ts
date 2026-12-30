@@ -91,9 +91,31 @@ export const roomNorthOfAThinWall = (): Project =>
     { ...wall('across', { x: 0, y: 0 }, { x: 5000, y: 2000 }), thickness: 50 },
   ])
 
-/** The inspector with the room selected and "An area" chosen for its ceiling. */
-export async function renderOnCeilingAreas(project: Project = plainRoom()) {
-  const rendered = renderWithRoomSelected(project)
+/**
+ * A house 6000 by 4000 mm with a south wall 450 mm thick and two walls 50 mm thick that cross its
+ * south-west corner, so that they leave a sliver of a room there.
+ */
+export const sliverHouse = (): Project => {
+  const [south, ...others] = loopWalls({
+    south: { x: 0, y: 0 },
+    east: { x: 6000, y: 0 },
+    north: { x: 6000, y: 4000 },
+    west: { x: 0, y: 4000 },
+  })
+  return roomOf([
+    { ...south!, thickness: 450 },
+    ...others,
+    { ...wall('long', { x: 0, y: 0 }, { x: 6000, y: 600 }), thickness: 50 },
+    { ...wall('cross', { x: 5000, y: 4000 }, { x: 500, y: 0 }), thickness: 50 },
+  ])
+}
+/** A point that only the sliver of the sliver house holds. */
+export const IN_THE_SLIVER: Point = { x: 650, y: 150 }
+
+/** The inspector with the room selected and "An area" chosen for its ceiling. A project with more
+ *  rooms than one takes a point that picks the room. */
+export async function renderOnCeilingAreas(project: Project = plainRoom(), at?: Point) {
+  const rendered = renderWithRoomSelected(project, { at })
   await click(button('Ceiling'))
   await click(button('An area'))
   return rendered
