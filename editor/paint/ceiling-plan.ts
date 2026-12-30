@@ -23,7 +23,7 @@ export interface CeilingWall extends PlanEdge {
 export interface CeilingPlan {
   /** The faces around the room, counterclockwise. */
   outline: readonly Point[]
-  /** The rings of walls inside the room. */
+  /** The outer faces of the walls around each room inside the room. */
   holes: readonly (readonly Point[])[]
   /** The walls of the room, in the order of its scope. */
   walls: readonly CeilingWall[]
