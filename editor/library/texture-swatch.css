@@ -7,15 +7,6 @@
   text-align: start;
 }
 
-.texture-swatch[aria-disabled='true']:hover {
-  background: transparent;
-  color: inherit;
-}
-
-[data-design-language='arris'] .texture-swatch[aria-disabled='true']:hover::before {
-  border-color: transparent;
-}
-
 /* The chosen finish reads without color alone: an indicator ring around the tile and
    a heavier name. */
 .texture-swatch[aria-pressed='true'] .texture-swatch__image {
