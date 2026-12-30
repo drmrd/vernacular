@@ -164,7 +164,7 @@ function holdsAreas({ kind }: SurfaceRef): boolean {
  * gives way to the shown one, because "Apply texture" writes to the active surface. The walls of a
  * room do too, and the room now along the same stretch takes their place. An active area is on the
  * side of the room or the story that it lies on, and that whole takes the place of an area that is
- * gone.
+ * gone or that is only on the ceiling.
  */
 export function useWallFaceOption(
   wallId: string,

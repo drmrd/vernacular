@@ -136,10 +136,10 @@ export function isFacetFaceOfBay(surface: SurfaceRef, bayId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId.startsWith(facetWallIdPrefix(bayId))
 }
 
-/** A newly selected wall keeps either of its faces, and an area of a room that it faces or of its
- *  outside. When the walls of a room that it faces are the target, its target stays toward that room.
- *  Otherwise its target is outdoors, or indoors when it has no outdoor face, or its left face when it
- *  has neither. */
+/** A newly selected wall keeps either of its faces, and an area with a part on the walls of a room
+ *  that it faces or on its outside. When the walls of a room that it faces are the target, its target
+ *  stays toward that room. Otherwise its target is outdoors, or indoors when it has no outdoor face,
+ *  or its left face when it has neither. */
 function wallPaintTarget(
   wallId: string,
   active: SurfaceRef | null,
@@ -249,10 +249,10 @@ type SurfaceOwnerGraph = Pick<SceneGraph, 'walls' | 'rooms' | 'planGeometry'> &
  * Whether a surface belongs to the one selected wall, room, bay, or roof. A room has the surfaces
  * that `isSurfaceOfRoom` says. A bay owns both faces of each of its facets. A wall also has the walls
  * of each room that it faces, and a wall or bay that stands outdoors also has the outside of its
- * story. A wall has the areas of those rooms and of that outside too. A roof owns the sides of the
- * gable walls that it draws, but not its planes or its trim. An empty or multiple selection, any other
- * entity, a wall or room that the scene graph no longer holds, and a facet that the scene graph does
- * not hold (as for a bay that does not fit) own no surface.
+ * story. A wall also has the areas of those rooms and of that outside that have a part on the walls.
+ * A roof owns the sides of the gable walls that it draws, but not its planes or its trim. An empty or
+ * multiple selection, any other entity, a wall or room that the scene graph no longer holds, and a
+ * facet that the scene graph does not hold (as for a bay that does not fit) own no surface.
  */
 export function isSurfaceOfSelection(
   surface: SurfaceRef,
