@@ -172,7 +172,7 @@ describe('the points of a ceiling on the facets of a bay whose type changes', ()
     },
   )
 
-  it('put only the corner that has no place past the last facet', () => {
+  it('put only the corner that has no place past the last facet when fewer than three corners would stay', () => {
     const corners = (second: number): FinishRegion =>
       ceilingArea({
         kind: 'ceiling-outline',
