@@ -117,7 +117,7 @@ describe('an area of a wall that loses its last wall part', () => {
     await addShape('Wrap onto the ceiling')
     const room = roomNodeAt(session.getProject(), { x: 2500, y: 2000 })
 
-    await click(button('Part 1, band'))
+    await click(button('Part 1, a band on the walls'))
     await click(button('Remove this part'))
 
     expect(onlyRegion(session.getProject()).parts).toHaveLength(1)
