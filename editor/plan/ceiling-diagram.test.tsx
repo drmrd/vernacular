@@ -7,6 +7,7 @@ import {
   outlineCornersOf,
   placesOf,
   renderOnCeilingAreas,
+  roomAroundARoom,
 } from '../elements/room/room-inspector-ceiling-areas-test-support'
 import { keyOn, undo } from '../elements/wall/wall-inspector-area-diagram-test-support'
 import { addShape } from '../elements/wall/wall-inspector-areas-test-support'
@@ -44,6 +45,29 @@ function firstCorner(session: EditorSession) {
   const [place] = placesOf(session, [stored!])
   return { wallId: stored!.wallId, x: place!.x, y: place!.y }
 }
+
+/** The corners of each closed ring of a drawn path, as the path writes them. */
+function ringsOf(className: string): string[][] {
+  const drawing = screen.getByRole('application', { name: /ceiling/i })
+  const path = drawing.querySelector(`.${className}`)!.getAttribute('d')!
+  return path
+    .split('Z')
+    .filter((ring) => ring !== '')
+    .map((ring) => ring.slice(1).split('L'))
+}
+
+describe('the diagram of a ceiling around another room', () => {
+  it('ends the room and its areas at the outer faces of the walls inside', async () => {
+    await renderOnCeilingAreas(roomAroundARoom())
+    await addShape('Panel')
+
+    // The drawing starts at the inner corner of the outer walls, 50 mm in, and y runs down.
+    const outerFaces = ['2400 2000', '3900 2000', '3900 900', '2400 900']
+    const [, inside] = ringsOf('face-diagram__room')
+    expect(new Set(inside)).toEqual(new Set(outerFaces))
+    expect(ringsOf('face-diagram__edges').flat()).toEqual(expect.arrayContaining(outerFaces))
+  })
+})
 
 describe('the diagram of a border', () => {
   it.each([
