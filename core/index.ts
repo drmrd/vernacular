@@ -722,6 +722,7 @@ export {
   faceExtent,
   finishRegionFaces,
   isSameFace,
+  outlineProblem,
   PLAN_FINISH_HEIGHT_MM,
   wallFaceCovers,
 } from './scene/finish-region-covers'

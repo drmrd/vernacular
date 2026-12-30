@@ -4,6 +4,7 @@ import {
   leftNormal,
   lineIntersection,
   midpoint,
+  outlineProblem,
   pointOnSegment,
   ringEdges,
   shift,
@@ -21,6 +22,9 @@ const BORDER_DEPTH_MM = 450
 const PANEL_INSET_MM = 600
 /** A room too narrow for the inset has the panel in the middle third of its width. */
 const NARROW_ROOM_PARTS = 3
+/** A panel that crosses itself is tried again at two thirds of its inset. */
+const INSET_DIVISOR_PER_TRY = 1.5
+const PANEL_TRIES = 6
 const FEWEST_SIDES = 3
 
 /** A line straight across the room from the middle of its first wall. */
@@ -96,12 +100,18 @@ function sidesWithRoom(sides: readonly PanelSide[]): readonly PanelSide[] {
     : sides
 }
 
+/** A corner as the panel stores it, and its place in the plan. */
+interface PanelCorner {
+  stored: CeilingPoint
+  place: Point
+}
+
 /** The corner of the panel between two of its sides, measured along the wall of one of them. */
 function panelCorner(
   before: PanelSide,
   after: PanelSide,
   { walls, inMm }: { walls: readonly CeilingWall[]; inMm: number },
-): CeilingPoint[] {
+): PanelCorner[] {
   const place = crossingOf(before, after)
   const corner = after.edge.from
   const isStraight = pointOnSegment(corner, before.edge.from, after.edge.to, LENGTH_TOLERANCE_MM)
@@ -112,18 +122,26 @@ function panelCorner(
   const from = (wall.face.side === 'left') === (wall === next) ? 'start' : 'end'
   const [near, far] = wall === next ? [wall.from, wall.to] : [wall.to, wall.from]
   const mm = dot(subtract(place, near), unit(subtract(far, near)))
-  return [{ ...wall.face, along: { from, mm }, inMm }]
+  return [{ stored: { ...wall.face, along: { from, mm }, inMm }, place }]
 }
 
-/** The outline of the room, moved in from its walls. */
-function panel({ outline, walls }: CeilingPlan): FinishRegionPart[] {
-  const edges = ringEdges(outline)
-  const inMm = insetOfPanel(edges)
-  const sides = sidesWithRoom(edges.map((edge) => sideOfPanel(edge, inMm)))
-  const corners = sides.flatMap((after, index) =>
+function cornersOfPanel({ outline, walls }: CeilingPlan, inMm: number): PanelCorner[] {
+  const sides = sidesWithRoom(ringEdges(outline).map((edge) => sideOfPanel(edge, inMm)))
+  return sides.flatMap((after, index) =>
     panelCorner(sides.at(index - 1) as PanelSide, after, { walls, inMm }),
   )
-  return [{ kind: 'ceiling-outline', corners }]
+}
+
+/** The outline of the room, moved in from its walls as far as it fits. None where no try fits. */
+function panel(ceiling: CeilingPlan): FinishRegionPart[] {
+  const firstInsetMm = insetOfPanel(ringEdges(ceiling.outline))
+  for (let failedTries = 0; failedTries < PANEL_TRIES; failedTries += 1) {
+    const corners = cornersOfPanel(ceiling, firstInsetMm / INSET_DIVISOR_PER_TRY ** failedTries)
+    if (outlineProblem(corners.map(({ place }) => place)) === undefined) {
+      return [{ kind: 'ceiling-outline', corners: corners.map(({ stored }) => stored) }]
+    }
+  }
+  return []
 }
 
 const onCeiling =
