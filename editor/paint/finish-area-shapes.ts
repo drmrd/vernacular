@@ -50,6 +50,8 @@ export interface StartingShape {
   parts: (context: ShapeContext) => FinishRegionPart[]
   /** The parts that it adds to an area, where they differ from those of a new one. */
   addedParts?: (context: ShapeContext) => FinishRegionPart[]
+  /** Why the shape cannot be made here, which makes its menu entry unavailable. */
+  unavailableReason?: string | undefined
 }
 
 const WAINSCOT_HEIGHT_MM = 900
@@ -62,6 +64,8 @@ const WRAP_CEILING_DEPTH_MM = 600
 const BASE_HEIGHT_MM = 900
 const BAND_BELOW_TOP_DEPTH_MM = 300
 const CUSTOM_SHAPE_MARGIN_MM = 600
+
+const NO_PLACE_REASON = 'The walls here leave no place for this shape.'
 
 export type Band = Extract<FinishRegionPart, { kind: 'band' }>
 export type Outline = Extract<FinishRegionPart, { kind: 'outline' }>
@@ -254,6 +258,13 @@ const SHAPES = {
 /** The shapes that a new area or a new part of one can start as on a surface. */
 export function startingShapes(on: keyof typeof SHAPES): StartingShape[] {
   return [...SHAPES[on]]
+}
+
+/** The same shapes, each that makes no part in the context with the reason. */
+export function shapesIn(shapes: readonly StartingShape[], context: ShapeContext): StartingShape[] {
+  return shapes.map((shape) =>
+    shape.parts(context).length > 0 ? shape : { ...shape, unavailableReason: NO_PLACE_REASON },
+  )
 }
 
 /** What the interface calls an area, also one whose name the user has emptied. */
