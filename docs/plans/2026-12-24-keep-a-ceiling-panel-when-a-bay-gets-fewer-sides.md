@@ -21,7 +21,7 @@
 ## Decisions taken
 
 1. A corner with no place leaves while three or more stay. With fewer, every corner stays: those with a place move, the others name facet `now`, as today. The user loses no corner, the area reads "not drawn", and the hint counts it.
-2. A corner that names a missing facet from an earlier change has no place either, so it leaves by the same rule.
+2. A corner that names a missing facet from an earlier change has no place either, so it leaves by the same rule, also when the bay gains facets. Otherwise one such corner would keep the outline undrawn after the user repairs another.
 3. The hint counts an area when the change leaves it with no drawn part, as "not drawn" in the list of areas does. It counts by facet names, without deriving the scene.
 4. "Number of facets" gets no hint here. It needs one for paint and areas together.
 
@@ -38,6 +38,7 @@
   4. Exactly three stay: south, 1, 0, 3, east to box gives south, 0, east, drawn.
   5. Two would stay: south, 1, 0, 3 to box gives south, 3, 0, 3, with the problem `wall-not-in-scope`.
   6. One undo after case 1 (box), case 2, and case 5 gives a project equal to the copy from before. Box and back to a bow, without undo: eight corners, on facets 0, 2, 4, drawn.
+  7. A box bay (`sampleBoxBay({ side: 'negative' })`) whose panel has a corner on facet 3, which is not there: south, 3, 0, east, north (both facet corners at 87 along), to a bow window gives south, 0, east, north. Before, the problem is `wall-not-in-scope`; after, there is none and the panel is drawn (16.18 m2). Code that drops corners only when the bay loses facets fails here.
 - **Sweeps and fixtures:** none.
 - **GREEN approach:** before the `map` in the `ceiling-outline` case, filter the corners that have a place (`movedWallId` does not give facet `now` of the bay), and use the filtered list when it has at least `MINIMUM_CORNERS`, else `part.corners`. Export that constant from `core/scene/finish-region-covers.ts` only in the refactor step; a local constant serves GREEN.
 - **Checks:** both test files, `set-bay*finish-areas*`, typecheck, eslint and prettier on the changed files.
@@ -50,15 +51,15 @@
 - **Implementer may touch:** `core/bay/bay-facet-areas.ts`, `core/index.ts` (the export), `editor/elements/bay/use-bay-type-change.ts`.
 - **Public signature:** `areasNoLongerDrawn(project: Readonly<Pick<Project, 'floors' | 'finishRegions'>>, bay: Bay, typeId: string): number`, exported by `core/index.ts`; it changes nothing. The editor test renders as `bay-inspector-type-paint-message.test.tsx` does, with `finishRegions` in the project (`exteriorScope(HOUSE_FLOOR_ID)` from `core/commands/testing/finish-region-fixture.ts`).
 - **RED cases, core** (bow of five to box unless said):
-  1. Counts 1 each: an outline on facet 1; a band with spans on 1 and 3 only; a `ceiling-side` with one end on 1; a ceiling outline that falls under three corners; an area with outlines on 1 and 3. Two such areas count 2.
-  2. Counts 0 each: the panel of cycle 1; an outline on 0, 2, or 4; a band on `south` and 1; a band on all walls without 1; an area with an outline on 1 and one on `south`; an outline on facet 5, which was not there before; an outline on facet 1 of `bay-2`.
-  3. Counts 0: canted to box, box to bow, no `finishRegions`, two bays with one id. The project stays equal to its copy.
+  1. Counts 1 each: an outline on facet 1; a band with spans on 1 and 3 only; a band with spans on 1 and on 5, which was not there before; a `ceiling-side` of two lines, where one line has one end on 1 and the other line stands on drawn walls only, once with the `from` end and once with the `to` end; a ceiling outline that falls under three corners; an area with outlines on 1 and 3; an area with outlines on 5, which was not there before, and on 1. Two such areas count 2.
+  2. Counts 0 each: the panel of cycle 1; an outline on 0, 2, or 4; a band on `south` and 1; a band on all walls without 1; an area with an outline on 1 and one on `south`; an outline on facet 5, which was not there before; an outline on facet 4 of `bay-2`, which is past the three facets of the box bay.
+  3. Counts 0: canted to box, box to bow, no `finishRegions`, two bays with one id (`bay-1` on the ground floor and on the upper floor) with an outline on facet 4. The project stays equal to its copy.
 - **RED cases, editor** (outlines outdoors, "Box bay" chosen; the text has the `status` role and describes "Type"):
   1. One area: `1 finish area is no longer drawn because the bay has fewer facets now.` Two: `2 finish areas are no longer drawn because the bay has fewer facets now.`
   2. Paint lost on two facets and one area: `The paint of 2 facets was removed and 1 finish area is no longer drawn because the bay has fewer facets now.`, as the only status line with text.
   3. Undo, and a refused choice (`width: 1500, depth: 740` to "Canted bay"), show no such text.
 - **Sweeps and fixtures:** none. The paint message tests stay green without an edit.
-- **GREEN approach:** compute the moved regions with `finishRegionsAfterReshape`, `convertedToBayType`, and `facetsAtThePlaceOf`. Count the regions of which every part is lost at `now` and not every part was at `was`. A part is lost when its `outline`, any end of a line, any corner, or every span of a chosen run names a facet of the bay past the count; a run `all` never is. In the hook, count both before the command, join the clauses that apply with " and ", and end with " because the bay has fewer facets now.".
+- **GREEN approach:** return 0 first when `isIdOfTwoBays(project.floors, bay.id)`, as `facetsLosingPaint` does: the command then moves nothing, and an outline on facet 4 would count as lost. Compute the moved regions with `finishRegionsAfterReshape`, `convertedToBayType`, and `facetsAtThePlaceOf`. Count the regions of which every part is lost at `now` and not every part was at `was`. A part is lost when its `outline`, any end of a line, any corner, or every span of a chosen run names a facet of the bay past the count; a run `all` never is. In the hook, count both before the command, join the clauses that apply with " and ", and end with " because the bay has fewer facets now.".
 - **Checks:** both new files, `bay-inspector-type-paint-message`, `bay-inspector-status-lines`, `facets-losing-paint`, the files of cycle 1, typecheck, eslint and prettier.
 - **Commits:** `test: expect the bay type hint to count finish areas that are no longer drawn`, then `fix: say how many finish areas a new bay type leaves undrawn`.
 - [ ] RED, GREEN, BLUE

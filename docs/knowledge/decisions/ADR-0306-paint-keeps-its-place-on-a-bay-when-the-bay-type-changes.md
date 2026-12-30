@@ -119,9 +119,11 @@ the default window, and a change between a canted and a box bay keeps all three.
      picks another. A later change of the bay never gives such a part a facet.
    - A corner of a ceiling outline that has no place leaves the outline, as long as three or more
      corners stay. The panel of a room with a bow of five has a corner on each facet, and on a box
-     bay it is drawn through the corners of the first, middle, and last. Where fewer than three would
-     stay, no corner leaves. Those with no place name the first facet number that the bay does not
-     have, and the inspector offers another wall for each of them.
+     bay it is drawn through the corners of the first, middle, and last. A corner that names a facet
+     lost in an earlier change has no place either, so it leaves by the same rule, also when the bay
+     gains facets. Where fewer than three would stay, no corner leaves. Those with no place name the
+     first facet number that the bay does not have, and the inspector offers another wall for each of
+     them.
    - The hint of decision 5 also counts the areas that the change leaves with no drawn part. It reads
      "1 finish area is no longer drawn because the bay has fewer facets now." With lost paint it stays
      one sentence: "The paint of 2 facets was removed and 1 finish area is no longer drawn because the
@@ -129,8 +131,9 @@ the default window, and a change between a canted and a box bay keeps all three.
      outdoors. One that still has a drawn part is not counted. Its own inspector names the lost part.
    - Nothing else about the area changes: its id, name, scope, finish, extensions, its place in the
      list, and the number, order, and kinds of its parts.
-   - Where two bays share one id, no area changes, for the reason in decision 8. No area changes
-     either when the bay has as many facets as before, even if a list names a facet that is not there.
+   - Where two bays share one id, no area changes, for the reason in decision 8, and the hint counts
+     none. No area changes either when the bay has as many facets as before, even if a list names a
+     facet that is not there.
 
 Paint keys keep their form. There is no new field and no schema revision.
 
