@@ -35,11 +35,19 @@ export interface FinishAreaPartsProps {
   focusAfterChange: (controls: readonly string[]) => void
 }
 
-/* eslint-disable @typescript-eslint/naming-convention -- the keys are kinds of scope, which are data. */
+/* eslint-disable @typescript-eslint/naming-convention -- the keys are kinds of scope and of part,
+   which are data. */
 const LOST_WALL_LINES: Record<FinishRegionScope['kind'], string> = {
   room: 'This part names a wall that is not in this room, so it is not drawn there.',
   'story-exterior':
     'This part names a wall that has no outside face on this story, so it is not drawn there.',
+}
+const PART_WORDS: Record<FinishRegionPart['kind'], string> = {
+  band: 'a band on the walls',
+  outline: 'a shape on a wall',
+  'ceiling-band': 'a strip on the ceiling',
+  'ceiling-side': 'a side of the ceiling',
+  'ceiling-outline': 'a panel on the ceiling',
 }
 /* eslint-enable @typescript-eslint/naming-convention */
 
@@ -70,7 +78,7 @@ function PartChoice({
         <Button
           key={index}
           className="finish-areas__part"
-          aria-label={`Part ${index + 1}, ${kind}`}
+          aria-label={`Part ${index + 1}, ${PART_WORDS[kind]}`}
           aria-pressed={index === chosen}
           data-area-control={partControl(index)}
           onClick={() => onChoose(index)}
