@@ -10,6 +10,7 @@ import {
   EAST,
   LOST,
   NORTH,
+  SOUTH,
   WALLS,
   WEST,
 } from './finish-areas-section-fixtures-test-support'
@@ -37,6 +38,25 @@ const TRIANGLE = [
   corner(['start', 0], ['top', 0]),
 ]
 
+const BY_THE_SOUTH_WALL = { ...SOUTH, along: { from: 'start', mm: 600 }, inMm: 900 } as const
+const BY_THE_NORTH_WALL = { ...NORTH, along: { from: 'start', mm: 600 }, inMm: 900 } as const
+
+/* eslint-disable @typescript-eslint/naming-convention -- the keys are kinds of part, which are data. */
+const ONE_PART_OF_EACH_KIND = {
+  band: LOWER,
+  outline: outlineOn(NORTH, TRIANGLE),
+  'ceiling-band': { kind: 'ceiling-band', run: { kind: 'all' }, depthMm: 600 },
+  'ceiling-side': {
+    kind: 'ceiling-side',
+    lines: [{ from: BY_THE_SOUTH_WALL, to: BY_THE_NORTH_WALL }],
+  },
+  'ceiling-outline': {
+    kind: 'ceiling-outline',
+    corners: [BY_THE_SOUTH_WALL, BY_THE_NORTH_WALL, { ...WEST, along: { from: 'center', mm: 0 } }],
+  },
+} satisfies Record<FinishRegionPart['kind'], FinishRegionPart>
+/* eslint-enable @typescript-eslint/naming-convention */
+
 /** An area with these parts, and a wall that is not in the scope for each part that is named. */
 function areaWith(
   parts: readonly FinishRegionPart[],
@@ -56,7 +76,7 @@ function partsShown() {
 }
 
 const partButton = (number: number) =>
-  partsShown().getByRole('button', { name: `Part ${String(number)}, band` })
+  partsShown().getByRole('button', { name: `Part ${String(number)}, a band on the walls` })
 
 const heightField = (label: 'From' | 'To') =>
   screen.getByRole<HTMLInputElement>('textbox', { name: label })
@@ -108,6 +128,23 @@ describe('an area with two parts', () => {
 
     const changed = { ...UPPER, top: { from: 'bottom', mm: 2000 } }
     expect(onUpdate).toHaveBeenLastCalledWith('dado', { parts: [LOWER, changed] })
+  })
+})
+
+describe('the name of a part button', () => {
+  it('says in plain words what the part is, while the button shows its number', () => {
+    renderAreas({ areas: [areaWith(Object.values(ONE_PART_OF_EACH_KIND))] })
+
+    const buttons = partsShown().getAllByRole('button')
+    const named = (name: string) => partsShown().getByRole('button', { name })
+    expect(buttons).toEqual([
+      named('Part 1, a band on the walls'),
+      named('Part 2, a shape on a wall'),
+      named('Part 3, a strip on the ceiling'),
+      named('Part 4, a side of the ceiling'),
+      named('Part 5, a panel on the ceiling'),
+    ])
+    expect(buttons.map((one) => one.textContent)).toEqual(['1', '2', '3', '4', '5'])
   })
 })
 

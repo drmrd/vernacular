@@ -69,7 +69,7 @@ const partGroup = () => screen.queryByRole('group', { name: 'Part' })
 
 const partButton = (number: number) =>
   within(screen.getByRole('group', { name: 'Part' })).getByRole('button', {
-    name: `Part ${String(number)}, band`,
+    name: `Part ${String(number)}, a band on the walls`,
   })
 
 /** The group holds this many parts, and only the one with this number is pressed. */

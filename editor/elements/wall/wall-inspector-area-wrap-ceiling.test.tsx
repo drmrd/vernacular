@@ -108,7 +108,7 @@ describe('a custom shape on a wall with a strip of the ceiling added', () => {
   it('keeps the diagram of the shape, where a key still moves a corner', async () => {
     const { session } = await withBothParts()
     const before = outlineAndCeiling(session)
-    await click(button('Part 1, outline'))
+    await click(button('Part 1, a shape on a wall'))
 
     await keyOn(cornerHandle(1), '{ArrowRight}')
 

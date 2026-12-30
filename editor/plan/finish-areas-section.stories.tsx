@@ -188,7 +188,7 @@ export const PartsOnALostWall: Story = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
 
-    const second = screen.getByRole('button', { name: 'Part 2, band' })
+    const second = screen.getByRole('button', { name: 'Part 2, a band on the walls' })
     await userEvent.click(second)
 
     await expect(second).toHaveAttribute('aria-pressed', 'true')
