@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { act, screen } from '@testing-library/react'
-import { roomSurfaceRef, surfaceKey, type Point, type Project } from '../../../core'
+import {
+  colorFromHex,
+  roomSurfaceRef,
+  solidTreatment,
+  surfaceKey,
+  type Point,
+  type Project,
+  type SurfaceRef,
+} from '../../../core'
 import {
   LEFT_POINT,
   PARTITION_WALL_ID,
@@ -9,6 +17,7 @@ import {
   twoRoomProject,
 } from '../../../core/commands/testing/room-finish-fixtures'
 import { elementRefOf } from '../../../core/elements/element-ref-test-support'
+import { THIS_WALL } from '../../plan/indoor-wall-test-support'
 import { installFakeClock } from '../../plan/live-field-test-support'
 import { PALETTE_COLOR } from '../../plan/room-finish-section-fixtures-test-support'
 import { button } from '../../plan/room-finish-section-test-support'
@@ -19,6 +28,21 @@ import { renderWithRoomSelected } from '../room/room-inspector-walls-test-suppor
 import { addShape, AN_AREA, chooseAnArea, renderWalls } from './wall-inspector-areas-test-support'
 
 installFakeClock()
+
+const PAINTED = solidTreatment(colorFromHex('#9aa583'), 'satin')
+
+const faceOfPartition = (side: 'left' | 'right'): SurfaceRef => ({
+  kind: 'wall-face',
+  wallId: PARTITION_WALL_ID,
+  side,
+})
+
+/** The two room house with a finish of its own on both sides of the wall between the rooms. */
+function houseWithPaintedPartition(): Project {
+  const faces = [faceOfPartition('left'), faceOfPartition('right')]
+  const paint = Object.fromEntries(faces.map((face) => [surfaceKey(face), PAINTED]))
+  return { ...twoRoomProject(), paint }
+}
 
 /** The inspector with the room at the point selected and "An area" chosen for its ceiling. */
 async function onTheCeilingOf(project: Project, point: Point) {
@@ -56,6 +80,31 @@ describe('an area that is only on the ceiling, when a wall of its room is select
       expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument()
       await click(button(PALETTE_COLOR.name))
       expect(Object.keys(session.getProject().paint ?? {})).toEqual([surfaceKey(walls)])
+    },
+  )
+
+  it.each<['left' | 'right', Point]>([
+    ['left', LEFT_POINT],
+    ['right', RIGHT_POINT],
+  ])(
+    'targets the painted %s side of the wall between the rooms, for a ceiling area of that room',
+    async (side, point) => {
+      const rendered = await onTheCeilingOf(houseWithPaintedPartition(), point)
+      const { session, selection, surfaceSelection } = rendered
+      await addShape('Border')
+
+      act(() => {
+        selection.select(elementRefOf(`wall:${PARTITION_WALL_ID}`))
+      })
+
+      expect(surfaceSelection.getActiveSurface()).toEqual(faceOfPartition(side))
+      expect(pressedScope()).toEqual([THIS_WALL])
+      await click(button(PALETTE_COLOR.name))
+      const paint = session.getProject().paint ?? {}
+      expect(Object.keys(paint)).toHaveLength(2)
+      expect(paint[surfaceKey(faceOfPartition(side))]).not.toEqual(PAINTED)
+      const far = faceOfPartition(side === 'left' ? 'right' : 'left')
+      expect(paint[surfaceKey(far)]).toEqual(PAINTED)
     },
   )
 })

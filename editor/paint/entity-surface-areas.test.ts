@@ -3,6 +3,7 @@ import {
   addFinishRegion,
   finishRegionRef,
   type FinishRegionPart,
+  roomSurfaceRef,
   type Point,
   type SurfaceRef,
 } from '../../core'
@@ -55,7 +56,8 @@ function houseWithAreaAt(point: Point, parts: readonly FinishRegionPart[]) {
   const { finishRegions = [], paint } = session.getProject()
   const graph = { ...session.getSceneGraph(), finishRegions }
   const area = finishRegionRef(finishRegions[0]!)
-  return { graph, scene: { graph, paint, finishRegions }, area }
+  const walls = roomSurfaceRef('room-walls', roomNodeAt(session.getProject(), point))
+  return { graph, scene: { graph, paint, finishRegions }, area, walls }
 }
 
 const only = (id: string): ReadonlySet<string> => new Set([id])
@@ -118,6 +120,20 @@ describe('the paint target while an area is the target', () => {
 
     expect(change).toEqual({ kind: 'keep' })
   })
+
+  it.each(ROOMS)(
+    'gives way on an outer wall to the walls of %s when it is only on that ceiling',
+    (_, point) => {
+      const { scene, area, walls } = houseWithAreaAt(point, [CEILING_BAND])
+
+      const change = paintTargetForSelection(only(SOUTH), area, {
+        ...scene,
+        selectedBefore: undefined,
+      })
+
+      expect(change).toEqual({ kind: 'select', surface: walls })
+    },
+  )
 
   it('leaves it for a wall of another room', () => {
     const { scene, areaOf } = houseWithAreas()
