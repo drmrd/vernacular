@@ -11,6 +11,7 @@ import {
 const ALL_PARTS: readonly ProjectPart[] = [
   'meta',
   'roomRecords',
+  'finishRegions',
   'palettes',
   'paint',
   'site',

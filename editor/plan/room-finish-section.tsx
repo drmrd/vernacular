@@ -1,139 +1,159 @@
-import { useCallback } from 'react'
-import type { Color, ProjectCommand, SurfaceRef, SurfaceTreatment } from '../../core'
-import { useActiveSurface, useSurfaceSelection } from '../../bridge'
-import { SectionLabel, Segmented } from '../design-system'
+import type { ReactNode } from 'react'
+import {
+  clearSurfacePaint,
+  type Color,
+  type FinishRegion,
+  type ProjectCommand,
+  type RoomSceneNode,
+  type RoomSurfaceKind,
+  type SurfaceRef,
+  type SurfaceTreatment,
+  type UnitPreferences,
+} from '../../core'
+import { Button, SectionLabel, Segmented } from '../design-system'
+import type { AreaSurface } from '../paint/area-surface'
+import { CladdingValues } from '../paint/cladding-values'
 import { ColorPicker } from '../paint/color-picker'
 import { finishIdOf } from '../paint/finish-id'
-import { FinishPicker } from '../paint/finish-picker'
 import { PatternPicker } from '../paint/pattern-picker'
 import { InstalledTexturePicker } from '../paint/texture-picker'
-import { PerceivedColorReadout } from '../paint/perceived-color-readout'
+import { PerceivedColorAndFinish } from '../paint/perceived-color-and-finish'
+import { OwnWallFaces } from './own-wall-faces'
+import {
+  areaSurfaceOf,
+  useRoomFinishTarget,
+  type RoomAppliesTo,
+  type RoomFinishScope,
+} from './use-room-finish-target'
+import { SCOPE_LABEL, useTakeOff, type TakeOff } from './use-take-off'
 import './finish-section.css'
 
+/** The areas of one surface of the room, with the chosen one. */
+export interface ShownRoomAreas {
+  on: AreaSurface
+  chosen: FinishRegion | undefined
+  onChoose: (area: SurfaceRef) => void
+}
+
 interface RoomFinishSectionProps {
-  floorId: string
+  room: Pick<RoomSceneNode, 'id' | 'floorId' | 'recordId' | 'openToSky'>
+  /** The finish a surface shows, which for a room can be the one of its story. */
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
+  /** The finish stored for the surface itself. */
+  ownTreatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
+  /** The whole sides toward this room, or toward any room of the story, that have a finish of their own. */
+  ownWallFaces: (scope: RoomFinishScope) => readonly SurfaceRef[]
+  /** Takes the own finish off these sides. */
+  resetWallFaces: (faces: readonly SurfaceRef[]) => void
+  /** The areas of the room and their list, given what it shows. Absent, the room offers no areas. */
+  areas?:
+    | {
+        regions: readonly FinishRegion[]
+        list: (shown: ShownRoomAreas) => ReactNode
+      }
+    | undefined
   recent: Color[]
+  preferences: UnitPreferences
   dispatch: (command: ProjectCommand) => void
-  // Floor and ceiling finishes are floor-scoped, not room-scoped (see surfaceRef
-  // below), so the section needs to know how many rooms share that scope to warn
-  // before a "room" edit silently repaints every room on the floor. Defaults to a
-  // single room, which is the only count where a room-driven paint is unambiguous.
-  roomsOnFloor?: number | undefined
 }
 
-const SHARED_HINT =
-  'Floor and ceiling finishes cover every room on this floor, not just the selected one.'
+const SCOPE_OPTIONS = [
+  { value: 'room', label: 'This room' },
+  { value: 'story', label: 'All rooms on this floor' },
+  { value: 'area', label: 'An area' },
+] satisfies { value: RoomAppliesTo; label: string }[]
 
-// The note borrows the hint's muted styling and adds its own class as the semantic
-// hook; the shared stylesheet carries no rule for the note class on its own.
-const NOTE_CLASS = 'finish-section__hint finish-section__note'
+const SURFACE_OPTIONS = [
+  { value: 'room-floor', label: 'Floor' },
+  { value: 'room-walls', label: 'Walls' },
+  { value: 'room-ceiling', label: 'Ceiling' },
+] satisfies { value: RoomSurfaceKind; label: string }[]
 
-// Floor and ceiling are floor-level surfaces in the model, so all rooms on a floor
-// share them; selecting a room is the natural place to reach the floor it sits on.
-function surfaceRef(kind: 'floor' | 'ceiling', floorId: string): SurfaceRef {
-  return { kind, floorId }
+interface RoomScopeSwitchProps {
+  scope: RoomAppliesTo
+  offersAreas: boolean
+  onSelect: (scope: RoomAppliesTo) => void
 }
 
-const SURFACES = [
-  { kind: 'floor', label: 'Floor' },
-  { kind: 'ceiling', label: 'Ceiling' },
-] as const
-
-const SURFACE_OPTIONS = SURFACES.map((surface) => ({
-  value: surface.kind,
-  label: surface.label,
-}))
-const SURFACE_KINDS = SURFACES.map((surface) => surface.kind)
-
-function isSurfaceKind(value: string): value is 'floor' | 'ceiling' {
-  return (SURFACE_KINDS as readonly string[]).includes(value)
-}
-
-type SolidPaint = Extract<SurfaceTreatment, { kind: 'solid' }>
-
-// The solid paint on a surface, or undefined when the surface is unpainted or
-// carries a pattern. Narrowing once here spares the section body from re-testing
-// the treatment kind for each thing it draws from that paint: the picker's finish,
-// the readout's reference color, and the finish picker itself.
-function solidPaint(treatment: SurfaceTreatment | undefined): SolidPaint | undefined {
-  return treatment?.kind === 'solid' ? treatment : undefined
-}
-
-/**
- * The floor-level surface the section shows and edits. It is the ceiling when the
- * active surface is this floor's ceiling, otherwise the floor. Choosing a kind makes
- * that surface of this floor the active surface.
- */
-function useActiveRoomSurfaceKind(
-  floorId: string,
-): ['floor' | 'ceiling', (kind: 'floor' | 'ceiling') => void] {
-  const active = useActiveSurface()
-  const surfaceSelection = useSurfaceSelection()
-  const kind = active?.kind === 'ceiling' && active.floorId === floorId ? 'ceiling' : 'floor'
-  const selectKind = useCallback(
-    (next: 'floor' | 'ceiling') => surfaceSelection.select(surfaceRef(next, floorId)),
-    [surfaceSelection, floorId],
-  )
-  return [kind, selectKind]
-}
-
-interface RoomSurfaceSwitchProps {
-  kind: 'floor' | 'ceiling'
-  onSelect: (kind: 'floor' | 'ceiling') => void
-}
-
-// The floor/ceiling switch. It owns the narrowing from Segmented's string option
-// value back to a surface kind, so the section body deals only in kinds.
-function RoomSurfaceSwitch({ kind, onSelect }: RoomSurfaceSwitchProps) {
+function RoomScopeSwitch({ scope, offersAreas, onSelect }: RoomScopeSwitchProps) {
   return (
     <Segmented
-      label="Surface"
-      options={SURFACE_OPTIONS}
-      value={kind}
-      onSelect={(value) => {
-        if (isSurfaceKind(value)) onSelect(value)
-      }}
+      label={SCOPE_LABEL}
+      wrap
+      options={SCOPE_OPTIONS.filter(({ value }) => offersAreas || value !== 'area')}
+      value={scope}
+      onSelect={(value) => onSelect(value as RoomAppliesTo)}
     />
   )
 }
 
-// The shared-scope warning shown in place of the paint controls once a floor
-// holds more than one room, since a room-driven edit there has no single room
-// to attach to; the room count grounds the warning in what the user is looking at.
-function sharedRoomsNote(roomsOnFloor: number): string {
+/** Every room has areas on its walls and its ceiling. One that is open to the sky has neither. */
+function offersAreasOn(
+  kind: RoomSurfaceKind,
+  { openToSky }: Pick<RoomSceneNode, 'openToSky'>,
+): boolean {
+  return kind !== 'room-floor' && openToSky !== true
+}
+
+interface RoomSurfaceSwitchProps {
+  /** The walls of a room that is open to the sky are clad, so it has no choice for them. */
+  openToSky: boolean
+  kind: RoomSurfaceKind
+  onSelect: (kind: RoomSurfaceKind) => void
+}
+
+function RoomSurfaceSwitch({ openToSky, kind, onSelect }: RoomSurfaceSwitchProps) {
   return (
-    `This floor holds ${roomsOnFloor} rooms, so a finish here would repaint every ` +
-    'one of them. Per-room floor and ceiling finishes are not available yet.'
+    <Segmented
+      label="Surface"
+      options={SURFACE_OPTIONS.filter(({ value }) => !openToSky || value !== 'room-walls')}
+      value={kind}
+      onSelect={(value) => onSelect(value as RoomSurfaceKind)}
+    />
   )
 }
 
-interface RoomFinishControlsProps {
+/* eslint-disable @typescript-eslint/naming-convention -- the keys are surface kinds, which are data. */
+const SURFACE_WORDS: Record<RoomSurfaceKind, string> = {
+  'room-floor': 'floor',
+  'room-ceiling': 'ceiling',
+  'room-walls': 'wall',
+}
+/* eslint-enable @typescript-eslint/naming-convention */
+
+interface ShownFinishState {
+  scope: RoomAppliesTo
+  kind: RoomSurfaceKind
+  hasOwnFinish: boolean
+}
+
+// What the chosen scope means for the finish on screen. There is a line for every state, and it
+// keeps one height, so a change of its text moves nothing below it.
+function scopeHint({ scope, kind, hasOwnFinish }: ShownFinishState): string {
+  if (scope === 'story') return 'Rooms with their own finish keep it.'
+  if (scope === 'area') return `An area lies over the finish of the ${areaSurfaceOf(kind)}.`
+  if (!hasOwnFinish) return 'This room uses the finish of all rooms on this floor.'
+  return `This room has its own ${SURFACE_WORDS[kind]} finish.`
+}
+
+interface RoomFinishPickersProps {
   surface: SurfaceRef
-  kind: 'floor' | 'ceiling'
-  onSelectKind: (kind: 'floor' | 'ceiling') => void
   treatment: SurfaceTreatment | undefined
   recent: Color[]
+  preferences: UnitPreferences
   dispatch: (command: ProjectCommand) => void
 }
 
-// The surface switch and paint controls, only meaningful while the selected
-// room is the floor's only room (see RoomFinishSection); split out so that
-// case can be rendered without smuggling an unattributable "room" edit past
-// the roomsOnFloor guard.
-function RoomFinishControls({
+function RoomFinishPickers({
   surface,
-  kind,
-  onSelectKind,
   treatment,
   recent,
+  preferences,
   dispatch,
-}: RoomFinishControlsProps) {
-  const solid = solidPaint(treatment)
-  const patternId = treatment?.kind === 'pattern' ? treatment.patternId : undefined
+}: RoomFinishPickersProps) {
   return (
     <>
-      <RoomSurfaceSwitch kind={kind} onSelect={onSelectKind} />
+      <PatternPicker surface={surface} treatment={treatment} dispatch={dispatch} />
       <ColorPicker
         surface={surface}
         finishId={finishIdOf(treatment)}
@@ -141,49 +161,88 @@ function RoomFinishControls({
         recent={recent}
         dispatch={dispatch}
       />
-      <PerceivedColorReadout surface={surface} reference={solid?.color} />
-      {solid !== undefined ? (
-        <FinishPicker
-          surface={surface}
-          color={solid.color}
-          finishId={solid.finishId}
-          dispatch={dispatch}
-        />
-      ) : null}
-      {kind === 'floor' ? (
-        <PatternPicker surface={surface} patternId={patternId} dispatch={dispatch} />
-      ) : null}
+      <CladdingValues {...{ surface, treatment, recent, preferences, dispatch }} />
+      <PerceivedColorAndFinish surface={surface} treatment={treatment} dispatch={dispatch} />
       <InstalledTexturePicker surface={surface} treatment={treatment} dispatch={dispatch} />
     </>
   )
 }
 
-export function RoomFinishSection({
-  floorId,
-  treatmentFor,
-  recent,
+interface WholeSurfaceActionsProps extends Pick<
+  RoomFinishSectionProps,
+  'ownWallFaces' | 'resetWallFaces' | 'dispatch'
+> {
+  scope: RoomAppliesTo
+  kind: RoomSurfaceKind
+  surface: SurfaceRef
+  hasOwnFinish: boolean
+  takeOff: TakeOff
+}
+
+/** What takes finishes off, below the pickers of a whole surface of the room or of its story. For an
+ *  area it shows no button. */
+function WholeSurfaceActions({
+  scope,
+  kind,
+  surface,
+  hasOwnFinish,
+  takeOff,
+  ownWallFaces,
+  resetWallFaces,
   dispatch,
-  roomsOnFloor = 1,
-}: RoomFinishSectionProps) {
-  const [kind, selectKind] = useActiveRoomSurfaceKind(floorId)
-  const ref = surfaceRef(kind, floorId)
-  const sharedAcrossRooms = roomsOnFloor > 1
+}: WholeSurfaceActionsProps) {
   return (
-    <section className="finish-section">
-      <SectionLabel>Finish (all rooms on this floor)</SectionLabel>
-      <p className="finish-section__hint">{SHARED_HINT}</p>
-      {sharedAcrossRooms ? (
-        <p className={NOTE_CLASS}>{sharedRoomsNote(roomsOnFloor)}</p>
-      ) : (
-        <RoomFinishControls
-          surface={ref}
-          kind={kind}
-          onSelectKind={selectKind}
-          treatment={treatmentFor(ref)}
-          recent={recent}
-          dispatch={dispatch}
-        />
-      )}
+    <>
+      <OwnWallFaces
+        faces={kind === 'room-walls' && scope !== 'area' ? ownWallFaces(scope) : undefined}
+        onReset={(faces) => takeOff(() => resetWallFaces(faces))}
+      />
+      {scope === 'room' && hasOwnFinish ? (
+        <Button onClick={() => takeOff(() => dispatch(clearSurfacePaint(surface)))}>
+          Same as all rooms
+        </Button>
+      ) : null}
+    </>
+  )
+}
+
+export function RoomFinishSection({
+  room,
+  treatmentFor,
+  ownTreatmentFor,
+  ownWallFaces,
+  resetWallFaces,
+  areas,
+  ...pickers
+}: RoomFinishSectionProps) {
+  const target = useRoomFinishTarget(room, areas?.regions)
+  const { scope, kind, area, surface } = target
+  const { sectionRef, takeOff } = useTakeOff()
+  const hasOwnFinish = ownTreatmentFor(surface) !== undefined
+  const { dispatch } = pickers
+  const shownAreas = { on: areaSurfaceOf(kind), chosen: area, onChoose: target.selectArea }
+  const actions = { kind, surface, hasOwnFinish, takeOff, ownWallFaces, resetWallFaces, dispatch }
+  return (
+    <section ref={sectionRef} className="finish-section">
+      <SectionLabel>Finish</SectionLabel>
+      <RoomScopeSwitch
+        scope={scope}
+        offersAreas={areas !== undefined && offersAreasOn(kind, room)}
+        onSelect={target.selectScope}
+      />
+      <p className="finish-section__hint finish-section__hint--two-lines">
+        {scopeHint({ scope, kind, hasOwnFinish })}
+      </p>
+      <RoomSurfaceSwitch
+        openToSky={room.openToSky === true}
+        kind={kind}
+        onSelect={target.selectKind}
+      />
+      {scope === 'area' ? areas?.list(shownAreas) : null}
+      {scope !== 'area' || area !== undefined ? (
+        <RoomFinishPickers surface={surface} treatment={treatmentFor(surface)} {...pickers} />
+      ) : null}
+      <WholeSurfaceActions scope={scope} {...actions} />
     </section>
   )
 }

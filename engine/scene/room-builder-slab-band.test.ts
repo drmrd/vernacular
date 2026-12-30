@@ -15,7 +15,7 @@ import {
   stackAt,
 } from '../../core/scene/room-cut-test-support'
 import { materialGroups, sceneOnce } from '../testing'
-import { pickScene } from './pick-scene'
+import { pickedNames } from './pick-names-test-support'
 import { buildRoomShell } from './room-builder'
 import { meshesDrawing, roomWith, slabMeshesOf } from './room-cut-test-support'
 import { sideFaceMismatches } from './room-side-face-test-support'
@@ -147,7 +147,7 @@ describe('the sides of a floor slab that has a floor below', () => {
     const root = sceneOf(deep(built))
 
     for (const sight of sights) {
-      const picked = pickScene(level(sight, IN_THE_SLAB_MM), root)
+      const picked = pickedNames(level(sight, IN_THE_SLAB_MM), root)
 
       expect(picked, `from ${sight.from.x}, ${sight.from.y}`).toEqual(bandPickOf(built))
     }
@@ -158,7 +158,7 @@ describe('the sides of a floor slab that has a floor below', () => {
     (x) => {
       const sight = { from: { x, y: -OUTSIDE_MM }, to: { x, y: 0 } }
 
-      const picked = pickScene(level(sight, IN_THE_SLAB_MM), sceneOf(deep(notched)))
+      const picked = pickedNames(level(sight, IN_THE_SLAB_MM), sceneOf(deep(notched)))
 
       expect(picked).toEqual(bandPickOf(notched))
     },
@@ -177,7 +177,7 @@ describe('the sides of a floor slab that has a floor below', () => {
     const ray = level(sight, IN_THE_SLAB_MM)
 
     expect(ray.intersectObject(blocker).length).toBeGreaterThan(0)
-    expect(pickScene(ray, root)).toEqual(bandPickOf(room))
+    expect(pickedNames(ray, root)).toEqual(bandPickOf(room))
   })
 
   it('pick as the wall face above them in the scene of a two-story house', () => {
@@ -190,17 +190,17 @@ describe('the sides of a floor slab that has a floor below', () => {
     root.updateMatrixWorld(true)
     const sight = { from: { x: PROBE.x, y: -OUTSIDE_MM }, to: PROBE }
 
-    const above = pickScene(level(sight, UPPER_ELEVATION_MM + ABOVE_THE_JOINT_MM), root)
+    const above = pickedNames(level(sight, UPPER_ELEVATION_MM + ABOVE_THE_JOINT_MM), root)
 
     expect(above.surface?.kind).toBe('wall-face')
-    expect(pickScene(level(sight, IN_THE_BAND_MM), root)).toEqual(above)
+    expect(pickedNames(level(sight, IN_THE_BAND_MM), root)).toEqual(above)
   })
 
   it.each([
     ['a plain room', room],
     ['a cut room', holed],
   ])('leave the floor pick on the finished floor of %s, from above', (_name, built) => {
-    const picked = pickScene(straight(PROBE, OUTSIDE_MM, 0), sceneOf(deep(built)))
+    const picked = pickedNames(straight(PROBE, OUTSIDE_MM, 0), sceneOf(deep(built)))
 
     expect(picked).toEqual(floorPickOf(built))
   })
@@ -208,7 +208,7 @@ describe('the sides of a floor slab that has a floor below', () => {
   it('leave the floor pick on the base cap, from below', () => {
     const below = -DEEP_SLAB_MM - OUTSIDE_MM
 
-    const picked = pickScene(straight(PROBE, below, 0), sceneOf(deep(room)))
+    const picked = pickedNames(straight(PROBE, below, 0), sceneOf(deep(room)))
 
     expect(picked).toEqual(floorPickOf(room))
   })
@@ -241,7 +241,7 @@ describe('the walls of a chimney cut through a slab that has a floor below', () 
     const root = sceneOf(deep(built))
 
     for (const sight of sights) {
-      const picked = pickScene(level(sight, IN_THE_SLAB_MM), root)
+      const picked = pickedNames(level(sight, IN_THE_SLAB_MM), root)
 
       expect(picked, `toward ${sight.to.x}, ${sight.to.y}`).toEqual(floorPickOf(built))
     }
@@ -259,7 +259,7 @@ describe('the sides of the lowest floor slab', () => {
     const root = sceneOf(room)
 
     for (const sight of fromOutside(WIDE_ROOM)) {
-      const picked = pickScene(level(sight, IN_THE_PLACEHOLDER_SLAB_MM), root)
+      const picked = pickedNames(level(sight, IN_THE_PLACEHOLDER_SLAB_MM), root)
 
       expect(picked, `from ${sight.from.x}, ${sight.from.y}`).toEqual(floorPickOf(room))
     }

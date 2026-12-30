@@ -2,7 +2,9 @@ import * as THREE from 'three'
 
 import {
   CAP_AREA_LIMIT_MM2,
+  LENGTH_TOLERANCE_MM,
   WALL_NODE_PREFIX,
+  distanceToSegment,
   leftNormal,
   pathEnd,
   pathStart,
@@ -17,12 +19,14 @@ import {
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
+import { omitCutTopEdges } from './cut-top-edges'
 import { thicknessSpanningQuad, type GeometrySection } from './geometry-utils'
 import { opposingFaceNormals, withWallFaceUvs } from './surface-uvs'
+import { cutSolidOver, type CutSolid, type CutSolidSide } from './wall-cut-top'
 import { buildSectionMesh } from './wall-surface-table'
 
 /** The paint surface ref for one named side of a wall's long face. */
-export function wallFaceRef(wallId: string, side: 'left' | 'right'): SurfaceRef {
+function wallFaceRef(wallId: string, side: 'left' | 'right'): SurfaceRef {
   return { kind: 'wall-face', wallId, side }
 }
 
@@ -57,19 +61,40 @@ export function buildWallMesh(node: WallSceneNode, materials: MaterialProvider):
  * line); the prism rises from world Y = 0 to the wall height and is capped top and
  * base. The six sections carry the shell roles in the box's group order (the two
  * end caps, top, base, then the interior and exterior long faces), so a square
- * footprint reproduces the box and the paint refs land on the two long faces.
+ * footprint reproduces the box and the paint refs land on the two long faces. Where a
+ * roof cuts the wall, its top and its faces end at the cut instead (ADR-0297).
  */
 export function buildWallPrism(
   node: WallSceneNode,
   footprint: WallFootprint,
   materials: MaterialProvider,
 ): THREE.Mesh {
-  const sections = withWallFaceUvs(
-    prismSections(footprint, wallHeight(node), node.id.slice(WALL_NODE_PREFIX.length)),
-    opposingFaceNormals(leftNormal(pathStart(node.path), pathEnd(node.path))),
-    materials,
-  )
-  return buildSectionMesh(sections, materials, node.id)
+  return buildWallSectionMesh(node, wallPrismSections(node, footprint), materials)
+}
+
+/** The sections of the solid prism of `node`, for {@link buildWallSectionMesh}. */
+export function wallPrismSections(
+  node: WallSceneNode,
+  footprint: WallFootprint,
+): GeometrySection[] {
+  const height = wallHeight(node)
+  const wallId = node.id.slice(WALL_NODE_PREFIX.length)
+  const cut = cutSolidOver(footprintLoop(footprint), height, node.topCut ?? [])
+  return cut === undefined
+    ? prismSections(footprint, height, wallId)
+    : cutPrismSections(footprint, cut, wallId)
+}
+
+/** The mesh of the sections of one piece of wall, with the entity id of `node`. */
+export function buildWallSectionMesh(
+  node: WallSceneNode,
+  sections: GeometrySection[],
+  materials: MaterialProvider,
+): THREE.Mesh {
+  const normals = opposingFaceNormals(leftNormal(pathStart(node.path), pathEnd(node.path)))
+  const mesh = buildSectionMesh(withWallFaceUvs(sections, normals, materials), materials, node.id)
+  omitCutTopEdges(mesh, sections, wallHeight(node))
+  return mesh
 }
 
 /** The square footprint of a free-standing wall: its centerline offset half the
@@ -111,6 +136,49 @@ function prismSections(
   ]
 }
 
+/** Whether the side of a cut solid stands on the line of the footprint between the two corners. */
+export function standsOn({ from, to }: CutSolidSide, [start, end]: [Point, Point]): boolean {
+  return [from, to].every((point) => distanceToSegment(point, start, end) <= LENGTH_TOLERANCE_MM)
+}
+
+/**
+ * The sections of a wall whose top is cut, in the order of {@link prismSections}. The upright faces
+ * where the top steps come last and draw like the ends of the wall. A section with no face is left
+ * out.
+ */
+function cutPrismSections(
+  footprint: WallFootprint,
+  cut: CutSolid,
+  wallId: string,
+): GeometrySection[] {
+  const { aPlus, aMinus, bPlus, bMinus } = footprint
+  const lines: [Point, Point][] = [
+    [aMinus, aPlus],
+    [bPlus, bMinus],
+    [aPlus, bPlus],
+    [bMinus, aMinus],
+  ]
+  const [startEnd, farEnd, left, right] = lines.map((line) =>
+    cut.sides.filter((side) => standsOn(side, line)).flatMap(({ positions }) => positions),
+  ) as [number[], number[], number[], number[]]
+  const steps = cut.sides.filter((side) => !lines.some((line) => standsOn(side, line)))
+  const sections: GeometrySection[] = [
+    { role: 'exteriorFace', positions: startEnd },
+    { role: 'exteriorFace', positions: farEnd },
+    { role: 'top', positions: cut.top },
+    { role: 'base', positions: cut.base },
+    wallFaceSection(wallId, 'left', left),
+    wallFaceSection(wallId, 'right', right),
+    { role: 'exteriorFace', positions: steps.flatMap(({ positions }) => positions) },
+  ]
+  return sections.filter(({ positions }) => positions.length > 0)
+}
+
+/** The footprint's corners in order around it. */
+function footprintLoop({ aPlus, aMinus, bPlus, bMinus }: WallFootprint): CapCorners {
+  return [aPlus, bPlus, bMinus, aMinus]
+}
+
 /**
  * The top and base cap sections wound from the footprint's signed area, or none for
  * a degenerate footprint. The axis map is orientation-preserving, so a counter-clockwise
@@ -118,8 +186,7 @@ function prismSections(
  * that to face -Y.
  */
 function capSections(footprint: WallFootprint, height: number): GeometrySection[] {
-  const { aPlus, aMinus, bPlus, bMinus } = footprint
-  const perimeter: CapCorners = [aPlus, bPlus, bMinus, aMinus]
+  const perimeter = footprintLoop(footprint)
   const area = signedArea(perimeter)
   if (Math.abs(area) < CAP_AREA_LIMIT_MM2) {
     return []

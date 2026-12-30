@@ -1,42 +1,22 @@
-import {
-  builtinPeriods,
-  setRoomPeriod,
-  type ProjectCommand,
-  type PeriodId,
-  type RoomTarget,
-} from '../../core'
-import { Field } from '../design-system'
+import { setRoomPeriod, type ProjectCommand, type PeriodId, type RoomTarget } from '../../core'
+import { PeriodOverrideField } from '../metadata/period-field'
 
 export interface RoomPeriodEditorProps {
   target: RoomTarget
   period: PeriodId | undefined
+  /** The period that applies to the room while it has none of its own. */
+  inherited: PeriodId
   dispatch: (command: ProjectCommand) => void
 }
 
-/**
- * Tags a room with a period drawn from the built-in period registry. The
- * controlled select reflects the stored period override directly, with a leading
- * "Inherit" option that clears the override so the room inherits its period, and
- * dispatches a set-period command on change.
- */
-export function RoomPeriodEditor({ target, period, dispatch }: RoomPeriodEditorProps) {
-  const inputId = `room-period-${target.roomId}`
-
-  function handleChange(event: React.ChangeEvent<HTMLSelectElement>) {
-    const value = event.target.value
-    dispatch(setRoomPeriod(target, value === '' ? undefined : value))
-  }
-
+export function RoomPeriodEditor({ target, period, inherited, dispatch }: RoomPeriodEditorProps) {
   return (
-    <Field htmlFor={inputId} label="Period">
-      <select id={inputId} value={period ?? ''} onChange={handleChange}>
-        <option value="">Inherit</option>
-        {Object.values(builtinPeriods.entries).map((entry) => (
-          <option key={entry.id} value={entry.id}>
-            {entry.displayName['en-US']}
-          </option>
-        ))}
-      </select>
-    </Field>
+    <PeriodOverrideField
+      inputId={`room-period-${target.roomId}`}
+      label="Period"
+      override={period}
+      inherited={inherited}
+      onPick={(picked) => dispatch(setRoomPeriod(target, picked))}
+    />
   )
 }

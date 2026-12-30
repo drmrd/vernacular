@@ -6,6 +6,7 @@ import { southBay } from '../../../core/bay/bay-house-test-support'
 import {
   enter,
   lockButton,
+  lockStatus,
   renderBayInspector,
   resetBayMeasureFace,
   storedBay,
@@ -240,9 +241,7 @@ describe('the status line of the lock of a bay inspector', () => {
       await pressLock()
 
       expect(screen.getByLabelText('Right side')).toHaveValue(length)
-      expect(screen.getByRole('status').textContent).toBe(
-        `Right side set to ${length} m to match the left side.`,
-      )
+      expect(lockStatus().textContent).toBe(`Right side set to ${length} m to match the left side.`)
     },
   )
 

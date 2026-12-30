@@ -1,20 +1,55 @@
 import { describe, expect, it } from 'vitest'
+import { FIXTURE_IDS } from '../commands/testing/extensions-fixture'
 import { LENGTH_RULE_SITES, RULE_BREAKING_SAMPLES } from '../commands/testing/rule-breaking-samples'
 import { checkCurrentSchema } from '../format/current-schema'
 import { createDimension } from './factories'
 import type { RuleName } from './rejection'
 import { ruleBreaksOf } from './rule-breaks-of'
 import { STORED_BAY_BREAKS } from './stored-bay-breaks-test-support'
-import { groundFloorOf, storedProject } from './stored-break-test-support'
+import { groundFloorOf, itemOf, storedBreak, storedProject } from './stored-break-test-support'
 import { STORED_OTHER_BREAKS } from './stored-other-breaks-test-support'
+import { STORED_PAINT_BREAKS } from './stored-paint-breaks-test-support'
 import { STORED_PORCH_BREAKS } from './stored-porch-breaks-test-support'
 import { STORED_ROOF_BREAKS } from './stored-roof-breaks-test-support'
+import type { Opening, Project } from './types'
+
+const UNDER_A_MILLIMETER = 0.5
+const BEYOND_A_HUNDRED_METERS_MM = 200_000
+
+/** What makes the main opening of the fixture the one element at fault. */
+const onMainOpening = (stones: Pick<Opening, 'sill' | 'lintel'>) => ({
+  change: (project: Project) => {
+    Object.assign(itemOf(groundFloorOf(project).openings, FIXTURE_IDS.mainOpening), stones)
+  },
+  elements: [{ kind: 'opening', id: FIXTURE_IDS.mainOpening }],
+})
+
+/** The sizes that the command for a sill and a lintel refuses and the schema lets through. */
+const STONE_SIZE_BREAKS = [
+  storedBreak(
+    'length/positive',
+    'a stone sill under a millimeter high',
+    onMainOpening({ sill: { kind: 'stone', height: UNDER_A_MILLIMETER } }),
+  ),
+  storedBreak(
+    'length/positive',
+    'a stone lintel that stands 200 m out',
+    onMainOpening({ lintel: { kind: 'stone', projection: BEYOND_A_HUNDRED_METERS_MM } }),
+  ),
+  storedBreak(
+    'length/non-negative',
+    'a stone lintel that runs 200 m past the jambs',
+    onMainOpening({ lintel: { kind: 'stone', extension: BEYOND_A_HUNDRED_METERS_MM } }),
+  ),
+]
 
 const STORED_BREAKS = [
   ...STORED_OTHER_BREAKS,
   ...STORED_ROOF_BREAKS,
   ...STORED_PORCH_BREAKS,
   ...STORED_BAY_BREAKS,
+  ...STORED_PAINT_BREAKS,
+  ...STONE_SIZE_BREAKS,
 ]
 
 /** The rules that no stored project can break, each with the reason. */

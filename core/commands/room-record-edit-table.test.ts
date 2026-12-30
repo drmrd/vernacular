@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { createWall } from '../model/factories'
-import type { Point, Project, RoomRecord } from '../model/types'
+import type { Point, Project, RoomOverride, RoomRecord } from '../model/types'
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { holdsAnchor } from '../topology/room-records'
 import { removeElements, translateElements } from './handlers/element-commands'
+import { roomTarget, setRoomPurpose } from './handlers/room-commands'
 import { rotateEntities } from './handlers/transform-commands'
 import { addWall, moveWallEndpoint } from './handlers/wall-commands'
 import {
@@ -132,8 +133,8 @@ const EAST_HALF_POINT: Point = { x: 3000, y: 1500 }
 const WEST_RECORD_ID = 'west-room'
 const EAST_RECORD_ID = 'east-room'
 
-/** A loop divided down the middle, each half holding a record with a name. */
-function twoNamedRooms(): Project {
+/** A loop divided down the middle, each half holding a record with the fields given for its id. */
+function twoRoomsHolding(fieldsOf: (recordId: string) => RoomOverride): Project {
   const project = twoLoopsWithoutRecords()
   const loop = loopFloor(GROUND_FLOOR_ID)
   const floor = {
@@ -148,7 +149,7 @@ function twoNamedRooms(): Project {
       floorId: GROUND_FLOOR_ID,
       boundary: room.faces.map(({ wallId, side }) => ({ wallId, side })),
       anchor,
-      name: id,
+      ...fieldsOf(id),
     }
   }
   return {
@@ -159,6 +160,10 @@ function twoNamedRooms(): Project {
       recordAt(EAST_RECORD_ID, EAST_HALF_POINT),
     ],
   }
+}
+
+function twoNamedRooms(): Project {
+  return twoRoomsHolding((id) => ({ name: id }))
 }
 
 function recordIdAt(project: Project, at: Point): string | undefined {
@@ -220,5 +225,28 @@ describe('the room records of two floors through one rotate command', () => {
     dispatcher.undo()
 
     expect(project.roomRecords).toEqual(recordsBefore)
+  })
+})
+
+describe('the record of a room merged from two rooms with a purpose each', () => {
+  it('stays, and the room has no purpose, when its purpose, the last field, is cleared', () => {
+    const purposes: Record<string, string> = {
+      [WEST_RECORD_ID]: 'kitchen',
+      [EAST_RECORD_ID]: 'pantry',
+    }
+    const project = twoRoomsHolding((id) => ({ purpose: purposes[id]! }))
+    const dispatcher = dispatcherFor(project)
+    dispatcher.dispatch(removeElements([{ kind: 'wall', id: PARTITION_ID }]))
+    const [merged] = groundGeometry(project).rooms
+    const holderId = merged!.recordId!
+
+    dispatcher.dispatch(setRoomPurpose(roomTarget(merged!), undefined))
+
+    expect(groundGeometry(project).rooms[0]!.recordId).toBe(holderId)
+    expect(project.roomRecords?.find(({ id }) => id === holderId)?.purpose).toBeUndefined()
+    expect(project.roomRecords?.map(({ id }) => id).sort()).toEqual([
+      EAST_RECORD_ID,
+      WEST_RECORD_ID,
+    ])
   })
 })

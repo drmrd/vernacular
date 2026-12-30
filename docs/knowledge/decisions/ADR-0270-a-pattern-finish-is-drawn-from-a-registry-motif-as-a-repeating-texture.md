@@ -14,6 +14,7 @@ related:
     decisions/ADR-0178-schema-version-and-revision,
     decisions/ADR-0190-strict-check-refuses-and-two-classes-of-repair,
     decisions/ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane,
+    decisions/ADR-0299-a-pattern-swatch-shows-a-whole-repeat-in-the-pixels-of-the-3d-pattern,
   ]
 sourceFiles:
   [
@@ -218,10 +219,19 @@ beside floors and roofing, and its entries carry a `material`. `PatternMotif` ga
 record asks of a motif kind. `patternFamilyFor` takes the surface ref and not the kind. A color pick on a surface
 with a pattern will set the first color of the pattern and keep the pattern, where today it stores
 a solid color. That last change reaches floors and roofs, so the pattern picker of every family
-gains a "Plain color" choice as the way back to a solid color. None of this is built yet.
+gains a "Plain color" choice as the way back to a solid color. All of this is now built except the
+`bond` motif.
 
 ## Update (2026-12-25): a raster has enough pixels for its finest line
 
 The raster of a pattern is not always 256 by 256 pixels. Each axis has enough pixels to show the
 finest line of the motif, up to 2048, so the wood plank is 1024 by 256. See
 [[ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size]], rule 3.
+
+## Update (2026-12-24): thin lines and swatches
+
+The line test of a motif kind takes a least size, and a line thinner than that is drawn at that size.
+The pattern picker draws its swatches from the same test, so a thin joint shows in a small picture.
+In the 3D raster the least size is one pixel. It matters only for a line that is still thinner than a
+pixel at 2048 pixels, which no entry of the registry has. See
+[[ADR-0299-a-pattern-swatch-shows-a-whole-repeat-in-the-pixels-of-the-3d-pattern]].

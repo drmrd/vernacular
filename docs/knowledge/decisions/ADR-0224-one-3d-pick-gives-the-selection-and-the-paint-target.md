@@ -14,6 +14,7 @@ related:
     decisions/ADR-0094-furniture-massing-in-3d,
     decisions/ADR-0164-perceived-color-readout,
     decisions/ADR-0220-wall-fade-by-camera-distance,
+    decisions/ADR-0308-a-selected-room-is-finished-alone-or-with-every-room-of-its-story,
   ]
 sourceFiles:
   [
@@ -31,7 +32,7 @@ sourceFiles:
     editor/plan/room-finish-section.tsx,
   ]
 status: current
-updated: 2026-12-16
+updated: 2026-12-26
 ---
 
 # ADR-0224: One 3D pick gives the selection and the paint target
@@ -180,3 +181,12 @@ target is the whole roof (`wholeSurfaceOf`), not the plane. For a plane of the s
 target is that plane. The selection and the paint target still name the same roof.
 [[ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane]]
 records the rule.
+
+## Amendment 2026-12-26: a click on a slab or a ceiling targets the surface of that room
+
+When this record was written, the paint target after a click on a floor was the floor of the whole
+story. Now the slab and the ceiling of a room carry the reference of that room, so a click on either
+one targets the floor or the ceiling of that room alone. The click still selects the room, and the
+rule that one hit gives both the selection and the paint target is unchanged.
+[[ADR-0308-a-selected-room-is-finished-alone-or-with-every-room-of-its-story]]
+records the change.

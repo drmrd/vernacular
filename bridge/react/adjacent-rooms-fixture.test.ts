@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Point } from '../../core'
-
-import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
-
-function averageX(polygon: readonly Point[]): number {
-  return polygon.reduce((sum, point) => sum + point.x, 0) / polygon.length
-}
+import {
+  buildAdjacentRoomsFinishesFixture,
+  buildAdjacentRoomsFixture,
+} from './adjacent-rooms-fixture'
+import { roomsFromLeft } from './adjacent-rooms-fixture-test-support'
 
 describe('adjacent-rooms harness fixture', () => {
   it('derives two adjacent rooms through the real room pipeline', () => {
@@ -21,10 +19,8 @@ describe('adjacent-rooms harness fixture', () => {
   it('stops the two rooms at the shared wall centerline so their slabs meet without overlap', () => {
     const graph = buildAdjacentRoomsFixture()
 
-    const [leftRoom, rightRoom] = [...graph.rooms].sort(
-      (a, b) => averageX(a.clearPolygon) - averageX(b.clearPolygon),
-    )
-    if (leftRoom?.outerPolygon === undefined || rightRoom?.outerPolygon === undefined) {
+    const [leftRoom, rightRoom] = roomsFromLeft(graph)
+    if (leftRoom.outerPolygon === undefined || rightRoom.outerPolygon === undefined) {
       throw new Error('expected a left and a right room, each with an outer boundary')
     }
 
@@ -45,5 +41,28 @@ describe('adjacent-rooms harness fixture', () => {
     // boundary is exposed rather than hidden under the wall mass (issue #402).
     expect(graph.openings).toHaveLength(1)
     expect(graph.openings[0]?.hostWallId).toBe('shared')
+  })
+})
+
+describe('adjacent-rooms harness fixture with one finished room', () => {
+  it('binds a record to the left room on floor demo and none to the right one', () => {
+    const rooms = roomsFromLeft(buildAdjacentRoomsFinishesFixture())
+
+    expect(rooms.map((room) => room.floorId)).toEqual(['demo', 'demo'])
+    expect(rooms.map((room) => room.recordId)).toEqual(['left-room', undefined])
+  })
+
+  it('keeps the walls and the doorway of the adjacent rooms fixture', () => {
+    const graph = buildAdjacentRoomsFinishesFixture()
+    const shared = buildAdjacentRoomsFixture()
+
+    expect(graph.walls).toEqual(shared.walls)
+    expect(graph.openings).toEqual(shared.openings)
+  })
+
+  it('leaves both rooms of the shared slab fixture without a record', () => {
+    const rooms = roomsFromLeft(buildAdjacentRoomsFixture())
+
+    expect(rooms.map((room) => room.recordId)).toEqual([undefined, undefined])
   })
 })

@@ -15,7 +15,7 @@ import {
 } from '../../core/scene/room-cut-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { readPositions, sceneOnce } from '../testing'
-import { pickScene } from './pick-scene'
+import { pickedNames } from './pick-names-test-support'
 import { buildRoomShell } from './room-builder'
 import { meshesDrawing } from './room-cut-test-support'
 import { ringLength, ringLengthTolerance, sideFaceArea } from './room-side-face-test-support'
@@ -67,14 +67,14 @@ const upper = roomAt(graph, UPPER, PROBE)
 function pickInTheHouse(sight: typeof OUTSIDE_STRETCH, height = IN_THE_BAND_MM) {
   const { root } = sceneOnce(graph)
   root.updateMatrixWorld(true)
-  return pickScene(level(sight, height), root)
+  return pickedNames(level(sight, height), root)
 }
 
 /** The plan x of each corner of the band triangles that stand along the outer face at y 4057. */
 function bandAlongTheOuterFace(): number[] {
   const group = buildRoomShell(upper, new NeutralMaterialProvider())
   const bands = meshesDrawing(group, 'exteriorFace').filter(
-    (mesh) => (mesh.userData.surface as SurfaceRef | undefined)?.kind !== 'floor',
+    (mesh) => (mesh.userData.surface as SurfaceRef | undefined)?.kind !== 'room-floor',
   )
   return bands.flatMap((mesh) => {
     const vertices = readPositions(mesh.geometry as THREE.BufferGeometry)

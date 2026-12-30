@@ -1,57 +1,38 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { surfaceKey, surfaceTintHex, type SurfaceRef } from '../../core'
-import {
-  useActiveFloorId,
-  useEditorSession,
-  useHighlightedSurface,
-  useSurfaceSelection,
-} from '../../bridge'
+import type { SurfaceRef } from '../../core'
+import { useEditorSession, useHighlightedSurface, useSurfaceSelection } from '../../bridge'
 import type { DrawPlanOptions } from './draw-plan'
+import { MARKED_KINDS } from './marked-faces'
+import { wallFaceFinish, type StoryWallFaces } from './wall-face-finish'
 
 /**
- * The active surface when it is a wall face, the only active surface the plan marks. Another kind
- * of surface reads as none, so a change to one does not draw the plan again.
+ * The active surface when it is a wall face, the outside of a story, the walls of a room or of a
+ * story, or a finish region, the only active surfaces the plan marks. Another kind of surface reads
+ * as none, so a change to one does not draw the plan again.
  */
-function useActiveWallFace(): SurfaceRef | null {
+function useActiveWallSurface(): SurfaceRef | null {
   const { subscribe, getActiveSurface } = useSurfaceSelection()
   return useSyncExternalStore(subscribe, () => {
     const active = getActiveSurface()
-    return active?.kind === 'wall-face' ? active : null
+    return active !== null && MARKED_KINDS.has(active.kind) ? active : null
   })
 }
 
 /**
- * The per-face treatment lookup plus the active wall face the plan renders as paint
- * bands and a highlight. Memoized on the project paint and the active wall face so the
- * redraw re-runs exactly when either changes; the lookup closes over the current
- * paint record, so a paint dispatch (which replaces the record) shows up at once.
+ * The per-face treatment lookup, the active surface, the highlighted face, and the faces of the
+ * story that the plan renders as finish strips and marks. The lookup closes over the current paint
+ * record, so a paint dispatch (which replaces the record) shows up at once. It has a memo of its
+ * own, so a hover makes no new lookup.
  */
-export function useSurfacePaintLayer(): NonNullable<DrawPlanOptions['surfacePaint']> {
+export function useSurfacePaintLayer(
+  outdoor: StoryWallFaces | null,
+): NonNullable<DrawPlanOptions['surfacePaint']> {
   const { paint } = useEditorSession().getProject()
-  const activeSurface = useActiveWallFace()
+  const activeSurface = useActiveWallSurface()
   const highlightedSurface = useHighlightedSurface()
+  const treatmentForFace = useMemo(() => wallFaceFinish(paint, outdoor), [paint, outdoor])
   return useMemo(
-    () => ({
-      treatmentForFace: (wallId: string, side: 'left' | 'right') =>
-        paint?.[surfaceKey({ kind: 'wall-face', wallId, side })],
-      activeSurface,
-      highlightedSurface,
-    }),
-    [paint, activeSurface, highlightedSurface],
+    () => ({ treatmentForFace, activeSurface, highlightedSurface, outdoor }),
+    [treatmentForFace, activeSurface, highlightedSurface, outdoor],
   )
-}
-
-/**
- * The active floor's solid floor-paint color, which tints the room fills, or
- * undefined when the floor is unpainted. Reads the project paint record directly,
- * so a paint dispatch (which replaces the record) repaints the fills at once.
- */
-export function useFloorFillColor(): string | undefined {
-  const { paint } = useEditorSession().getProject()
-  const floorId = useActiveFloorId()
-  if (floorId === null) {
-    return undefined
-  }
-  const treatment = paint?.[surfaceKey({ kind: 'floor', floorId })]
-  return treatment === undefined ? undefined : surfaceTintHex(treatment)
 }

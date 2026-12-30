@@ -25,7 +25,7 @@ sourceFiles:
     e2e/tests/journeys/finish-a-roof.spec.ts,
   ]
 status: current
-updated: 2026-12-16
+updated: 2026-12-24
 ---
 
 # ADR-0271: The first click on a roof targets the whole roof, and a click on the selected roof targets one plane
@@ -130,3 +130,12 @@ kind (ADR-0270) and dispatches `assignSurfaceTreatment`.
 - [[ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture]]: what a pattern
   finish draws.
 - `docs/specs/2026-12-04-roofs-and-porches.md`, section 9.1.
+
+## Update, 2026-12-24: gable walls and trim join the Finish section of a roof
+
+ADR-0314 lists the gable walls and the trim under "Applies to", after the planes, the deck, and the
+gutter lining. A selected roof keeps any surface that carries its id as the paint target. The first
+click on a gable wall or on the trim targets that part, because the finish of the whole roof does
+not reach it. A click on the selected roof targets one plane only while the roof covering, or a part
+of it, is the target. After a gable wall or the trim, the first click on a plane targets the whole
+roof again.

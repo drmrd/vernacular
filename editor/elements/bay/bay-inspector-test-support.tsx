@@ -1,13 +1,20 @@
-import { screen } from '@testing-library/react'
+import { renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { BAY_KIND_ID, type Bay } from '../../../core'
+import { BAY_KIND_ID, type Bay, type Floor, type Project } from '../../../core'
 import {
   HOUSE_FLOOR_ID,
   houseFloor,
   houseProject,
   southBay,
 } from '../../../core/bay/bay-house-test-support'
-import type { EditorSession } from '../../../bridge'
+import {
+  EditorSessionProvider,
+  SelectionProvider,
+  SurfaceSelectionProvider,
+  createSelectionStore,
+  type EditorSession,
+} from '../../../bridge'
+import { useEntitySurfaceBridge } from '../../paint/use-entity-surface-bridge'
 import { renderElementInspector } from '../element-editor-test-support'
 import { bayEditor } from './bay-editor'
 import { chooseBayMeasureFace } from './bay-measure-face-store'
@@ -21,12 +28,45 @@ export function lockButton(): HTMLElement {
   return screen.getByRole('button', { name: LOCK_NAME })
 }
 
-/** The inspector of the bay in the middle of the south wall of the sample house, on a live session. */
-export function renderBayInspector(bay: Bay = southBay()): { session: EditorSession } {
+/** The status line beside the lock. The Finish section has a status line of its own. */
+export function lockStatus(): HTMLElement {
+  return within(lockButton().parentElement!).getByRole('status')
+}
+
+type BayInspectorScene = ReturnType<typeof renderElementInspector>
+
+/**
+ * The inspector of the bay in the middle of the south wall of the sample house, on a live session.
+ * A `floor` stands in for that house, and must hold the bay.
+ */
+export function renderBayInspector(
+  bay: Bay = southBay(),
+  paint?: Project['paint'],
+  floor: Floor = houseFloor([bay]),
+): BayInspectorScene {
+  const project = houseProject(floor)
   return renderElementInspector(bayEditor, {
-    project: houseProject(houseFloor([bay])),
+    project: paint === undefined ? project : { ...project, paint },
     element: BAY_REF,
     activeFloorId: HOUSE_FLOOR_ID,
+  })
+}
+
+/** Selects the bay as the app does, so that the active paint surface follows the selection. */
+export function selectBay({
+  session,
+  surfaceSelection,
+}: Pick<BayInspectorScene, 'session' | 'surfaceSelection'>): void {
+  const selection = createSelectionStore()
+  selection.select(BAY_REF)
+  renderHook(() => useEntitySurfaceBridge(), {
+    wrapper: ({ children }) => (
+      <EditorSessionProvider session={session}>
+        <SelectionProvider store={selection}>
+          <SurfaceSelectionProvider store={surfaceSelection}>{children}</SurfaceSelectionProvider>
+        </SelectionProvider>
+      </EditorSessionProvider>
+    ),
   })
 }
 

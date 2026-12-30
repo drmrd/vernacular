@@ -10,9 +10,23 @@ import type { AssetReference } from './asset-reference'
  */
 export type SurfaceRef =
   // `region` is the optional face-subdivision seam (ADR-0056); absent means the whole face.
-  | { kind: 'wall-face'; wallId: string; side: 'left' | 'right'; region?: string }
+  // `towardRoom` is the scene id of a room. It limits a highlight of the face to the stretch toward
+  // that room, and it is not part of the key.
+  | {
+      kind: 'wall-face'
+      wallId: string
+      side: 'left' | 'right'
+      region?: string
+      towardRoom?: string
+    }
   | { kind: 'floor'; floorId: string }
   | { kind: 'ceiling'; floorId: string }
+  // The cladding of a story, which the outdoor faces of its walls take.
+  | { kind: 'story-exterior'; floorId: string }
+  // The covering of a story, which the walls of its rooms take.
+  | { kind: 'story-walls'; floorId: string }
+  // `scope` says which finishes suit the region and is not part of the key (ADR-0326).
+  | { kind: 'finish-region'; regionId: string; scope: 'room' | 'story-exterior' }
   // `tier` names an upper plane above a break (1 is the first) and has meaning only with an `edgeId`.
   | { kind: 'roof-plane'; roofId: string; edgeId?: string; tier?: number }
   | { kind: 'roof-deck'; roofId: string }
@@ -26,20 +40,51 @@ export type SurfaceRef =
   | { kind: 'porch-roof'; porchId: string; edgeId?: string; tier?: number }
   | { kind: 'porch-roof-deck'; porchId: string }
   | { kind: 'porch-part'; porchId: string; part: PorchPart }
+  | RoomSurfaceRef
 
 export type PorchPart = 'columns' | 'piers' | 'steps' | 'railing' | 'trim'
 
+export type RoomSurfaceKind = 'room-floor' | 'room-ceiling' | 'room-walls'
+
+export interface RoomSurfaceRef {
+  kind: RoomSurfaceKind
+  /** The story, so the default is found from the reference alone. */
+  floorId: string
+  /** The room's scene id; every room has one. */
+  roomId: string
+  /** Absent until the room has a record. */
+  roomRecordId?: string
+}
+
+/** A brick without its mortar, and the width of the joint between bricks. Millimeters. */
+export interface BrickSize {
+  /** @exclusiveMinimum 0 */
+  length: number
+  /**
+   * The depth of the brick into the wall, which is the length of a header on the face.
+   * @exclusiveMinimum 0
+   */
+  width: number
+  /** @exclusiveMinimum 0 */
+  joint: number
+}
+
 /**
- * A surface treatment (ADR-0056). A `pattern` treatment names a surface-pattern registry
- * entry (floor or roofing), the `scale` and the resolved colors the pattern is drawn in.
- * `scale` is the motif unit size in millimeters: the plank width, the tile size, the shingle
- * or slate exposure, the seam spacing, or the parquet block size (ADR-0270). A `tiled-image`
- * treatment names a texture by content-addressed reference, turns it by `rotation` degrees,
- * and carries the `tint` a surface shows without the image.
+ * A surface treatment (ADR-0056). A `pattern` treatment names a surface-pattern registry entry
+ * (floor, roofing, cladding, or interior wall covering), the `scale` and the resolved colors the
+ * pattern is drawn in. `scale` is the motif unit size in millimeters: the plank width, the tile
+ * size, the shingle or slate exposure, the seam spacing, the parquet block size, the lapped board
+ * exposure, the batten spacing, or the stone or brick course height (ADR-0270). On an interior wall
+ * covering it is the repeat of a paper, the bead spacing, the board width, or the tile height
+ * (ADR-0314). `brick` belongs to a brick bond and means nothing on another pattern (ADR-0296). Its
+ * lengths are actual sizes, without mortar. In a brick bond `scale` is the height of a course with
+ * its joint, and it does not scale the lengths of `brick`. A `tiled-image` treatment names a
+ * texture by content-addressed reference, turns it by `rotation` degrees, and carries the `tint` a
+ * surface shows without the image.
  */
 export type SurfaceTreatment =
   | { kind: 'solid'; color: Color; finishId: string }
-  | { kind: 'pattern'; patternId: string; scale: number; colors: Color[] }
+  | { kind: 'pattern'; patternId: string; scale: number; colors: Color[]; brick?: BrickSize }
   | { kind: 'tiled-image'; texture: AssetReference; rotation: number; tint: Color }
 
 export function solidTreatment(color: Color, finishId: string): SurfaceTreatment {
@@ -120,8 +165,9 @@ export function withoutPaintKeys(
 }
 
 /**
- * Joins the parts of a surface key. Only the wall id of a wall face may contain it (the id of a
- * facet of a bay does); `surfaceKeyOwnerId` reads such an id up to the side.
+ * Joins the parts of a surface key. Only two owner ids may contain it: the wall id of a wall face
+ * (the id of a facet of a bay does) and the room id of a room surface. `surfaceKeyOwnerId` reads
+ * both, the first up to the side and the second to the end of the key.
  */
 export const SURFACE_KEY_SEPARATOR = ':'
 
@@ -138,13 +184,28 @@ export function paintKeyOwnedBy(key: string, kinds: ReadonlySet<string>, ownerId
 
 const WALL_FACE_SIDES: ReadonlySet<string> = new Set(['left', 'right'])
 
+/* eslint-disable @typescript-eslint/naming-convention -- the keys are surface kinds, which are data. */
+/** The kind of story surface that each kind of room surface falls back to. */
+const STORY_KIND_OF_ROOM_KIND = {
+  'room-floor': 'floor',
+  'room-ceiling': 'ceiling',
+  'room-walls': 'story-walls',
+} as const satisfies Record<RoomSurfaceKind, StorySurfaceRef['kind']>
+/* eslint-enable @typescript-eslint/naming-convention */
+
+export const ROOM_SURFACE_KINDS: ReadonlySet<string> = new Set(Object.keys(STORY_KIND_OF_ROOM_KIND))
+
 /**
  * The id of the element a surface key belongs to, or '' for a malformed key. That is its second
  * part, except on a wall face, whose wall id runs up to the side: the id of a facet of a bay holds
- * the separator.
+ * the separator. A room surface's owner id (the room's record id, or the room id of a room without
+ * a record) is the whole rest of the key, because it may hold it too.
  */
 export function surfaceKeyOwnerId(key: string): string {
   const parts = key.split(SURFACE_KEY_SEPARATOR)
+  if (ROOM_SURFACE_KINDS.has(parts[0] ?? '')) {
+    return parts.slice(1).join(SURFACE_KEY_SEPARATOR)
+  }
   const sideIndex = parts.findIndex((part, index) => index > 1 && WALL_FACE_SIDES.has(part))
   if (parts[0] === 'wall-face' && sideIndex !== -1) {
     return parts.slice(1, sideIndex).join(SURFACE_KEY_SEPARATOR)
@@ -159,15 +220,26 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
   if (isRoofSurface(ref)) {
     return roofSurfaceKeyParts(ref)
   }
+  if (isRoomSurface(ref)) {
+    return roomSurfaceKeyParts(ref.kind, ref.roomRecordId ?? ref.roomId)
+  }
+  if (isStorySurface(ref)) {
+    return [ref.kind, ref.floorId]
+  }
   switch (ref.kind) {
     case 'wall-face':
       return withOptionalPart([ref.kind, ref.wallId, ref.side], ref.region)
-    case 'floor':
-    case 'ceiling':
-      return [ref.kind, ref.floorId]
+    case 'finish-region':
+      return [ref.kind, ref.regionId]
     case 'chimney':
       return [ref.kind, ref.chimneyId]
   }
+}
+
+type StorySurfaceRef = Exclude<Extract<SurfaceRef, { floorId: string }>, RoomSurfaceRef>
+
+function isStorySurface(ref: Exclude<SurfaceRef, RoomSurfaceRef>): ref is StorySurfaceRef {
+  return 'floorId' in ref
 }
 
 export type RoofSurfaceRef = Extract<SurfaceRef, { roofId: string }>
@@ -208,6 +280,31 @@ function porchSurfaceKeyParts(ref: PorchSurfaceRef): string[] {
     case 'porch-part':
       return [ref.kind, ref.porchId, ref.part]
   }
+}
+
+export function isRoomSurface(ref: SurfaceRef): ref is RoomSurfaceRef {
+  return 'roomId' in ref
+}
+
+function roomSurfaceKeyParts(kind: RoomSurfaceKind, roomKeyId: string): string[] {
+  return [kind, roomKeyId]
+}
+
+export function roomSurfaceRef(
+  kind: RoomSurfaceKind,
+  room: { readonly id: string; readonly floorId: string; readonly recordId?: string },
+): RoomSurfaceRef {
+  const ref: RoomSurfaceRef = { kind, floorId: room.floorId, roomId: room.id }
+  return room.recordId === undefined ? ref : { ...ref, roomRecordId: room.recordId }
+}
+
+export function roomSurfaceKey(kind: RoomSurfaceKind, roomRecordId: string): string {
+  return roomSurfaceKeyParts(kind, roomRecordId).join(SURFACE_KEY_SEPARATOR)
+}
+
+/** The surface of the whole story that a room surface falls back to. */
+export function storySurfaceOf(ref: RoomSurfaceRef): SurfaceRef {
+  return { kind: STORY_KIND_OF_ROOM_KIND[ref.kind], floorId: ref.floorId }
 }
 
 /** The edge of a roof plane, then its `upper-<tier>` part: the one place a tier is encoded in a key. */

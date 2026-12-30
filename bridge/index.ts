@@ -87,6 +87,7 @@ export {
 export type { EnvironmentSessionProviderProps } from './react/environment-session-provider'
 export { EnvironmentSessionProvider } from './react/environment-session-provider'
 export { useProjectEnvironmentScenes } from './react/use-project-environment-scenes'
+export { useProjectFinishRegions } from './react/use-project-finish-regions'
 export { useProjectOpeningLight } from './react/use-project-opening-light'
 export { useProjectPaint } from './react/use-project-paint'
 export type { SceneSessionState, SceneSessionStore } from './scene-session/scene-session-store'

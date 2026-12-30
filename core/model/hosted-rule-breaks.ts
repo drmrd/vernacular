@@ -11,6 +11,7 @@ import {
   requireOpeningHeadWithinWall,
   requireOpeningHeights,
   requireOpeningProjection,
+  requireStoneSizes,
 } from './opening-length-rules'
 import { breaksOf, pairsOf, refsTo, type RuleBreak } from './rule-break'
 import type { Floor, Project, Wall } from './types'
@@ -26,6 +27,9 @@ function openingBreaks(floor: Floor, { meta }: Project): RuleBreak[] {
       () => requireOpeningHeights(opening),
       () => requireOpeningHeadWithinWall(opening, floor.defaultCeilingHeight),
       () => requireOpeningProjection(opening.projection ?? 0),
+      ...[opening.sill, opening.lintel].flatMap((part) =>
+        part?.kind === 'stone' ? [() => requireStoneSizes(part)] : [],
+      ),
     ),
   )
 }

@@ -5,6 +5,7 @@ import {
   createFloor,
   createFurnitureInstance,
   createUnderlay,
+  exteriorRegionRef,
   solidTreatment,
   surfaceKey,
   tiledImageTreatment,
@@ -82,6 +83,44 @@ describe('collectReferencedAssets for finishes', () => {
     ])
 
     expect(collectReferencedAssets(project)).toEqual([BRICK])
+  })
+
+  it('the texture of a tiled-image finish of one room is a referenced asset', () => {
+    const room = { kind: 'room-floor' as const, floorId: 'g', roomId: 'r', roomRecordId: 'parlor' }
+    const project = projectPainted([[room, tiledImageTreatment(BRICK, { tint: TINT })]])
+
+    expect(Object.keys(project.paint ?? {})).toEqual(['room-floor:parlor'])
+    expect(collectReferencedAssets(project)).toEqual([BRICK])
+  })
+
+  it('the textures of the cladding of a wall and of a story are referenced assets', () => {
+    const stone: AssetReference = { scope: BRICK.scope, contentHash: 'b'.repeat(64) }
+    const project = projectPainted([
+      [exteriorRegionRef('w1', 'left'), tiledImageTreatment(BRICK, { tint: TINT })],
+      [{ kind: 'story-exterior', floorId: 'g' }, tiledImageTreatment(stone, { tint: TINT })],
+    ])
+
+    expect(Object.keys(project.paint ?? {})).toEqual([
+      'wall-face:w1:left:exterior',
+      'story-exterior:g',
+    ])
+    const references = collectReferencedAssets(project)
+    expect(references).toHaveLength(2)
+    expect(references).toEqual(expect.arrayContaining([BRICK, stone]))
+  })
+
+  it('the textures of the walls of a room and of a story are referenced assets', () => {
+    const paper: AssetReference = { scope: BRICK.scope, contentHash: 'c'.repeat(64) }
+    const walls = { kind: 'room-walls' as const, floorId: 'g', roomId: 'r', roomRecordId: 'parlor' }
+    const project = projectPainted([
+      [walls, tiledImageTreatment(BRICK, { tint: TINT })],
+      [{ kind: 'story-walls', floorId: 'g' }, tiledImageTreatment(paper, { tint: TINT })],
+    ])
+
+    expect(Object.keys(project.paint ?? {})).toEqual(['room-walls:parlor', 'story-walls:g'])
+    const references = collectReferencedAssets(project)
+    expect(references).toHaveLength(2)
+    expect(references).toEqual(expect.arrayContaining([BRICK, paper]))
   })
 
   it('a project with only solid finishes references no texture', () => {

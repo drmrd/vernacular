@@ -42,7 +42,7 @@ sourceFiles:
     tests/architecture/selection-knows-no-kind.test.ts,
   ]
 status: current
-updated: 2026-12-17
+updated: 2026-12-25
 ---
 
 # ADR-0264: An element kind has an editor entry, and the inspector looks it up
@@ -178,6 +178,8 @@ only the id of the selected room changes (`editor/elements/use-inspector-key.ts`
 renders no section, and with nothing selected it shows the empty-state hint. Since 24 December 2026
 the heights of the active floor stand above that hint
 ([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]).
+Since 25 December 2026 the building period stands under those heights and above the hint
+([[ADR-0304-no-chosen-period-is-stored-as-unknown-and-the-inspector-sets-the-period-of-the-project-and-of-a-floor]]).
 `editor/shell/inspector.tsx` names no kind. It went from 493 lines to 141, and its three lint
 exceptions are gone.
 

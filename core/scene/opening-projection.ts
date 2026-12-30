@@ -1,7 +1,8 @@
-import { negate, shift } from '../geometry/vector'
 import type { Opening, Point } from '../model/types'
 import { builtinElementTypes } from '../registries/element-types'
 import { getEntry } from '../registries/registry'
+import { outlineFromFace } from './opening-outline'
+import { insideOfOpening } from './opening-room-side'
 import type { OpeningSceneNode } from './scene-graph'
 
 /**
@@ -23,15 +24,12 @@ export function openingProjection(
  */
 export function openingProjectionBox(node: OpeningSceneNode): Point[] {
   if (node.projection === undefined) return []
-  const inside = node.roomSide ?? node.orientation.facing
-  const outward = inside === 'positive' ? negate(node.normal) : node.normal
-  const faceCenter = shift(node.center, outward, node.hostThickness / 2)
-  const frontCenter = shift(faceCenter, outward, node.projection)
+  const outward = insideOfOpening(node) === 'positive' ? -1 : 1
   const halfWidth = node.width / 2
-  return [
-    shift(faceCenter, node.along, -halfWidth),
-    shift(frontCenter, node.along, -halfWidth),
-    shift(frontCenter, node.along, halfWidth),
-    shift(faceCenter, node.along, halfWidth),
-  ]
+  const face = node.hostThickness / 2
+  return outlineFromFace(
+    node,
+    { min: -halfWidth, max: halfWidth },
+    { faceMm: outward * face, frontMm: outward * (face + node.projection) },
+  )
 }

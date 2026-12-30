@@ -121,9 +121,11 @@ export function mergedPorchRoof(bodies: readonly PorchBodyNode[]): RoofSceneNode
   const bases = bodies.filter(isBase)
   const runOns = bodies.filter((body) => !isBase(body))
   const nodes = bases.map(({ node }) => node)
+  const planes = planesMergedByEdgeAndTier([...runOns, ...bases].flatMap(({ node }) => node.planes))
   return {
     ...first,
-    planes: planesMergedByEdgeAndTier([...runOns, ...bases].flatMap(({ node }) => node.planes)),
+    planes,
+    wallCover: all.flatMap((node) => node.wallCover ?? []),
     gableWalls: all.flatMap((node) => node.gableWalls),
     soffits: porchSoffits(nodes.flatMap((node) => node.soffits)),
     fascias: porchFascias(nodes.flatMap((node) => node.fascias)),

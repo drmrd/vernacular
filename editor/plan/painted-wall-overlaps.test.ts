@@ -9,12 +9,16 @@ import {
 import type { DrawableOpening } from './draw-opening'
 import { drawPlan } from './draw-plan'
 import { recordingContext, sampleWall } from './draw-plan-test-fixtures'
-import { worldToScreen } from './viewport'
+import { boxesAlongX, fillsOf, strokesOf } from './face-strip-test-support'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const SAGE = '#9aa583'
 const PLUM = '#765576'
 const VIEWPORT = { scale: 0.125, offset: { x: 150, y: 100 } }
+// At this scale a finish reaches 4.25 px, or 34 mm, from its face and the highlight
+// mark 7.25 px, or 58 mm.
+const FINISH_REACH_MM = 34
+const MARK_REACH_MM = 58
 const FINISHES = new Map([
   ['first', solidTreatment(colorFromHex(SAGE), 'matte')],
   ['second', solidTreatment(colorFromHex(PLUM), 'satin')],
@@ -52,17 +56,16 @@ const doorway: DrawableOpening = {
   selected: false,
 }
 
-function faceBand([start, end]: Interval, y: number) {
-  const from = worldToScreen({ x: start, y }, VIEWPORT)
-  const to = worldToScreen({ x: end, y }, VIEWPORT)
-  return { from: [from.x, from.y], to: [to.x, to.y] }
+/** The strip over an interval between `fromMm` and `toMm` out from the face at `faceY`. */
+function beside([from, to]: Interval, faceY: number, [fromMm, toMm]: Interval) {
+  const out = Math.sign(faceY)
+  return { from, to, near: faceY + out * fromMm, far: faceY + out * toMm }
 }
 
-function recordedBands(recorder: ReturnType<typeof recordingContext>, color: string) {
-  return recorder.segments
-    .filter(({ style }) => style === color)
-    .map(({ from, to }) => (from[0] < to[0] ? { from, to } : { from: to, to: from }))
-    .sort((a, b) => a.from[0] - b.from[0])
+const finishStrip = (span: Interval, faceY: number) => beside(span, faceY, [0, FINISH_REACH_MM])
+
+function filled(recorder: ReturnType<typeof recordingContext>, color: string) {
+  return boxesAlongX(fillsOf(recorder, color, VIEWPORT))
 }
 
 interface PlanCase {
@@ -125,12 +128,8 @@ it('paints only the wall that owns each stretch, with the owner finish stopping 
       },
     })
 
-    expect
-      .soft(recordedBands(recorder, SAGE), label)
-      .toEqual(sage.map((span) => faceBand(span, 60)))
-    expect
-      .soft(recordedBands(recorder, PLUM), label)
-      .toEqual(plum.map((span) => faceBand(span, -150)))
+    expect.soft(filled(recorder, SAGE), label).toEqual(sage.map((span) => finishStrip(span, 60)))
+    expect.soft(filled(recorder, PLUM), label).toEqual(plum.map((span) => finishStrip(span, -150)))
   }
 })
 
@@ -198,15 +197,13 @@ it('highlights only exposed wall stretches and leaves the doorway clear on the m
       },
     })
 
-    const accents = recordedBands(recorder, '#b5894a')
-    expect.soft(accents, label).toHaveLength(centerline.length + face.intervals.length)
-    const onCenter = accents.filter(
-      ({ from, to }) => from[1] === VIEWPORT.offset.y && to[1] === VIEWPORT.offset.y,
-    )
-    const onFace = accents.filter(
-      ({ from, to }) => from[1] !== VIEWPORT.offset.y && to[1] !== VIEWPORT.offset.y,
-    )
-    expect.soft(onCenter, label).toEqual(centerline.map((interval) => faceBand(interval, 0)))
-    expect.soft(onFace, label).toEqual(face.intervals.map((interval) => faceBand(interval, face.y)))
+    const onCenter = boxesAlongX(strokesOf(recorder, '#b5894a', VIEWPORT))
+    const onFace = filled(recorder, '#b5894a')
+    expect
+      .soft(onCenter, label)
+      .toEqual(centerline.map(([from, to]) => ({ from, to, near: 0, far: 0 })))
+    expect
+      .soft(onFace, label)
+      .toEqual(face.intervals.map((span) => beside(span, face.y, [FINISH_REACH_MM, MARK_REACH_MM])))
   }
 })

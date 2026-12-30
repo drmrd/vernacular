@@ -1,23 +1,9 @@
-import {
-  isEmptyChangeSet,
-  partChanged,
-  roomAfterChange,
-  type ChangeSet,
-  type ElementRef,
-  type SceneGraph,
-} from '../../core'
+import { roomAfterChange, type ElementRef, type SceneGraph } from '../../core'
 import type { EditorSession } from '../../session'
+import { canMoveARoom } from './room-id-change'
 import type { SelectionStore } from './selection-store'
 
 const isRoom = (element: ElementRef): boolean => element.kind === 'room'
-
-/**
- * Whether the change can give a room another id. Any element counts, so that a kind whose stored
- * record makes walls needs no edit here.
- */
-function canMoveARoom(changes: ChangeSet): boolean {
-  return partChanged(changes, 'roomRecords') || !isEmptyChangeSet({ ...changes, parts: [] })
-}
 
 /**
  * Keeps each selected room selected when its id changes: a room's id moves between its faces and

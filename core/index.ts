@@ -137,10 +137,27 @@ export type { Finish } from './registries/finishes'
 export { FINISH_REGISTRY_VERSION, builtinFinishes } from './registries/finishes'
 export type { FloorPattern } from './registries/floor-patterns'
 export { FLOOR_PATTERN_REGISTRY_VERSION, builtinFloorPatterns } from './registries/floor-patterns'
+export type { CladdingMaterial, CladdingPattern } from './registries/claddings'
+export {
+  CLADDING_PATTERN_REGISTRY_VERSION,
+  builtinCladdingPatterns,
+  builtinMasonryCladdings,
+} from './registries/claddings'
+export type {
+  InteriorWallCovering,
+  InteriorWallMaterial,
+} from './registries/interior-wall-coverings'
+export {
+  INTERIOR_WALL_COVERING_REGISTRY_VERSION,
+  builtinInteriorWallCoverings,
+} from './registries/interior-wall-coverings'
+export type { NamedBrickSize } from './registries/brick-sizes'
+export { DEFAULT_BRICK_SIZE, builtinBrickSizes } from './registries/brick-sizes'
 export type { SurfacePattern } from './registries/surface-patterns'
 export {
   builtinSurfacePatterns,
   patternFamilyFor,
+  takesCladding,
   treatmentForPattern,
 } from './registries/surface-patterns'
 export { ROOFING_PATTERN_REGISTRY_VERSION, builtinRoofingPatterns } from './registries/roofing'
@@ -180,6 +197,12 @@ export {
   boxGutterPresetFor,
   builtinBoxGutterPresets,
 } from './registries/box-gutter-presets'
+export type { SillOrLintelPart, SillOrLintelSizes } from './registries/sills-and-lintels'
+export {
+  SILL_AND_LINTEL_REGISTRY_VERSION,
+  builtinSillsAndLintels,
+  stoneSizesFor,
+} from './registries/sills-and-lintels'
 export type { TrimCategory, TrimProfile, TrimProfileShape } from './registries/trim-profiles'
 export { TRIM_PROFILE_REGISTRY_VERSION, builtinTrimProfiles } from './registries/trim-profiles'
 export type {
@@ -192,7 +215,14 @@ export {
   builtinConstructionProfiles,
 } from './registries/construction-profiles'
 export type { Period } from './registries/periods'
-export { PERIOD_REGISTRY_VERSION, builtinPeriods } from './registries/periods'
+export {
+  PERIOD_REGISTRY_VERSION,
+  UNSET_PERIOD,
+  builtinPeriods,
+  isDatedPeriod,
+  periodLabel,
+  periodName,
+} from './registries/periods'
 export type { Style, StyleCategory } from './registries/styles'
 export { STYLE_REGISTRY_VERSION, builtinStyles } from './registries/styles'
 export type { RoomPurpose } from './registries/room-purposes'
@@ -201,7 +231,9 @@ export {
   builtinRoomPurposes,
   isOpenToSkyPurpose,
 } from './registries/room-purposes'
-export type { PatternMotif } from './patterns/pattern-motif'
+export type { BondCourse, BondStep, BondUnit, PatternMotif } from './patterns/pattern-motif'
+export type { LaidBrick } from './patterns/bond-raster'
+export { bondAtSize } from './patterns/bond-raster'
 export type { PatternTiling } from './patterns/pattern-tiling'
 export { motifUnitSize, patternTiling } from './patterns/pattern-tiling'
 export type { PatternRaster } from './patterns/pattern-raster'
@@ -210,6 +242,8 @@ export {
   PATTERN_RASTER_SIZE,
   rasterPattern,
 } from './patterns/pattern-raster'
+export type { PatternSwatchRaster, PatternSwatchSize } from './patterns/pattern-swatch'
+export { rasterPatternSwatch } from './patterns/pattern-swatch'
 export { resolvePeriod } from './architecture-era/resolve-period'
 export { resolveStyle } from './architecture-era/resolve-style'
 export type {
@@ -254,6 +288,7 @@ export type { CommandHandler, CommandOf } from './commands/command'
 export type { ChangeSet } from './commands/change-set'
 export { NO_CHANGES, isEmptyChangeSet, partChanged } from './commands/change-set'
 export { projectChangeReader } from './commands/changes-between'
+export { sameContentAtEveryDepth } from './commands/same-content'
 export type { DispatchOutcome } from './commands/dispatch-outcome'
 export { CommandRegistry } from './commands/command-registry'
 export type { CommandRegistrar } from './commands/command-registry'
@@ -325,6 +360,25 @@ export {
   removeChimney,
   setChimney,
 } from './commands/handlers/chimney-commands'
+export type {
+  AddFinishRegionParams,
+  FinishRegionChanges,
+  NewFinishRegion,
+  RemoveFinishRegionParams,
+  ReorderFinishRegionParams,
+  UpdateFinishRegionParams,
+} from './commands/handlers/finish-region-commands'
+export {
+  ADD_FINISH_REGION,
+  REMOVE_FINISH_REGION,
+  REORDER_FINISH_REGION,
+  UPDATE_FINISH_REGION,
+  addFinishRegion,
+  registerFinishRegionCommands,
+  removeFinishRegion,
+  reorderFinishRegion,
+  updateFinishRegion,
+} from './commands/handlers/finish-region-commands'
 export type {
   AddRoofsParams,
   RemoveRoofParams,
@@ -480,6 +534,7 @@ export type {
   MoveOpeningParams,
   OpeningDimensions,
   OpeningOrientationAxis,
+  OpeningSillOrLintelChange,
   PlaceOpeningParams,
   RemoveOpeningParams,
   ResizeOpeningEdgeParams,
@@ -502,6 +557,7 @@ export {
   resizeOpening,
   resizeOpeningEdge,
   setOpeningProjection,
+  setOpeningSillOrLintel,
   setOpeningType,
 } from './commands/handlers/opening-commands'
 export type {
@@ -628,8 +684,62 @@ export {
 } from './scene/scene-graph'
 export type { ExteriorWall } from './scene/exterior-walls'
 export { exteriorWalls } from './scene/exterior-walls'
+export type { OutdoorFace } from './scene/outdoor-faces'
+export { outdoorFaceAt, outdoorFaces, wallFaceAt } from './scene/outdoor-faces'
+export type { DrawnIndoorFace, IndoorFace } from './scene/indoor-faces'
+export {
+  drawnIndoorFaces,
+  drawnIndoorFacesOfStory,
+  indoorFaceAt,
+  indoorFaces,
+  indoorFacesOfStory,
+} from './scene/indoor-faces'
+export type {
+  FaceCover,
+  FacePolygon,
+  FinishRegionInput,
+  WallFaceCovers,
+} from './scene/finish-region-covers'
+export {
+  crossingsAtHeight,
+  faceCoverAt,
+  faceExtent,
+  finishRegionFaces,
+  isSameFace,
+  PLAN_FINISH_HEIGHT_MM,
+  wallFaceCovers,
+} from './scene/finish-region-covers'
+export type { CeilingCovers } from './scene/finish-region-ceiling-covers'
+export {
+  ceilingCovers,
+  cornersOnCeiling,
+  finishRegionCeiling,
+  isOnCeiling,
+} from './scene/finish-region-ceiling-covers'
+export type { FinishRegionProblem } from './scene/finish-region-problems'
+export { finishRegionProblems } from './scene/finish-region-problems'
+export type { ScopeFace } from './scene/scope-faces'
+export { scopeFaces } from './scene/scope-faces'
+export type { OutdoorExtent } from './scene/outdoor-faces-of-story'
+export {
+  outdoorExtentOf,
+  outdoorFacesOfStory,
+  outdoorSidesOf,
+} from './scene/outdoor-faces-of-story'
+export type { StoryExterior } from './scene/story-exterior'
+export { gableWallsOfStory, storyExteriorOf } from './scene/story-exterior'
 export { openingRoomSide, withRoomSide } from './scene/opening-room-side'
 export { openingProjection, openingProjectionBox } from './scene/opening-projection'
+export type { OpeningStone, OpeningStoneSite } from './scene/opening-stone-boxes'
+export { openingStoneBoxes, openingStoneOutline } from './scene/opening-stone-boxes'
+export type { OpeningStoneChoice, StoneSize } from './scene/opening-stone-choice'
+export { openingStoneChoice, openingTakesLintel } from './scene/opening-stone-choice'
+export type { OpeningStoneInput, OpeningStoneState } from './scene/opening-stones'
+export {
+  isMasonryMaterial,
+  openingStoneStates,
+  openingStoneStatesOfGraph,
+} from './scene/opening-stones'
 export type { Entrance, FrontDirectionInput, PlanDirection } from './scene/front-direction'
 export { PLAN_DOWN, entranceOf, frontDirection } from './scene/front-direction'
 export type { Side } from './scene/entry-pose'
@@ -646,7 +756,7 @@ export { rawWallId } from './scene/wall-id'
 export type { JunctionFadeGroup } from './scene/junction-fade'
 export { junctionFadeGroups } from './scene/junction-fade'
 export type { WallPlace, WallRoomSides, WallStretch } from './scene/wall-room-sides'
-export { roomSidesAt, wallStretches } from './scene/wall-room-sides'
+export { distanceAlongWall, roomSidesAt, wallStretches } from './scene/wall-room-sides'
 export { createSceneGraphDeriver } from './scene/scene-graph-deriver'
 export { roomAfterChange } from './scene/room-after-change'
 export { sceneGraphForFloor } from './scene/scene-graph-for-floor'
@@ -677,7 +787,9 @@ export type { CameraPreset } from './scene/camera-presets'
 export { cameraPresetPose, doorwayPose } from './scene/camera-presets'
 export { signedArea, loopWorldNormal, canonicalOuterLoop, canonicalHoleLoop } from './scene/winding'
 export { wallVerticalSpan, floorSlabVerticalSpan } from './scene/vertical-datum'
-export { wallHeight } from './scene/wall-height'
+export { storyWallTopMm, wallHeight } from './scene/wall-height'
+export { wallTopOver } from './scene/wall-top'
+export { raisedCover, type WallCover } from './roof/wall-cover'
 export { ceilingHeight } from './scene/ceiling-height'
 export { DEFAULT_FLOOR_SLAB_THICKNESS_MM, floorStructureDepth } from './model/floor-rules'
 export { floorSlabThickness, roomSlabThickness } from './scene/floor-slab'
@@ -813,6 +925,8 @@ export type { DimensionGeometry } from './geometry/dimension'
 export { dimensionGeometry, dimensionLength } from './geometry/dimension'
 export type { HalfPlane } from './geometry/convex-clip'
 export { clipConvexPolygon, halfPlaneLeftOf } from './geometry/convex-clip'
+export type { CoverCells, Triangle } from './geometry/cut-by-covers'
+export { cutTrianglesByCovers } from './geometry/cut-by-covers'
 export { convexHull } from './geometry/convex-hull'
 export { maximalRectangles } from './geometry/maximal-rectangles'
 export type { RightAngleLoopFault } from './geometry/right-angle-loop'
@@ -827,6 +941,7 @@ export { insetPolygon, pointInPolygon, polygonArea, polygonCentroid } from './ge
 export {
   distanceToSegment,
   lineIntersection,
+  nearestPointOnSegment,
   pointOnSegment,
   segmentIntersection,
 } from './geometry/segment'
@@ -877,16 +992,24 @@ export {
   WALL_FACE_DEGENERATE_LENGTH_MM,
   pointsCoincide,
   snapPointToDerivedGrid,
+  snappedPointBetween,
 } from './geometry/tolerance'
 export type { LinePath, WallPath } from './geometry/wall-path'
-export { linePath, pathEnd, pathStart, pointAlong, wallPath } from './geometry/wall-path'
+export {
+  linePath,
+  pathEnd,
+  pathLength,
+  pathStart,
+  pointAlong,
+  wallPath,
+} from './geometry/wall-path'
 export type {
   WallFaceCorners,
   WallFaceGap,
   WallFaceRun,
   WallFaceStretch,
 } from './geometry/wall-face'
-export { standingFaces, wallFaceGeometry } from './geometry/wall-face'
+export { solidSpans, standingFaces, wallFaceGeometry } from './geometry/wall-face'
 export type { OpeningGeometry } from './topology/openings'
 export {
   deriveOpeningGeometry,
@@ -904,6 +1027,7 @@ export type { WallPart } from './topology/uncovered-parts'
 export { drawnWallNote, uncoveredParts, uncoveredPartsOf } from './topology/uncovered-parts'
 export type { WallFootprint } from './topology/wall-footprint'
 export { isPointFootprint, MITER_LIMIT, wallFootprints } from './topology/wall-footprint'
+export { wallFaceOffsets } from './topology/wall-face-offsets'
 export type { JunctionFill } from './topology/junction-fill'
 export { junctionFills } from './topology/junction-fill'
 export { cutWalls } from './topology/wall-cut'
@@ -1074,7 +1198,13 @@ export { contrastRatio, linearLuminance, relativeLuminance } from './color/contr
 export { readableTextColor } from './color/readable-text-color'
 export type { Color, NamedColor } from './color/color'
 export { colorFromHex, colorFromOkLab } from './color/color'
-export { mixColors, nearestColor, oklabChroma, perceptualDistance } from './color/operations'
+export {
+  mixColors,
+  nearestColor,
+  oklabChroma,
+  perceptualDistance,
+  shadowColor,
+} from './color/operations'
 export type { ToneMapExtremeSwatch } from './color/color-accuracy'
 export {
   COLOR_ACCURACY_SWATCHES,
@@ -1094,23 +1224,53 @@ export {
 export type { Palette } from './registries/palettes'
 export { PALETTE_REGISTRY_VERSION, builtinPalettes } from './registries/palettes'
 export type { ProjectPalette } from './model/types'
-export type { PorchPart, SurfaceRef, SurfaceTreatment } from './model/paint'
+export type {
+  BrickSize,
+  PorchPart,
+  RoomSurfaceKind,
+  RoomSurfaceRef,
+  SurfaceRef,
+  SurfaceTreatment,
+} from './model/paint'
 export {
+  isRoomSurface,
   patternTreatment,
+  roomSurfaceKey,
+  roomSurfaceRef,
   solidTreatment,
+  storySurfaceOf,
   surfaceKey,
   surfaceKeyOwnerId,
   surfaceTint,
   surfaceTintHex,
   tiledImageTreatment,
 } from './model/paint'
-export { resolveSurfacePaint } from './paint/resolve-surface-paint'
+export { ownSurfacePaint, resolveSurfacePaint } from './paint/resolve-surface-paint'
+export type { PaintMap } from './paint/room-finish'
+export { roomRecordHasFinish, shownSurfaceKey } from './paint/room-finish'
 export type { PaintableSurface } from './paint/paintable-surfaces'
 export { paintableSurfaces } from './paint/paintable-surfaces'
 export { isRoofPaintKey } from './paint/roof-paint-keys'
 export { isPorchPaintKey } from './paint/porch-paint-keys'
+export type { SurfaceDrawList } from './paint/surface-drawn-as'
 export { surfaceDrawnAs } from './paint/surface-drawn-as'
+export {
+  exteriorRegionRef,
+  outdoorFaceDrawList,
+  storyExteriorRef,
+} from './paint/outdoor-face-surfaces'
+export { indoorFaceStartSurface } from './paint/indoor-face-surfaces'
+export { ownCladdingCount, ownCladdingsOnStory, storyHasCladding } from './paint/story-cladding'
 export { wholeSurfaceOf } from './paint/whole-surface'
+export type { PatternFinish } from './paint/pattern-colors'
+export { patternInColor } from './paint/pattern-colors'
+export {
+  drawnMotif,
+  inBrickSize,
+  laidBrickOf,
+  namedBrickSizeOf,
+  treatmentInPattern,
+} from './paint/brick-size'
 export type { LatLong, Obstruction, Site } from './model/site'
 export { DEFAULT_GRADE_ELEVATION_MM, resolveGradeElevation } from './model/site'
 export { isSiteLocation, SITE_LOCATION_MESSAGE } from './model/site-rules'
@@ -1137,14 +1297,18 @@ export {
 export type {
   AssignSurfaceTreatmentParams,
   ClearSurfacePaintParams,
+  SetSurfaceEntriesParams,
+  SurfaceEntryChange,
 } from './commands/handlers/paint-commands'
 export {
   ASSIGN_SURFACE_TREATMENT,
   CLEAR_SURFACE_PAINT,
+  SET_SURFACE_ENTRIES,
   assignSurfacePaint,
   assignSurfaceTreatment,
   clearSurfacePaint,
   registerPaintCommands,
+  setSurfaceEntries,
 } from './commands/handlers/paint-commands'
 export type {
   AddObstructionParams,
@@ -1255,7 +1419,8 @@ export type {
 } from './format/codec/codec-types'
 export { decodeDocument } from './format/codec/decode-document'
 export { encodeDocument } from './format/codec/encode-document'
-export { withOwnFloorIds, type OwnFloorIds } from './format/codec/own-floor-ids'
+export type { OwnFloorIds } from './format/codec/own-floor-ids'
+export { withOwnIds } from './format/codec/own-ids'
 export {
   bestEffortProjectName,
   readStoredFacts,
@@ -1315,6 +1480,12 @@ export type {
   RoofGutter,
   RoofProfile,
 } from './model/roof'
+export type {
+  OpeningLintel,
+  OpeningSill,
+  SillOrLintelSetting,
+  StoneSetting,
+} from './model/opening-sill-and-lintel'
 export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'
 export type {
@@ -1395,6 +1566,24 @@ export type {
   PorchWallTie,
 } from './model/porch'
 export type { Bay, BayFacet, BayFacetWindow, BayGlazing } from './model/bay'
+export type {
+  AlongRef,
+  CeilingLine,
+  CeilingPoint,
+  FaceRun,
+  FaceSpan,
+  FinishRegion,
+  FinishRegionPart,
+  FinishRegionScope,
+  HeightRef,
+  OutlineCorner,
+  WallFaceId,
+} from './model/finish-regions'
+export {
+  finishRegionRef,
+  finishRegionsOfRoom,
+  finishRegionsOfStoryExterior,
+} from './model/finish-regions'
 export { defaultFacetWindow, defaultGlazing } from './bay/bay-default-glazing'
 export type { FacetWindowChange } from './bay/bay-facet-windows'
 export { withFacetWindows } from './bay/bay-facet-windows'
@@ -1505,7 +1694,7 @@ export { roofShapeOf } from './roof/roof-shape-of'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
 export type { PlanRegion } from './geometry/region-difference'
 export type { PlanEdge } from './geometry/ring-edges'
-export { ringEdges, splitEdgesAlong, splitEdgesAlongRing } from './geometry/ring-edges'
+export { ringEdges, sideAlong, splitEdgesAlong, splitEdgesAlongRing } from './geometry/ring-edges'
 export type { PlacedRoofBody } from './roof/placed-roof-bodies'
 export { placedRoofBodies, placedRoofBodyOf } from './roof/placed-roof-bodies'
 export type { HeightPlane, OwnedSurface } from './roof/roof-hidden-regions'

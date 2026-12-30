@@ -2,13 +2,14 @@ import type { FacetWall } from '../bay/bay-expansion'
 import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
 import type { ElementKindRegistry } from '../elements/element-kind'
 import type { ElementSceneNode } from '../elements/element-scene-node'
-import { dimensionLength } from '../geometry/dimension'
 import type { PlanEdge } from '../geometry/ring-edges'
 import type { WallPath } from '../geometry/wall-path'
 import type { AssetReference } from '../model/asset-reference'
 import { furnitureFootprintCorners } from '../model/furniture-footprint'
+import type { WallCover } from '../roof/wall-cover'
 import { bayOfFacet } from './bay-parts'
 import { effectiveWallThickness } from './construction-profile'
+import { deriveDimensionNodesForFloor } from './dimension-node'
 import type { FloorFields } from './floor-fields'
 import { openingsWithHosts, type OpeningWithHost } from './opening-hosts'
 import { openingProjection } from './opening-projection'
@@ -20,8 +21,8 @@ import type { OutlineWallFace } from './room-outline-stretches'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
 import type { SceneNodeDerivations } from './scene-graph-assembly'
 import { deriveWallNodesForFloor } from './wall-node'
+import { cutWallNode } from './wall-top-cut'
 import type {
-  Dimension,
   Floor,
   FurnitureFit,
   FurnitureInstance,
@@ -43,13 +44,18 @@ import type { OpenStretch } from '../topology/open-stretches'
 
 export { roomNodesFromPlanGeometry } from './room-nodes'
 
+export {
+  deriveDimensionNode,
+  deriveDimensionNodesForFloor,
+  DIMENSION_NODE_PREFIX,
+} from './dimension-node'
+
 export { deriveWallNode, WALL_NODE_PREFIX } from './wall-node'
 
 // Kind-prefixed ids keep node ids globally unique within the scene graph.
 export const FLOOR_NODE_PREFIX = 'floor:'
 export const UNDERLAY_NODE_PREFIX = 'underlay:'
 export const OPENING_NODE_PREFIX = 'opening:'
-export const DIMENSION_NODE_PREFIX = 'dimension:'
 export const STAIR_NODE_PREFIX = 'stair:'
 export const FURNITURE_NODE_PREFIX = 'furniture:'
 
@@ -81,6 +87,20 @@ export interface WallSceneNode extends ElementSceneNode {
   openStretches?: readonly OpenStretch[]
   /** The id of the wall that a facet of a bay stands in; absent on a drawn wall. */
   hostWallId?: string
+  /**
+   * Where a roof is below the flat top of the wall (ADR-0297): convex pieces with the heights of the
+   * roof above the host floor. Absent on a wall that no roof cuts. `height` stays the flat height.
+   */
+  topCut?: WallCover
+  /**
+   * The roofing of each roof that passes over the wall and is lower than its flat top anywhere, on
+   * the wall and beside it, with heights above the host floor. Each roof is whole and apart from the
+   * others, because it can pass over one end of the wall and only end against the rest: a stone of
+   * an opening stands out under the roofs that pass over the wall behind it. Nothing else reads
+   * this, and the wall builder leaves it out when it compares walls. Absent where no roof that
+   * passes over the wall is lower.
+   */
+  roofBelowTop?: readonly WallCover[]
 }
 
 export interface RoomSceneNode extends ElementSceneNode {
@@ -151,7 +171,7 @@ export interface UnderlaySceneNode extends ElementSceneNode {
   visible: boolean
 }
 
-export interface OpeningSceneNode extends ElementSceneNode {
+export interface OpeningSceneNode extends ElementSceneNode, Pick<Opening, 'sill' | 'lintel'> {
   kind: 'opening'
   /** ElementType id, category 'opening'. */
   type: string
@@ -314,6 +334,8 @@ export function deriveOpeningNode(
     orientation: opening.orientation,
     ...(opening.entrance === true ? { entrance: true } : {}),
     ...(projection === undefined ? {} : { projection }),
+    ...(opening.sill && { sill: opening.sill }),
+    ...(opening.lintel && { lintel: opening.lintel }),
   }
 }
 
@@ -335,26 +357,6 @@ export function deriveOpeningNodesForFloor(
   return openingsWithHosts(floor, geometry).map((hosted) =>
     projectOpeningNode(floor, hosted, rooms),
   )
-}
-
-export function deriveDimensionNode(
-  floor: FloorFields<'id'>,
-  dimension: Dimension,
-): DimensionSceneNode {
-  return {
-    id: `${DIMENSION_NODE_PREFIX}${dimension.id}`,
-    kind: 'dimension',
-    element: { kind: 'dimension', id: dimension.id },
-    floorId: floor.id,
-    start: dimension.start,
-    end: dimension.end,
-    offset: dimension.offset,
-    length: dimensionLength(dimension),
-  }
-}
-
-export function deriveDimensionNodesForFloor(floor: Floor): DimensionSceneNode[] {
-  return floor.dimensions.map((dimension) => deriveDimensionNode(floor, dimension))
 }
 
 export function deriveFurnitureNode(
@@ -413,6 +415,7 @@ export function deriveStairNode(stair: Stair): StairSceneNode {
 export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
   wallNodes: deriveWallNodesForFloor,
+  cutWallNode,
   planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
   roomNodes: ({ floor, geometry, floorStructureDepth, roomsBelow }, cutShapes) =>
     roomNodesFromPlanGeometry(floor, geometry, floorStructureDepth).map((room) =>

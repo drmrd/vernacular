@@ -153,7 +153,7 @@ function composedPointerMove(
   // always updates regardless of which handler below claims the rest of the move.
   hover.onPointerMove(event)
   // Self-gates on a single selected wall under the select tool, so it can run
-  // alongside hover without claiming the move; previews the hovered face's A/B chip.
+  // alongside hover without claiming the move; previews the option of the hovered face.
   sources.wallFaceHighlight.onPointerMove(event)
   // The placement ghost tracks the cursor; it self-gates on the place-furniture tool.
   furniturePlacement.onPointerMove(event)

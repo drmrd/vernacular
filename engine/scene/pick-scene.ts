@@ -1,6 +1,12 @@
 import * as THREE from 'three'
 
-import { GROUND_PICK_TIE_MM, type ElementRef, type SurfaceRef } from '../../core'
+import {
+  GROUND_PICK_TIE_MM,
+  worldToPlan,
+  type ElementRef,
+  type Point,
+  type SurfaceRef,
+} from '../../core'
 
 import { isFadedForPicking } from './faded-for-picking'
 import { isGroundPlane } from './ground-plane'
@@ -10,6 +16,8 @@ import { surfaceTableOf } from './wall-surface-table'
 export interface ScenePick {
   element: ElementRef | null
   surface: SurfaceRef | null
+  /** Where the hit lies, in plan millimeters, or null when nothing was hit. */
+  point: Point | null
 }
 
 export interface ScenePickAt {
@@ -20,7 +28,7 @@ export interface ScenePickAt {
   ndc: { x: number; y: number }
 }
 
-const NOTHING_PICKED: ScenePick = { element: null, surface: null }
+const NOTHING_PICKED: ScenePick = { element: null, surface: null, point: null }
 
 /**
  * The hit that decides the pick among the hits that are not faded, nearest first. The
@@ -39,9 +47,9 @@ function decidingHit(hits: THREE.Intersection[]): THREE.Intersection | undefined
 
 /**
  * The surface ref carried on an object or its nearest ancestor (ADR-0056: a paintable
- * surface mesh carries `userData.surface`), or null when none does. A wall and the band
- * between two stories are not found this way; their meshes carry a table of surface refs by
- * material group and are resolved from the triangle hit.
+ * surface mesh carries `userData.surface`), or null when none does. A wall, the band
+ * between two stories, and a ceiling that finish regions divide are not found this way; their
+ * meshes carry a table of surface refs by material group and are resolved from the triangle hit.
  */
 function surfaceRefOf(object: THREE.Object3D): SurfaceRef | null {
   return nearestUserData(object, 'surface') as SurfaceRef | null
@@ -61,9 +69,10 @@ function nearestUserData(object: THREE.Object3D, key: string): unknown {
 }
 
 /**
- * The surface one hit gives: a mesh with a surface table (a wall, a gable wall, or a band)
- * reads it by the material group of the triangle hit, null for a group that is not a
- * paintable face; any other object reads the nearest `userData.surface` on it or an ancestor.
+ * The surface one hit gives: a mesh with a surface table (a wall, a gable wall, a band, or a
+ * ceiling that finish regions divide) reads it by the material group of the triangle hit, null
+ * for a group that is not a paintable face; any other object reads the nearest
+ * `userData.surface` on it or an ancestor.
  */
 function surfaceOfHit(hit: THREE.Intersection): SurfaceRef | null {
   const table = surfaceTableOf(hit.object)
@@ -101,7 +110,7 @@ export function decidingSceneHit(
 }
 
 /**
- * The nearest hit on an object that is not faded decides both fields. The user sees
+ * The nearest hit on an object that is not faded decides every field. The user sees
  * through a faded wall (and what fades with it), so the click is for what is behind it.
  * An edge-overlay or selection-outline line is a drawing aid, not a surface, so a click
  * passes through it.
@@ -111,7 +120,11 @@ export function pickScene(raycaster: THREE.Raycaster, root: THREE.Object3D): Sce
   if (hit === undefined) {
     return NOTHING_PICKED
   }
-  return { element: elementOfHit(hit), surface: surfaceOfHit(hit) }
+  return {
+    element: elementOfHit(hit),
+    surface: surfaceOfHit(hit),
+    point: worldToPlan(hit.point),
+  }
 }
 
 /** Sets the raycaster from a camera and a normalized-device-coordinate point, then picks. */

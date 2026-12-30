@@ -9,9 +9,12 @@ import {
 import { requireName } from '../../model/name-rules'
 import { floorsWithStoryShifted } from '../../model/story-height'
 import type { Floor, PeriodId, Project, ProjectMeta, StyleTag } from '../../model/types'
+import { isFloorPaintKey } from '../../paint/floor-paint-keys'
+import { withCladdingOfNeighbor } from '../../paint/story-paint'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
+import { removeFinishRegions } from './finish-region-commands'
 import {
   RENAME_PROJECT,
   SET_UNITS,
@@ -41,6 +44,8 @@ import {
   type SetProjectPeriodParams,
   type SetProjectStyleParams,
 } from './floor-and-project-command-types'
+import { removePaintKeys } from './remove-paint-keys'
+import { replacePaint } from './replace-paint'
 import { requireFloor } from './require-floor'
 
 // Each handler reassigns a whole top-level slice of the root because the
@@ -70,7 +75,18 @@ const addFloorHandler: CommandHandler<Project, AddFloorParams> = {
     ]
     requireStoriesStillFit(state.floors, floors)
     state.floors = floors
+    replacePaint(state, withCladdingOfNeighbor(state.paint, floors, floor))
   },
+}
+
+/** The regions of a story: those of its outside, and those of the rooms whose records name it. */
+function removeFinishRegionsOfFloor(state: Project, floorId: string): void {
+  const roomRecordIds = new Set(
+    state.roomRecords?.filter((record) => record.floorId === floorId).map(({ id }) => id),
+  )
+  removeFinishRegions(state, ({ scope }) =>
+    scope.kind === 'room' ? roomRecordIds.has(scope.roomRecordId) : scope.floorId === floorId,
+  )
 }
 
 const removeFloorHandler: CommandHandler<Project, RemoveFloorParams> = {
@@ -81,6 +97,8 @@ const removeFloorHandler: CommandHandler<Project, RemoveFloorParams> = {
       )
     }
     state.floors = state.floors.filter((floor) => floor.id !== params.floorId)
+    removePaintKeys(state, (key) => isFloorPaintKey(key, params.floorId))
+    removeFinishRegionsOfFloor(state, params.floorId)
   },
 }
 

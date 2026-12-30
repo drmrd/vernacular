@@ -1,14 +1,21 @@
 import * as THREE from 'three'
 
-import { type JunctionFill, type Point, planToWorld } from '../../core'
+import { type JunctionFill, type Point, type WallCover, planToWorld } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
+import { omitCutTopEdges } from './cut-top-edges'
 import {
   geometryFromSections,
   reverseTriangleWinding,
   type Triangle,
   type GeometrySection,
 } from './geometry-utils'
+import { cutSolidOver, type CutSolid } from './wall-cut-top'
+
+/** A junction fill with the pieces of roof that cut the tops of the walls that meet there. */
+export interface CutJunctionFill extends JunctionFill {
+  topCut?: WallCover
+}
 
 /** The datum the junction fill rises from: its base sits at world Y = 0. */
 const FILL_BASE_Y = 0
@@ -66,11 +73,21 @@ function fillSections(polygon: Point[], height: number): GeometrySection[] {
   ]
 }
 
+/** The sections of a fill whose top is cut, in the order of {@link fillSections}. */
+function cutFillSections({ top, base, sides }: CutSolid): GeometrySection[] {
+  return [
+    { role: 'top', positions: top },
+    { role: 'base', positions: base },
+    { role: 'junction', positions: sides.flatMap(({ positions }) => positions) },
+  ]
+}
+
 /**
  * Builds a wall-junction fill as a solid prism rising from the datum (Y = 0) to
  * `height`: a top cap at `height`, a base cap at Y = 0, and one vertical side
- * face per polygon edge connecting them. Every vertex passes through
- * `planToWorld`, so the fill shares the walls' axis map. Each section draws its
+ * face per polygon edge connecting them. Where a roof cuts the walls that meet there,
+ * the top and the sides end at the lowest cut instead (ADR-0297). Every vertex passes
+ * through `planToWorld`, so the fill shares the walls' axis map. Each section draws its
  * own surface role (`top`, `base`, then `junction` for the sides) through a
  * per-section material group. The mesh carries no `userData.entityId` (a junction is
  * not an entity, ADR-0082), but it carries a stable `userData.junctionKey` derived from
@@ -78,14 +95,16 @@ function fillSections(polygon: Point[], height: number): GeometrySection[] {
  * junction's fade group while keeping it non-pickable.
  */
 export function buildJunctionFill(
-  fill: JunctionFill,
+  fill: CutJunctionFill,
   height: number,
   materials: MaterialProvider,
 ): THREE.Mesh {
-  const sections = fillSections(fill.polygon, height)
+  const cut = cutSolidOver(fill.polygon, height, fill.topCut ?? [])
+  const sections = cut === undefined ? fillSections(fill.polygon, height) : cutFillSections(cut)
   const geometry = geometryFromSections(sections)
   const fillMaterials = sections.map((section) => materials.material(section.role))
   const mesh = new THREE.Mesh(geometry, fillMaterials)
+  omitCutTopEdges(mesh, sections, height)
   mesh.userData.junctionKey = fill.edgeIndexes.join(':')
   return mesh
 }

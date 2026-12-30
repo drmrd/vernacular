@@ -30,6 +30,10 @@ related:
     decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
     decisions/ADR-0178-schema-version-and-revision,
     decisions/ADR-0006-registry-pattern,
+    decisions/ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line,
+    decisions/ADR-0310-an-opening-has-a-sill-setting-and-a-lintel-setting-and-masonry-cladding-makes-them-stone,
+    decisions/ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish,
+    decisions/ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story,
   ]
 sourceFiles:
   [
@@ -70,28 +74,33 @@ sourceFiles:
     bridge/selection/selection-store.ts,
     editor/paint/color-picker.tsx,
     editor/paint/pattern-picker.tsx,
+    core/registries/brick-sizes.ts,
+    editor/paint/brick-size-fields.tsx,
+    editor/elements/bay/bay-finish-section.tsx,
+    editor/plan/marked-faces.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # ADR-0296: A cladding is a finish on the outdoor faces of a wall, with one default for each story
 
 ## Status
 
-Current. It settles the design questions of issue #1406 for exterior cladding (#379), before any
-of it is built. It amends the section "Exterior-face addressing reuses the existing `wall-face`
+Current. It settles the design questions of issue #1406 for exterior cladding (#379), and was
+written before any of it was built. The update of 2026-12-27 below says what is built now. It
+amends the section "Exterior-face addressing reuses the existing `wall-face`
 ref" of [[ADR-0130-finishes-system-architecture]], and it does not replace that record: the
 treatment seam, the registry for each surface family, and the split between structure and finish
 all stand. ADR-0130, ADR-0056, ADR-0237, and ADR-0270 carry dated notes that point here.
 
-Five choices in it were left open. One is settled, and decision 5 follows it:
-the first cladding chosen on a story applies to the story, and a later one applies to one wall.
-The other four stand as working defaults, and the record is revised if a ruling differs:
+Five choices in it were left open. Two are settled. The first cladding chosen on a story applies
+to the story, and a later one applies to one wall (decision 5). The first version offers the older
+brick sizes and not the modular one alone, as ruled on 25 December 2026 (decision 7). The other
+three stand as working defaults, and the record is revised if a ruling differs:
 
 - selecting a wall on the plan starts on its outside when it has one (decision 5);
 - a color pick keeps the pattern of a surface, on floors and roofs as well as walls (decision 8);
-- the starting bricks are one size, the modular brick of the United States (decision 7);
 - a wall face toward a courtyard counts as outdoors (decision 1).
 
 The record was revised on the day it was written, after a review against the code and before
@@ -261,7 +270,9 @@ set again while that wall or bay stays selected. A person who clicks a wall on a
 tries brick and then clapboard changes the story both times, although the first choice has
 already clad the story. A new target comes with a click on a face in 3D, with a wall or bay that
 becomes the selection, or with a choice in the inspector ("Wall face", the facet of a bay, or
-"Applies to"). Undo, redo, and removing a cladding do not set it.
+"Applies to"). Undo, redo, and removing a cladding do not set it, with one exception: when a room
+beside the selected wall comes or goes and the "Wall face" switch loses the active option, the
+section makes active the surface of the option that this side has now.
 
 Sides are read left before right. The floor id of the story ref comes from the scene node of the
 wall. A wall or bay with an outdoor face owns the story ref of its story at a selection change in
@@ -294,8 +305,8 @@ selects the bay.
 `core/registries/claddings.ts` holds `CladdingPattern`, a `SurfacePattern` with a `material` of
 `brick`, `stone`, `stucco`, or `wood`. It merges into `builtinSurfacePatterns`. The starting
 entries are stucco, clapboard, shingle siding, board and batten, coursed stone, and brick in
-running, common, English, Flemish, and stack bond. All are `pattern` treatments. An image texture
-stays available on the same addresses and has no material.
+running, one-third running, common, English, Flemish, and stack bond. All are `pattern` treatments.
+An image texture stays available on the same addresses and has no material.
 
 `patternFamilyFor` takes the surface ref and not the kind, because a `wall-face` lists claddings
 in its exterior region and interior patterns elsewhere. A `floor` or `room-floor` ref lists the
@@ -310,11 +321,32 @@ the entry.
 `plain` has no line. `laps` has one horizontal line for each exposure. `battens` has a thin
 vertical line along each edge of a batten, so that board and batten keeps one color with two
 shadow lines. `bond` lists the courses of one repeat, each a list of stretchers and headers with
-a shift in quarters of a stretcher. The five brick bonds are five values of `bond`, on one
-brick: 203.2 mm along the wall and 67.7 mm up it with a 9.5 mm joint, which is the modular brick
-of the United States. That is a 20th-century size and a drawing convenience on an older house;
-the course height field scales it. The cell and the line test of `bond` are the "layout of one
-repeat" that #1410 asks for.
+a shift made of half stretchers, half headers, and thirds of a stretcher. The six brick bonds are
+six values of `bond`. The cell and the line test of `bond` are the "layout of one repeat" that #1410
+asks for.
+
+A bond is laid in a brick that the user chooses. A second registry,
+`core/registries/brick-sizes.ts`, lists twelve sizes, each with a source and a note on its period.
+Six are made today: modular, the standard of 1920, engineer modular, Norman, Roman, and the metric
+brick of the United Kingdom. Six are older: the common brick of 1889, those of New England and of
+the Western States in the 1890s, pressed face brick, the Roman brick of 1889, and a handmade brick
+of the early 1700s. The length, the course height, and the joint can also be typed. A new bond
+starts in the modular brick.
+
+The surface stores the size as lengths, in an optional `brick` (length, width, and joint) on its
+`pattern` treatment. `scale` stays the course height. The name is not stored; the control finds it
+by comparing the lengths with the list. For a bond the course height field therefore sets the course
+alone, where on stone it scales the whole pattern. The height of the brick alone is not stored,
+because the course and the joint give it. A whole number of headers fills a stretcher, two or three
+in the listed sizes, as the width of the brick asks. So every bond closes on itself in every size.
+Choosing another size keeps the bond and the colors, and choosing another bond keeps the size and
+the colors. `brick` needs a schema revision.
+
+Running bond overlaps by half a brick in every size. Long bricks are usually laid with an overlap of
+a third, so one-third running bond is an entry of its own, and the notes of the Norman and Roman
+sizes name it. The owner ruled on 25 December 2026 that it should be in the list and should not
+change the half overlap of the other bricks. Its courses go to and fro, one in line and the next
+moved by a third, as Technical Note 30 of the Brick Industry Association draws them.
 
 ### 8. A color pick keeps the pattern
 
@@ -322,8 +354,8 @@ A color pick on a surface with a pattern sets the first color of the pattern and
 pattern. Brick and stone get a second control for the mortar. Wood derives its shadow line from
 the first color, mixed three tenths of the way to black. A size field sets `scale`. The rule
 holds for every surface with a pattern, floors and roofs included. "Plain color" in the pattern
-picker is the way back to a solid color. No picker has that choice today, so it is added for
-every family in the same pull request as the rule.
+picker is the way back to a solid color. No picker had that choice before #1408, which added it
+for every family together with the rule.
 
 ### 9. Which surfaces take a cladding
 
@@ -363,6 +395,11 @@ and gains none here.
 An opening whose setting is absent gets a stone sill and lintel when the outdoor face that holds
 its center draws a registered cladding of `brick` or `stone`. A stored `none` or `stone` holds
 whatever the cladding is (#1651).
+
+Note, 2026-12-24:
+[[ADR-0310-an-opening-has-a-sill-setting-and-a-lintel-setting-and-masonry-cladding-makes-them-stone]]
+gives the sill and the lintel a setting each and adds two rules by the type of the opening. The
+rule for the default stands.
 
 ### 13. A construction profile suggests into the wall's own cladding
 
@@ -419,6 +456,11 @@ Nothing changes in a key or a name now. Three changes were weighed and not made.
 The rule of decision 5 stores nothing. It is a starting point, and the design of regions can
 replace it without touching a saved plan.
 
+Update, 2026-12-25: the feature is designed in
+[[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]].
+It keeps the four points above. The record is called a finish region, its extent is a list of
+parts, and it also serves the walls and ceilings of a room.
+
 ## Alternatives considered
 
 - **The story as the target for every wall that has no cladding of its own.** This was the
@@ -452,6 +494,16 @@ replace it without touching a saved plan.
   course. English, common, and Flemish bond need courses that differ, and Flemish needs two
   brick lengths within a course. A list of courses says this directly and leaves room for a
   bond with another count of stretcher courses.
+- **A registry entry for each bond in each brick size.** It needs no new field in the file. It
+  would list seventy-two radio buttons, and a typed size would have no home.
+- **A running bond that follows the length of the brick.** It would shift long bricks by a third and
+  the others by half, with one entry fewer. But a new size would then change the pattern of a wall,
+  and a user who has a Roman brick in half bond could not draw it.
+- **The name of the brick size in the file.** A reader that does not know the name could not draw
+  the wall, a corrected size would change saved houses, and a typed size would need the lengths
+  anyway.
+- **One brick size, scaled by the course height.** This was the first draft. Roman and Norman brick
+  are long for their height, so no scale of a modular brick gives them.
 - **A hatch on the plan for the cladding.** A hatch in a plan stands for the material a wall is
   built of. That is the construction profile, where brick veneer is a layer. Two hatches for one
   wall would disagree.
@@ -482,15 +534,24 @@ replace it without touching a saved plan.
   it returns when the room gets the purpose Courtyard or Light Well.
 - The strip between stories is not clad toward a courtyard.
 - A color pick on a patterned floor or roof no longer makes it a solid color. Tests of that
-  behavior change with #1408.
-- The paint target is cleared when the selection becomes empty or holds several entities. Today it
-  stays, and tests in `entity-surface.test.ts` and `use-entity-surface-bridge.test.tsx` pin that.
-  They change with #1408.
+  behavior changed with #1408.
+- The paint target is cleared when the selection becomes empty or holds several entities. Before
+  #1408 it stayed, and tests in `entity-surface.test.ts` and `use-entity-surface-bridge.test.tsx`
+  pinned that. They changed with it.
 - `patternFamilyFor` changes its parameter, so its callers and `surface-patterns.test.ts` change.
 - Deleting a wall leaves its own cladding in the store, as it leaves its whole-side paint today.
   #1323 tracks the cleanup of leftover paint.
-- Two sizes rest on weak sources: the exposure of shingle siding and the block size of coursed
-  stone. Each is one line of the registry.
+- Three sizes rest on weak sources: the exposure of shingle siding, the block size of coursed
+  stone, and the handmade brick of the early 1700s. Each is one line of a registry.
+- The older brick sizes are averages and trade standards. They get a wall closer than the modular
+  brick does, and the user still has to measure the house.
+- A wall that is changed from modular to Norman or Roman brick stays in running bond with an overlap
+  of half a brick, which is the less usual layout for them. The note under the size says so, and the
+  user has to choose the other bond.
+- The 3D view draws one texture for each brick size in use, where it drew one for each bond and
+  pair of colors.
+- A build that does not know `brick` keeps it when it saves, unless the user gives the surface
+  another kind of finish there.
 - A brick is cut wherever a corner falls. Brickwork that turns a corner with closers is a later
   issue.
 
@@ -519,6 +580,52 @@ a color pick does to a surface that has a pattern. ADR-0270 carries a dated note
 [[ADR-0218-exterior-walls-follow-the-rooms-along-the-wall]] is not changed. Outdoor faces are
 read from the face records of the kernel and not from the stretches of that record.
 
+## Update (2026-12-24): the plan draws a strip and not the old band
+
+Decision 11 relied on the band that the plan has. The ink of the face line covers that band, so
+[[ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line]] replaces it
+with a strip beside the line. What the strip shows, and that there is no hatch, is as decision 11
+says. The same record names the button of the bay inspector "Apply finish to all facets".
+
+## Update (2026-12-27): one wall and a whole story can be clad
+
+Issues #1408 and #1412 are built. The cladding registry holds stucco, clapboard siding, shingle siding,
+board and batten, coursed stone, and the six brick bonds of decision 7. The wall inspector offers
+"Outside" and "Applies to", and a new story takes the cladding of its neighbor. The two paint keys are
+schema version 19, revision 9. The stone sills and lintels of decision 12 (#1651) are built as described in
+[[ADR-0310-an-opening-has-a-sill-setting-and-a-lintel-setting-and-masonry-cladding-makes-them-stone]].
+The plan draws the cladding along each outdoor face and marks the faces that a choice reaches (#1409).
+
+Not built yet:
+
+- Of the brick bonds (#1410), the size of the brick on a wall. `core/registries/brick-sizes.ts` lists the
+  twelve sizes, but every bond is laid in the modular brick, and the course height field scales the whole
+  pattern. The `brick` field, its schema revision, and its controls are still to come.
+- Of the plan (#1409), the highlight of one outdoor face under the pointer.
+- The Finish section of a bay (#1789), the gable wall in the inspector (#1616), and the claddings of a
+  chimney stack (#1697).
+
+The build settled three points that this record left open. The finishes specification has each rule:
+
+- The unit size of a pattern lies between 1 mm and 100 m, like every other length. A stored size
+  outside that range stays as it is, so an old file can still be edited.
+- `paint/set-entries` refuses the floor and the ceiling of a single room. Such a finish needs a room
+  record (ADR-0298), and this command writes none.
+- The size fields start in inches or millimeters, where other length fields start in feet or
+  meters. An exposure of 4 1/2 inches would read 0.375 in feet.
+
+## Update (2026-12-27): button names, and the size of a copied pattern
+
+The button that decision 5 calls "Reset them" is now "Reset the walls to the story's cladding". The old
+name said nothing to someone who hears the button without the line above it. On a story that has no
+cladding the same press leaves the walls bare, so there the button reads "Remove the walls' own
+cladding". For the same reason the button of a single wall reads "Remove this wall's cladding" on such a
+story, and "Use the story's cladding" on a clad one.
+
+A surface that shows an inherited pattern gets a copy of it when one value changes. That copy may keep a
+size outside the range of 1 mm to 100 m if an entry of the project already holds the same pattern at that
+size. Before this, the first color picked on such a surface was refused without a message.
+
 ## Sources
 
 Read on 24 December 2026. The quotes are in the "Sources" list of the spec section.
@@ -528,6 +635,13 @@ Read on 24 December 2026. The quotes are in the "Sources" list of the spec secti
   bond. The article does not cover stack bond.
 - Wikipedia, "Brick": the modular brick of the United States and its nominal sizes with a 3/8
   inch joint. The article lists it as a modern standard and gives no date for it.
+- For the other brick sizes, read on 25 December 2026: Technical Note 10 of the Brick Industry
+  Association, the brickwork dimensions guide of the Brick Development Association, F. E. Kidder's
+  "Building Construction and Superintendence" (1898), Hool and Johnson's "Handbook of Building
+  Construction" (1920), Circular 109 of the Bureau of Standards (1921), and Preservation Brief 2 of
+  the National Park Service. The spec section says which size comes from which.
+- For one-third running bond, read on the same day: Technical Note 10 again, and Figure 3 of
+  Technical Note 30 of the same association.
 - Western Red Cedar Lumber Association, the pages on bevel siding and on board and batten: the
   exposed face of bevel siding by nominal width, and the usual batten and board widths.
 - Wikipedia, "Ashlar": a block height of about 35 centimeters, marked there as needing a
@@ -547,3 +661,26 @@ Read on 24 December 2026. The quotes are in the "Sources" list of the spec secti
   the strip between stories that draws the wall above it.
 - [[ADR-0178-schema-version-and-revision]]: what a raised revision tells an older build.
 - [[ADR-0006-registry-pattern]]: the registry shape.
+
+## Update, 2026-12-24: a face toward a room has a list too
+
+ADR-0314 gives the walls of a room, and those of all rooms of a story, a finish. A stretch of a wall
+side toward a room draws its whole-side entry, then the walls of its room, then the walls of its
+story. The list of an outdoor face does not change, and no finish of a room reaches it.
+
+## Update, 2026-12-29: the rest of the list is built
+
+Everything under "Not built yet" in the update of 2026-12-27 is built now:
+
+- The size of the brick is a field of its own, with the named sizes and a custom one. It came with schema
+  version 19, revision 11.
+- An outdoor face lights up under the pointer on the plan while its wall is selected.
+- A bay window and a chimney stack have a Finish section, and the Finish section of a roof lists its gable
+  walls. A facet therefore has the control that the consequences above say it lacks.
+
+Decision 15 is built as ADR-0326 designs it. The areas of a story come before the list of decision 3.
+
+[[ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish]]
+replaces two rows of the table in decision 5, for a wall that faces a room. A click on a face toward a
+room starts on all walls of that room. So does selecting a wall with no outdoor face on the plan. In both
+cases a side with a finish of its own starts on that side. The row for a bay with no outdoor face stands.

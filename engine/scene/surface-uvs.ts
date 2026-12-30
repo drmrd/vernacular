@@ -92,9 +92,11 @@ export function withWallFaceUvs(
   materials: MaterialProvider,
 ): GeometrySection[] {
   return sections.map((section) => {
-    const ref = section.ref
-    if (ref?.kind !== 'wall-face') return section
-    return withWallFaceUv(section, outwardNormalBySide[ref.side], materials)
+    // A face can draw a region, the cladding of its story, or the finish of its room, whose ref
+    // names no side.
+    const face = section.face ?? section.pickRef ?? section.ref
+    if (face?.kind !== 'wall-face') return section
+    return withWallFaceUv(section, outwardNormalBySide[face.side], materials)
   })
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../color/color'
+import { coursesLineTest } from './courses-raster'
 import type { PatternMotif } from './pattern-motif'
 import { PATTERN_RASTER_SIZE, rasterPattern, type PatternRaster } from './pattern-raster'
 import {
@@ -7,6 +8,8 @@ import {
   OPAQUE,
   colorBytes,
   indices,
+  lineColumnsInRow,
+  lineRowsInColumn,
   pixelAt,
   LINE,
 } from './pattern-raster-test-support'
@@ -121,25 +124,32 @@ describe('rasterPattern for a courses motif whose cell is not square', () => {
     return Array.from({ length: last - first + 1 }, (_, offset) => first + offset)
   }
 
-  function lineRowsInColumn(column: number): number[] {
-    const line = colorBytes(LINE).join()
-    return indices.filter((row) => pixelAt(raster, column, row).join() === line)
-  }
-
-  function lineColumnsInRow(row: number): number[] {
-    const line = colorBytes(LINE).join()
-    return indices.filter((column) => pixelAt(raster, column, row).join() === line)
-  }
-
   it('places each horizontal joint using the vertical scale of the cell', () => {
-    expect(lineRowsInColumn(UNIT_MIDDLE_COLUMN)).toEqual([
+    expect(lineRowsInColumn(raster, UNIT_MIDDLE_COLUMN)).toEqual([
       ...FIRST_JOINT_ROWS,
       ...SECOND_JOINT_ROWS,
     ])
   })
 
   it('places each vertical joint using the horizontal scale of the cell', () => {
-    expect(lineColumnsInRow(FIRST_COURSE_MIDDLE_ROW)).toEqual(FIRST_COURSE_JOINT_COLUMNS)
-    expect(lineColumnsInRow(SECOND_COURSE_MIDDLE_ROW)).toEqual(SECOND_COURSE_JOINT_COLUMNS)
+    expect(lineColumnsInRow(raster, FIRST_COURSE_MIDDLE_ROW)).toEqual(FIRST_COURSE_JOINT_COLUMNS)
+    expect(lineColumnsInRow(raster, SECOND_COURSE_MIDDLE_ROW)).toEqual(SECOND_COURSE_JOINT_COLUMNS)
+  })
+})
+
+describe('coursesLineTest', () => {
+  const onLine = coursesLineTest(
+    { kind: 'courses', unitWidth: 400, courseHeight: 100, stagger: 0.25, jointWidth: 20 },
+    { width: 0, height: 0 },
+  )
+
+  it('ends the course joint just before its width above the bottom of the course', () => {
+    expect(onLine(200, 19)).toBe(true)
+    expect(onLine(200, 20)).toBe(false)
+  })
+
+  it('ends the end joint just before its width past the start of the unit', () => {
+    expect(onLine(19, 50)).toBe(true)
+    expect(onLine(20, 50)).toBe(false)
   })
 })

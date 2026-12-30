@@ -10,6 +10,7 @@ import {
   createSceneGraphDeriver,
   createWall,
   deriveSceneGraph,
+  roomSurfaceRef,
   sceneGraphForFloor,
   type Project,
   type RoofSceneNode,
@@ -135,7 +136,9 @@ describe('a scene view with the roof hidden', () => {
     const view = shownView(false)
 
     expect(pickStraightDown(view).element).toMatchObject({ kind: 'room' })
-    expect(pickStraightDown(view).surface).toEqual({ kind: 'floor', floorId: GROUND_ID })
+    expect(pickStraightDown(view).surface).toEqual(
+      roomSurfaceRef('room-floor', HOUSE_GRAPH.rooms[0]!),
+    )
     expect(pickStraightDown(shownView(true)).element).toEqual({ kind: 'roof', id: 'roof-sample' })
   })
 

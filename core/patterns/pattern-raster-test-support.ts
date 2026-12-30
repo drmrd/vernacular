@@ -39,3 +39,19 @@ export function pixelAt(raster: PatternRaster, u: number, v: number): number[] {
   const start = (v * raster.width + u) * BYTES_PER_PIXEL
   return Array.from(raster.pixels.slice(start, start + BYTES_PER_PIXEL))
 }
+
+function isLine(raster: PatternRaster, u: number, v: number): boolean {
+  return pixelAt(raster, u, v).join() === colorBytes(LINE).join()
+}
+
+const upTo = (count: number): number[] => Array.from({ length: count }, (_, index) => index)
+
+/** The rows whose pixel at `column` is in the `LINE` color. */
+export function lineRowsInColumn(raster: PatternRaster, column: number): number[] {
+  return upTo(raster.height).filter((row) => isLine(raster, column, row))
+}
+
+/** The columns whose pixel at `row` is in the `LINE` color. */
+export function lineColumnsInRow(raster: PatternRaster, row: number): number[] {
+  return upTo(raster.width).filter((column) => isLine(raster, column, row))
+}

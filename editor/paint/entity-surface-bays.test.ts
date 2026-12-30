@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { deriveSceneGraph, type SurfaceRef } from '../../core'
 import { houseFloor, houseProject, southBay } from '../../core/bay/bay-house-test-support'
 import { isSurfaceOfSelection, paintTargetForSelection } from './entity-surface'
+import { sceneOfRooms } from './entity-surface-test-support'
 
 const SELECTED_BAY = new Set(['bay:bay-1'])
 const FACET_COUNT = 3
@@ -18,7 +19,7 @@ describe('the paint target of a selected bay', () => {
     const floor: SurfaceRef = { kind: 'floor', floorId: 'ground' }
 
     for (const active of [null, drawnWall, floor]) {
-      const change = paintTargetForSelection(SELECTED_BAY, active, [])
+      const change = paintTargetForSelection(SELECTED_BAY, active, sceneOfRooms())
 
       expect(change).toEqual({ kind: 'select', surface: faceOf(FACETS[0] ?? '', 'left') })
     }
@@ -27,7 +28,7 @@ describe('the paint target of a selected bay', () => {
   it.each(FACETS.flatMap((facet) => SIDES.map((side) => [facet, side] as const)))(
     'keeps the face of %s on its %s side when that face is the target, as picked in 3D',
     (facet, side) => {
-      const change = paintTargetForSelection(SELECTED_BAY, faceOf(facet, side), [])
+      const change = paintTargetForSelection(SELECTED_BAY, faceOf(facet, side), sceneOfRooms())
 
       expect(change).toEqual({ kind: 'keep' })
     },
@@ -35,7 +36,7 @@ describe('the paint target of a selected bay', () => {
 
   it('does not keep the face of a facet of another bay, even one whose id starts the same', () => {
     for (const other of ['bay:bay-2:facet:0', 'bay:bay-10:facet:0']) {
-      const change = paintTargetForSelection(SELECTED_BAY, faceOf(other, 'left'), [])
+      const change = paintTargetForSelection(SELECTED_BAY, faceOf(other, 'left'), sceneOfRooms())
 
       expect(change.kind, other).toBe('select')
     }

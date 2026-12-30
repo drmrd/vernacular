@@ -1,5 +1,11 @@
-import type { OpeningSceneNode, SceneGraph, UnitPreferences } from '../../core'
-import type { EditorSession, SelectionStore } from '../../bridge'
+import { useMemo } from 'react'
+import {
+  openingStoneStatesOfGraph,
+  type OpeningSceneNode,
+  type SceneGraph,
+  type UnitPreferences,
+} from '../../core'
+import { useProjectPaint, type EditorSession, type SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import type { DrawableOpening } from './draw-opening'
 import { toDrawableOpenings } from './drawable-openings'
@@ -69,6 +75,8 @@ export function useOpeningLayer(deps: OpeningLayerDeps): OpeningLayer {
     placementType,
     selection,
   })
-  const drawables = toDrawableOpenings(graph.openings, selectedIds)
+  const paint = useProjectPaint()
+  const stones = useMemo(() => openingStoneStatesOfGraph(graph, paint), [graph, paint])
+  const drawables = toDrawableOpenings(graph.openings, selectedIds, stones)
   return { drawables, editing, resizing, placement, selectedOpening }
 }

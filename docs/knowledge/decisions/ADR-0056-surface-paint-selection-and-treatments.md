@@ -32,6 +32,10 @@ related:
     decisions/ADR-0086-near-wall-transparency,
     decisions/ADR-0224-one-3d-pick-gives-the-selection-and-the-paint-target,
     decisions/ADR-0220-wall-fade-by-camera-distance,
+    decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
+    decisions/ADR-0308-a-selected-room-is-finished-alone-or-with-every-room-of-its-story,
+    decisions/ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish,
+    decisions/ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story,
   ]
 sourceFiles:
   [
@@ -39,6 +43,7 @@ sourceFiles:
     docs/specs/2026-06-10-editor-experience-makeover.md,
     core/model/paint.ts,
     core/paint/resolve-surface-paint.ts,
+    core/paint/room-finish.ts,
     core/commands/handlers/paint-commands.ts,
     core/migrations/schema/add-surface-treatment.ts,
     bridge/selection/surface-selection-store.ts,
@@ -56,7 +61,7 @@ sourceFiles:
     e2e/tests/journeys/edit-color.spec.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # ADR-0056: Surface selection, 2D paint rendering, and the surface-treatment union
@@ -309,5 +314,45 @@ stays while the wall or bay stays selected, even after a choice has clad the sto
 multiple selection clears the target, whatever its kind. That ends an effect which the amendment
 of 2026-11-15 names: a wall selected again after Escape no longer opens on the side that was
 active. The floor id
-of the story ref comes from the scene node of the wall. The spec has the full table. None of this
-is built yet.
+of the story ref comes from the scene node of the wall. The spec has the full table. These rules
+were built with #1408 and #1412.
+
+## Amendment 2026-12-24: a room's floor and ceiling are surfaces
+
+[[ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record]]
+adds two surface kinds, `room-floor` and `room-ceiling`, which name the floor and the ceiling of one
+room. Their entries are stored under a key made from the room's record id. A room surface with no
+entry of its own shows the entry of its story, under the `floor` or `ceiling` key.
+`resolveSurfacePaint` applies that rule, and `ownSurfacePaint` gives only the entry of the surface
+itself.
+
+The paint target of a selected room does not change here. It is still the floor or the ceiling of the
+whole story, until the views and the inspector take the new surfaces with #1561.
+
+## Amendment 2026-12-26: a selected room targets its own floor or ceiling
+
+The views and the inspector now use the surfaces of the amendment above. Selecting one room makes
+that room's own floor the paint target. If a ceiling of the same story is already the target, the
+target is the room's own ceiling. The whole story is the target only after a person chooses "All
+rooms on this floor" in the inspector, and it lasts while the same room stays selected.
+[[ADR-0308-a-selected-room-is-finished-alone-or-with-every-room-of-its-story]]
+records the rule.
+
+## Amendment 2026-12-25: a subdivided face is drawn from finish regions
+
+This record foresaw a subdivided wall face as several keys of one `wall-face` ref, told apart by
+`region`.
+[[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]]
+adds the ref `finish-region`, whose key holds the id of a stored record, and draws the pieces of
+a face from the regions that reach it. The face keeps its own key, with `exterior` as the one
+value of `region`.
+
+## Amendment 2026-12-29: a wall in a room starts on all walls of the room
+
+The amendment on the first region said that a click on a face toward a room, and the selection of a wall
+with no outdoor face, target the whole side of the wall.
+[[ADR-0314-a-room-gives-its-walls-one-finish-and-a-gable-wall-and-the-roof-trim-are-parts-of-the-roof-finish]]
+changes both. The target is the walls of the room, and a second click on the same wall narrows it to that
+wall. A side with a finish of its own is the target at the first click. Under
+[[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]],
+a click on a piece that an area draws targets that area.

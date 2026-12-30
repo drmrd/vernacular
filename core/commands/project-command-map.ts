@@ -5,6 +5,7 @@ import type { DimensionCommands } from './handlers/dimension-commands'
 import type { ElementCommands } from './handlers/element-commands'
 import type { EntranceCommands } from './handlers/entrance-commands'
 import type { EnvironmentSceneCommands } from './handlers/environment-scene-commands'
+import type { FinishRegionCommands } from './handlers/finish-region-commands'
 import type { PaintCommands } from './handlers/paint-commands'
 import type { PaletteCommands } from './handlers/palette-commands'
 import type { SiteCommands } from './handlers/site-commands'
@@ -49,6 +50,7 @@ export interface ProjectCommandMap
     PorchCommands,
     BayCommands,
     PaintCommands,
+    FinishRegionCommands,
     PaletteCommands,
     SiteCommands,
     EnvironmentSceneCommands,

@@ -12,7 +12,7 @@ import {
   stackAt,
   wallsAround,
 } from '../../core/scene/room-cut-test-support'
-import { pickScene } from './pick-scene'
+import { pickedNames } from './pick-names-test-support'
 import { roomWith } from './room-cut-test-support'
 import { slabSideFaces, type SideFace } from './room-side-face-test-support'
 import {
@@ -91,7 +91,7 @@ describe('the band of a turned room with a canted bay and a stack across its fro
     expect(outline).toHaveLength(OUTLINE_FACES)
     for (const face of outline) {
       const { x, y } = middleOf(face)
-      expect(pickScene(onto(face), root), `at ${x}, ${y}`).toEqual(bandPickOf(room))
+      expect(pickedNames(onto(face), root), `at ${x}, ${y}`).toEqual(bandPickOf(room))
     }
   })
 
@@ -102,7 +102,7 @@ describe('the band of a turned room with a canted bay and a stack across its fro
     expect(notch).toHaveLength(NOTCH_FACES)
     for (const face of notch) {
       const { x, y } = middleOf(face)
-      expect(pickScene(onto(face), root), `at ${x}, ${y}`).toEqual(floorPickOf(room))
+      expect(pickedNames(onto(face), root), `at ${x}, ${y}`).toEqual(floorPickOf(room))
     }
   })
 })
@@ -122,8 +122,8 @@ describe('a cut face a few millimeters inside the outline of a slab', () => {
     const [hit] = ray.intersectObject(root, true)
 
     expect(0 - hit!.point.z).toBeCloseTo(faceY, PLACES)
-    expect(pickScene(ray, root)).toEqual(floorPickOf(grazed))
-    expect(pickScene(level(from(BESIDE_THE_NOTCH_X), IN_THE_SLAB_MM), root)).toEqual(
+    expect(pickedNames(ray, root)).toEqual(floorPickOf(grazed))
+    expect(pickedNames(level(from(BESIDE_THE_NOTCH_X), IN_THE_SLAB_MM), root)).toEqual(
       bandPickOf(grazed),
     )
   })

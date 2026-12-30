@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import {
+  builtinCladdingPatterns,
   builtinPalettes,
   builtinSurfacePatterns,
   createEmptyProject,
@@ -17,6 +18,7 @@ import {
   surfaceRefsByRole,
   surfaceTint,
   tiledImageTreatment,
+  treatmentForPattern,
   withinColorTolerance,
   type AssetReference,
   type Point,
@@ -305,6 +307,21 @@ describe('resolveHarnessPaint for the story joint scenes', () => {
         colorFromHex('#cc6633'),
         'matte',
       ),
+    })
+  })
+})
+
+function inCladding(patternId: string): SurfaceTreatment {
+  const pattern = getEntry(builtinCladdingPatterns, patternId)
+  if (pattern === undefined) throw new Error(`missing builtin cladding ${patternId}`)
+  return treatmentForPattern(pattern)
+}
+
+describe('resolveHarnessPaint for the house in brick below and clapboard above', () => {
+  it('clads the ground story in brick and the upper one in clapboard, and paints nothing else', () => {
+    expect(resolveHarnessPaint('masonry-openings')).toEqual({
+      [surfaceKey({ kind: 'story-exterior', floorId: 'ground' })]: inCladding('brick-running-bond'),
+      [surfaceKey({ kind: 'story-exterior', floorId: 'upper' })]: inCladding('clapboard'),
     })
   })
 })

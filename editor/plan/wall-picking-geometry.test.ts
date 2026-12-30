@@ -176,14 +176,16 @@ describe('face hit testing slanted and zero-length walls', () => {
   const negativeSide = { x: 1664, y: 1752 }
 
   it.each([
-    { target: slanted, wallId: 'slanted', cursor: positiveSide, side: 'left' },
-    { target: slanted, wallId: 'slanted', cursor: negativeSide, side: 'right' },
-    { target: reversed, wallId: 'reversed', cursor: positiveSide, side: 'right' },
-    { target: reversed, wallId: 'reversed', cursor: negativeSide, side: 'left' },
+    { target: slanted, wallId: 'slanted', cursor: positiveSide, side: 'left', alongMm: 1000 },
+    { target: slanted, wallId: 'slanted', cursor: negativeSide, side: 'right', alongMm: 1000 },
+    { target: reversed, wallId: 'reversed', cursor: positiveSide, side: 'right', alongMm: 4000 },
+    { target: reversed, wallId: 'reversed', cursor: negativeSide, side: 'left', alongMm: 4000 },
   ])(
     'names the $side face of the $wallId wall relative to its direction',
-    ({ target, wallId, cursor, side }) => {
-      expect(hitTestWallFace([target], cursor, TOLERANCE_MM)).toEqual({ wallId, side })
+    ({ target, wallId, cursor, side, alongMm }) => {
+      const hit = hitTestWallFace([target], cursor, TOLERANCE_MM)
+
+      expect(hit).toEqual({ wallId, side, alongMm: expect.closeTo(alongMm) })
     },
   )
 
@@ -194,6 +196,7 @@ describe('face hit testing slanted and zero-length walls', () => {
     expect(hitTestWallFace([far, near], { x: 500, y: 100 }, 150)).toEqual({
       wallId: 'near',
       side: 'left',
+      alongMm: 500,
     })
   })
 

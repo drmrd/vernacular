@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { roomNameOf } from './room-name'
+import { enteredNameOf as roomNameOf } from './room-name'
 
 describe('roomNameOf', () => {
   it.each([undefined, '', '   '])('reads %j as no name', (text) => {

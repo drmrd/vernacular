@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   linePath,
   exteriorWalls,
+  roomSurfaceRef,
   type OpeningSceneNode,
   type Point,
   type SceneGraph,
@@ -17,10 +18,11 @@ import {
   updateNearWallTransparency,
   type NearWallTarget,
 } from './near-wall-transparency'
-import { pickScene, pickSceneAt } from './pick-scene'
+import { pickSceneAt } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { sceneOnce } from '../testing'
+import { namesOf, pickedNames } from './pick-names-test-support'
 
 // A click goes through a wall that is past halfway down its fade toward about 10 percent
 // opacity, drawn that faint so the user can see into the room: neither the selection nor
@@ -148,11 +150,11 @@ const onFloor = () => throughNearWallOnto(FLOOR_AIM, 0)
 
 const FAR_FACE = { kind: 'wall-face', wallId: 'far', side: 'left' }
 const NEAR_OUTER_FACE = { kind: 'wall-face', wallId: 'near', side: 'right' }
-const FLOOR_REF = { kind: 'floor', floorId: FLOOR_ID }
+const FLOOR_REF = roomSurfaceRef('room-floor', { id: 'room:r1', floorId: FLOOR_ID })
 
 const pickBoth = (raycaster: THREE.Raycaster, { root }: Room) => {
   root.updateMatrixWorld(true)
-  return pickScene(raycaster, root)
+  return pickedNames(raycaster, root)
 }
 
 /** The centre of a window's glass: a ray aimed here strikes glass, not the frame. */
@@ -298,7 +300,7 @@ const clickFarWallOnRamp = (standoff: number, drawnOpacity: number) => {
 
   room.root.updateMatrixWorld(true)
   const ndc = { x: 0, y: 0 }
-  return pickSceneAt({ raycaster: new THREE.Raycaster(), camera, root: room.root, ndc })
+  return namesOf(pickSceneAt({ raycaster: new THREE.Raycaster(), camera, root: room.root, ndc }))
 }
 
 describe('a click at a near wall part way along the distance ramp', () => {

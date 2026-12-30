@@ -6,6 +6,7 @@ import {
   planToWorld,
   type ElementType,
   type HungSash,
+  type OpeningFillExtent,
   type OpeningFillPart,
   type OpeningSceneNode,
   type Point,
@@ -60,12 +61,7 @@ function buildPartMesh(
   part: OpeningFillPart,
   materials: MaterialProvider,
 ): THREE.Mesh {
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(boxPositions(node, part), COMPONENTS_PER_VERTEX),
-  )
-  geometry.computeVertexNormals()
+  const geometry = openingBoxGeometry(node, boxExtents(part))
   const mesh = new THREE.Mesh(geometry, materials.material(part.role))
   mesh.userData[OPENING_FILL_ROLE_KEY] = part.role
   if (part.sash !== undefined) {
@@ -81,18 +77,28 @@ interface CornerBits {
   across: 0 | 1
 }
 
-/** The two extents (min, max) of one box on its three opening-local axes. */
-interface BoxExtents {
-  along: readonly [number, number]
-  up: readonly [number, number]
-  across: readonly [number, number]
+/** The extents of one box on its three opening-local axes. */
+export interface OpeningBoxExtents {
+  readonly along: OpeningFillExtent
+  readonly up: OpeningFillExtent
+  readonly across: OpeningFillExtent
 }
 
-/** Maps an opening-local corner to world space, picking each axis extent by bit. */
-function cornerToWorld(node: OpeningSceneNode, extents: BoxExtents, bits: CornerBits): Vector3 {
-  const along = extents.along[bits.along]
-  const up = extents.up[bits.up]
-  const across = extents.across[bits.across]
+/** The end of an extent that each bit of a corner picks. */
+const EXTENT_ENDS = ['min', 'max'] as const
+
+/** A place in the frame of an opening: along the wall, up from the floor, and across the wall. */
+export interface OpeningPlace {
+  readonly along: number
+  readonly up: number
+  readonly across: number
+}
+
+/** Maps a place in the frame of an opening to world space. */
+export function openingPlaceToWorld(
+  node: OpeningSceneNode,
+  { along, up, across }: OpeningPlace,
+): Vector3 {
   const planPoint: Point = {
     x: node.center.x + along * node.along.x + across * node.normal.x,
     y: node.center.y + along * node.along.y + across * node.normal.y,
@@ -100,8 +106,20 @@ function cornerToWorld(node: OpeningSceneNode, extents: BoxExtents, bits: Corner
   return planToWorld(planPoint, up)
 }
 
-/** One box face: its four corners in winding order. Winding is irrelevant here:
- *  leaf and glass materials render DoubleSide. */
+/** Maps an opening-local corner to world space, picking each axis extent by bit. */
+function cornerToWorld(
+  node: OpeningSceneNode,
+  extents: OpeningBoxExtents,
+  bits: CornerBits,
+): Vector3 {
+  return openingPlaceToWorld(node, {
+    along: extents.along[EXTENT_ENDS[bits.along]],
+    up: extents.up[EXTENT_ENDS[bits.up]],
+    across: extents.across[EXTENT_ENDS[bits.across]],
+  })
+}
+
+/** One box face: its four corners in order around the face. */
 type Quad = readonly [CornerBits, CornerBits, CornerBits, CornerBits]
 
 /** A corner from its three axis bits, for the named face tables below. */
@@ -109,9 +127,8 @@ function cornerBits(along: 0 | 1, up: 0 | 1, across: 0 | 1): CornerBits {
   return { along, up, across }
 }
 
-// The six faces of the box, each named for the axis and polarity it lies on. A
-// face lists its four corners; winding is irrelevant (leaf and glass render
-// DoubleSide), so the corner order only has to enclose the face.
+// The six faces of the box, each named for the axis and polarity it lies on. The
+// corner order only has to enclose the face.
 const ALONG_MIN_FACE: Quad = [
   cornerBits(0, 0, 0),
   cornerBits(0, 0, 1),
@@ -164,26 +181,65 @@ const BOX_FACES: ReadonlyArray<Quad> = [
  * so a box can end up outside the wall. The fill in `core/` decides the offset,
  * so a limit for a thin wall belongs there.
  */
-function boxExtents(part: OpeningFillPart): BoxExtents {
+function boxExtents(part: OpeningFillPart): OpeningBoxExtents {
   const half = part.thickness / 2
   const offset = part.acrossOffset ?? 0
   return {
-    along: [part.along.min, part.along.max],
-    up: [part.up.min, part.up.max],
-    across: [offset - half, offset + half],
+    along: part.along,
+    up: part.up,
+    across: { min: offset - half, max: offset + half },
   }
 }
 
-/** The 6 faces (12 triangles) of one fill-part box as a flat world-position array. */
-function boxPositions(node: OpeningSceneNode, part: OpeningFillPart): number[] {
-  const extents = boxExtents(part)
-  const positions: number[] = []
-  for (const [p, q, r, s] of BOX_FACES) {
-    // Two triangles split the quad on the p->r diagonal: (p, q, r) and (p, r, s).
-    for (const corner of [p, q, r, p, r, s]) {
-      const world = cornerToWorld(node, extents, corner)
-      positions.push(world.x, world.y, world.z)
-    }
-  }
-  return positions
+/** The two triangles of one box face as a flat world-position array. */
+function facePositions(
+  node: OpeningSceneNode,
+  extents: OpeningBoxExtents,
+  [p, q, r, s]: Quad,
+): number[] {
+  // Two triangles split the quad on the p->r diagonal: (p, q, r) and (p, r, s).
+  return [p, q, r, p, r, s].flatMap((corner) => {
+    const world = cornerToWorld(node, extents, corner)
+    return [world.x, world.y, world.z]
+  })
+}
+
+/** The 6 faces (12 triangles) of one box as a flat world-position array. */
+function boxPositions(node: OpeningSceneNode, extents: OpeningBoxExtents): number[] {
+  return BOX_FACES.flatMap((face) => facePositions(node, extents, face))
+}
+
+/** The top face of the box of {@link openingBoxGeometry}, at the same world positions. */
+export function openingBoxTopPositions(
+  node: OpeningSceneNode,
+  extents: OpeningBoxExtents,
+): number[] {
+  return facePositions(node, extents, UP_MAX_FACE)
+}
+
+/** The other five faces of that box, at the same world positions. */
+export function openingBoxPositionsBelowTop(
+  node: OpeningSceneNode,
+  extents: OpeningBoxExtents,
+): number[] {
+  return BOX_FACES.filter((face) => face !== UP_MAX_FACE).flatMap((face) =>
+    facePositions(node, extents, face),
+  )
+}
+
+/**
+ * One box in the frame of an opening, in world coordinates. The winding is not kept outward, so
+ * its material must render DoubleSide.
+ */
+export function openingBoxGeometry(
+  node: OpeningSceneNode,
+  extents: OpeningBoxExtents,
+): THREE.BufferGeometry {
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(boxPositions(node, extents), COMPONENTS_PER_VERTEX),
+  )
+  geometry.computeVertexNormals()
+  return geometry
 }

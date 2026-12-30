@@ -1,187 +1,111 @@
 import {
-  WALL_NODE_PREFIX,
-  effectiveWallThickness,
+  finishRegionCeiling,
   pathEnd,
   pathStart,
   surfaceTintHex,
-  wallFaceGeometry,
-  type OpeningSceneNode,
   type Point,
   type SurfaceRef,
   type SurfaceTreatment,
-  type WallFaceStretch,
-  type WallPath,
   type WallSceneNode,
 } from '../../core'
 import type { PlanDrawingContext } from './draw-plan'
-import { openingSpansAlong } from './opening-spans'
-import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH } from './plan-ink'
-import { worldToScreen, type Viewport } from './viewport'
+import { strokeInk, tracePath } from './draw-plan-primitives'
+import { markOf, type FaceMark } from './marked-faces'
+import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './plan-ink'
+import { edgesAround } from './piece-edges'
+import { strippedWallId } from './plan-wall-graph'
+import type { Viewport } from './viewport'
+import type { StoryWallFaces, WallFaceFinish } from './wall-face-finish'
+import {
+  wallFaceStrips,
+  type FacePlace,
+  type StripReach,
+  type StripWalls,
+} from './wall-face-strips'
 
-// The brass accent stroke for the active surface highlight. Distinct from any treatment color.
+// The brass accent of the active surface and the highlighted face. Distinct from any treatment color.
 const ACTIVE_HIGHLIGHT_COLOR = '#b5894a'
-// The three surface-paint strokes stack, each one emphasis step heavier than the
-// stroke it has to read over: the accent centerline sits over the plan ink, the
-// painted face band over the centerline, and the highlighted-face band over the
-// painted band. Rooting the ladder at the overlay weight keeps that order intact
-// when the ink hierarchy is retuned, and keeps a band thin enough to read as a face
-// stripe rather than a fill.
 const ACTIVE_HIGHLIGHT_WIDTH = PLAN_INK_OVERLAY_WIDTH
-const BAND_LINE_WIDTH = ACTIVE_HIGHLIGHT_WIDTH + PLAN_INK_EMPHASIS
-const HIGHLIGHT_BAND_WIDTH = BAND_LINE_WIDTH + PLAN_INK_EMPHASIS
-const HALF = 0.5
-const FACE_SIDES = ['left', 'right'] as const
+// How much of a finish shows past the face line, which covers the start of the strip with half its ink.
+const FINISH_PAST_INK_PX = 3
+const FINISH_REACH_PX = PLAN_INK_WIDTH.cut / 2 + FINISH_PAST_INK_PX
+// The marks stand against the outer edge of the finish, so the finish stays in view.
+const ACTIVE_REACH_PX = FINISH_REACH_PX + PLAN_INK_OVERLAY_WIDTH
+const HIGHLIGHT_REACH_PX = ACTIVE_REACH_PX + PLAN_INK_EMPHASIS
 
-interface SurfacePaintWall extends WallSceneNode {
-  covers?: readonly string[]
-}
-
-/** The wall runs to paint plus the lookups that resolve each face treatment and the active surface. */
+/** The walls to paint plus the lookups that resolve each face treatment and the active surface. */
 export interface SurfacePaintLayer {
-  walls: readonly SurfacePaintWall[]
-  /** RAW wall id (no `wall:` prefix) + side -> treatment, or undefined when unpainted. */
-  treatmentForFace: (wallId: string, side: 'left' | 'right') => SurfaceTreatment | undefined
+  /** The runs that the centerline of the active wall is stroked over. */
+  walls: readonly WallSceneNode[]
+  /** The wall network that the strips beside the faces are cut from. */
+  stripWalls: StripWalls
+  /** The finish that a side of a wall shows at a distance along the wall. */
+  treatmentForFace: WallFaceFinish
   activeSurface: SurfaceRef | null
   /**
-   * The wall face to highlight on top, drawn even when that face is unpainted.
-   *
-   * Optional (unlike the required `activeSurface`) because not every caller supplies a
-   * hover/selection highlight target yet. This reflects incremental delivery of the inspector
-   * finish-chip link, not a deliberate API asymmetry; callers without a highlight omit the field.
+   * The surface with the heavier mark, drawn last, painted or not. The outdoor parts of a whole
+   * side have no mark, because a choice for that side does not show there under a cladding.
    */
   highlightedSurface?: SurfaceRef | null
   /**
-   * The openings cut into the walls being painted. A band stops at each jamb of
-   * an opening hosted on its wall, because a doorway leaves no face there to
-   * finish. Optional so a caller with no openings can leave it off.
+   * The faces of the story that the marks follow. Without them an exterior region, a room, a
+   * story, or a finish region has no mark.
    */
-  openings?: readonly OpeningSceneNode[]
+  outdoor?: StoryWallFaces | null
   viewport: Viewport
 }
 
-/** The drawing context, viewport, and wall openings bundled so helpers stay within the parameter limit. */
+/** The drawing context and viewport bundled so helpers stay within the parameter limit. */
 interface SurfacePainter {
   ctx: PlanDrawingContext
   viewport: Viewport
-  /** The openings every band routine cuts its wall's face bands at. */
-  openings: readonly OpeningSceneNode[]
 }
 
-function subtract(a: Point, b: Point): Point {
-  return { x: a.x - b.x, y: a.y - b.y }
-}
-
-/** The unit direction from `start` to `end`, or the zero vector for a degenerate wall. */
-function unitDirection(start: Point, end: Point): Point {
-  const delta = subtract(end, start)
-  const length = Math.hypot(delta.x, delta.y)
-  if (length === 0) {
-    return { x: 0, y: 0 }
-  }
-  return { x: delta.x / length, y: delta.y / length }
-}
-
-/** The raw wall id with the `wall:` scene-node prefix that `deriveWallNode` always prepends removed. */
-function rawWallId(wall: WallSceneNode): string {
-  return wall.id.slice(WALL_NODE_PREFIX.length)
-}
-
-/** Stroke a single screen-space segment from `from` to `to`, like `strokeFaceLine` in draw-plan.ts. */
+/** Stroke a single segment from `from` to `to`, given in plan millimeters. */
 function strokeSegment(painter: SurfacePainter, from: Point, to: Point): void {
-  const a = worldToScreen(from, painter.viewport)
-  const b = worldToScreen(to, painter.viewport)
-  painter.ctx.beginPath()
-  painter.ctx.moveTo(a.x, a.y)
-  painter.ctx.lineTo(b.x, b.y)
+  tracePath(painter.ctx, [from, to], painter.viewport)
   painter.ctx.stroke()
 }
 
-/** The path's endpoints offset perpendicular by `reach`: positive toward the left face. */
-function offsetBand(path: WallPath, reach: number): { from: Point; to: Point } {
-  const start = pathStart(path)
-  const end = pathEnd(path)
-  const direction = unitDirection(start, end)
-  const perpendicular = { x: -direction.y, y: direction.x }
-  const offset = { x: perpendicular.x * reach, y: perpendicular.y * reach }
-  return {
-    from: { x: start.x + offset.x, y: start.y + offset.y },
-    to: { x: end.x + offset.x, y: end.y + offset.y },
+/** Fill one ring as its own closed path. */
+function fillRing(painter: SurfacePainter, ring: readonly Point[], color: string): void {
+  const { ctx, viewport } = painter
+  ctx.fillStyle = color
+  tracePath(ctx, ring, viewport)
+  ctx.closePath()
+  ctx.fill()
+}
+
+/** Two distances from a wall face on the screen, as plan millimeters at the current zoom. */
+function reachInPlan({ viewport }: SurfacePainter, fromPx: number, toPx: number): StripReach {
+  return { fromMm: fromPx / viewport.scale, toMm: toPx / viewport.scale }
+}
+
+/** Fill the strip of each face that has a treatment, from its face line outward. */
+function drawFinishes(painter: SurfacePainter, layer: SurfacePaintLayer): void {
+  const { stripWalls, treatmentForFace } = layer
+  const isFinished = ({ wallId, side, alongMm }: FacePlace): boolean =>
+    treatmentForFace(wallId, side, alongMm) !== undefined
+  const strips = wallFaceStrips(
+    stripWalls,
+    reachInPlan(painter, 0, FINISH_REACH_PX),
+    Object.assign(isFinished, { cutsBeside: treatmentForFace.cutsBeside }),
+  )
+  for (const { wallId, side, alongMm, ring } of strips) {
+    const treatment = treatmentForFace(wallId, side, alongMm) as SurfaceTreatment
+    fillRing(painter, ring, surfaceTintHex(treatment))
   }
 }
 
 /**
- * The stretches of `wall`'s two face bands that its openings and open stretches leave standing.
- *
- * A face band is a line parallel to the centerline at a half-thickness offset,
- * which is what `wallFaceGeometry` cuts, so the band composes that helper instead
- * of repeating the span algebra. The corners handed in are the square offsets from
- * the wall's own endpoints, the unmitred form of the mitred corners the drawn face
- * lines use, so a band still falls short of or runs past a mitred corner at a
- * non-collinear junction (issue #547). What it gains is the same square cut at
- * each jamb the poche and the face lines already take.
+ * Stroke the brass accent centerline over the runs owned by the wall of an active whole side,
+ * including its openings. A region of a side has a strip in its place.
  */
-function bandStretches(
-  wall: SurfacePaintWall,
-  openings: readonly OpeningSceneNode[],
-): WallFaceStretch[] {
-  const path = wall.path
-  const halfThickness = effectiveWallThickness(wall) * HALF
-  const left = offsetBand(path, halfThickness)
-  const right = offsetBand(path, -halfThickness)
-  const start = pathStart(path)
-  const end = pathEnd(path)
-  const centerline = {
-    start,
-    end,
-    wallId: rawWallId(wall),
-    covers: wall.covers ?? [],
-  }
-  return wallFaceGeometry({
-    start,
-    end,
-    corners: { aPlus: left.from, bPlus: left.to, aMinus: right.from, bMinus: right.to },
-    gaps: [...openingSpansAlong(centerline, openings), ...(wall.openStretches ?? [])],
-  })
-}
-
-/** Stroke the standing stretches of one side's face band. */
-function strokeFaceBands(
-  painter: SurfacePainter,
-  stretches: readonly WallFaceStretch[],
-  side: 'left' | 'right',
-): void {
-  for (const stretch of stretches) {
-    const face = side === 'left' ? stretch.plusFace : stretch.minusFace
-    strokeSegment(painter, face[0], face[1])
-  }
-}
-
-/** Paint a band for each painted face of one wall, skipping faces without a treatment. */
-function drawWallBands(
-  painter: SurfacePainter,
-  wall: SurfacePaintWall,
-  layer: SurfacePaintLayer,
-): void {
-  let stretches: WallFaceStretch[] | undefined
-  for (const side of FACE_SIDES) {
-    const treatment = layer.treatmentForFace(rawWallId(wall), side)
-    if (treatment === undefined) continue
-    stretches ??= bandStretches(wall, painter.openings)
-    painter.ctx.strokeStyle = surfaceTintHex(treatment)
-    painter.ctx.lineWidth = BAND_LINE_WIDTH
-    strokeFaceBands(painter, stretches, side)
-  }
-}
-
-/**
- * Stroke the brass accent centerline over the runs owned by the active wall,
- * including its openings.
- */
-function drawActiveHighlight(painter: SurfacePainter, layer: SurfacePaintLayer): void {
+function drawActiveCenterline(painter: SurfacePainter, layer: SurfacePaintLayer): void {
   const active = layer.activeSurface
-  if (active?.kind !== 'wall-face') return
+  if (active?.kind !== 'wall-face' || active.region !== undefined) return
   for (const wall of layer.walls) {
-    if (rawWallId(wall) !== active.wallId) continue
+    if (strippedWallId(wall) !== active.wallId) continue
     painter.ctx.strokeStyle = ACTIVE_HIGHLIGHT_COLOR
     painter.ctx.lineWidth = ACTIVE_HIGHLIGHT_WIDTH
     const path = wall.path
@@ -189,28 +113,53 @@ function drawActiveHighlight(painter: SurfacePainter, layer: SurfacePaintLayer):
   }
 }
 
-/** Stroke the brass accent band along the highlighted wall face, even when that face is unpainted. */
-function drawHighlightedFace(painter: SurfacePainter, layer: SurfacePaintLayer): void {
-  const highlighted = layer.highlightedSurface
-  if (highlighted?.kind !== 'wall-face') return
-  for (const wall of layer.walls) {
-    if (rawWallId(wall) !== highlighted.wallId) continue
-    painter.ctx.strokeStyle = ACTIVE_HIGHLIGHT_COLOR
-    painter.ctx.lineWidth = HIGHLIGHT_BAND_WIDTH
-    strokeFaceBands(painter, bandStretches(wall, painter.openings), highlighted.side)
+/** Fill a brass strip past the finish, out to `reachPx`, along each marked face, painted or not. */
+function fillMark(
+  painter: SurfacePainter,
+  stripWalls: StripWalls,
+  { mark, reachPx }: { mark: FaceMark | null; reachPx: number },
+): void {
+  if (mark === null) return
+  const strips = wallFaceStrips(stripWalls, reachInPlan(painter, FINISH_REACH_PX, reachPx), mark)
+  for (const { ring } of strips) fillRing(painter, ring, ACTIVE_HIGHLIGHT_COLOR)
+}
+
+/** Mark the faces that the active surface reaches, then the highlighted face with a heavier mark. */
+function drawMarks(painter: SurfacePainter, layer: SurfacePaintLayer): void {
+  const { stripWalls, activeSurface, highlightedSurface, outdoor = null } = layer
+  fillMark(painter, stripWalls, {
+    mark: markOf(activeSurface, outdoor, 'active'),
+    reachPx: ACTIVE_REACH_PX,
+  })
+  fillMark(painter, stripWalls, {
+    mark: markOf(highlightedSurface, outdoor, 'highlighted'),
+    reachPx: HIGHLIGHT_REACH_PX,
+  })
+}
+
+/** Dash an outline around what the active finish region covers of the ceiling of its room. */
+function drawActiveCeiling(painter: SurfacePainter, layer: SurfacePaintLayer): void {
+  const { activeSurface: active, outdoor } = layer
+  const input = outdoor?.areas?.input
+  if (active?.kind !== 'finish-region' || input === undefined) return
+  for (const { from, to } of edgesAround(finishRegionCeiling(input, active.regionId))) {
+    tracePath(painter.ctx, [from, to], painter.viewport)
+    strokeInk(painter.ctx, {
+      color: ACTIVE_HIGHLIGHT_COLOR,
+      width: ACTIVE_HIGHLIGHT_WIDTH,
+      dash: true,
+    })
   }
 }
 
-/** Paint each painted wall face as a thin colored band, then highlight the active surface's wall. */
+/**
+ * Paint each finished wall face as a strip beside it, then mark the active surface and the
+ * highlighted face. A finish of a ceiling is not drawn (ADR-0308).
+ */
 export function drawSurfacePaint(ctx: PlanDrawingContext, layer: SurfacePaintLayer): void {
-  const painter: SurfacePainter = {
-    ctx,
-    viewport: layer.viewport,
-    openings: layer.openings ?? [],
-  }
-  for (const wall of layer.walls) {
-    drawWallBands(painter, wall, layer)
-  }
-  drawActiveHighlight(painter, layer)
-  drawHighlightedFace(painter, layer)
+  const painter: SurfacePainter = { ctx, viewport: layer.viewport }
+  drawFinishes(painter, layer)
+  drawActiveCenterline(painter, layer)
+  drawMarks(painter, layer)
+  drawActiveCeiling(painter, layer)
 }

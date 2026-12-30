@@ -159,6 +159,7 @@ describe('redVitestConfigText', () => {
         '  test: {',
         '    include: ["core/a.test.ts","scripts/b.test.mjs"],',
         "    exclude: ['**/*.browser.test.ts'],",
+        '    testTimeout: 30000,',
         '  },',
         '})',
         '',

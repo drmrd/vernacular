@@ -101,6 +101,8 @@ test.describe('The width of the inspector panel', () => {
     await expect(
       inspectorOf(page).getByRole('textbox', { name: 'Floor structure above' }),
     ).toBeVisible()
+    await expect(inspectorOf(page).getByRole('combobox', { name: 'Project period' })).toBeVisible()
+    await expect(inspectorOf(page).getByRole('combobox', { name: 'Floor period' })).toBeVisible()
 
     await expectThePanelToHoldItsContent(page, 'Ceiling height unit')
   })

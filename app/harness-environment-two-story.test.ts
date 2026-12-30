@@ -15,3 +15,9 @@ describe('the house with a shed roof over an upper porch', () => {
     expect(resolveHarnessScene('shed-roof-upper-porch')).toBe('shed-roof-upper-porch')
   })
 })
+
+describe('the house in brick below and clapboard above', () => {
+  it('resolves masonry-openings to itself', () => {
+    expect(resolveHarnessScene('masonry-openings')).toBe('masonry-openings')
+  })
+})

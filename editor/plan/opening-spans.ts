@@ -17,10 +17,10 @@ export interface HostWallRun {
  * The clear spans the openings hosted by `run`'s wall cut out of it, as centerline
  * distances measured from `run.start`.
  *
- * The distances come back unclamped. `wallFaceGeometry` clamps them to the run it
- * is cutting and drops the zero-length result, so an opening sitting on another
- * sub-edge of a wall a tee has split falls out on its own and no caller has to work
- * out which sub-edge hosts which opening.
+ * The distances come back unclamped. `solidSpans` clamps them to the run being cut
+ * and drops the zero-length result, so an opening sitting on another sub-edge of a
+ * wall a tee has split falls out on its own and no caller has to work out which
+ * sub-edge hosts which opening.
  */
 export function openingSpansAlong(
   run: HostWallRun,

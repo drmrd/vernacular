@@ -3,11 +3,11 @@ import { motifUnitSize } from '../patterns/pattern-tiling'
 import { getEntry } from './registry'
 import { FLOOR_PATTERN_REGISTRY_VERSION, builtinFloorPatterns } from './floor-patterns'
 
-const SEED_IDS = ['plank', 'tile-grid', 'parquet']
+const SEED_IDS = ['plank', 'wood-strip', 'tile-grid', 'parquet']
 
 describe('builtin floor patterns', () => {
-  it('seeds the plank, tile-grid, and parquet wearing surfaces', () => {
-    expect(Object.keys(builtinFloorPatterns.entries)).toEqual(expect.arrayContaining(SEED_IDS))
+  it('lists the plank, wood strip, tile-grid, and parquet wearing surfaces in that order', () => {
+    expect(Object.keys(builtinFloorPatterns.entries)).toEqual(SEED_IDS)
     expect(builtinFloorPatterns.version).toBe(FLOOR_PATTERN_REGISTRY_VERSION)
   })
 
@@ -21,6 +21,7 @@ describe('builtin floor patterns', () => {
 
   it.each([
     ['plank', 150],
+    ['wood-strip', 57],
     ['tile-grid', 300],
     ['parquet', 100],
   ])('keeps the %s motif unit size at %i millimeters', (id, unitSize) => {
@@ -37,6 +38,40 @@ describe('builtin floor patterns', () => {
     const motif = plank?.motif
     if (motif?.kind !== 'courses') throw new Error('plank motif is not courses')
     expect(motif.unitWidth).toBeGreaterThan(motif.courseHeight)
+  })
+
+  it('names wood-strip as courses of boards 57 millimeters wide', () => {
+    const strip = getEntry(builtinFloorPatterns, 'wood-strip')
+    expect(strip?.name).toBe('Wood strip')
+    expect(strip?.motif).toEqual({
+      kind: 'courses',
+      unitWidth: 900,
+      courseHeight: 57,
+      stagger: 0.5,
+      jointWidth: 2,
+    })
+  })
+
+  it('colors the wood strip apart from the wood plank', () => {
+    const strip = getEntry(builtinFloorPatterns, 'wood-strip')
+    const plank = getEntry(builtinFloorPatterns, 'plank')
+    expect(strip?.colors).toHaveLength(2)
+    for (const color of strip?.colors ?? []) {
+      expect(plank?.colors).not.toContainEqual(color)
+    }
+    expect(strip?.roughness).toBeGreaterThan(0)
+    expect(strip?.roughness).toBeLessThanOrEqual(1)
+  })
+
+  it.each([
+    ['plank', { kind: 'courses', unitWidth: 1200, courseHeight: 150, stagger: 0.5, jointWidth: 2 }],
+    [
+      'tile-grid',
+      { kind: 'courses', unitWidth: 300, courseHeight: 300, stagger: 0, jointWidth: 4 },
+    ],
+    ['parquet', { kind: 'blocks', blockSize: 100, slatsPerBlock: 4, lineWidth: 2 }],
+  ])('keeps the whole %s motif that saved floors are drawn with', (id, motif) => {
+    expect(getEntry(builtinFloorPatterns, id)?.motif).toEqual(motif)
   })
 
   it('names tile-grid as square unstaggered courses', () => {

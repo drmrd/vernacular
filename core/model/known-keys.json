@@ -40,6 +40,13 @@
           "type": "RoomRecord"
         }
       },
+      "finishRegions": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "FinishRegion"
+        }
+      },
       "palettes": {
         "kind": "array",
         "item": {
@@ -84,6 +91,7 @@
       "chimneys",
       "environmentScenes",
       "roomRecords",
+      "finishRegions",
       "palettes",
       "paint",
       "site",
@@ -418,6 +426,34 @@
       "projection": {
         "kind": "leaf"
       },
+      "sill": {
+        "kind": "union",
+        "tag": "kind",
+        "variants": [
+          {
+            "value": "none",
+            "type": "SillOrLintelSetting.none"
+          },
+          {
+            "value": "stone",
+            "type": "SillOrLintelSetting.stone"
+          }
+        ]
+      },
+      "lintel": {
+        "kind": "union",
+        "tag": "kind",
+        "variants": [
+          {
+            "value": "none",
+            "type": "SillOrLintelSetting.none"
+          },
+          {
+            "value": "stone",
+            "type": "SillOrLintelSetting.stone"
+          }
+        ]
+      },
       "extensions": {
         "kind": "opaque"
       }
@@ -425,6 +461,8 @@
     "optional": [
       "entrance",
       "projection",
+      "sill",
+      "lintel",
       "extensions"
     ]
   },
@@ -438,6 +476,35 @@
       }
     },
     "optional": []
+  },
+  "SillOrLintelSetting.none": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "SillOrLintelSetting.stone": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "height": {
+        "kind": "leaf"
+      },
+      "projection": {
+        "kind": "leaf"
+      },
+      "extension": {
+        "kind": "leaf"
+      }
+    },
+    "optional": [
+      "height",
+      "projection",
+      "extension"
+    ]
   },
   "Dimension": {
     "keys": {
@@ -1081,6 +1148,327 @@
       "side"
     ]
   },
+  "FinishRegion": {
+    "keys": {
+      "id": {
+        "kind": "leaf"
+      },
+      "name": {
+        "kind": "leaf"
+      },
+      "scope": {
+        "kind": "union",
+        "tag": "kind",
+        "variants": [
+          {
+            "value": "room",
+            "type": "FinishRegionScope.room"
+          },
+          {
+            "value": "story-exterior",
+            "type": "FinishRegionScope.story-exterior"
+          }
+        ]
+      },
+      "parts": {
+        "kind": "array",
+        "item": {
+          "kind": "union",
+          "tag": "kind",
+          "variants": [
+            {
+              "value": "band",
+              "type": "FinishRegionPart.band"
+            },
+            {
+              "value": "outline",
+              "type": "FinishRegionPart.outline"
+            },
+            {
+              "value": "ceiling-band",
+              "type": "FinishRegionPart.ceiling-band"
+            },
+            {
+              "value": "ceiling-side",
+              "type": "FinishRegionPart.ceiling-side"
+            },
+            {
+              "value": "ceiling-outline",
+              "type": "FinishRegionPart.ceiling-outline"
+            }
+          ]
+        }
+      },
+      "extensions": {
+        "kind": "opaque"
+      }
+    },
+    "optional": [
+      "name",
+      "extensions"
+    ]
+  },
+  "FinishRegionScope.room": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "roomRecordId": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "FinishRegionScope.story-exterior": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "floorId": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "FinishRegionPart.band": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "run": {
+        "kind": "union",
+        "tag": "kind",
+        "variants": [
+          {
+            "value": "all",
+            "type": "FaceRun.all"
+          },
+          {
+            "value": "faces",
+            "type": "FaceRun.faces"
+          }
+        ]
+      },
+      "bottom": {
+        "kind": "object",
+        "type": "HeightRef"
+      },
+      "top": {
+        "kind": "object",
+        "type": "HeightRef"
+      }
+    },
+    "optional": []
+  },
+  "FinishRegionPart.outline": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "wallId": {
+        "kind": "leaf"
+      },
+      "side": {
+        "kind": "leaf"
+      },
+      "corners": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "OutlineCorner"
+        }
+      }
+    },
+    "optional": []
+  },
+  "FinishRegionPart.ceiling-band": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "run": {
+        "kind": "union",
+        "tag": "kind",
+        "variants": [
+          {
+            "value": "all",
+            "type": "FaceRun.all"
+          },
+          {
+            "value": "faces",
+            "type": "FaceRun.faces"
+          }
+        ]
+      },
+      "depthMm": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "FinishRegionPart.ceiling-side": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "lines": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "CeilingLine"
+        }
+      }
+    },
+    "optional": []
+  },
+  "FinishRegionPart.ceiling-outline": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "corners": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "CeilingPoint"
+        }
+      }
+    },
+    "optional": []
+  },
+  "FaceRun.all": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "except": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "WallFaceId"
+        }
+      }
+    },
+    "optional": [
+      "except"
+    ]
+  },
+  "FaceRun.faces": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "spans": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "FaceSpan"
+        }
+      }
+    },
+    "optional": []
+  },
+  "WallFaceId": {
+    "keys": {
+      "wallId": {
+        "kind": "leaf"
+      },
+      "side": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "FaceSpan": {
+    "keys": {
+      "wallId": {
+        "kind": "leaf"
+      },
+      "side": {
+        "kind": "leaf"
+      },
+      "from": {
+        "kind": "object",
+        "type": "AlongRef"
+      },
+      "to": {
+        "kind": "object",
+        "type": "AlongRef"
+      }
+    },
+    "optional": [
+      "from",
+      "to"
+    ]
+  },
+  "AlongRef": {
+    "keys": {
+      "from": {
+        "kind": "leaf"
+      },
+      "mm": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "HeightRef": {
+    "keys": {
+      "from": {
+        "kind": "leaf"
+      },
+      "mm": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "OutlineCorner": {
+    "keys": {
+      "along": {
+        "kind": "object",
+        "type": "AlongRef"
+      },
+      "up": {
+        "kind": "object",
+        "type": "HeightRef"
+      }
+    },
+    "optional": []
+  },
+  "CeilingLine": {
+    "keys": {
+      "from": {
+        "kind": "object",
+        "type": "CeilingPoint"
+      },
+      "to": {
+        "kind": "object",
+        "type": "CeilingPoint"
+      }
+    },
+    "optional": []
+  },
+  "CeilingPoint": {
+    "keys": {
+      "wallId": {
+        "kind": "leaf"
+      },
+      "side": {
+        "kind": "leaf"
+      },
+      "along": {
+        "kind": "object",
+        "type": "AlongRef"
+      },
+      "inMm": {
+        "kind": "leaf"
+      }
+    },
+    "optional": [
+      "inMm"
+    ]
+  },
   "ProjectPalette": {
     "keys": {
       "id": {
@@ -1187,9 +1575,15 @@
           "kind": "object",
           "type": "Color"
         }
+      },
+      "brick": {
+        "kind": "object",
+        "type": "BrickSize"
       }
     },
-    "optional": []
+    "optional": [
+      "brick"
+    ]
   },
   "SurfaceTreatment.tiled-image": {
     "keys": {
@@ -1206,6 +1600,20 @@
       "tint": {
         "kind": "object",
         "type": "Color"
+      }
+    },
+    "optional": []
+  },
+  "BrickSize": {
+    "keys": {
+      "length": {
+        "kind": "leaf"
+      },
+      "width": {
+        "kind": "leaf"
+      },
+      "joint": {
+        "kind": "leaf"
       }
     },
     "optional": []

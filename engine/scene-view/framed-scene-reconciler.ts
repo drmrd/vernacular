@@ -1,4 +1,4 @@
-import { type SceneNode, type ScopedSceneGraph, type SurfaceTreatment } from '../../core'
+import type { FinishRegion, SceneNode, ScopedSceneGraph, SurfaceTreatment } from '../../core'
 import { disposeObject } from '../scene/dispose-object'
 import { isGroundPlane } from '../scene/ground-plane'
 import type { EdgeOverlayOptions } from '../scene/edge-overlay'
@@ -96,6 +96,12 @@ export interface FramedSceneReconciler {
    * on, whole and with a new provider, and the old provider retires until releaseRetired.
    */
   setSurfaceImages(images: SurfaceImages): void
+  /**
+   * Sets the finish regions that later reconciles draw with. The references of the regions count,
+   * not their contents: a floor with a new one runs its builders again with the same provider, so a
+   * builder whose nodes draw the same keeps its objects.
+   */
+  setFinishRegions(regions: readonly FinishRegion[] | undefined): void
 }
 
 /** A floor build's kind groups in registry order. */
@@ -218,6 +224,7 @@ interface ReconcilePass {
   graph: ScopedSceneGraph
   paint: Paint
   images: SurfaceImages
+  finishRegions: readonly FinishRegion[] | undefined
   models: FurnitureModelLookup
   view: EdgeOverlayOptions
   builders: ElementBuilderRegistry
@@ -229,10 +236,10 @@ interface ReconcilePass {
 }
 
 /**
- * Returns the cached build for a floor when its node, paint, images, furniture readiness, and
- * element nodes are all unchanged, else builds it afresh (reusing the unchanged sub-groups of
- * the prior build when its paint, images, and elevation are unchanged) and stores it under the
- * floor id.
+ * Returns the cached build for a floor when its node, paint, images, finish regions, furniture
+ * readiness, and element nodes are all unchanged, else builds it afresh (reusing the unchanged
+ * sub-groups of the prior build when its paint, images, and elevation are unchanged) and stores it
+ * under the floor id.
  */
 function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBuild {
   const { graph, models, view, builders, cache, retired } = pass
@@ -355,6 +362,7 @@ interface ReconcilerState {
   emptyScene: EmptyGraphScene | undefined
   appearance: TextureAppearance | undefined
   images: SurfaceImages
+  finishRegions: readonly FinishRegion[] | undefined
   coversShown: boolean
   /** Each cover taken off its parent while the covers are hidden, to that parent. */
   detachedCovers: DetachedCovers
@@ -422,6 +430,7 @@ export function createFramedSceneReconciler(
     emptyScene: undefined,
     appearance: undefined,
     images: NO_IMAGES,
+    finishRegions: undefined,
     coversShown: true,
     detachedCovers: new Map(),
   }
@@ -442,6 +451,9 @@ export function createFramedSceneReconciler(
     },
     setSurfaceImages(next) {
       state.images = next
+    },
+    setFinishRegions(next) {
+      state.finishRegions = next
     },
   }
 }

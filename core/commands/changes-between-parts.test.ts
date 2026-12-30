@@ -19,6 +19,7 @@ function required<T>(value: T | undefined): T {
 const CHANGED_VALUES: Record<ProjectPart, (project: Project) => Partial<Project>> = {
   meta: (project) => ({ meta: { ...project.meta, name: 'Renamed house' } }),
   roomRecords: (project) => ({ roomRecords: required(project.roomRecords).slice(1) }),
+  finishRegions: () => ({ finishRegions: [] }),
   palettes: (project) => ({ palettes: required(project.palettes).slice(1) }),
   paint: () => ({ paint: {} }),
   site: (project) => ({ site: { ...required(project.site), northBearing: 90 } }),
@@ -48,6 +49,12 @@ const NESTED_COPIES: Partial<Record<ProjectPart, (project: Project) => Partial<P
     meta: { ...project.meta, registryVersions: { ...project.meta.registryVersions } },
   }),
   roomRecords: (project) => ({ roomRecords: required(project.roomRecords).map((r) => ({ ...r })) }),
+  finishRegions: (project) => ({
+    finishRegions: required(project.finishRegions).map((region) => ({
+      ...region,
+      parts: region.parts.map((part) => ({ ...part })),
+    })),
+  }),
   paint: (project) => ({
     paint: Object.fromEntries(
       Object.entries(required(project.paint)).map(([key, value]) => [key, { ...value }]),
@@ -68,6 +75,14 @@ const NESTED_CHANGES: Partial<Record<ProjectPart, (project: Project) => Partial<
     roomRecords: required(project.roomRecords).map((record, index) =>
       index === 0 ? { ...record, name: 'Pantry' } : { ...record },
     ),
+  }),
+  finishRegions: (project) => ({
+    finishRegions: required(project.finishRegions).map((region) => ({
+      ...region,
+      parts: region.parts.map((part) =>
+        part.kind === 'band' ? { ...part, top: { ...part.top, mm: part.top.mm + 100 } } : part,
+      ),
+    })),
   }),
   paint: (project) => ({
     paint: Object.fromEntries(
@@ -103,6 +118,16 @@ describe('changesBetween on the parts of a project', () => {
       )
     },
   )
+
+  it('lists finishRegions when two regions change places, because the later one covers the earlier', () => {
+    const project = schemaFixture()
+    const first = required(required(project.finishRegions)[0])
+    const second = { ...first, id: 'finish-region-second' }
+    const before = { ...project, finishRegions: [first, second] }
+    const after = { ...project, finishRegions: [second, first] }
+
+    expect(between(before, after)).toEqual(listing({ parts: ['finishRegions'] }))
+  })
 
   it.each(Object.keys(NESTED_COPIES))(
     'lists nothing for %s when one nested object is replaced by an equal copy',

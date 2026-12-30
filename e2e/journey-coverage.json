@@ -111,6 +111,11 @@
       "status": "required"
     },
     {
+      "id": "finish-a-floor-in-strip-wood",
+      "title": "chooses the strip wood floor by its picture and keeps it after a reload",
+      "status": "required"
+    },
+    {
       "id": "draw-a-roof",
       "title": "covers a story with a roof in one undo step, then draws a roof with the pointer and from the keyboard",
       "status": "required"
@@ -188,6 +193,41 @@
     {
       "id": "edit-a-house-with-thick-walls",
       "title": "keeps a door in place while its thick wall is dragged by the start, and undoes the drag as one step",
+      "status": "required"
+    },
+    {
+      "id": "choose-the-period-of-a-building",
+      "title": "picks the period of a project, draws a porch in it, and keeps a floor period after a reload",
+      "status": "required"
+    },
+    {
+      "id": "finish-one-room",
+      "title": "finishes one room and leaves its neighbor alone",
+      "status": "required"
+    },
+    {
+      "id": "clad-a-story-and-a-wall",
+      "title": "clads a story, gives one wall its own cladding, and keeps both after a reload",
+      "status": "required"
+    },
+    {
+      "id": "paper-a-room",
+      "title": "papers the walls of one room, gives one wall another finish, and takes it back",
+      "status": "required"
+    },
+    {
+      "id": "finish-a-gable",
+      "title": "gives a gable its own finish and the trim a color, and keeps both",
+      "status": "required"
+    },
+    {
+      "id": "divide-a-wall",
+      "title": "adds a wainscot to a room by keyboard, raises it, and keeps it after a reload",
+      "status": "required"
+    },
+    {
+      "id": "clad-a-base",
+      "title": "adds a base in brick to the outside of a story, and keeps it after a reload",
       "status": "required"
     }
   ]

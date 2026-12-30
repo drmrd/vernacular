@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { ElementSceneNode, SurfaceTreatment } from '../../core'
 import type { ElementBuilder } from './element-builder'
 import { createElementBuilderRegistry } from './element-builder-registry'
-import { buildFloorBuild, isCachedBuildFresh, type FloorRequest } from './floor-build'
+import {
+  buildFloorBuild,
+  isCachedBuildFresh,
+  sharesMaterialLineage,
+  type FloorRequest,
+} from './floor-build'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
 import {
   GROUND_FLOOR_ID,
@@ -71,6 +76,32 @@ describe('the floor build freshness key', () => {
     )
 
     expect(builtFloorIds).toEqual([upper.id])
+  })
+
+  it('treats a build as stale for another list of finish regions, with the same materials', () => {
+    const { builder } = recordingBuilder()
+    const floor = floorNode(GROUND_FLOOR_ID, 0)
+    const request: FloorRequest = {
+      floorNode: floor,
+      paint: noPaint(),
+      images: {},
+      readySignature: '',
+      elements: [],
+      finishRegions: [],
+    }
+    const cached = buildFloorBuild({
+      ...request,
+      graph: graphOf([floor]),
+      builders: createElementBuilderRegistry([builder]),
+      view: {},
+      prev: undefined,
+      models: { get: () => undefined },
+    })
+    const changed = { ...request, finishRegions: [] }
+
+    expect(isCachedBuildFresh(cached, request)).toBe(true)
+    expect(isCachedBuildFresh(cached, changed)).toBe(false)
+    expect(sharesMaterialLineage(cached, changed)).toBe(true)
   })
 
   it('treats a cached build as fresh only for the same element node objects', () => {

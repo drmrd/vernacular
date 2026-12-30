@@ -1,8 +1,10 @@
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
 import type { Roof } from '../model/roof'
 import type { Floor } from '../model/types'
-import { nextEdge } from '../roof/roof-body'
+import { abuttingSides } from '../roof/abutting-sides'
+import { nextEdge, roofFootprint } from '../roof/roof-body'
 import { acceptedRoof } from '../roof/roof-rules'
+import { wallCoverLimits } from '../roof/wall-cover'
 import { roofHit } from './roof-hit'
 import { roofEdit } from './roof-edit'
 import { roofLabel } from './roof-label'
@@ -42,19 +44,23 @@ interface CachedRoofNode {
   node: RoofSceneNode
 }
 
-/** What the node reads from the floor besides its walls, and the id of the floor above. */
-function floorKeyOf(floor: Floor, floorAboveId: string | undefined): string {
+/**
+ * What every part of the node reads from the floor: its elevation, its ceiling height, the walls
+ * that the roof ends against, and the id of the floor above.
+ */
+function floorKeyOf(roof: Roof, floor: Floor, floorAboveId: string | undefined): string {
   return JSON.stringify([
     floor.id,
     floor.elevation,
     floor.defaultCeilingHeight,
+    wallCoverLimits(abuttingSides(roof), roofFootprint(roof), floor.walls),
     floorAboveId ?? null,
   ])
 }
 
 /**
  * What the gable walls of the node read from the walls of the floor: the wall under each gable edge
- * and the ends of the walls in its line. No other part of the node reads the walls.
+ * and the ends of the walls in its line. The walls that the roof ends against are in the floor key.
  */
 function wallsKeyOf(roof: Roof, { walls }: Floor): string {
   const wallsUnderGableEdges = roof.outline.flatMap((edge, index) => {
@@ -75,7 +81,7 @@ function memoizedRoofNode(
 ): CachedRoofNode | undefined {
   const accepted = acceptedRoof(roof)
   if (accepted === undefined) return undefined
-  const floorKey = floorKeyOf(floor, floorAboveId)
+  const floorKey = floorKeyOf(accepted, floor, floorAboveId)
   const wallsKey = wallsKeyOf(accepted, floor)
   if (
     cached !== undefined &&
@@ -145,4 +151,5 @@ export const roofKind: ElementKind<RoofSceneNode> = {
   ...roofHit,
   ...roofEdit,
   label: roofLabel,
+  wallCover: ({ wallCover }) => wallCover,
 }

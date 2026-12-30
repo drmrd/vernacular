@@ -243,19 +243,19 @@ function enrollJunctionFills(
 
 /**
  * The world point, outward normal, and rectangle that decide the fade of `wall`, one exterior run,
- * or null if the run owns no mesh (`meshes`). The segments are collinear, so the
+ * or null if the run owns no drawn mesh (`meshes`). The segments are collinear, so the
  * point is the center of a box expanded over every mesh of the run, keeping it on the
  * wall's plane. The outward normal is a plan-space direction; it maps to world the same
  * way `planToWorld` maps points, so plan y becomes world -z, and negating keeps it
  * aligned with the (z-flipped) wall geometry.
  */
 function wallFacing(meshes: THREE.Mesh[], wall: ExteriorWall): BuiltWallFacing | null {
-  if (meshes.length === 0) {
-    return null
-  }
   const bounds = new THREE.Box3()
   for (const mesh of meshes) {
     bounds.expandByObject(mesh)
+  }
+  if (bounds.isEmpty()) {
+    return null
   }
   const center = bounds.getCenter(new THREE.Vector3())
   return {
@@ -267,7 +267,7 @@ function wallFacing(meshes: THREE.Mesh[], wall: ExteriorWall): BuiltWallFacing |
 
 /**
  * Maps each exterior run's position in `exterior` to its fade facing, skipping runs
- * that own no mesh.
+ * that own no drawn mesh.
  */
 function wallFacingMap(
   meshesByRunIndex: MeshesByRunIndex,
@@ -319,7 +319,7 @@ function buildWallTarget(
  * enrolls twice), into private instances so the run and its dependents fade together
  * while their opacity animates independently of the rest of the scene. The run's facing
  * point is the center of the bounds of its meshes; with the outward normal it decides
- * whether the camera sees the run from outside. Runs that own no mesh are
+ * whether the camera sees the run from outside. Runs that own no drawn mesh are
  * skipped. Each junction fade group with an incident exterior run also enrolls its
  * tagged fill mesh, privatized so holding or fading one fill never pins another, by one
  * of two paths (see {@link enrollFillMesh}): an unconditional-hold group enrolls a

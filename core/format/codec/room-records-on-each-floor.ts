@@ -1,12 +1,10 @@
 import type { Floor, RoomRecord } from '../../model/types'
 import { deriveFloorPlanGeometry } from '../../topology/floor-plan-geometry'
-import { freeIdFrom } from './free-id'
+import { takeFreeIdFrom, type Repeat } from './free-id'
+import type { CopiedId } from './painted-ids'
 
 /** A floor that got a new id, with the first floor of the id that both had. */
-export interface RepeatedFloor {
-  readonly first: Floor
-  readonly later: Floor
-}
+export type RepeatedFloor = Repeat<Floor>
 
 /** A floor under its own id, with the records that name a room of it under the id it shared. */
 interface Story {
@@ -14,27 +12,38 @@ interface Story {
   readonly recordIds: ReadonlySet<string>
 }
 
+/** The room records on their floors, and the new id of each copy. */
+export interface PlacedRoomRecords {
+  readonly records: readonly RoomRecord[]
+  readonly copies: readonly CopiedId[]
+}
+
 /**
  * The records of floors that shared an id, each on every floor that it belongs to. The first of
  * those floors keeps the record, and each other one gets a copy under a new id, which follows from
- * the document. A copy stands beside its original, because the order decides between two records of
- * one room.
+ * the document and is none that a finish or a finish region still names. A copy stands beside its
+ * original, because the order decides between two records of one room.
  */
 export function roomRecordsOnEachFloor(
   records: readonly RoomRecord[],
   repeated: readonly RepeatedFloor[],
-): readonly RoomRecord[] {
+  namedRecordIds: readonly string[],
+): PlacedRoomRecords {
   const storiesById = storiesBySharedId(records, repeated)
-  const taken = new Set(records.map(({ id }) => id))
-  return records.flatMap((record) => {
+  const taken = new Set<string | undefined>([...records.map(({ id }) => id), ...namedRecordIds])
+  const placed: RoomRecord[] = []
+  const copies: CopiedId[] = []
+  for (const record of records) {
     const stories = storiesById.get(record.floorId)
-    if (stories === undefined) return [record]
-    return floorsNamedBy(record, stories).map((floor, index) => {
-      const id = index === 0 ? record.id : freeIdFrom(record.id, taken)
-      taken.add(id)
-      return { ...record, id, floorId: floor.id }
-    })
-  })
+    const [first, ...others] = stories === undefined ? [] : floorsNamedBy(record, stories)
+    placed.push(first === undefined ? record : { ...record, floorId: first.id })
+    for (const floor of others) {
+      const copyId = takeFreeIdFrom(record.id, taken)
+      copies.push({ originalId: record.id, copyId })
+      placed.push({ ...record, id: copyId, floorId: floor.id })
+    }
+  }
+  return { records: placed, copies }
 }
 
 function storiesBySharedId(

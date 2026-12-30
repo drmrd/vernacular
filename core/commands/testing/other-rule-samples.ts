@@ -6,11 +6,16 @@ import { addRoofs } from '../handlers/roof-commands'
 import { addChimney, setChimney } from '../handlers/chimney-commands'
 import { setSiteGradeElevation, setSiteLocation } from '../handlers/site-commands'
 import { translateElements } from '../handlers/element-commands'
-import { placeOpening, setOpeningProjection } from '../handlers/opening-commands'
+import {
+  placeOpening,
+  setOpeningProjection,
+  setOpeningSillOrLintel,
+} from '../handlers/opening-commands'
 import { addDimension } from '../handlers/dimension-commands'
 import { addStair } from '../handlers/stair-commands'
 import { renameProject, setFloorCeilingHeight, setStoryHeight } from '../handlers/project-commands'
 import { calibrateUnderlay, setUnderlayOpacity } from '../handlers/underlay-commands'
+import { assignSurfaceTreatment } from '../handlers/paint-commands'
 import { addWall } from '../handlers/wall-commands'
 import {
   createChimney,
@@ -20,6 +25,7 @@ import {
   createUnderlay,
 } from '../../model/factories'
 import { boxRoof } from './box-roof'
+import { runningBond } from './brick-bond-fixture'
 import {
   FIXTURE_DOOR_TYPE,
   FIXTURE_IDS,
@@ -41,6 +47,7 @@ const CLEAR_OF_THE_WALLS = { x: -5000, y: -5000 }
 /** 49 mm under the upper floor of the fixture, which lies at 3000. */
 const INTO_THE_UPPER_FLOOR_MM = 2951
 const SAMPLE_STORY_HEIGHT_MM = 3000
+const JOINT_THICKER_THAN_A_COURSE_MM = 80
 
 const OPENING_ON_NO_WALL = createOpening({
   id: 'opening-added',
@@ -128,6 +135,12 @@ export const OTHER_RULE_SAMPLES = [
   entry('opening/not-on-floor', () =>
     setOpeningProjection(ids.groundFloor, 'opening-nobody', SAMPLE_PROJECTION_MM),
   ),
+  entry('opening/not-on-floor', () =>
+    setOpeningSillOrLintel(ids.groundFloor, 'opening-nobody', {
+      part: 'sill',
+      value: { kind: 'none' },
+    }),
+  ),
   entry('opening/host-wall', () => placeOpening(ids.groundFloor, OPENING_ON_NO_WALL)),
   entry('opening/no-overlap', () => placeOpening(ids.groundFloor, OPENING_IN_THE_BAY)),
   entry('opening/no-overlap', () => placeOpening(ids.groundFloor, OPENING_ON_AN_OPENING)),
@@ -149,4 +162,10 @@ export const OTHER_RULE_SAMPLES = [
   entry('floor/no-floor-above', () => setStoryHeight(ids.upperFloor, SAMPLE_STORY_HEIGHT_MM)),
   entry('roof/distinct-footprint', () => addRoofs(ids.groundFloor, [ROOF_ON_THE_MAIN_ROOF])),
   entry('chimney/no-overlap', () => addChimney(STACK_ON_THE_MAIN_STACK)),
+  entry('brick/joint-fits', () =>
+    assignSurfaceTreatment(
+      { kind: 'story-exterior', floorId: ids.groundFloor },
+      runningBond({ joint: JOINT_THICKER_THAN_A_COURSE_MM }),
+    ),
+  ),
 ]

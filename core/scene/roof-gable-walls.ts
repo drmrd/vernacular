@@ -1,5 +1,6 @@
 import { DEFAULT_WALL_THICKNESS_MM } from '../model/factories'
 import type { SurfaceRef } from '../model/paint'
+import { outdoorFaceDrawList, storyExteriorRef } from '../paint/outdoor-face-surfaces'
 import type { Floor, Point } from '../model/types'
 import type { GableEndWall } from '../roof/gable-end-walls'
 import type { StandingGableWall } from '../roof/gable-wall-miter'
@@ -20,15 +21,21 @@ export interface GableWallNode {
   centerOffset: number
   outside: SurfaceRef
   inside: SurfaceRef
-  /** The exterior `wall-face` reference of the wall under the edge, when there is one. */
-  outsideFallback?: SurfaceRef
+  /** The references that follow the gable's own on the outside, the preferred one first. */
+  outsideFallbacks: readonly SurfaceRef[]
+  /** The frame of the outside face. */
   frame: SurfaceFrame
+  /** The frame of the inside face: the same origin and height, with `uAxis` the other way. */
+  insideFrame: SurfaceFrame
 }
 
-/** The second axis counts from world height zero, so courses line up across floors. */
-function gableFrame(wall: GableEndWall, floor: Floor): SurfaceFrame {
+/**
+ * The first axis runs from `leftEnd` to `rightEnd`, as a viewer of the face sees them. The second
+ * counts from world height zero, so courses line up across floors.
+ */
+function gableFrame(leftEnd: Point, rightEnd: Point, floor: Floor): SurfaceFrame {
   return {
-    ...edgeLineFrameBase(wall.from, wall.to, -floor.elevation),
+    ...edgeLineFrameBase(leftEnd, rightEnd, -floor.elevation),
     vAxis: { x: 0, y: 0, height: 1 },
   }
 }
@@ -54,7 +61,7 @@ function gableWallNode(
   parts: readonly GableWallPart[],
 ): GableWallNode {
   const { roofId, edgeId } = wall
-  const node: GableWallNode = {
+  return {
     edgeId,
     from: wall.from,
     to: wall.to,
@@ -62,12 +69,13 @@ function gableWallNode(
     ...strip,
     outside: { kind: 'gable-wall', roofId, edgeId, side: 'outside' },
     inside: { kind: 'gable-wall', roofId, edgeId, side: 'inside' },
-    frame: gableFrame(wall, floor),
+    outsideFallbacks:
+      under === undefined
+        ? [storyExteriorRef(floor.id)]
+        : outdoorFaceDrawList(under.wallId, under.exteriorSide, floor.id),
+    frame: gableFrame(wall.from, wall.to, floor),
+    insideFrame: gableFrame(wall.to, wall.from, floor),
   }
-  if (under !== undefined) {
-    node.outsideFallback = { kind: 'wall-face', wallId: under.wallId, side: under.exteriorSide }
-  }
-  return node
 }
 
 export function gableWallNodesOf(

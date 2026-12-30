@@ -2,6 +2,7 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import type { SurfaceRef } from '../model/paint'
 import type { GutterLiner, Roof } from '../model/roof'
 import type { Floor, Point } from '../model/types'
+import { abuttingSides } from '../roof/abutting-sides'
 import { gableEndWalls, type GableEndWall } from '../roof/gable-end-walls'
 import type { JoinedBodySet } from '../roof/joined-body-set'
 import { joinedGableEndWalls } from '../roof/joined-gable-end-walls'
@@ -14,6 +15,7 @@ import type { RoofGutterParts } from '../roof/roof-gutters'
 import type { RoofLine } from '../roof/roof-lines'
 import { gableEdgesAboveAnotherRoof } from '../roof/roof-notices'
 import { acceptedRoof } from '../roof/roof-rules'
+import { wallCoverLimits, wallCoverOf, type WallCover } from '../roof/wall-cover'
 import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
 import { type GableWallNode, gableWallNodesOf } from './roof-gable-walls'
 import { roofPlanesOf, snappedRoofPoint } from './roof-planes'
@@ -55,6 +57,8 @@ export interface RoofSceneNode extends ElementSceneNode {
   gutterLiners: Readonly<Record<string, GutterLiner>>
   /** The `roof-gutter` reference: the lining of every gutter of the roof. */
   gutterSurface: SurfaceRef
+  /** The surface that walls under the roof are cut to; a node built by hand can leave it out. */
+  wallCover?: WallCover
   lines: readonly RoofLine[]
   /**
    * The corners of the eave outline in plan millimeters: the stored outline moved out by each
@@ -145,6 +149,7 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     others: [],
   }
   const planes = roofPlanesOf(roof, geometry)
+  const gutters = snappedGutters(geometry.gutters)
   const heights = planes.flatMap((plane) => plane.pieces.flat().map((point) => point.height))
   return {
     id: `${ROOF_NODE_PREFIX}${roof.id}`,
@@ -159,9 +164,13 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     fascias: geometry.fascias.map(snappedUprightFace),
     eaveEnds: geometry.eaveEnds.map(snappedEnd),
     trimSurface: { kind: 'roof-trim', roofId: roof.id },
-    gutters: snappedGutters(geometry.gutters),
+    gutters,
     gutterLiners: linersOfGutters(roof, geometry.gutters),
     gutterSurface: { kind: 'roof-gutter', roofId: roof.id },
+    wallCover: wallCoverOf(
+      { planes, gutters },
+      wallCoverLimits(abuttingSides(roof), geometry.footprint, floor.walls),
+    ),
     lines: geometry.lines,
     footprint: geometry.footprint,
     edgesAboveAnotherRoof: gableEdgesAboveAnotherRoof(geometry),
@@ -175,8 +184,8 @@ function gableEndWallsAmong({ placed, others }: JoinedRoofBodies): GableEndWall[
 }
 
 /**
- * The node with its gable walls on the walls of the floor as they are now. They alone read those
- * walls, so the rest of the node stays as it is after an edit of the walls.
+ * The node with its gable walls on the walls of the floor as they are now. The rest of the node
+ * reads only the walls that the roof ends against, so it stays as it is after an edit of the others.
  */
 export function withGableWallsOn(
   floor: Floor,

@@ -1,6 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { vi } from 'vitest'
 import {
   type ActiveFloorStore,
   type SelectionStore,
@@ -37,7 +36,8 @@ import {
 import { ShellProviders } from '../shell/shell-providers'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { EditLayerProvider } from '../tools/edit-layer-provider'
-import { recordingContext } from './draw-plan-test-fixtures'
+import type { recordingContext } from './draw-plan-test-fixtures'
+import { recordThePaint } from './record-the-paint-test-support'
 import { recordSentCommands } from './sent-commands-test-support'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { PlanView } from './plan-view'
@@ -193,13 +193,6 @@ function withDragPlanProviders({ session, selection, activeFloor, children }: Pr
       </ThemeProvider>
     </NotificationProvider>
   )
-}
-
-/** Gives every canvas a context that records what the plan paints, which jsdom does not have. */
-function recordThePaint() {
-  const recorder = recordingContext()
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recorder.ctx as never)
-  return recorder
 }
 
 /** The segments that the last paint of the plan stroked in the color of the wall guide. */

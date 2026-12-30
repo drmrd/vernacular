@@ -1,5 +1,6 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { assertNonNegativeLength, assertPositiveLength } from '../units/length-bounds'
+import type { StoneSetting } from './opening-sill-and-lintel'
 import { requireRule } from './require-rule'
 import type { Opening } from './types'
 
@@ -32,4 +33,11 @@ export function requireOpeningHeadWithinWall(opening: Opening, wallHeightMm: num
 
 export function requireOpeningProjection(projection: number): void {
   assertNonNegativeLength(projection, 'Projection')
+}
+
+/** Refuses a size of a stone sill or lintel that is out of range. An absent size is not asked. */
+export function requireStoneSizes({ height, projection, extension }: StoneSetting): void {
+  if (height !== undefined) assertPositiveLength(height, 'Height')
+  if (projection !== undefined) assertPositiveLength(projection, 'Projection')
+  if (extension !== undefined) assertNonNegativeLength(extension, 'Extension')
 }

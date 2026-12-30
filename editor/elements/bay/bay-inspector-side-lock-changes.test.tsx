@@ -2,7 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { southBay } from '../../../core/bay/bay-house-test-support'
-import { lockButton, renderBayInspector, resetBayMeasureFace } from './bay-inspector-test-support'
+import {
+  lockButton,
+  lockStatus,
+  renderBayInspector,
+  resetBayMeasureFace,
+} from './bay-inspector-test-support'
 
 afterEach(cleanup)
 
@@ -30,13 +35,11 @@ describe('the status line of the lock when "Measure at" changes', () => {
     const user = userEvent.setup()
     renderBayInspector(southBay({ endSideAngle: 60, wallThickness: 100 }))
     await user.click(lockButton())
-    expect(screen.getByRole('status').textContent).toBe(
-      'Right side set to 0.664 m to match the left side.',
-    )
+    expect(lockStatus().textContent).toBe('Right side set to 0.664 m to match the left side.')
 
     await user.click(screen.getByRole('button', { name: 'Inner face' }))
 
     expect(screen.getByLabelText('Right side')).toHaveValue('0.722')
-    expect(screen.getByRole('status').textContent).toBe('')
+    expect(lockStatus().textContent).toBe('')
   })
 })

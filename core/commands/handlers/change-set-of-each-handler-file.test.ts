@@ -81,6 +81,26 @@ const PART_ROWS: readonly Row[] = [
     type: 'opening-light/set',
     expected: { parts: ['openingLight'] },
   },
+  {
+    file: 'finish region',
+    type: 'finish-region/update',
+    expected: { parts: ['finishRegions'] },
+  },
+  {
+    file: 'finish region add',
+    type: 'finish-region/add',
+    expected: { parts: ['finishRegions', 'paint'] },
+  },
+  {
+    file: 'finish region removal',
+    type: 'finish-region/remove',
+    expected: { parts: ['finishRegions'] },
+  },
+  {
+    file: 'finish region order',
+    type: 'finish-region/reorder',
+    expected: { parts: ['finishRegions'] },
+  },
   { file: 'paint', type: 'paint/clear', expected: { parts: ['paint'] } },
   { file: 'palette', type: 'palette/remove', expected: { parts: ['palettes'] } },
   { file: 'room', type: 'room/set-name', expected: { parts: ['roomRecords'] } },
@@ -102,7 +122,7 @@ const FLOOR_ROWS: readonly Row[] = [
   {
     file: 'floor removal',
     type: 'project/remove-floor',
-    expected: { floorsRemoved: ['floor-upper'] },
+    expected: { floorsRemoved: ['floor-upper'], parts: ['finishRegions'] },
   },
 ]
 

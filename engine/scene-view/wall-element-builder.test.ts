@@ -1,9 +1,26 @@
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { ElementSceneNode, OpeningSceneNode, WallSceneNode } from '../../core'
-import { linePath } from '../../core'
+import {
+  deriveFloorPlanGeometry,
+  deriveSceneGraph,
+  outdoorFaces,
+  type ElementSceneNode,
+  type Floor,
+  type OpeningSceneNode,
+  type Wall,
+  type WallSceneNode,
+} from '../../core'
+import {
+  houseFloor,
+  houseProject,
+  houseWall,
+  houseWalls,
+} from '../../core/bay/bay-house-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
+import { partitionedHouse } from '../scene/indoor-wall-faces-test-support'
+import { paintOn, STORY, trianglesOf } from '../scene/outdoor-wall-faces-test-support'
+import { materialNameOf, RecordingProvider } from '../scene/recording-provider-test-support'
 import { buildWalls } from '../scene/wall-builder'
 import { buildFloorWallGraph, groupOpeningsByHostWall } from '../scene/wall-scene-helpers'
 import { centeredOpening, horizontalWall, meshesOf } from '../scene/wall-test-support'
@@ -11,20 +28,7 @@ import { readPositions } from '../testing'
 import type { FloorBuildContext } from './element-builder'
 import { floorContext, nodesOfKinds } from './element-builder-test-support'
 import { wallBuilder } from './wall-element-builder'
-
-const SECOND_WALL_Y = 3000
-const WALL_LENGTH = 4000
-
-function secondWall(): WallSceneNode {
-  return horizontalWall({
-    id: 'wall:w2',
-    path: linePath({ x: 0, y: SECOND_WALL_Y }, { x: WALL_LENGTH, y: SECOND_WALL_Y }),
-  })
-}
-
-function floorWalls(): [WallSceneNode, WallSceneNode] {
-  return [horizontalWall(), secondWall()]
-}
+import { floorWalls } from './wall-element-builder-test-support'
 
 function contextWith(
   openings: readonly ElementSceneNode[],
@@ -140,17 +144,6 @@ describe('wallBuilder', () => {
     expect(next).toBe(previous)
   })
 
-  it('rebuilds the whole group and retires the old one when a wall node is a new object', () => {
-    const materials = new NeutralMaterialProvider()
-    const [first, second] = floorWalls()
-    const previous = wallBuilder.reconcile([first, second], contextWith([], materials), undefined)
-
-    const next = wallBuilder.reconcile([first, { ...second }], contextWith([], materials), previous)
-
-    expect(next.group).not.toBe(previous.group)
-    expect(next.retired).toContain(previous.group)
-  })
-
   it('rebuilds the whole group and retires the old one when an opening node is a new object', () => {
     const materials = new NeutralMaterialProvider()
     const walls = floorWalls()
@@ -193,5 +186,145 @@ describe('wallBuilder', () => {
     expect(meshesOf(build.group).every((mesh) => !mesh.castShadow && !mesh.receiveShadow)).toBe(
       true,
     )
+  })
+})
+
+function houseWith(changes: (wall: Wall) => Wall, ...added: Wall[]): Floor {
+  return houseFloor([], { walls: [...houseWalls().map(changes), ...added] })
+}
+
+const asDrawn = (wall: Wall): Wall => wall
+
+const westTurned = (wall: Wall): Wall =>
+  wall.id === 'west' ? { ...wall, start: wall.end, end: wall.start } : wall
+
+const westRenamed = (wall: Wall): Wall => (wall.id === 'west' ? { ...wall, id: 'far-west' } : wall)
+
+const eastMovedOut = (wall: Wall): Wall => {
+  const moved = (point: Wall['start']) => (point.x === 8000 ? { ...point, x: 9000 } : point)
+  return { ...wall, start: moved(wall.start), end: moved(wall.end) }
+}
+
+/**
+ * The house with a room against the south end of its east wall, which reaches `reachMm` along it.
+ * A reach of 2000 and of 4000 give walls of the same lengths, so only the house face differs.
+ */
+function houseWithCornerRoom(reachMm: 2000 | 4000): Floor {
+  const farSouth = { x: 10_000, y: 0 }
+  const farNorth = { x: 10_000, y: 3000 }
+  return houseWith(
+    asDrawn,
+    houseWall('room-south', { x: 8000, y: 0 }, farSouth),
+    houseWall('room-east', farSouth, farNorth),
+    houseWall('room-north', farNorth, { x: 8000, y: reachMm }),
+  )
+}
+
+const HOUSE_WITH_GARDEN_WALL = houseWith(
+  asDrawn,
+  houseWall('garden', { x: 0, y: 9000 }, { x: 8000, y: 9000 }),
+)
+
+/** What tells the outdoor faces of two stories apart: their number, or else the fields. */
+function differencesBetween(first: Floor, second: Floor): string[] {
+  const [before, after] = [first, second].map((floor) =>
+    outdoorFaces(deriveFloorPlanGeometry(floor)),
+  )
+  if (before!.length !== after!.length) return ['number of faces']
+  const fields = before!.flatMap((face, index) =>
+    (['wallId', 'side', 'fromMm', 'toMm'] as const).filter(
+      (field) => face[field] !== after![index]![field],
+    ),
+  )
+  return [...new Set(fields)]
+}
+
+const CHANGED_FACES: [string, Floor, Floor][] = [
+  ['wallId', houseFloor(), houseWith(westRenamed)],
+  ['side', houseFloor(), houseWith(westTurned)],
+  ['fromMm', houseWithCornerRoom(2000), houseWithCornerRoom(4000)],
+  ['toMm', houseFloor(), houseWith(eastMovedOut)],
+  ['number of faces', houseFloor(), HOUSE_WITH_GARDEN_WALL],
+  ['number of faces', HOUSE_WITH_GARDEN_WALL, houseFloor()],
+]
+
+const houseNodes = deriveSceneGraph(houseProject(houseFloor())).walls
+
+/** The context of a story with a story cladding, over the plan geometry of `floor` if given. */
+function cladContext(
+  floor: Floor | undefined,
+  materials: NeutralMaterialProvider | RecordingProvider,
+): FloorBuildContext {
+  const planGeometry = floor && deriveFloorPlanGeometry(floor)
+  return { ...floorContext(materials), paint: paintOn(STORY), planGeometry }
+}
+
+describe('wallBuilder and the outdoor faces of a story', () => {
+  it('returns the previous build when a new plan geometry gives the same faces', () => {
+    const materials = new NeutralMaterialProvider()
+    const previous = wallBuilder.reconcile(
+      houseNodes,
+      cladContext(houseFloor(), materials),
+      undefined,
+    )
+
+    const next = wallBuilder.reconcile(houseNodes, cladContext(houseFloor(), materials), previous)
+
+    expect(next).toBe(previous)
+  })
+
+  it.each(CHANGED_FACES)('rebuilds when the faces differ in %s', (difference, first, second) => {
+    expect(differencesBetween(first, second)).toEqual([difference])
+    const materials = new NeutralMaterialProvider()
+    const previous = wallBuilder.reconcile(houseNodes, cladContext(first, materials), undefined)
+
+    const next = wallBuilder.reconcile(houseNodes, cladContext(second, materials), previous)
+
+    expect(next.group).not.toBe(previous.group)
+    expect(next.retired).toContain(previous.group)
+  })
+
+  it('draws the whole sides when there is no plan geometry', () => {
+    const context = cladContext(undefined, new RecordingProvider())
+
+    const { group } = wallBuilder.reconcile(houseNodes, context, undefined)
+    group.updateMatrixWorld(true)
+
+    const names = new Set(trianglesOf(group).map(({ material }) => material))
+    const southOutside = { kind: 'wall-face', wallId: 'south', side: 'right' } as const
+    expect(names).toContain(materialNameOf('exteriorFace', southOutside))
+    expect(names).not.toContain(materialNameOf('exteriorFace', STORY))
+  })
+})
+
+describe('wallBuilder and the indoor faces of a story', () => {
+  const { walls, planGeometry } = deriveSceneGraph(partitionedHouse())
+  const materials = new NeutralMaterialProvider()
+
+  const reconciled = (
+    paint: FloorBuildContext['paint'],
+    previous?: ReturnType<typeof wallBuilder.reconcile>,
+  ) =>
+    wallBuilder.reconcile(
+      walls,
+      { ...floorContext(materials), paint, planGeometry: planGeometry![0]! },
+      previous,
+    )
+
+  it('rebuilds when the walls of the story get a finish', () => {
+    const previous = reconciled({})
+
+    const next = reconciled(paintOn({ kind: 'story-walls', floorId: 'ground' }), previous)
+
+    expect(next.group).not.toBe(previous.group)
+    expect(next.retired).toContain(previous.group)
+  })
+
+  it('returns the previous build when a new paint object draws the same surfaces', () => {
+    const previous = reconciled({})
+
+    const next = reconciled({}, previous)
+
+    expect(next).toBe(previous)
   })
 })

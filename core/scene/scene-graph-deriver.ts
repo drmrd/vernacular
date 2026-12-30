@@ -23,6 +23,7 @@ import type { Floor, Opening, Project, Stair, Wall } from '../model/types'
 import { getOrCreate } from '../topology/get-or-create'
 import { createPlanGeometryDeriver, type FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { deriveWallNodesForFloor, type WallNodeDeriver } from './wall-node'
+import { cutWallNode, type WallCoverOnFloor } from './wall-top-cut'
 import type { FacetWall } from '../bay/bay-expansion'
 import type {
   OpeningSceneNode,
@@ -225,6 +226,59 @@ function cachedWallNodes(): WallNodeDeriver {
   }
 }
 
+/** The wall node after the cut, the key of what the roofs give it, and what that was last read from. */
+interface CachedCutWallNode {
+  elevation: number
+  thickestWall: number
+  groundKey: string
+  covers: readonly WallCoverOnFloor[]
+  roofKey: string
+  node: WallSceneNode
+}
+
+/** Whether both lists hold the same arrays of pieces at the same elevations, in the same order. */
+function sameCovers(
+  before: readonly WallCoverOnFloor[],
+  after: readonly WallCoverOnFloor[],
+): boolean {
+  return (
+    before.length === after.length &&
+    before.every(
+      ({ elevation, pieces }, index) =>
+        elevation === after[index]?.elevation && pieces === after[index]?.pieces,
+    )
+  )
+}
+
+/**
+ * Gives a wall node its cut, and keeps the cut node while the node without the cut is the same
+ * object and the cut and the roofs that go below its flat top, each whole, have the same values.
+ * They are not worked out again while the elevation and the thickest wall of the floor, the ground
+ * of the wall, and the covers are as before. Otherwise they come in new arrays, so they are compared
+ * by value.
+ */
+function cachedCutWallNodes(): SceneNodeDerivations['cutWallNode'] {
+  const cache = new WeakMap<WallSceneNode, CachedCutWallNode>()
+  return (wall, covers) => {
+    const { elevation, thickestWall } = wall
+    const groundKey = JSON.stringify(wall.ground)
+    const cached = cache.get(wall.node)
+    if (
+      cached?.elevation === elevation &&
+      cached.thickestWall === thickestWall &&
+      cached.groundKey === groundKey &&
+      sameCovers(cached.covers, covers)
+    ) {
+      return cached.node
+    }
+    const derived = cutWallNode(wall, covers)
+    const roofKey = JSON.stringify([derived.topCut, derived.roofBelowTop])
+    const node = cached?.roofKey === roofKey ? cached.node : derived
+    cache.set(wall.node, { elevation, thickestWall, groundKey, covers, roofKey, node })
+    return node
+  }
+}
+
 /**
  * Builds a stateful deriver that memoizes each element's scene node by the source object's
  * reference. This is the entity-keyed dirty tracking from
@@ -238,8 +292,9 @@ function cachedWallNodes(): WallNodeDeriver {
  * field that the cache does not compare: a node is never stale, and a node whose inputs did not
  * change keeps its identity, with no notice from whoever changed the project. The room entry also
  * compares the plan geometry's rooms, the depth under the floor, and the sides over a ceiling of the
- * floor below, the wall entry the open stretches of its wall, and the opening entry its host wall,
- * the owning wall's thickness, and the room side.
+ * floor below, the wall entry the open stretches of its wall, the cut of its top, and the roofs that
+ * go below its flat top, each whole, and the opening entry its host wall, the owning wall's
+ * thickness, and the room side.
  *
  * Each registered element kind's node deriver is made once here, so a kind that caches its
  * nodes, such as the chimney kind, keeps its cache from one project to the next.
@@ -266,6 +321,7 @@ export function createSceneGraphDeriver(
     ...PURE_NODE_DERIVATIONS,
     floorNode: (floor) => getOrCreate(floorCache, floor, () => deriveFloorNode(floor)),
     wallNodes: (floor) => deriveWallNodesForFloor(floor, wallNode),
+    cutWallNode: cachedCutWallNodes(),
     planGeometry: (floor, records) => planGeometryOfFloor(floor, records),
     roomNodes: (source, cutShapes) => {
       const uncutNodes = roomNodesOverCeilings(plainRoomNodes(source), source.roomsBelow)

@@ -64,6 +64,16 @@ function fakeBudget(allowed) {
 }
 const rules = (result) => result.findings.map((finding) => finding.rule)
 
+/** A line of Stryker's log as it writes it, with the colour codes around the head. */
+const logged = (level, message) =>
+  `\u001b[91m07:04:24 (40132) ${level} Stryker\u001b[39m ${message}`
+
+/** The finding message of an app group run that exits 1 with the given output. */
+const failureMessage = (output) => {
+  const result = mutating({ stryker: { app: { status: 1, ...output } } }).run()
+  return result.findings.map((finding) => finding.message).join('\n')
+}
+
 describe('proveCycle mutation check', () => {
   it('runs Stryker over the covered added lines with only the RED tests', () => {
     const test = mutating({ strykerBase: { testRunner: 'vitest', distinctiveKey: 'kept' } })
@@ -137,6 +147,34 @@ describe('proveCycle mutation check', () => {
     expect(result.findings.map((finding) => finding.message)).toEqual([
       `Stryker exited 1 for the app group: ${last}`,
     ])
+  })
+
+  it('names the ERROR lines of Stryker rather than the last line of the crash report', () => {
+    const stdout = [
+      logged('INFO', 'Instrumented 7 source files'),
+      logged('ERROR', 'One or more tests failed in the initial test run:'),
+      '\tshows an ERROR banner: Test timed out in 5000ms.',
+      logged('ERROR', 'There were failed tests in the initial test run.'),
+    ].join('\n')
+    const stderr = 'ConfigError: There were failed tests\n\nNode.js v22.22.3\n'
+    expect(failureMessage({ stdout, stderr })).toBe(
+      'Stryker exited 1 for the app group: ' +
+        'ERROR Stryker One or more tests failed in the initial test run: | ' +
+        'ERROR Stryker There were failed tests in the initial test run.',
+    )
+  })
+
+  it('shows at most three ERROR lines and cuts each one after 200 characters', () => {
+    const head = 'ERROR Stryker '
+    const whole = 'w'.repeat(200 - head.length)
+    const long = 'x'.repeat(300)
+    const stderr = [whole, long, 'third', 'fourth']
+      .map((message) => logged('ERROR', message))
+      .join('\n')
+    expect(failureMessage({ stderr })).toBe(
+      'Stryker exited 1 for the app group: ' +
+        `${head}${whole} | ${head}${long.slice(0, 200 - head.length)}... | ${head}third`,
+    )
   })
 
   it('warns when the Stryker report file is missing', () => {

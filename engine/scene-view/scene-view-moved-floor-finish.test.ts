@@ -12,7 +12,7 @@ import type { SurfaceImages } from '../materials/surface-image'
 import { expectTheSamePattern, fromMinusY } from '../scene/room-band-wall-face-test-support'
 import { GROUND, houseOf, UPPER } from './chimney-base-face-scene-test-support'
 import type { SceneView } from './scene-view'
-import { floorGroupOf, inputOf, viewWith } from './scene-view-test-support'
+import { floorGroupOf, inputOf, viewWith, withPaintEntries } from './scene-view-test-support'
 
 const HOUSE_WIDTH_MM = 10_000
 const UPPER_ELEVATION_MM = 2700
@@ -55,9 +55,9 @@ function anchorsOn(view: SceneView, floorId: string, texture: THREE.Texture): nu
   )
 }
 
-function viewShowing(graph: SceneGraph, images: SurfaceImages): SceneView {
+function viewShowing(graph: SceneGraph, finish: ReturnType<typeof withPaintEntries>): SceneView {
   const view = viewWith()
-  view.update(inputOf(graph, { images }))
+  view.update(inputOf(graph, finish))
   return view
 }
 
@@ -71,11 +71,12 @@ function twoStoryHouseOnScreen(images: SurfaceImages) {
     GROUND,
   )
   const derive = createSceneGraphDeriver()
-  const view = viewShowing(derive(project), images)
+  const finish = withPaintEntries(images)
+  const view = viewShowing(derive(project), finish)
   const moveUpperFloor = (): SceneGraph => {
     projectDispatcher(project).dispatch(setStoryHeight(GROUND, TALLER_STORY_MM))
     const graph = derive(project)
-    view.update(inputOf(graph, { images }))
+    view.update(inputOf(graph, finish))
     return graph
   }
   return { view, moveUpperFloor }
@@ -92,7 +93,7 @@ describe('an image finish on a floor that moved up in the live 3D view', () => {
 
     const graph = moveUpperFloor()
 
-    const fresh = anchorsOn(viewShowing(graph, images), UPPER, texture)
+    const fresh = anchorsOn(viewShowing(graph, withPaintEntries(images)), UPPER, texture)
     expect(fresh.length).toBeGreaterThan(0)
     expect(anchorsOn(view, UPPER, texture)).toEqual(fresh)
   })

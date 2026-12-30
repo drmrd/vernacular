@@ -2,8 +2,10 @@ import * as THREE from 'three'
 import { vi } from 'vitest'
 
 import {
+  colorFromHex,
   FLOOR_NODE_PREFIX,
   surfaceKey,
+  tiledImageTreatment,
   type ElementSceneNode,
   type FurnitureSceneNode,
   type SceneGraph,
@@ -116,6 +118,19 @@ export function onlyGroundPlane(root: THREE.Object3D): THREE.Object3D {
     throw new Error(`expected one ground plane, got ${planes.length}`)
   }
   return plane
+}
+
+/**
+ * The images with a tiled-image paint entry for each surface that has one. A project gets every
+ * image from such an entry, and an outdoor wall face draws only a surface that has an entry.
+ */
+export function withPaintEntries(images: SurfaceImages) {
+  const entry = tiledImageTreatment(
+    { scope: 'user', contentHash: 'tile-hash' },
+    { tint: colorFromHex('#999999') },
+  )
+  const paint = Object.fromEntries(Object.keys(images).map((key) => [key, entry]))
+  return { images, paint }
 }
 
 const TILE_MM = 2000

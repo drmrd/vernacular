@@ -12,7 +12,7 @@ const MAX_DETAIL_LINES = 20
  * The proof asks whether the tests pass, not how fast. Coverage and a busy machine slow a test that
  * mounts the whole plan past Vitest's default of 5 seconds, and the proof then fails a correct commit.
  */
-const TEST_TIMEOUT_MS = 30_000
+export const TEST_TIMEOUT_MS = 30_000
 
 /**
  * @param {{ include: string[], dir: string }} coverage

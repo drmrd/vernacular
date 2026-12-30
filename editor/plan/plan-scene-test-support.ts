@@ -31,7 +31,7 @@ export function emptyScene(): PlanScene {
       treatmentForFace: () => undefined,
       activeSurface: null,
     },
-    roomFillColor: undefined,
+    roomFillColors: new Map<string, string>(),
     elementPrimitives: [],
   }
 }

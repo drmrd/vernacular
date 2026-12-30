@@ -13,6 +13,33 @@ export function ringEdges(ring: readonly Point[]): PlanEdge[] {
   return ring.map((from, index) => ({ from, to: ring[(index + 1) % ring.length] ?? from }))
 }
 
+function hasEndOn(side: PlanEdge, other: PlanEdge): boolean {
+  return [side.from, side.to].some((end) =>
+    pointOnSegment(end, other.from, other.to, LENGTH_TOLERANCE_MM),
+  )
+}
+
+function sidesTouch(side: PlanEdge, other: PlanEdge): boolean {
+  return (
+    hasEndOn(side, other) ||
+    hasEndOn(other, side) ||
+    segmentIntersection(side.from, side.to, other.from, other.to) !== null
+  )
+}
+
+/**
+ * Whether two sides of the ring that are not neighbors cross or touch. Neighboring sides are not
+ * compared, so the caller first drops each corner that is on the side between its neighbors.
+ */
+export function crossesItself(ring: readonly Point[]): boolean {
+  const sides = ringEdges(ring)
+  return sides.some((side, index) => {
+    // The last side meets the first one at a corner, so only the first side leaves it out.
+    const laterSidesApart = sides.slice(index + 2, index === 0 ? -1 : undefined)
+    return laterSidesApart.some((other) => sidesTouch(side, other))
+  })
+}
+
 function cornersOn(edge: PlanEdge, cutters: readonly PlanEdge[]): Point[] {
   return cutters
     .flatMap((cutter) => [cutter.from, cutter.to])

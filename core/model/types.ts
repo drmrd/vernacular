@@ -2,6 +2,8 @@ import type { NamedColor } from '../color/color'
 import type { AssetReference } from './asset-reference'
 import type { Bay } from './bay'
 import type { EnvironmentScene, OpeningLight } from './environment-scene'
+import type { FinishRegion } from './finish-regions'
+import type { SillOrLintelSetting } from './opening-sill-and-lintel'
 import type { SurfaceTreatment } from './paint'
 import type { Porch } from './porch'
 import type { Roof } from './roof'
@@ -126,6 +128,10 @@ export interface Opening {
    * default of the type; a type that does not project ignores it.
    */
   projection?: number
+  /** The sill below the opening. Absent: it follows the cladding of the wall (ADR-0310). */
+  sill?: SillOrLintelSetting
+  /** The lintel above the opening. Absent: it follows the cladding of the wall (ADR-0310). */
+  lintel?: SillOrLintelSetting
   /** Third-party extension data; see {@link Extensions}. */
   extensions?: Extensions
 }
@@ -380,9 +386,27 @@ export interface Project {
   environmentScenes?: EnvironmentScene[]
   /** The user data of each room, bound to the room by its wall faces and a point. Absent means none. */
   roomRecords?: readonly RoomRecord[]
+  /**
+   * The parts of walls and ceilings with a finish of their own, a later one over an earlier one.
+   * A region whose room record or floor is missing is kept and shows nowhere. A span or a part that
+   * names a missing wall is kept and skipped, and the rest of the region shows. Absent means none.
+   */
+  finishRegions?: FinishRegion[]
   /** Project-local, user-editable palettes (design spec 3.1). Absent means none. */
   palettes?: ProjectPalette[] | undefined
-  /** Surface paint assignments keyed by surfaceKey(ref). Absent means none. */
+  /**
+   * Surface paint assignments keyed by surfaceKey(ref). An entry under `room-floor:<roomRecordId>`,
+   * `room-ceiling:<roomRecordId>`, or `room-walls:<roomRecordId>` is one room's own finish and
+   * replaces, for that room, the entry of its story under `floor:<floorId>`, `ceiling:<floorId>`,
+   * or `story-walls:<floorId>`. An entry whose room record is missing is kept and shows nowhere. A
+   * stretch of a wall toward a room draws the first of these that has an entry: the whole side
+   * under `wall-face:<wallId>:<side>`, the walls of its room, then the walls of its story. An entry
+   * under `wall-face:<wallId>:<side>:exterior` is the wall's own cladding, for the outdoor faces of
+   * that side, and an entry under `story-exterior:<floorId>` is the cladding of every outdoor face
+   * of that story. An outdoor face draws the first of these that has an entry: the wall's own
+   * cladding, the cladding of its story, then the whole side. An entry under `finish-region:<id>`
+   * is the finish of one region of `finishRegions`. Absent means none.
+   */
   paint?: Record<string, SurfaceTreatment> | undefined
   /** Optional site metadata (design spec 3.1). Absent means none. */
   site?: Site | undefined

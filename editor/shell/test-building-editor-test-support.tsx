@@ -7,7 +7,7 @@ import {
   EditorSessionProvider,
   SelectionProvider,
 } from '../../bridge'
-import { createEmptyProject, createFloor, type Point, type Project } from '../../core'
+import { createEmptyProject, createFloor, UNSET_PERIOD, type Point, type Project } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import { ThemeProvider } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
@@ -36,12 +36,12 @@ function noteRefusals(gesture: string): void {
   }
 }
 
-/** A new project as the app starts it, but for its period, which no control sets yet (#1702). */
-function newVictorianProject(): Project {
+/** A new project as the app starts it. */
+function newProject(): Project {
   const project = createEmptyProject({
     name: 'Test building',
     units: 'imperial',
-    period: 'victorian',
+    period: UNSET_PERIOD,
     appVersion: '0.0.0',
   })
   return { ...project, floors: [createFloor('Ground')] }
@@ -55,7 +55,7 @@ interface OpenEditor {
 
 export function openTheEditorOnANewProject(): OpenEditor {
   refusalsNoted = []
-  const session = createEditorSession(newVictorianProject())
+  const session = createEditorSession(newProject())
   const activeFloor = createActiveFloorStore(session.getProject().floors[0]?.id ?? null)
   render(
     <NotificationProvider>

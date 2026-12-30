@@ -11,29 +11,27 @@ import {
   linePath,
   pathEnd,
   pathStart,
-  planToWorld,
   subtract,
   wallFootprints,
   wallHeight,
+  type DrawnIndoorFace,
   type GraphEdge,
   type JunctionFill,
   type OpeningSceneNode,
   type PlanarGraph,
   type Point,
+  type WallFaceCovers,
   type WallFootprint,
   type WallSceneNode,
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
-import {
-  reverseTriangleWinding,
-  thicknessSpanningQuad,
-  type GeometrySection,
-} from './geometry-utils'
+import { reverseTriangleWinding, type GeometrySection } from './geometry-utils'
 import { buildJunctionFill } from './junction-fill-builder'
-import { opposingFaceNormals, withWallFaceUvs } from './surface-uvs'
-import { buildWallPrism, wallFaceSection } from './wall-prism'
-import { buildSectionMesh } from './wall-surface-table'
+import { withIndoorFaces } from './indoor-wall-sections'
+import { withOutdoorFaces, type OutdoorWalls } from './outdoor-wall-sections'
+import { withFinishRegions } from './region-wall-sections'
+import { buildWallSectionMesh, wallFaceSection, wallPrismSections } from './wall-prism'
 import type { ElevationSegment } from './wall-aperture-union'
 import { standingEndSegments } from './wall-opening-clip'
 import {
@@ -41,6 +39,14 @@ import {
   triangulatedWallOutline,
   type TriangulatedOutline,
 } from './wall-opening-outline'
+import {
+  SIDE_EXTERIOR,
+  SIDE_INTERIOR,
+  cutOpeningWallSections,
+  thicknessQuadAlong,
+  toWorld,
+  type EdgeFrame,
+} from './wall-opening-cut-top'
 import { openingsByEdge, type EdgeOpening } from './wall-opening-runs'
 import { addHeadBands } from './wall-head-band'
 import { markWallSpan } from './wall-span'
@@ -52,6 +58,12 @@ export interface WallBuildInput {
   walls: WallSceneNode[]
   openingsByWall: Map<string, OpeningSceneNode[]>
   materials: MaterialProvider
+  /** Without it, no face draws the cladding of its story. */
+  outdoor?: OutdoorWalls
+  /** Without it, no face draws the finish of its room. */
+  indoor?: readonly DrawnIndoorFace[]
+  /** Without it, no face draws a finish region. */
+  regions?: readonly WallFaceCovers[]
 }
 
 /**
@@ -78,11 +90,16 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
     if (host === undefined || node === null) return
     const openings = cuts.get(edge) ?? []
     const footprint = footprints[index] as WallFootprint
-    const mesh =
+    const plain =
       openings.length === 0 || isPointFootprint(footprint)
-        ? buildWallPrism(node, footprint, input.materials)
-        : buildOpeningWallMesh({ edge, wall: node, openings, footprint }, input)
+        ? wallPrismSections(node, footprint)
+        : openingPieceSections({ edge, wall: node, openings, footprint }, input.graph)
     const edgePath = node.path
+    const piece = { host, path: edgePath }
+    const clad = withOutdoorFaces(plain, piece, input.outdoor)
+    const finished = withIndoorFaces(clad, piece, input.indoor)
+    const sections = withFinishRegions(finished, piece, input.regions ?? [])
+    const mesh = buildWallSectionMesh(node, sections, input.materials)
     markWallSpan(mesh, pathStart(host.path), {
       start: pathStart(edgePath),
       end: pathEnd(edgePath),
@@ -97,7 +114,10 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
 }
 
 /** A floor's walls, the openings on that floor, and the materials its walls draw with. */
-export interface FloorWallsInput extends Pick<WallBuildInput, 'walls' | 'materials'> {
+export interface FloorWallsInput extends Pick<
+  WallBuildInput,
+  'walls' | 'materials' | 'outdoor' | 'indoor' | 'regions'
+> {
   openings: OpeningSceneNode[]
 }
 
@@ -105,16 +125,16 @@ export interface FloorWallsInput extends Pick<WallBuildInput, 'walls' | 'materia
  * Builds the wall meshes for one floor straight from its wall and opening nodes, deriving the
  * planar graph and the openings by host wall that {@link buildWalls} reads.
  */
-export function buildFloorWalls({ walls, openings, materials }: FloorWallsInput): THREE.Group {
-  const graph = buildFloorWallGraph(walls)
-  return buildWalls({ graph, walls, openingsByWall: groupOpeningsByHostWall(openings), materials })
+export function buildFloorWalls({ openings, ...input }: FloorWallsInput): THREE.Group {
+  const graph = buildFloorWallGraph(input.walls)
+  return buildWalls({ ...input, graph, openingsByWall: groupOpeningsByHostWall(openings) })
 }
 
 /**
  * One mesh for each junction fill, rising to the tallest wall incident to its
- * junction; a junction where three or more walls meet can have more than one fill.
- * A fill whose incident walls all resolve to no wall node is skipped (no height to
- * rise to).
+ * junction, or to the cuts in the tops of those walls where they are lower; a
+ * junction where three or more walls meet can have more than one fill. A fill whose
+ * incident walls all resolve to no wall node is skipped (no height to rise to).
  */
 function buildJunctionFills(
   input: WallBuildInput,
@@ -123,27 +143,25 @@ function buildJunctionFills(
 ): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = []
   for (const fill of junctionFills(input.graph, thicknessByEdge)) {
-    const height = fillHeight(fill, input.graph, wallsByModelId)
-    if (height === null) continue
-    meshes.push(buildJunctionFill(fill, height, input.materials))
+    const walls = incidentWalls(fill, input.graph, wallsByModelId)
+    if (walls.length === 0) continue
+    const height = Math.max(...walls.map(wallHeight))
+    const topCut = walls.flatMap((wall) => wall.topCut ?? [])
+    meshes.push(buildJunctionFill({ ...fill, topCut }, height, input.materials))
   }
   return meshes
 }
 
-/**
- * The height a junction fill rises to: the maximum height over the walls incident
- * to the junction. Returns null when no incident edge resolves to a wall node.
- */
-function fillHeight(
+/** The walls that meet at the junction, each once. */
+function incidentWalls(
   fill: JunctionFill,
   graph: PlanarGraph,
   wallsByModelId: Map<string, WallSceneNode>,
-): number | null {
-  const heights = fill.edgeIndexes
+): WallSceneNode[] {
+  const nodes = fill.edgeIndexes
     .map((edgeIndex) => wallsByModelId.get(graph.edges[edgeIndex]?.wallId ?? ''))
     .filter((node): node is WallSceneNode => node !== undefined)
-    .map(wallHeight)
-  return heights.length === 0 ? null : Math.max(...heights)
+  return [...new Set(nodes)]
 }
 
 /** Indexes wall nodes by their stripped model id (the graph edges' `wallId`). */
@@ -154,7 +172,7 @@ function indexWallsByModelId(walls: WallSceneNode[]): Map<string, WallSceneNode>
 /**
  * Synthesizes the {@link WallSceneNode} for one graph edge: the host wall node with
  * the edge's segment as its path, so every edge keeps the host's id and element
- * reference and {@link buildWallPrism} builds the prism from the edge's footprint.
+ * reference and {@link wallPrismSections} takes the prism from the edge's footprint.
  * Returns null when the host wall node or either endpoint is missing (guarding
  * `noUncheckedIndexedAccess`).
  */
@@ -167,27 +185,6 @@ function edgeWallNode(
   const b = vertices[edge.b]
   if (wall === undefined || a === undefined || b === undefined) return null
   return { ...wall, path: linePath(a, b) }
-}
-
-/** Half the centerline thickness lands the face on either wall surface. */
-const SIDE_INTERIOR = 1
-const SIDE_EXTERIOR = -1
-
-/**
- * The edge-local frame the profile path works in: distance along the edge (`u`,
- * from vertex `a`) by height (`v`). `along` and `normal` are the unit axes, and
- * `normal` is the left-hand normal of `along` (matching `core/topology/openings`).
- * `footprint` is the edge's mitered ground plan, so the outer boundary follows the
- * miter rather than squaring its ends.
- */
-interface EdgeFrame {
-  a: Point
-  along: Point
-  normal: Point
-  length: number
-  height: number
-  thickness: number
-  footprint: WallFootprint
 }
 
 /** Derives the edge-local frame for the edge segment `a -> b` the `target` carries,
@@ -242,14 +239,7 @@ function mappedAlong(frame: EdgeFrame, u: number, side: number): number {
  * {@link mappedAlong}. Every vertex routes through `planToWorld`, sharing the axis map.
  */
 function edgeLocalToWorld(frame: EdgeFrame, uv: THREE.Vector2, side: number): THREE.Vector3 {
-  const halfThickness = (side * frame.thickness) / 2
-  const u = mappedAlong(frame, uv.x, side)
-  const plan: Point = {
-    x: frame.a.x + frame.along.x * u + frame.normal.x * halfThickness,
-    y: frame.a.y + frame.along.y * u + frame.normal.y * halfThickness,
-  }
-  const world = planToWorld(plan, uv.y)
-  return new THREE.Vector3(world.x, world.y, world.z)
+  return toWorld(frame, new THREE.Vector2(mappedAlong(frame, uv.x, side), uv.y), side)
 }
 
 /**
@@ -272,12 +262,7 @@ function longFacePositions(frame: EdgeFrame, outline: TriangulatedOutline, side:
  * along the outline edge `from -> to`, wound to face outward.
  */
 function outerCapPositions(frame: EdgeFrame, from: THREE.Vector2, to: THREE.Vector2): number[] {
-  return thicknessSpanningQuad([
-    edgeLocalToWorld(frame, from, SIDE_INTERIOR),
-    edgeLocalToWorld(frame, to, SIDE_INTERIOR),
-    edgeLocalToWorld(frame, to, SIDE_EXTERIOR),
-    edgeLocalToWorld(frame, from, SIDE_EXTERIOR),
-  ])
+  return thicknessQuadAlong([from, to], (uv, side) => edgeLocalToWorld(frame, uv, side))
 }
 
 /** Whether both `(u, v)` values sit within `WALL_BOUNDARY_MATCH_MM` of `target`. */
@@ -361,21 +346,21 @@ interface OpeningWall {
 }
 
 /**
- * Builds the mesh for an edge that hosts openings: the wall's elevation outline
+ * The sections of an edge that hosts openings: the wall's elevation outline
  * with each opening's void cut from it ({@link triangulatedWallOutline}), drawn as
  * two long faces at plus and minus half the thickness, closed by the outer top,
- * base, and end caps and lined with reveal faces along the cut. Carries the wall
- * node's entity id.
+ * base, and end caps and lined with reveal faces along the cut. Where a roof cuts
+ * the wall, its top and its faces end at the cut instead (ADR-0297).
  */
-function buildOpeningWallMesh(target: OpeningWall, input: WallBuildInput): THREE.Mesh {
+function openingPieceSections(target: OpeningWall, graph: PlanarGraph): GeometrySection[] {
   // buildWalls reaches this only after edgeWallNode validated both endpoints for
   // the same edge, so the vertices are present.
-  const a = input.graph.vertices[target.edge.a] as Point
-  const b = input.graph.vertices[target.edge.b] as Point
+  const a = graph.vertices[target.edge.a] as Point
+  const b = graph.vertices[target.edge.b] as Point
   const frame = edgeFrame(a, b, target)
-  const outline = triangulatedWallOutline(frame, target.openings)
   const wallId = target.wall.id.slice(WALL_NODE_PREFIX.length)
-  const plain = openingWallSections(frame, outline, wallId)
-  const sections = withWallFaceUvs(plain, opposingFaceNormals(frame.normal), input.materials)
-  return buildSectionMesh(sections, input.materials, target.wall.id)
+  return (
+    cutOpeningWallSections(frame, target.wall, target.openings) ??
+    openingWallSections(frame, triangulatedWallOutline(frame, target.openings), wallId)
+  )
 }

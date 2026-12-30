@@ -7,6 +7,7 @@ import {
   type GableWallSide,
   type Project,
   type RoofSceneNode,
+  type SurfaceFrame,
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
@@ -38,15 +39,15 @@ function capPositions({ corners }: GableWallPart, level: 'top' | 'bottom'): numb
   return fanPositions(corners.map((corner) => ({ ...corner.point, height: corner[level] })))
 }
 
-/** A face section with the texture coordinates of the gable wall's frame, when the provider lays an image on it. */
+/** A face section with the texture coordinates of the face's frame, when the provider lays an image on it. */
 function withFrameUvs(
   section: GeometrySection,
-  wall: GableWallNode,
+  frame: SurfaceFrame,
   materials: MaterialProvider,
 ): GeometrySection {
   const placement = materials.placement?.(section.role, section.ref)
   if (placement === undefined) return section
-  return { ...section, uvs: Array.from(frameSurfaceUvs(section.positions, wall.frame, placement)) }
+  return { ...section, uvs: Array.from(frameSurfaceUvs(section.positions, frame, placement)) }
 }
 
 interface PartBuildContext {
@@ -66,7 +67,7 @@ function partSections(
   const outsideFace: GeometrySection = {
     role: 'exteriorFace',
     positions: sidePositions(part, 'outside'),
-    ref: surfaceDrawnAs(context.paint, wall.outside, wall.outsideFallback),
+    ref: surfaceDrawnAs(context.paint, [wall.outside, ...wall.outsideFallbacks]),
     pickRef: wall.outside,
   }
   const insideFace: GeometrySection = {
@@ -76,8 +77,8 @@ function partSections(
   }
   const underside = reversedVertexOrder(capPositions(part, 'bottom'))
   return [
-    withFrameUvs(outsideFace, wall, context.materials),
-    withFrameUvs(insideFace, wall, context.materials),
+    withFrameUvs(outsideFace, wall.frame, context.materials),
+    withFrameUvs(insideFace, wall.insideFrame, context.materials),
     { role: 'junction', positions: [...sidePositions(part, 'end'), ...underside] },
     { role: 'top', positions: capPositions(part, 'top') },
   ]

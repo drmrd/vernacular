@@ -12,19 +12,23 @@ const HALF = 0.5
 
 /**
  * The wall face a plan pointer points at: the raw wall id (no `wall:` prefix) plus
- * which paintable side faces the pointer. `left`/`right` match the model and the
- * offset bands in draw-surface-paint, so the inspector A/B chips line up.
+ * which paintable side faces the pointer. `left`/`right` match the model and the strips of
+ * wall-face-strips, so the inspector A/B chips line up.
  */
 export interface WallFaceHit {
   wallId: string
   side: 'left' | 'right'
+  /** Distance from the start of the wall. */
+  alongMm: number
 }
 
 interface FaceProjection {
   /** Perpendicular distance from the wall centerline (signed: positive is the left side). */
   signed: number
-  /** Position along the segment, clamped to [0, 1]; <0 or >1 means past an endpoint. */
+  /** Fraction along the segment; below 0 or above 1 is past an endpoint. */
   along: number
+  /** The same place as a distance from the start of the wall. */
+  alongMm: number
 }
 
 /**
@@ -40,7 +44,7 @@ function projectOntoWall(point: Point, wall: WallSceneNode): FaceProjection {
   const dy = end.y - start.y
   const lengthSquared = dx * dx + dy * dy
   if (lengthSquared === 0) {
-    return { signed: Infinity, along: -1 }
+    return { signed: Infinity, along: -1, alongMm: 0 }
   }
   const length = Math.sqrt(lengthSquared)
   const px = point.x - start.x
@@ -48,7 +52,7 @@ function projectOntoWall(point: Point, wall: WallSceneNode): FaceProjection {
   // perp = (-dir.y, dir.x); a positive dot puts the point on the left face, matching offsetBand.
   const signed = (px * -dy + py * dx) / length
   const along = (px * dx + py * dy) / lengthSquared
-  return { signed, along }
+  return { signed, along, alongMm: along * length }
 }
 
 /**
@@ -67,7 +71,7 @@ export function hitTestWallFace(
   // Seeded with the tolerance so the same `<=` test both bounds the band and tracks the winner.
   let bestDistance = tolerance
   for (const wall of walls) {
-    const { signed, along } = projectOntoWall(point, wall)
+    const { signed, along, alongMm } = projectOntoWall(point, wall)
     if (along < 0 || along > 1) {
       continue
     }
@@ -75,7 +79,7 @@ export function hitTestWallFace(
     const faceDistance = Math.max(0, Math.abs(signed) - effectiveWallThickness(wall) * HALF)
     if (faceDistance <= bestDistance) {
       bestDistance = faceDistance
-      best = { wallId: rawWallId(wall), side }
+      best = { wallId: rawWallId(wall), side, alongMm }
     }
   }
   return best

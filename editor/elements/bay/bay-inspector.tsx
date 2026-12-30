@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { Fragment, type ReactElement } from 'react'
 import {
   defaultFacetWindow,
   BAY_KIND_ID,
@@ -21,6 +21,7 @@ import type { ElementInspectorProps } from '../element-editor'
 import { usePressRefusal, type PressOptions } from '../use-press-refusal'
 import { BayDefaultWindowFields } from './bay-default-window-fields'
 import { BayFacetWindowFields } from './bay-facet-window-fields'
+import { BayFinishSection } from './bay-finish-section'
 import { BayMeasureFaceChoice } from './bay-measure-face'
 import { useBayMeasureFace } from './bay-measure-face-store'
 import { BaySizeFields } from './bay-size-fields'
@@ -120,20 +121,21 @@ function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): Rea
   )
 }
 
-/** The type and the sizes of a bay. The facet walls and windows of the bay are nodes of it too. */
+/** The type, the sizes and the finish of a bay. The facet walls and windows of the bay are nodes of
+ *  it too. */
 export function BayInspector({
   nodes,
   project,
+  graph,
   dispatch,
 }: ElementInspectorProps): ReactElement | null {
   const node = nodes.find((candidate) => candidate.kind === BAY_KIND_ID) as BaySceneNode | undefined
   if (node === undefined) return null
+  const { values: bay, floorId } = node
   return (
-    <BayInspectorBody
-      key={node.values.id}
-      node={node}
-      units={project.meta.units}
-      dispatch={dispatch}
-    />
+    <Fragment key={bay.id}>
+      <BayInspectorBody node={node} units={project.meta.units} dispatch={dispatch} />
+      <BayFinishSection {...{ bay, floorId, project, graph, dispatch }} />
+    </Fragment>
   )
 }

@@ -19,6 +19,8 @@ export interface TexturePickerProps {
   treatment: SurfaceTreatment | undefined
   /** `undefined` means the texture listing is still loading. */
   textures: TextureItem[] | undefined
+  /** Whether the surface shows several finishes, so that no choice is the present one. */
+  showsSeveral?: boolean
   dispatch: (command: ProjectCommand) => void
 }
 
@@ -112,6 +114,7 @@ export function TexturePicker({
   surface,
   treatment,
   textures,
+  showsSeveral = false,
   dispatch,
 }: TexturePickerProps): ReactElement {
   const image = chosenImage(treatment)
@@ -124,7 +127,7 @@ export function TexturePicker({
       <ChoiceRadio
         label="No image"
         value=""
-        checked={image === undefined}
+        checked={!showsSeveral && image === undefined}
         onChoose={() => dispatch(assignSurfacePaint(surface, tint))}
       />
       <TextureChoices

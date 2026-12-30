@@ -1,34 +1,14 @@
-import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
+import { cornersOf } from '../geometry/convex-loop-rules'
 import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { isDegeneratePolygon } from '../geometry/polygon'
-import { liesAlong, type Stretch } from '../geometry/stretch'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch } from '../model/porch'
-import type { Roof } from '../model/roof'
+import { abuttingSides, liesAlongWall } from './abutting-sides'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { roofFootprint } from './roof-body'
 import { roofWithEdgeMovedOut } from './roof-edge-moved-out'
 import { runOnDistanceUpFacingSlopes } from './run-on-distance'
 import { isSideInTheAir } from './side-in-the-air'
-
-interface AbuttingSide extends Stretch {
-  edgeId: string
-}
-
-function abuttingSides(roof: Roof): AbuttingSide[] {
-  return roof.outline.flatMap((edge, index) =>
-    edge.kind === 'abutting'
-      ? [{ edgeId: edge.id, start: edge.start, end: nextOf(roof.outline, index, edge).start }]
-      : [],
-  )
-}
-
-function liesAlongWall(side: Stretch, porch: Porch): boolean {
-  return porch.outline.some((edge, index) => {
-    const end = nextOf(porch.outline, index, edge).start
-    return edge.kind === 'attached' && liesAlong(side, { start: edge.start, end })
-  })
-}
 
 /**
  * The planes of the base with no overhang, carried on past the wall as far as they stand above the

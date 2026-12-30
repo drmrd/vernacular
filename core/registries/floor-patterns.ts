@@ -22,6 +22,14 @@ export const builtinFloorPatterns: Registry<FloorPattern> = createRegistry(
       roughness: 0.6,
       motif: { kind: 'courses', unitWidth: 1200, courseHeight: 150, stagger: 0.5, jointWidth: 2 },
     }),
+    // Oak strip flooring; a strip is 2-1/4 inches (57 mm) wide.
+    surfacePattern({
+      id: 'wood-strip',
+      name: 'Wood strip',
+      hexes: ['#b98a4e', '#6e4c2a'],
+      roughness: 0.55,
+      motif: { kind: 'courses', unitWidth: 900, courseHeight: 57, stagger: 0.5, jointWidth: 2 },
+    }),
     // Ceramic tile in a square grid with a pale grout joint; 300 mm tiles.
     surfacePattern({
       id: 'tile-grid',

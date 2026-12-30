@@ -16,14 +16,13 @@ import {
   stubCanvas,
 } from '../../bridge/react/scene-pick-test-support'
 import { commitSelectionAt } from '../../bridge/react/scene-selection'
-import type { ElementRef, Project, SurfaceRef } from '../../core'
+import { exteriorRegionRef, type ElementRef, type Project, type SurfaceRef } from '../../core'
 import { houseUnder } from '../../core/scene/outer-wall-faces-test-support'
 import { useEntitySurfaceBridge } from '../../editor/paint/use-entity-surface-bridge'
 import {
   IN_THE_BAND_MM,
   IN_THE_ORIEL_BAND_MM,
   TWO_WALLS_IN_LINE,
-  faceOf,
   fromMinusY,
   houseWithOriel,
 } from '../../engine/scene/room-band-wall-face-test-support'
@@ -94,7 +93,7 @@ const CLICKS: readonly BandClick[] = [
     sight: fromMinusY(750),
     height: IN_THE_BAND_MM,
     element: { kind: 'wall', id: 'upper-0' },
-    face: faceOf('upper-0', 'right'),
+    face: exteriorRegionRef('upper-0', 'right'),
   },
   {
     where: 'under a wall drawn backward',
@@ -102,7 +101,7 @@ const CLICKS: readonly BandClick[] = [
     sight: fromMinusY(2250),
     height: IN_THE_BAND_MM,
     element: { kind: 'wall', id: 'upper-1' },
-    face: faceOf('upper-1', 'left'),
+    face: exteriorRegionRef('upper-1', 'left'),
   },
   {
     where: 'under the front of a bay',
@@ -110,7 +109,7 @@ const CLICKS: readonly BandClick[] = [
     sight: { from: { x: 4000, y: -2675 }, to: { x: 4000, y: -675 } },
     height: IN_THE_ORIEL_BAND_MM,
     element: { kind: 'bay', id: 'bay-1' },
-    face: faceOf('bay:bay-1:facet:1', 'right'),
+    face: exteriorRegionRef('bay:bay-1:facet:1', 'right'),
   },
 ]
 

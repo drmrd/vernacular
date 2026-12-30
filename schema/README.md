@@ -57,7 +57,19 @@ Revision 5 adds the optional `bays` of a floor, each a bay window on one wall of
 position, a width, a depth, and the window of each facet, and the optional `projection` of an
 opening, the distance that a window stands out from its wall. Revision 6 adds the optional
 `gutter` of a roof edge: a lined trough set into the top of the roof along an eave, with a width, a
-depth, and a liner.
+depth, and a liner. Revision 7 adds no field: it rewords the description of `paint` to cover the
+keys of one room's own floor or ceiling finish. Revision 8 adds the optional `sill` and `lintel` of
+an opening, each either none or a stone with an optional height, projection, and extension past the
+jambs. Revision 9 adds no field: it rewords the description of `paint` to cover the keys of the
+cladding of one wall and of a whole story, and the description of the surface treatment to cover
+cladding patterns and the meaning of their `scale`. Revision 10 adds the optional
+`finishRegions` list of the project, the parts of walls and ceilings with a finish of their own, and
+rewords the description of `paint` to cover the key of a finish region. Revision 11 adds the
+optional `brick` of a `pattern` surface treatment, the length, width, and joint of the brick that a
+bond is laid in, and rewords the description of the surface treatment to cover it. Revision 12 adds
+no field: it rewords the description of `paint` to cover the keys of the walls of a room and of a
+whole story, and the description of the surface treatment to cover the coverings of interior walls
+and the meaning of their `scale`.
 
 ## `$id`
 

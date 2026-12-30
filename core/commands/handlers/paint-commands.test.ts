@@ -9,9 +9,11 @@ import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import type { ProjectCommandMap } from '../project-command-map'
 import { createEmptyProject } from '../../model/factories'
+import { finishRegionRef } from '../../model/finish-regions'
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
 import { colorFromHex } from '../../color/color'
 import type { Project } from '../../model/types'
+import { regionKey, roomScope, storedRegion } from '../testing/finish-region-fixture'
 
 const REF: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
 const SAGE = colorFromHex('#9aa583')
@@ -70,5 +72,40 @@ describe('assignSurfaceTreatment', () => {
     const project = newProject()
     dispatcherFor(project).dispatch(assignSurfaceTreatment(REF, solidTreatment(SAGE, 'gloss')))
     expect(project.paint?.[surfaceKey(REF)]).toEqual(solidTreatment(SAGE, 'gloss'))
+  })
+})
+
+describe('paint on a finish region', () => {
+  const stored = storedRegion('wainscot', roomScope('parlor'))
+  const ref = finishRegionRef(stored)
+
+  function projectWithRegion(): Project {
+    return { ...newProject(), finishRegions: [stored] }
+  }
+
+  it.each(['room', 'story-exterior'] as const)(
+    'is not assigned to a region of the %s scope that the project does not hold',
+    (scope) => {
+      const project = projectWithRegion()
+      const dispatcher = dispatcherFor(project)
+      const missing: SurfaceRef = { kind: 'finish-region', regionId: 'frieze', scope }
+
+      const outcome = dispatcher.dispatch(assignSurfacePaint(missing, SAGE))
+
+      expect(outcome).toEqual({ status: 'unchanged' })
+      expect(project.paint).toBeUndefined()
+      expect(dispatcher.canUndo()).toBe(false)
+    },
+  )
+
+  it('is assigned to and cleared from a region that the project holds', () => {
+    const project = projectWithRegion()
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(assignSurfacePaint(ref, SAGE))
+    expect(project.paint).toEqual({ [regionKey('wainscot')]: solidTreatment(SAGE, 'matte') })
+
+    dispatcher.dispatch(clearSurfacePaint(ref))
+    expect(project.paint?.[regionKey('wainscot')]).toBeUndefined()
   })
 })

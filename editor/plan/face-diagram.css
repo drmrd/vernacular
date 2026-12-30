@@ -1,0 +1,99 @@
+/*
+ * The drawing of a wall face or of a ceiling in the inspector, with a handle on each edge and corner
+ * of the edited part. The padding leaves room for the handles on the border of the face.
+ */
+.face-diagram {
+  padding: var(--space-3);
+}
+
+.face-diagram__face {
+  position: relative;
+  margin-inline: auto;
+}
+
+.face-diagram__drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--color-surface-raised);
+  outline: var(--border-width-resting) solid var(--color-text-muted);
+}
+
+.face-diagram__drawing path {
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The room can be narrower than its drawing, so it has the surface and the outline of its own. */
+.face-diagram__drawing:has(.face-diagram__room) {
+  overflow: visible;
+  background: none;
+  outline: none;
+}
+
+.face-diagram__room {
+  fill: var(--color-surface-raised);
+  fill-rule: evenodd;
+  stroke: var(--color-text-muted);
+}
+
+.face-diagram__others {
+  fill: var(--color-ink-ghost);
+  fill-opacity: 0.4;
+  stroke: var(--color-ink-dormant);
+}
+
+.face-diagram__openings {
+  fill: var(--color-surface);
+  stroke: var(--color-text-muted);
+}
+
+.face-diagram__shape {
+  fill: var(--color-accent);
+  fill-opacity: 0.3;
+  stroke: var(--color-accent-strong);
+}
+
+/* A part of a ceiling is drawn as convex pieces, and only the edges around all of them have a line. */
+.face-diagram__pieces {
+  fill: var(--color-accent);
+  fill-opacity: 0.3;
+}
+
+.face-diagram__edges {
+  fill: none;
+  stroke: var(--color-accent-strong);
+}
+
+/* The mark is the content box, and the padding around it makes the handle easy to hit. */
+.face-diagram__handle {
+  position: absolute;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0.4375rem;
+  transform: translate(-50%, 50%);
+  background: var(--color-accent-strong) content-box;
+  border: 0;
+  cursor: move;
+  touch-action: none;
+}
+
+.face-diagram__handle[data-handle^='edge'],
+.face-diagram__handle[role='slider'] {
+  border-radius: var(--radius-pill);
+}
+
+.face-diagram__handle[aria-orientation='vertical'] {
+  cursor: ns-resize;
+}
+
+.face-diagram__handle[aria-orientation='horizontal'] {
+  cursor: ew-resize;
+}
+
+.face-diagram__handle:focus-visible {
+  z-index: 1;
+  outline: var(--border-width-focus-ring) solid var(--color-focus-ring);
+  outline-offset: -2px;
+}

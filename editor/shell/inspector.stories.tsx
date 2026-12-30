@@ -48,7 +48,7 @@ function InspectorHarness({ walls = [], selectId }: InspectorHarnessProps) {
     const project = createEmptyProject({
       name: 'Sample plan',
       units: 'imperial',
-      period: 'modern',
+      period: 'victorian',
       appVersion: '0.0.0',
     })
     project.floors = [createFloor('Ground', { id: FLOOR_ID, walls })]

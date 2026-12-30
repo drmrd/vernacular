@@ -1,26 +1,16 @@
-import { surfaceKey } from '../../model/paint'
 import type { Project } from '../../model/types'
-
-/** The surfaces whose finish is stored under the id of the floor. */
-export const FLOOR_SURFACE_KINDS = ['floor', 'ceiling'] as const
-
-const FLOOR_PAINT_PREFIXES = FLOOR_SURFACE_KINDS.map((kind) => surfaceKey({ kind, floorId: '' }))
+import { FLOOR_PAINT_KEYS } from '../../paint/floor-paint-keys'
+import { paintedIds } from './painted-ids'
 
 /** The ids of the floors, and each id that something in the project names a floor by. */
 export function floorIdsInUse(project: Project): Set<string | undefined> {
-  const { floors, stairs, chimneys = [], roomRecords = [], paint = {} } = project
+  const { floors, stairs, chimneys = [], roomRecords = [], finishRegions = [], paint } = project
   return new Set([
     ...floors.map(({ id }) => id),
     ...stairs.flatMap(({ connection }) => [connection.fromFloorId, connection.toFloorId]),
     ...chimneys.map(({ baseFloorId }) => baseFloorId),
     ...roomRecords.map(({ floorId }) => floorId),
-    ...Object.keys(paint).flatMap(paintedFloorIds),
+    ...finishRegions.flatMap(({ scope }) => (scope.kind === 'room' ? [] : [scope.floorId])),
+    ...paintedIds(paint, FLOOR_PAINT_KEYS),
   ])
-}
-
-/** The floor id in a paint key of a floor or a ceiling, and nothing for the key of another surface. */
-function paintedFloorIds(paintKey: string): string[] {
-  return FLOOR_PAINT_PREFIXES.filter((prefix) => paintKey.startsWith(prefix)).map((prefix) =>
-    paintKey.slice(prefix.length),
-  )
 }

@@ -1,4 +1,4 @@
-import type { Project, SceneAim, ScopedSceneGraph } from '../../core'
+import type { FinishRegion, Project, SceneAim, ScopedSceneGraph } from '../../core'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
 import type { SurfaceImages } from '../materials/surface-image'
 import type { SceneRoot } from './scene-types'
@@ -22,6 +22,7 @@ export interface SceneViewInput {
   graph: ScopedSceneGraph
   paint?: Project['paint'] | undefined
   images?: SurfaceImages | undefined
+  finishRegions?: readonly FinishRegion[] | undefined
   models?: FurnitureModelLookup | undefined
   ground?: TextureAppearance | undefined
   edgeOverlay: boolean
@@ -92,6 +93,7 @@ function updateScene(state: SceneViewState, input: SceneViewInput): void {
   const reconciler = reconcilerFor(state, input.edgeOverlay)
   reconciler.setGroundAppearance(input.ground)
   reconciler.setSurfaceImages(input.images ?? NO_IMAGES)
+  reconciler.setFinishRegions(input.finishRegions)
   reconciler.setCoversShown(input.showRoof)
   const framed = reconciler.reconcile(input.graph, input.paint, input.models)
   state.shown = { framed, extent: extentOf(framed) }

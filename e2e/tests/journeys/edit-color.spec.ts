@@ -1,10 +1,25 @@
-import { test, expect } from '@playwright/test'
-import { gotoEditor, selectWallTool, selectors } from './support'
+import { test, expect, type Page } from '@playwright/test'
+import {
+  editAndWaitForTheSave,
+  gotoEditor,
+  reloadByScript,
+  selectWallTool,
+  selectors,
+} from './support'
 
-// Paint is contextual: selecting a wall reveals its finish section (Face A/B) with
-// the bound color picker. Picking a palette color dispatches the assignment, and the
-// finish picker then appears (it renders only once the surface has a solid
-// treatment), proving the edit applied end to end.
+// Paint is contextual: selecting a wall reveals its finish section with the bound color picker.
+// Picking a palette color dispatches the assignment. The color then shows as chosen, and it is
+// still chosen for the wall after a reload.
+
+// Select the wall through its accessibility proxy.
+async function selectTheWall(page: Page): Promise<void> {
+  await selectors.selectTool(page).click()
+  const proxy = page.getByRole('option', { name: /^Wall \d+,/ })
+  await proxy.focus()
+  await page.keyboard.press('Enter')
+  await expect(proxy).toHaveAttribute('aria-selected', 'true')
+}
+
 test('edits a surface color and it applies', async ({ page }) => {
   await gotoEditor(page)
 
@@ -15,18 +30,18 @@ test('edits a surface color and it applies', async ({ page }) => {
   await canvas.click({ position: { x: 520, y: 200 } })
   await page.keyboard.press('Enter')
 
-  // Select the wall through its accessibility proxy.
-  await selectors.selectTool(page).click()
-  const proxy = page.getByRole('option', { name: /^Wall \d+,/ })
-  await proxy.focus()
-  await page.keyboard.press('Enter')
-  await expect(proxy).toHaveAttribute('aria-selected', 'true')
+  await selectTheWall(page)
 
   // The contextual finish section appears for the selected wall.
   await expect(page.getByRole('group', { name: /wall face/i })).toBeVisible()
 
-  // Picking a bundled palette color assigns a solid treatment, revealing the finish
-  // picker radios.
-  await page.getByRole('button', { name: 'Sage Green' }).click()
-  await expect(page.getByRole('radio').first()).toBeVisible()
+  // Picking a bundled palette color assigns that color.
+  const sageGreen = page.getByRole('button', { name: 'Sage Green' })
+  await expect(sageGreen).toHaveAttribute('aria-pressed', 'false')
+  await editAndWaitForTheSave(page, () => sageGreen.click())
+  await expect(sageGreen).toHaveAttribute('aria-pressed', 'true')
+
+  await reloadByScript(page)
+  await selectTheWall(page)
+  await expect(sageGreen).toHaveAttribute('aria-pressed', 'true')
 })

@@ -1,26 +1,30 @@
-import { useCallback, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { surfaceKey, type SurfaceRef } from '../../core'
 import { useSurfaceSelection } from '../../bridge'
 
 /**
- * Drives the plan's transient face highlight from a selected wall face. While
- * mounted it highlights the selected face and clears the highlight on unmount;
- * the returned handler previews a hovered face (string side) and reverts to the
- * selected face when the pointer leaves the chips (null).
+ * Drives the plan's transient face highlight from a switch between faces. While mounted it
+ * highlights the face shown and clears the highlight on unmount; the returned handler previews the
+ * face of the option under the pointer and goes back to the face shown when the pointer leaves the
+ * options (null).
  */
 export function useWallFaceHighlight(
-  wallId: string,
-  side: 'left' | 'right',
+  shown: SurfaceRef,
+  surfaceOf: (option: string) => SurfaceRef | undefined,
 ): (hovered: string | null) => void {
   const surfaceSelection = useSurfaceSelection()
+  // A caller may build an equal ref at each render. Keeping the first one stops the effect from
+  // running again, which would take the highlight away from a pointer on the plan.
+  const [held, setHeld] = useState(shown)
+  if (surfaceKey(shown) !== surfaceKey(held)) setHeld(shown)
+
   useEffect(() => {
-    surfaceSelection.highlight({ kind: 'wall-face', wallId, side })
+    surfaceSelection.highlight(held)
     return () => surfaceSelection.clearHighlight()
-  }, [surfaceSelection, wallId, side])
-  return useCallback(
-    (hovered) => {
-      const target = hovered === 'left' || hovered === 'right' ? hovered : side
-      surfaceSelection.highlight({ kind: 'wall-face', wallId, side: target })
-    },
-    [surfaceSelection, wallId, side],
-  )
+  }, [surfaceSelection, held])
+
+  return (hovered) => {
+    const preview = hovered === null ? undefined : surfaceOf(hovered)
+    surfaceSelection.highlight(preview ?? held)
+  }
 }

@@ -13,6 +13,7 @@ import { porchHit } from './porch-hit'
 import { porchEdit } from './porch-edit'
 import { porchLabel } from './porch-label'
 import { porchPlanPrimitives } from './porch-plan-primitives'
+import { wallCoverLimitsNear } from './porch-roof-node'
 import { porchSceneNodeOf, type PorchNodeContext, type PorchSceneNode } from './porch-scene-node'
 import { sameItems } from './same-items'
 
@@ -27,6 +28,7 @@ interface CachedPorchNode {
   overStory: boolean
   floorAboveId: string | undefined
   overlapping: readonly OverlappingBody[]
+  roofLimits: string
   node: PorchSceneNode
 }
 
@@ -34,12 +36,18 @@ interface CachedPorchNode {
 interface PorchAmongBodies extends PorchNodeContext {
   overStory: boolean
   overlapping: readonly OverlappingBody[]
+  /**
+   * Where the walls of the floor end the surface that the porch roof and the roofs near it put over
+   * walls, as a key.
+   */
+  roofLimits: string
 }
 
 /**
  * Whether `cached` was built from what the node reads: the same porch object, the floor's id,
- * elevation, and ceiling height, grade, whether the floor stands over another story, and the floor
- * above, by value, and the same overlapping bodies.
+ * elevation, and ceiling height, grade, whether the floor stands over another story, the floor
+ * above, and the walls that the roof and the roofs near it end against, by value, and the same
+ * overlapping bodies.
  */
 function isCurrent(cached: CachedPorchNode, porch: Porch, context: PorchAmongBodies): boolean {
   const { floor, gradeElevation } = context
@@ -51,6 +59,7 @@ function isCurrent(cached: CachedPorchNode, porch: Porch, context: PorchAmongBod
     cached.gradeElevation === gradeElevation &&
     cached.overStory === context.overStory &&
     cached.floorAboveId === context.floorAboveId &&
+    cached.roofLimits === context.roofLimits &&
     sameOverlapping(cached.overlapping, context.overlapping)
   )
 }
@@ -64,7 +73,7 @@ function memoizedPorchNode(
   if (cached !== undefined && isCurrent(cached, porch, context)) return cached
   const accepted = acceptedPorch(porch)
   if (accepted === undefined) return undefined
-  const { floor, gradeElevation, overStory, floorAboveId, overlapping } = context
+  const { floor, gradeElevation, overStory, floorAboveId, overlapping, roofLimits } = context
   return {
     porch,
     floorId: floor.id,
@@ -74,6 +83,7 @@ function memoizedPorchNode(
     overStory,
     floorAboveId,
     overlapping,
+    roofLimits,
     node: porchSceneNodeOf(porch, accepted, context),
   }
 }
@@ -95,6 +105,9 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
           ...(floorAboveId === undefined ? {} : { floorAboveId }),
           joined,
           overlapping,
+          roofLimits: JSON.stringify(
+            joined.map((body) => wallCoverLimitsNear(body, porch, floor.walls)),
+          ),
         })
         if (entry === undefined) return []
         seen.set(porch.id, entry)
@@ -116,4 +129,5 @@ export const porchKind: ElementKind<PorchSceneNode> = {
   ...porchHit,
   ...porchEdit,
   label: porchLabel,
+  wallCover: ({ roof }) => roof?.wallCover,
 }

@@ -30,6 +30,7 @@ const TYPES_WITH_EXTENSIONS = [
   'Chimney',
   'Dimension',
   'EnvironmentScene',
+  'FinishRegion',
   'Floor',
   'Opening',
   'OpeningLight',
@@ -120,6 +121,7 @@ describe('the table of known keys', () => {
     expect(KNOWN_KEYS.ProjectMeta.optional).toContain('style')
     expect(KNOWN_KEYS.Floor.optional).toContain('periodOverride')
     expect(KNOWN_KEYS.Project.optional).toContain('roomRecords')
+    expect(KNOWN_KEYS.Project.optional).toContain('finishRegions')
   })
 
   it('names exactly the types that carry extensions, the root included', () => {

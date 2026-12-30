@@ -11,6 +11,7 @@ import {
   resizeOpening,
   resizeOpeningEdge,
   setOpeningProjection,
+  setOpeningSillOrLintel,
   setOpeningType,
 } from './opening-commands'
 
@@ -65,6 +66,10 @@ const COMMANDS: [string, (openingId: string) => ProjectCommand][] = [
   ['a flip', (id) => flipOpening(GROUND, id, 'hinge')],
   ['a change of type', (id) => setOpeningType(GROUND, id, 'double-swing-door')],
   ['a removal', (id) => removeOpening(GROUND, id)],
+  [
+    'a change of the sill',
+    (id) => setOpeningSillOrLintel(GROUND, id, { part: 'sill', value: { kind: 'none' } }),
+  ],
 ]
 
 describe.each([

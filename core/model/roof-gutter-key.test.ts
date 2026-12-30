@@ -52,6 +52,6 @@ describe('the gutter lining of a roof as a finish target', () => {
   })
 
   it('has no pattern family', () => {
-    expect(patternFamilyFor(LINING.kind)).toBeUndefined()
+    expect(patternFamilyFor(LINING)).toBeUndefined()
   })
 })

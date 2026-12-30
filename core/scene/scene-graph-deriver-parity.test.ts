@@ -1,4 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { CommandRegistry } from '../commands/command-registry'
+import { Dispatcher } from '../commands/dispatcher'
+import {
+  registerOpeningCommands,
+  setOpeningSillOrLintel,
+} from '../commands/handlers/opening-commands'
+import type { ProjectCommandMap } from '../commands/project-command-map'
+import { createOpening } from '../model/factories'
 import type { Floor, Point, Project, Wall } from '../model/types'
 import { roomIdFromRecord } from '../topology/room-ids'
 import { deriveSceneGraph } from './scene-graph'
@@ -26,6 +34,9 @@ const NORTH_WALL_ID = 'w-north'
 const EAST_WALL_ID = 'w-east'
 const WEST_WALL_ID = 'w-west'
 const SOUTH_WALL_ID = 'w-south'
+const WINDOW_ID = 'window-1'
+const STORED_SILL = { kind: 'stone', height: 150 } as const
+const CHANGED_SILL = { kind: 'none' } as const
 
 // Equality alone cannot show that a path sets the room side: both could omit it.
 describe('the room side of the door on the wall of a closed room', () => {
@@ -252,5 +263,54 @@ describe('a warm createSceneGraphDeriver after the ground floor takes another id
     }
 
     expect(derive(edited)).toStrictEqual(deriveSceneGraph(edited))
+  })
+})
+
+function projectWithAStoredSill(): Project {
+  const window = createOpening({
+    id: WINDOW_ID,
+    type: 'double-hung-window',
+    hostWallId: SOUTH_WALL_ID,
+    position: 2800,
+  })
+  return withGround(twoStoreyProject(), (ground) => ({
+    ...ground,
+    openings: [...ground.openings, { ...window, sill: STORED_SILL }],
+  }))
+}
+
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
+  registerOpeningCommands(registry)
+  return new Dispatcher(project, registry)
+}
+
+function windowNodeOf(graph: ReturnType<typeof deriveSceneGraph>) {
+  return graph.openings.find((node) => node.id === `opening:${WINDOW_ID}`)
+}
+
+describe('createSceneGraphDeriver on a window with a stored sill', () => {
+  it('derives the same scene graph as the pure projection, with the sill on the node', () => {
+    const project = projectWithAStoredSill()
+
+    const graph = createSceneGraphDeriver()(project)
+
+    expect(windowNodeOf(graph)?.sill).toStrictEqual(STORED_SILL)
+    expect(graph).toStrictEqual(deriveSceneGraph(project))
+  })
+
+  it('gives a new opening node after a command changes the sill', () => {
+    const project = projectWithAStoredSill()
+    const derive = createSceneGraphDeriver()
+    const before = windowNodeOf(derive(project))
+
+    dispatcherFor(project).dispatch(
+      setOpeningSillOrLintel('g', WINDOW_ID, { part: 'sill', value: CHANGED_SILL }),
+    )
+    const graph = derive(project)
+
+    expect(windowNodeOf(graph)).not.toBe(before)
+    expect(windowNodeOf(graph)?.sill).toStrictEqual(CHANGED_SILL)
+    expect(graph).toStrictEqual(deriveSceneGraph(project))
   })
 })

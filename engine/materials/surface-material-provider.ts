@@ -3,11 +3,13 @@ import * as THREE from 'three'
 import {
   builtinSurfacePatterns,
   colorFromHex,
+  drawnMotif,
   getEntry,
   patternTiling,
+  shownSurfaceKey,
   solidTreatment,
-  surfaceKey,
   surfaceTintHex,
+  type PatternFinish,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
@@ -29,7 +31,7 @@ export interface SurfaceMaterialOptions {
 /** A surface with an image draws it over a white base with the ordinary matte paint finish. */
 const IMAGE_BASE_TREATMENT = solidTreatment(colorFromHex('#ffffff'), 'matte')
 
-function registeredPattern(treatment: Extract<SurfaceTreatment, { kind: 'pattern' }>) {
+function registeredPattern(treatment: PatternFinish) {
   return getEntry(builtinSurfacePatterns, treatment.patternId)
 }
 
@@ -43,16 +45,16 @@ function surfaceMaterialKey(role: SurfaceRole, key: string): string {
 }
 
 /**
- * The shared surface-material machinery for the paint providers. It resolves a
- * surface's SurfaceRef to its assigned treatment and uses that as the albedo; an
- * unpainted or reference-less surface keeps the neutral gray. The color temperature
- * lives in the light (ADR-0065), so a painted surface is shown under the illuminant
- * rather than tinted twice. A surface whose image is ready draws that image, which
- * wins over its paint; otherwise paint applies, then the neutral gray. Imaged and
- * painted materials are cached by surface key and depth bias, and neutral ones by role; the
- * subclass supplies each painted material's construction. A registered pattern surface is placed
- * at its pattern's repeat cell (`patternTiling` of the motif at the treatment's `scale`),
- * with rotation 0.
+ * The shared surface-material machinery for the paint providers. It resolves a surface's
+ * SurfaceRef to the treatment it shows (a room with no finish of its own shows that of its story,
+ * see `shownSurfaceKey`) and uses that as the albedo; an unpainted or reference-less surface keeps
+ * the neutral gray. The color temperature lives in the light (ADR-0065), so a painted surface is
+ * shown under the illuminant rather than tinted twice. A surface whose image is ready draws that
+ * image, which wins over its paint; otherwise paint applies, then the neutral gray. Imaged and
+ * painted materials are cached by the key of the entry shown and the depth bias, and neutral ones
+ * by role; the subclass supplies each painted material's construction. A registered pattern surface
+ * is placed at the repeat cell of the motif it draws (`patternTiling` of `drawnMotif` at the
+ * treatment's `scale`), with rotation 0.
  */
 export abstract class SurfaceMaterialProvider implements MaterialProvider {
   private readonly paint: Record<string, SurfaceTreatment>
@@ -73,7 +75,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
 
   material(role: SurfaceRole, ref?: SurfaceRef): THREE.Material {
     if (ref !== undefined && role !== UNFINISHED_ROLE) {
-      const key = surfaceKey(ref)
+      const key = shownSurfaceKey(this.paint, ref)
       const image = this.images[key]
       if (image !== undefined) {
         return this.imageMaterial(role, key, image)
@@ -89,7 +91,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   /** The role is unused: the placement follows from the surface alone. */
   placement(_role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
     if (ref === undefined) return undefined
-    const key = surfaceKey(ref)
+    const key = shownSurfaceKey(this.paint, ref)
     const image = this.images[key]
     if (image !== undefined) {
       return {
@@ -103,7 +105,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
     const pattern = registeredPattern(treatment)
     if (pattern === undefined) return undefined
     return {
-      tileSize: patternTiling(pattern.motif, treatment.scale),
+      tileSize: patternTiling(drawnMotif(pattern, treatment), treatment.scale),
       rotationDeg: 0,
       floorElevation: this.floorElevation,
     }
@@ -218,7 +220,7 @@ export function patternParameters(
   }
   return {
     color: new THREE.Color('#ffffff'),
-    map: textures.get(pattern.id, pattern.motif, treatment.colors),
+    map: textures.get(drawnMotif(pattern, treatment), treatment.colors),
     roughness: pattern.roughness,
     userData,
   }

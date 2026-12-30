@@ -18,6 +18,11 @@ import {
   setOpeningProjectionHandler,
   type SetOpeningProjectionParams,
 } from './opening-projection-command'
+import {
+  SET_OPENING_SILL_OR_LINTEL,
+  setOpeningSillOrLintelHandler,
+  type SetOpeningSillOrLintelParams,
+} from './opening-sill-or-lintel-command'
 import { requireFloor } from './require-floor'
 
 export {
@@ -25,6 +30,12 @@ export {
   setOpeningProjection,
   type SetOpeningProjectionParams,
 } from './opening-projection-command'
+export {
+  SET_OPENING_SILL_OR_LINTEL,
+  setOpeningSillOrLintel,
+  type OpeningSillOrLintelChange,
+  type SetOpeningSillOrLintelParams,
+} from './opening-sill-or-lintel-command'
 
 export type OpeningOrientationAxis = 'hinge' | 'facing'
 
@@ -226,7 +237,8 @@ export function setOpeningType(
 }
 
 // Converting between a door and a window resets the type-defining dimensions
-// (sill height and height) to the new type's defaults while preserving placement.
+// (sill height and height) to the new type's defaults while preserving placement. The stored
+// sill goes too: a window sill and a door threshold are different stones.
 function retypeOpening(opening: Opening, type: string): Opening {
   const oldKind = openingKindOfType(opening.type)
   const newKind = openingKindOfType(type)
@@ -236,12 +248,14 @@ function retypeOpening(opening: Opening, type: string): Opening {
   if (!isCrossCategory || !newEntry?.opening) {
     return { ...carried, type }
   }
-  return {
+  const converted = {
     ...carried,
     type,
     sillHeight: newEntry.opening.defaultSillHeight,
     height: newEntry.opening.defaultHeight,
   }
+  delete converted.sill
+  return converted
 }
 
 const setOpeningTypeHandler: CommandHandler<Project, SetOpeningTypeParams> = {
@@ -286,6 +300,7 @@ export interface OpeningCommands {
   [FLIP_OPENING]: FlipOpeningParams
   [SET_OPENING_TYPE]: SetOpeningTypeParams
   [SET_OPENING_PROJECTION]: SetOpeningProjectionParams
+  [SET_OPENING_SILL_OR_LINTEL]: SetOpeningSillOrLintelParams
   [REMOVE_OPENING]: RemoveOpeningParams
 }
 
@@ -299,5 +314,6 @@ export function registerOpeningCommands(
   registry.register(FLIP_OPENING, flipOpeningHandler)
   registry.register(SET_OPENING_TYPE, setOpeningTypeHandler)
   registry.register(SET_OPENING_PROJECTION, setOpeningProjectionHandler)
+  registry.register(SET_OPENING_SILL_OR_LINTEL, setOpeningSillOrLintelHandler)
   registry.register(REMOVE_OPENING, removeOpeningHandler)
 }

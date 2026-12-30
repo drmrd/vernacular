@@ -11,6 +11,7 @@ import * as chimneys from '../handlers/chimney-commands'
 import * as elements from '../handlers/element-commands'
 import * as scenes from '../handlers/environment-scene-commands'
 import * as entrance from '../handlers/entrance-commands'
+import * as regions from '../handlers/finish-region-commands'
 import * as lights from '../handlers/opening-light-commands'
 import * as paint from '../handlers/paint-commands'
 import * as palettes from '../handlers/palette-commands'
@@ -26,6 +27,7 @@ import {
   PAINTED_SURFACE,
   UPPER_FLOOR_ELEVATION_MM,
 } from './extensions-fixture'
+import { wainscotParts } from './finish-region-fixture'
 
 /** Builds the parameters of each command type of a part of the project map from a fixture document. */
 export type CommandSamples<Part> = {
@@ -111,6 +113,27 @@ const ROOM_SAMPLES: CommandSamples<rooms.RoomCommands> = {
     rooms.setRoomCeilingHeight(MAIN_ROOM_TARGET, undefined).params,
 }
 
+// The walls of the fixture close no loop, so no room holds one of its room records, and an add for
+// a room is refused there. The added region is one of the outside of the ground story.
+const ADDED_REGION = {
+  id: 'finish-region-added',
+  parts: wainscotParts(),
+  target: { kind: 'story-exterior' as const, floorId: ids.groundFloor },
+}
+
+const FINISH_REGION_SAMPLES: CommandSamples<regions.FinishRegionCommands> = {
+  [regions.ADD_FINISH_REGION]: () =>
+    regions.addFinishRegion(
+      structuredClone(ADDED_REGION),
+      solidTreatment(colorFromHex(FIXTURE_COLOR_HEX), FIXTURE_FINISH_ID),
+    ).params,
+  [regions.UPDATE_FINISH_REGION]: () =>
+    regions.updateFinishRegion(ids.mainFinishRegion, { name: 'Dado' }).params,
+  [regions.REMOVE_FINISH_REGION]: () => regions.removeFinishRegion(ids.mainFinishRegion).params,
+  [regions.REORDER_FINISH_REGION]: () =>
+    regions.reorderFinishRegion(ids.mainFinishRegion, 1).params,
+}
+
 const ADDED_STAIR = createStair({
   connection: { fromFloorId: ids.groundFloor, toFloorId: ids.upperFloor },
   id: 'stair-added',
@@ -155,6 +178,17 @@ const PAINT_AND_SITE_SAMPLES: CommandSamples<paint.PaintCommands & sites.SiteCom
       solidTreatment(colorFromHex(FIXTURE_COLOR_HEX), FIXTURE_FINISH_ID),
     ).params,
   [paint.CLEAR_SURFACE_PAINT]: () => paint.clearSurfacePaint(PAINTED_SURFACE).params,
+  [paint.SET_SURFACE_ENTRIES]: () =>
+    paint.setSurfaceEntries(
+      [
+        {
+          surface: { kind: 'story-exterior', floorId: ids.groundFloor },
+          treatment: solidTreatment(colorFromHex(FIXTURE_COLOR_HEX), FIXTURE_FINISH_ID),
+        },
+        { surface: PAINTED_SURFACE },
+      ],
+      'Paint surfaces',
+    ).params,
   [sites.SET_SITE_LOCATION]: () =>
     sites.setSiteLocation({ latitude: SITE_LATITUDE, longitude: SITE_LONGITUDE }).params,
   [sites.SET_SITE_NORTH_BEARING]: () => sites.setSiteNorthBearing(NORTH_BEARING_RADIANS).params,
@@ -216,6 +250,7 @@ export const PROJECT_COMMAND_SAMPLES = {
   ...ELEMENT_SAMPLES,
   ...PALETTE_SAMPLES,
   ...ROOM_SAMPLES,
+  ...FINISH_REGION_SAMPLES,
   ...STAIR_SAMPLES,
   ...CHIMNEY_SAMPLES,
   ...PAINT_AND_SITE_SAMPLES,

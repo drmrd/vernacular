@@ -11,6 +11,7 @@ import { projectRead } from './shared-floor-id-read-test-support'
 
 const OAK = solidTreatment(colorFromHex('#8a5a2b'), 'matte')
 const CREAM = solidTreatment(colorFromHex('#f4ecd8'), 'flat')
+const BRICK_RED = solidTreatment(colorFromHex('#8c3b2a'), 'matte')
 const FRONT_WALL_KEY = surfaceKey({ kind: 'wall-face', wallId: 'wall-front', side: 'left' })
 
 function floorKey(floorId: string): string {
@@ -19,6 +20,14 @@ function floorKey(floorId: string): string {
 
 function ceilingKey(floorId: string): string {
   return surfaceKey({ kind: 'ceiling', floorId })
+}
+
+function claddingKey(floorId: string): string {
+  return surfaceKey({ kind: 'story-exterior', floorId })
+}
+
+function storyWallsKey(floorId: string): string {
+  return surfaceKey({ kind: 'story-walls', floorId })
 }
 
 /** The paint of a file with three stories of one id, and the ids that the upper two get. */
@@ -55,6 +64,26 @@ describe('decoding the finishes of floors that share an id', () => {
       [floorKey(SHARED_FLOOR_ID)]: OAK,
       [floorKey(upper)]: OAK,
       [floorKey(attic)]: OAK,
+    })
+  })
+
+  it('gives each later story the cladding of the walls outside', () => {
+    const { read, upper, attic } = paintRead({ [claddingKey(SHARED_FLOOR_ID)]: BRICK_RED })
+
+    expect(read).toStrictEqual({
+      [claddingKey(SHARED_FLOOR_ID)]: BRICK_RED,
+      [claddingKey(upper)]: BRICK_RED,
+      [claddingKey(attic)]: BRICK_RED,
+    })
+  })
+
+  it('gives each later story the covering of the walls inside', () => {
+    const { read, upper, attic } = paintRead({ [storyWallsKey(SHARED_FLOOR_ID)]: CREAM })
+
+    expect(read).toStrictEqual({
+      [storyWallsKey(SHARED_FLOOR_ID)]: CREAM,
+      [storyWallsKey(upper)]: CREAM,
+      [storyWallsKey(attic)]: CREAM,
     })
   })
 

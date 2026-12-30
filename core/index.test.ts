@@ -13,6 +13,8 @@ import {
   createProjectPalette,
   mixColors,
   nearestColor,
+  periodLabel,
+  periodName,
   resolvePeriod,
   resolveStyle,
   resolveSurfacePaint,
@@ -34,7 +36,10 @@ describe('core barrel', () => {
     expect(builtinPeriods.version).toBeGreaterThan(0)
     expect(builtinStyles.version).toBeGreaterThan(0)
     expect(builtinRoomPurposes.version).toBeGreaterThan(0)
+    expect(core.UNSET_PERIOD).toBe('unknown')
     for (const fn of [
+      periodName,
+      periodLabel,
       resolvePeriod,
       resolveStyle,
       setProjectPeriod,

@@ -27,6 +27,11 @@ export const OTHER_DISTANCES: readonly OtherDistance[] = [
     reason: 'Rule: a roof side stands on a roof when it is no more than 1 mm above it, a height',
   },
   {
+    name: 'SAME_LENGTH_TOLERANCE_MM',
+    file: 'core/paint/brick-size.ts',
+    reason: 'Rule: a typed brick has a size of the list when each length is within 0.2 mm of it',
+  },
+  {
     name: 'CLICK_TOLERANCE_PX',
     file: 'bridge/react/pointer-click.ts',
     reason: 'Click threshold, 6 px',

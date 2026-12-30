@@ -1,0 +1,66 @@
+// The partitioned house on two stories, with a sofa on each, a solid finish on the walls of the
+// left room of the ground story, and the finish regions that the view tests give it.
+
+import {
+  addFinishRegion,
+  colorFromHex,
+  createFurnitureInstance,
+  solidTreatment,
+  type FinishRegion,
+  type Project,
+  type SurfaceTreatment,
+} from '../../core'
+import {
+  STOREY_MM,
+  UPPER_FLOOR_ID,
+  houseProject,
+  upperWalls,
+} from '../../core/bay/bay-house-test-support'
+import { roomNodeAt } from '../../core/commands/testing/room-finish-fixtures'
+import { dispatcherFor } from '../../core/commands/testing/room-record-fixtures'
+import { bandPart } from '../../core/scene/finish-region-covers-test-support'
+import { PARTITION, WEST_POINT, finishRoomWalls } from '../scene/indoor-wall-faces-test-support'
+import { dividedFloor } from '../scene/region-wall-sections-test-support'
+
+export const WALL_HEX = '#aa3322'
+export const BAND_HEX = '#3344bb'
+export const WALL_PAINT = solidTreatment(colorFromHex(WALL_HEX), 'matte')
+export const BAND_PAINT = solidTreatment(colorFromHex(BAND_HEX), 'matte')
+
+const sofa = (id: string) =>
+  createFurnitureInstance({
+    id,
+    assetRef: { scope: 'user', contentHash: 'sofa' },
+    position: { x: 6500, y: 4500 },
+    footprint: { width: 900, depth: 600 },
+  })
+
+export function twoStoryPartitionedHouse(): Project {
+  const upper = dividedFloor({
+    id: UPPER_FLOOR_ID,
+    elevation: STOREY_MM,
+    walls: [...upperWalls(), { ...PARTITION, id: 'upper-partition' }],
+    furniture: [sofa('upper-sofa')],
+  })
+  const project = houseProject(dividedFloor({ furniture: [sofa('ground-sofa')] }), upper)
+  finishRoomWalls(project, WEST_POINT, WALL_PAINT)
+  return project
+}
+
+export interface RoomRegionChoice {
+  floorId?: string
+  treatment?: SurfaceTreatment
+}
+
+/** Adds a region to the left room of a story, by default a wainscot of 900 mm on the ground. */
+export function addRoomRegion(
+  project: Project,
+  id: string,
+  choice: RoomRegionChoice = {},
+): FinishRegion {
+  const { floorId = 'ground', treatment = BAND_PAINT } = choice
+  const room = roomNodeAt(project, WEST_POINT, floorId)
+  const region = { id, parts: [bandPart()], target: { kind: 'room' as const, room } }
+  dispatcherFor(project).dispatch(addFinishRegion(region, treatment))
+  return project.finishRegions!.at(-1)!
+}

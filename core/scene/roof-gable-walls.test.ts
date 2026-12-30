@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createFloor, createWall } from '../model/factories'
 import type { Roof } from '../model/roof'
+import { outdoorFaceDrawList } from '../paint/outdoor-face-surfaces'
 import type { Point, Wall } from '../model/types'
 import { deriveRoofGeometry } from '../roof/roof-geometry'
 import { GABLE_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
@@ -82,7 +83,12 @@ describe('a roof node with gable ends', () => {
 
     expect(gable.thickness).toBe(DEFAULT_THICKNESS_MM)
     expect(gable.centerOffset).toBe(0)
-    expect(gable).not.toHaveProperty('outsideFallback')
+  })
+
+  it('follows the gable surface with the story cladding alone with no wall under the edge', () => {
+    const gable = eastGableOf([])
+
+    expect(gable.outsideFallbacks).toEqual([{ kind: 'story-exterior', floorId: 'f1' }])
   })
 
   it('takes the thickness of a wall whose center line is the gable edge', () => {
@@ -116,17 +122,17 @@ describe('a roof node with gable ends', () => {
     })
   })
 
-  it('falls back to the right face of a wall drawn along the edge from its start', () => {
-    const gable = eastGableOf([eastWall(THICK_MM)])
+  it.each([
+    ['from its start', false, 'right'],
+    ['from its other end', true, 'left'],
+  ] as const)(
+    'follows the gable surface with the outdoor face surfaces of a wall drawn %s',
+    (_from, reversed, side) => {
+      const gable = eastGableOf([eastWall(THICK_MM, EAST_X_MM, reversed)])
 
-    expect(gable.outsideFallback).toEqual({ kind: 'wall-face', wallId: 'wall-east', side: 'right' })
-  })
-
-  it('falls back to the left face of the same wall drawn from its other end', () => {
-    const gable = eastGableOf([eastWall(THICK_MM, EAST_X_MM, true)])
-
-    expect(gable.outsideFallback).toEqual({ kind: 'wall-face', wallId: 'wall-east', side: 'left' })
-  })
+      expect(gable.outsideFallbacks).toEqual(outdoorFaceDrawList('wall-east', side, 'f1'))
+    },
+  )
 
   it('gives a gable roof stored clockwise the same gable wall as one stored counterclockwise', () => {
     const clockwise = sampleRoof(GABLE_KINDS, {
@@ -147,18 +153,17 @@ describe('a roof node with gable ends', () => {
     expect(found.parts.length).toBeGreaterThan(0)
     expect(found.parts).toEqual(expected.parts)
     expect(found.centerOffset).toBe(HALF_THICK_MM)
-    expect(found.outsideFallback).toEqual(expected.outsideFallback)
-    expect(found.outsideFallback).toEqual({ kind: 'wall-face', wallId: 'wall-east', side: 'right' })
+    expect(found.outsideFallbacks).toEqual(expected.outsideFallbacks)
+    expect(found.outsideFallbacks).toEqual(outdoorFaceDrawList('wall-east', 'right', 'f1'))
   })
 
-  it('frames the gable wall along its edge with the second axis as world height', () => {
-    const { frame } = eastGableOf([], UPPER_FLOOR_ELEVATION_MM)
+  it('frames each face of the gable wall along its edge, to the right of its viewer', () => {
+    const { frame, insideFrame } = eastGableOf([], UPPER_FLOOR_ELEVATION_MM)
+    const origin = { x: EAST_X_MM, y: 0, height: -UPPER_FLOOR_ELEVATION_MM }
+    const vAxis = { x: 0, y: 0, height: 1 }
 
-    expect(frame).toEqual({
-      origin: { x: EAST_X_MM, y: 0, height: -UPPER_FLOOR_ELEVATION_MM },
-      uAxis: { x: 0, y: 1, height: 0 },
-      vAxis: { x: 0, y: 0, height: 1 },
-    })
+    expect(frame).toEqual({ origin, uAxis: { x: 0, y: 1, height: 0 }, vAxis })
+    expect(insideFrame).toEqual({ origin, uAxis: { x: 0, y: -1, height: 0 }, vAxis })
   })
 })
 

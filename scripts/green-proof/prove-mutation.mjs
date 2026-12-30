@@ -3,6 +3,7 @@
  */
 
 import { join } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
 import { MUTATION_NOT_REACHED_NOTE } from './mutation-budget.mjs'
 import { survivorFindings } from './mutation-report.mjs'
 import {
@@ -27,6 +28,10 @@ import { GENERATED_FOLDER } from './vitest-worktree.mjs'
 
 const RED_CONFIG = join(GENERATED_FOLDER, 'vitest.red.config.mjs')
 const RUN_FAILED_RULE = 'mutation-run-failed'
+/** A line Stryker logs at level ERROR, captured from the level on, past the time and process id. */
+const STRYKER_ERROR_LINE = /^\d\d:\d\d:\d\d \(\d+\) (ERROR .*)/
+const MAX_ERROR_LINES = 3
+const MAX_ERROR_LINE_LENGTH = 200
 
 /**
  * @param {string} text
@@ -48,6 +53,28 @@ function lastOutputLine({ stdout, stderr }) {
 }
 
 /**
+ * @param {string} line
+ * @returns {string}
+ */
+function shortened(line) {
+  return line.length > MAX_ERROR_LINE_LENGTH ? `${line.slice(0, MAX_ERROR_LINE_LENGTH)}...` : line
+}
+
+/**
+ * The report of a crash ends with the version of Node, so the last output line names no cause.
+ * @param {{ stdout: string, stderr: string }} output
+ * @returns {string} the first ERROR lines of Stryker, else the last output line
+ */
+function failureSummary(output) {
+  const errors = stripVTControlCharacters(`${output.stdout}\n${output.stderr}`)
+    .split('\n')
+    .flatMap((line) => STRYKER_ERROR_LINE.exec(line)?.[1] ?? [])
+    .slice(0, MAX_ERROR_LINES)
+    .map(shortened)
+  return errors.length > 0 ? errors.join(' | ') : lastOutputLine(output)
+}
+
+/**
  * @param {RangeGroup} target
  * @param {object} base the parsed Stryker base config
  * @param {{ proof: MutationProof, tools: MutationTools }} context
@@ -63,7 +90,7 @@ function mutateGroup({ group, ranges }, base, { proof, tools }) {
   files.removeFile(join(root, reportFile))
   const run = runCommand('pnpm', ['exec', 'stryker', 'run', configFile], { cwd: root })
   if (run.status !== 0) {
-    const message = `Stryker exited ${run.status} for the ${group} group: ${lastOutputLine(run)}`
+    const message = `Stryker exited ${run.status} for the ${group} group: ${failureSummary(run)}`
     return [{ rule: RUN_FAILED_RULE, sha, message }]
   }
   try {

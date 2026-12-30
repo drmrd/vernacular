@@ -22,6 +22,7 @@ import { useFurnitureModelCache } from './use-furniture-model-cache'
 import { useGroundGrass } from './use-ground-grass'
 import type { RetireTexture } from './use-ground-texture'
 import { useOwnedSceneView } from './use-owned-scene-view'
+import { useProjectFinishRegions } from './use-project-finish-regions'
 import { useProjectPaint } from './use-project-paint'
 import { useSurfaceTextures } from './use-surface-textures'
 import { useShownSceneGraph } from './use-view-scene-graph'
@@ -166,16 +167,16 @@ function useViewedScene(
 ): { framed: FramedScene; sceneVersion: number } {
   const [shown] = useState<ShownScenes>(() => new WeakMap())
   const updates = useRef(0)
-  const { graph, paint, images, models, ground, edgeOverlay, showRoof } = input
+  const { graph, paint, images, finishRegions, models, ground, edgeOverlay, showRoof } = input
   return useMemo(() => {
     const framed = updatedScene(
       view,
-      { graph, paint, images, models, ground, edgeOverlay, showRoof },
+      { graph, paint, images, finishRegions, models, ground, edgeOverlay, showRoof },
       shown,
     )
     updates.current += 1
     return { framed, sceneVersion: updates.current }
-  }, [view, shown, graph, paint, images, models, ground, edgeOverlay, showRoof])
+  }, [view, shown, graph, paint, images, finishRegions, models, ground, edgeOverlay, showRoof])
 }
 
 interface SceneTextures {
@@ -224,7 +225,7 @@ export interface FramedSceneState {
 /**
  * The framed-scene wiring for the live scene view: it subscribes to the live scene
  * graph, scopes it to the active floor or the whole building, joins the project's
- * paint, each furniture instance's loaded model, and the paint's ready
+ * paint and finish regions, each furniture instance's loaded model, and the paint's ready
  * images, and updates one scene view with the result. The edge-overlay toggle lives here because
  * the view builds the scene again when it flips.
  *
@@ -235,6 +236,7 @@ export interface FramedSceneState {
 export function useFramedScene(): FramedSceneState {
   const { graph, buildingView } = useShownSceneGraph()
   const paint = useProjectPaint()
+  const finishRegions = useProjectFinishRegions()
   const { edgeOverlay, toggleEdgeOverlay } = useEdgeOverlay()
   const drawsEdgeOverlay = edgeOverlayDrawn(useViewStyle(), edgeOverlay)
   const lifetime = useSceneViewLifetime()
@@ -245,6 +247,7 @@ export function useFramedScene(): FramedSceneState {
     graph,
     paint,
     images: surfaceTextures.images,
+    finishRegions,
     models: models.lookup,
     ground: texture.appearance,
     edgeOverlay: drawsEdgeOverlay,

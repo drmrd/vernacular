@@ -55,8 +55,9 @@ function projectCenter(
 }
 
 /** Projects each distinct entity's world bounding-box centre to viewport pixels through
- *  the camera, keeping only entities in front of the camera and within the viewport. The
- *  caller must have updated the camera's world matrix (the live R3F camera always is). */
+ *  the camera, keeping only entities with drawn geometry, in front of the camera and
+ *  within the viewport. The caller must have updated the camera's world matrix (the live
+ *  R3F camera always is). */
 export function entityScreenPositions(
   root: THREE.Object3D,
   camera: THREE.Camera,
@@ -69,7 +70,7 @@ export function entityScreenPositions(
   const center = new THREE.Vector3()
   for (const id of order) {
     const box = boxes.get(id)
-    if (box === undefined) {
+    if (box === undefined || box.isEmpty()) {
       continue
     }
     box.getCenter(center)

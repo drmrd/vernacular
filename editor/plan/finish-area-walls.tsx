@@ -1,0 +1,215 @@
+import { useEffect, useRef } from 'react'
+import {
+  isSameFace,
+  type FaceRun,
+  type FaceSpan,
+  type ScopeFace,
+  type UnitPreferences,
+  type WallFaceId,
+} from '../../core'
+import { Segmented } from '../design-system'
+import { coversWall, faceKey } from './face-runs'
+import { seenEnds, spanWithSeenEnds, WALL_ENDS, type SeenAlong } from './face-side-words'
+import { oneWallSpans, spansOnWalls, type OneWallSpans } from './one-wall-spans'
+import { OneWallField } from './one-wall-field'
+import { AlongField } from './place-fields'
+import type { LiveEntryEdit } from './use-live-entry'
+
+/** A wall side of the scope and those beside it, with the name it has on screen. */
+export interface NamedWall extends ScopeFace {
+  name: string
+  /** The length of the face that a person sees. */
+  lengthMm: number
+}
+
+function allWallsExcept(except: readonly WallFaceId[]): FaceRun {
+  return except.length === 0 ? { kind: 'all' } : { kind: 'all', except }
+}
+
+/** The run without the walls that are not in the list, so that the list shows all that it has. */
+function onListedWalls(run: FaceRun, walls: readonly NamedWall[]): FaceRun {
+  return run.kind === 'all' ? run : { kind: 'faces', spans: spansOnWalls(run, walls) }
+}
+
+/** The run with a wall added to it or taken from it. A wall that is added is covered whole. */
+function withWall(run: FaceRun, face: WallFaceId, isCovered: boolean): FaceRun {
+  if (run.kind === 'all') {
+    const except = (run.except ?? []).filter((other) => !isSameFace(other, face))
+    return allWallsExcept(isCovered ? except : [...except, face])
+  }
+  const spans = run.spans.filter((span) => !isSameFace(span, face))
+  return { kind: 'faces', spans: isCovered ? [...spans, face] : spans }
+}
+
+/** The other kind of run over the walls that the run covers now, or over all when it covers none. */
+function inOtherKind(run: FaceRun, walls: readonly NamedWall[]): FaceRun {
+  const faces = walls.map(({ face }) => face)
+  const covered = faces.filter((face) => coversWall(run, face))
+  const kept = covered.length === 0 ? faces : covered
+  return run.kind === 'all'
+    ? { kind: 'faces', spans: kept }
+    : allWallsExcept(faces.filter((face) => !kept.includes(face)))
+}
+
+const RUN_OPTIONS = [
+  { value: 'all', label: 'All walls' },
+  { value: 'faces', label: 'Chosen walls' },
+] satisfies { value: FaceRun['kind']; label: string }[]
+
+interface WallChecklistProps {
+  run: FaceRun
+  walls: readonly NamedWall[]
+  onChange: (run: FaceRun) => void
+  /** The pointer or the focus is on a wall of the list, or has left it. */
+  onPointAtWall: (face: WallFaceId | null) => void
+}
+
+function WallChecklist({ run, walls, onChange, onPointAtWall }: WallChecklistProps) {
+  const latestPointAtWall = useRef(onPointAtWall)
+  useEffect(() => {
+    latestPointAtWall.current = onPointAtWall
+  }, [onPointAtWall])
+  // The rows can go away under the pointer or the focus, which then reports no leave.
+  useEffect(() => () => latestPointAtWall.current(null), [])
+  const isOnlyWall = walls.filter(({ face }) => coversWall(run, face)).length === 1
+  function toggle(face: WallFaceId): void {
+    const isCovered = coversWall(run, face)
+    // A band on no wall would leave an area that nothing shows.
+    if (isCovered && isOnlyWall) return
+    onChange(withWall(onListedWalls(run, walls), face, !isCovered))
+  }
+  return walls.map(({ face, name }) => (
+    <label
+      key={faceKey(face)}
+      className="finish-areas__wall"
+      onPointerEnter={() => onPointAtWall(face)}
+      onPointerLeave={() => onPointAtWall(null)}
+      onFocus={() => onPointAtWall(face)}
+      onBlur={() => onPointAtWall(null)}
+    >
+      <input type="checkbox" checked={coversWall(run, face)} onChange={() => toggle(face)} />
+      {name}
+    </label>
+  ))
+}
+
+interface SpansWallFieldProps {
+  spans: OneWallSpans<NamedWall>
+  walls: readonly NamedWall[]
+  onChange: (run: FaceRun) => void
+}
+
+/** The wall that an accent panel or a wrap around the corners is on. */
+function SpansWallField({ spans: { wall, movedTo }, walls, onChange }: SpansWallFieldProps) {
+  const moveTo = (chosen: NamedWall): void => onChange({ kind: 'faces', spans: movedTo(chosen) })
+  return <OneWallField {...{ wall, walls }} onChoose={moveTo} />
+}
+
+const SPAN_ENDS = [
+  { end: 'left', word: 'from' },
+  { end: 'right', word: 'to' },
+] as const
+
+interface SpanFieldsProps {
+  span: FaceSpan
+  /** The wall that the span is on. */
+  wall: NamedWall
+  preferences: UnitPreferences
+  edit: LiveEntryEdit
+  onType: (span: FaceSpan) => void
+  onChange: (span: FaceSpan) => void
+}
+
+/** Where a span starts and ends along its wall. */
+function SpanFields({
+  span,
+  wall: { name, lengthMm },
+  onType,
+  onChange,
+  ...field
+}: SpanFieldsProps) {
+  const ends = seenEnds(span)
+  return SPAN_ENDS.map(({ end, word }) => {
+    const measure: SeenAlong = ends[end] ?? WALL_ENDS[end]
+    const spanWith = (along: SeenAlong): FaceSpan =>
+      spanWithSeenEnds(span, { ...ends, [end]: along })
+    return (
+      <AlongField
+        {...field}
+        key={end}
+        label={`${name}, ${word}`}
+        measure={measure}
+        lengthMm={lengthMm}
+        onType={(typed) => onType(spanWith(typed))}
+        onChange={(chosen) => onChange(spanWith(chosen))}
+      />
+    )
+  })
+}
+
+interface ChosenSpansProps extends Omit<SpanFieldsProps, 'span' | 'wall' | 'onType' | 'onChange'> {
+  spans: readonly FaceSpan[]
+  walls: readonly NamedWall[]
+  onType: (run: FaceRun) => void
+  onChange: (run: FaceRun) => void
+}
+
+/** The ends of each span on a wall of the list, in the order of the walls. */
+function ChosenSpans({ spans, walls, onType, onChange, ...field }: ChosenSpansProps) {
+  const runWith = (span: FaceSpan, next: FaceSpan): FaceRun => ({
+    kind: 'faces',
+    spans: spans.map((other) => (other === span ? next : other)),
+  })
+  return walls.flatMap((wall) =>
+    spans
+      .filter((span) => isSameFace(span, wall.face))
+      .map((span, index) => (
+        <SpanFields
+          {...field}
+          key={`${faceKey(wall.face)} ${index}`}
+          span={span}
+          wall={wall}
+          onType={(next) => onType(runWith(span, next))}
+          onChange={(next) => onChange(runWith(span, next))}
+        />
+      )),
+  )
+}
+
+export interface FinishAreaWallsProps extends WallChecklistProps {
+  preferences: UnitPreferences
+  edit: LiveEntryEdit
+  /** Takes the ends of a span while they are typed. */
+  onType: (run: FaceRun) => void
+}
+
+/** The walls that a band runs along, and where it starts and ends on each chosen one. */
+export function FinishAreaWalls({
+  run,
+  walls,
+  preferences,
+  edit,
+  onType,
+  onChange,
+  onPointAtWall,
+}: FinishAreaWallsProps) {
+  const spans = run.kind === 'faces' ? run.spans : []
+  const oneWall = oneWallSpans(spans, walls)
+  return (
+    <fieldset>
+      <legend>Walls</legend>
+      <Segmented
+        asGroup={false}
+        options={RUN_OPTIONS}
+        value={run.kind}
+        onSelect={(kind) => kind !== run.kind && onChange(inOtherKind(run, walls))}
+      />
+      {oneWall ? (
+        <SpansWallField {...{ walls, onChange }} spans={oneWall} />
+      ) : (
+        <WallChecklist {...{ run, walls, onChange, onPointAtWall }} />
+      )}
+      <ChosenSpans {...{ spans, walls, preferences, edit, onType, onChange }} />
+    </fieldset>
+  )
+}

@@ -1,17 +1,31 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 
-import { type ElementRef, type SurfaceRef, wholeSurfaceOf } from '../../core'
+import {
+  type ElementRef,
+  type Project,
+  type SceneGraph,
+  storyExteriorOf,
+  storyExteriorRef,
+  storyHasCladding,
+  surfaceKey,
+  type SurfaceRef,
+  WALL_NODE_PREFIX,
+  wholeSurfaceOf,
+} from '../../core'
 import {
   createSelectionOutlineGroup,
   pickSceneAt,
   reconcileSelectionOutline,
   type SceneRoot,
+  type ScenePick,
   type SceneView,
 } from '../../engine'
 import type { PerceivedColorStore } from '../perceived-color/perceived-color-store'
 import { CLICK_TOLERANCE_PX, isClick, pointerNdc, type PointerPoint } from './pointer-click'
+import { roomWallsClickTarget } from './room-walls-click-target'
 import { useRequestFrame } from './use-request-frame'
+import { useEditorSession } from './editor-session-context'
 import { usePerceivedColorStore } from './perceived-color-context'
 import { useSelection, useSelectionIds } from './selection-context'
 import { useSurfaceSelection } from './surface-selection-context'
@@ -40,32 +54,106 @@ interface PointerSelectionDeps {
   selection: ReturnType<typeof useSelection>
   surfaceSelection: ReturnType<typeof useSurfaceSelection>
   perceivedColor?: PerceivedColorStore | null
+  /** The scene and the paint at the click. Without it every story counts as clad, and a click on a
+   * wall in a room targets the side that was hit. */
+  readScene?: () => { graph: SceneGraph; paint: Project['paint'] }
 }
 
-// The first click on a roof paints the whole roof; a click on the already selected roof
-// keeps the picked plane.
+type WallFaceRef = Extract<SurfaceRef, { kind: 'wall-face' }>
+
+// The first click on a roof paints the whole roof. A click on the already selected roof keeps the
+// picked plane while the covering or a part of it is the target, or while nothing is, and paints the
+// whole roof otherwise. A gable side and the trim are whole surfaces, so any click on them keeps them.
 function paintTargetFor(
   surface: SurfaceRef,
-  element: ElementRef | null,
-  selection: PointerSelectionDeps['selection'],
+  { element, point }: Pick<ScenePick, 'element' | 'point'>,
+  deps: PointerSelectionDeps,
 ): SurfaceRef {
-  const alreadySelected = element !== null && selection.isSelected(element)
-  return alreadySelected ? surface : wholeSurfaceOf(surface)
+  if (surface.kind === 'wall-face') {
+    return surface.region === 'exterior'
+      ? outdoorFaceTarget(surface, element, deps)
+      : wholeSideTarget(surface, { element, point }, deps)
+  }
+  const whole = wholeSurfaceOf(surface)
+  const alreadySelected = element !== null && deps.selection.isSelected(element)
+  return alreadySelected && isTargetWithin(whole, deps.surfaceSelection.getActiveSurface())
+    ? surface
+    : whole
+}
+
+/** Whether the paint target is the whole surface or a part of it, or there is no target. */
+function isTargetWithin(whole: SurfaceRef, active: SurfaceRef | null): boolean {
+  return active === null || surfaceKey(wholeSurfaceOf(active)) === surfaceKey(whole)
+}
+
+function isOnlySelected(
+  element: ElementRef,
+  selection: PointerSelectionDeps['selection'],
+): boolean {
+  return selection.isSelected(element) && selection.getSelectedIds().size === 1
+}
+
+// A click on a wall in a room starts on the walls of that room. The side that was hit stays the
+// target when the place of the hit or the scene is not known.
+function wholeSideTarget(
+  surface: WallFaceRef,
+  { element, point }: Pick<ScenePick, 'element' | 'point'>,
+  { selection, surfaceSelection, readScene }: PointerSelectionDeps,
+): SurfaceRef {
+  if (element === null || point === null || readScene === undefined) return surface
+  const click = {
+    surface,
+    element,
+    point,
+    isOnlySelected: isOnlySelected(element, selection),
+    active: surfaceSelection.getActiveSurface(),
+  }
+  return roomWallsClickTarget(click, readScene())
+}
+
+// A click on the one selected wall or bay narrows the target to the face that was hit; one of
+// several selected walls counts as not selected. Any other click goes to the whole story while the
+// story has no cladding, and to the face that was hit once it has.
+function outdoorFaceTarget(
+  surface: WallFaceRef,
+  element: ElementRef | null,
+  { selection, readScene }: PointerSelectionDeps,
+): SurfaceRef {
+  const isNarrowed = element !== null && isOnlySelected(element, selection)
+  const bareStory = isNarrowed ? undefined : bareStoryOf(surface.wallId, readScene)
+  return bareStory ?? surface
+}
+
+// The outside of the story that a wall stands on, while that story has no cladding, so the first
+// cladding goes to the whole story.
+function bareStoryOf(
+  wallId: string,
+  readScene: PointerSelectionDeps['readScene'],
+): SurfaceRef | undefined {
+  if (readScene === undefined) return undefined
+  const { graph, paint } = readScene()
+  const wall = graph.walls.find((candidate) => candidate.id === `${WALL_NODE_PREFIX}${wallId}`)
+  if (wall === undefined || storyHasCladding(paint, storyExteriorOf(graph, wall.floorId))) {
+    return undefined
+  }
+  return storyExteriorRef(wall.floorId)
 }
 
 // Picks the entity under the release point and writes the shared selection: a modifier
-// click toggles, a plain click selects, and a click on empty space clears. A click
-// paints the wall face or floor the pointer hits, so the active paint target stays
-// consistent across the 2D plan and the 3D model (ADR-0056). A pick with no surface
-// clears the perceived-color readout.
+// click toggles, a plain click selects, and a click on empty space clears. A click on a
+// surface also sets the active paint target, so it stays consistent across the 2D plan and
+// the 3D model (ADR-0056). The target can be wider than the face that was hit: a first click
+// on an outdoor face of a story with no cladding targets the story, and one on a wall in a room
+// targets the walls of that room. The perceived-color sample is still asked for the face that
+// was hit, and a pick with no surface clears the readout.
 export function commitSelectionAt(event: PointerEvent, deps: PointerSelectionDeps): void {
   const { domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor } = deps
   const ndc = pointerNdc(event, domElement)
-  const { element, surface } = pick({ raycaster, camera, ndc })
+  const { element, surface, point } = pick({ raycaster, camera, ndc })
   if (surface === null) {
     perceivedColor?.clear()
   } else {
-    surfaceSelection.select(paintTargetFor(surface, element, selection))
+    surfaceSelection.select(paintTargetFor(surface, { element, point }, deps))
     // The readout is an optional enhancement to click-to-select, not a required
     // dependency of it, so selection must keep working when no store is mounted
     // (isolated tests and any host that skips the perceived-color provider).
@@ -130,6 +218,7 @@ export function SceneSelection({ root, sceneVersion, pick, enabled = true }: Sce
   const selection = useSelection()
   const surfaceSelection = useSurfaceSelection()
   const perceivedColor = usePerceivedColorStore()
+  const session = useEditorSession()
   const selectedIds = useSelectionIds()
   const outlineGroup = useMemo(() => createSelectionOutlineGroup(), [])
   const requestFrame = useRequestFrame()
@@ -150,8 +239,17 @@ export function SceneSelection({ root, sceneVersion, pick, enabled = true }: Sce
   }, [selectedIds, requestFrame])
 
   const pointerDeps = useMemo<PointerSelectionDeps>(
-    () => ({ domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor }),
-    [domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor],
+    () => ({
+      domElement,
+      camera,
+      raycaster,
+      pick,
+      selection,
+      surfaceSelection,
+      perceivedColor,
+      readScene: () => ({ graph: session.getSceneGraph(), paint: session.getProject().paint }),
+    }),
+    [domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor, session],
   )
   useScenePointerSelection(pointerDeps, enabled)
 

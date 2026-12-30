@@ -2,6 +2,8 @@
  * Builds the incremental Stryker runs that mutate only the lines a GREEN commit added.
  */
 
+import { TEST_TIMEOUT_MS } from './vitest-run.mjs'
+
 /** @typedef {import('../policy-check/git-input.mjs').AddedLine} AddedLine */
 /** @typedef {'app'|'tooling'} StrykerGroup */
 /** @typedef {{ group: StrykerGroup, ranges: string[] }} RangeGroup */
@@ -99,6 +101,7 @@ export function redVitestConfigText(testFiles) {
     '  test: {',
     `    include: ${JSON.stringify(testFiles)},`,
     `    exclude: ['${BROWSER_TESTS_GLOB}'],`,
+    `    testTimeout: ${TEST_TIMEOUT_MS},`,
     '  },',
     '})',
     '',

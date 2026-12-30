@@ -27,6 +27,7 @@ function required<T>(value: T | undefined): T {
 const EQUAL_COPIES: Record<ProjectPart, (project: Project) => Partial<Project>> = {
   meta: (project) => ({ meta: { ...project.meta } }),
   roomRecords: (project) => ({ roomRecords: [...required(project.roomRecords)] }),
+  finishRegions: (project) => ({ finishRegions: [...required(project.finishRegions)] }),
   palettes: (project) => ({ palettes: [...required(project.palettes)] }),
   paint: (project) => ({ paint: { ...required(project.paint) } }),
   site: (project) => ({ site: { ...required(project.site) } }),

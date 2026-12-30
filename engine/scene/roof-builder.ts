@@ -19,7 +19,7 @@ function planeMesh(
     {
       role: ROOFING_ROLE,
       positions,
-      ref: surfaceDrawnAs(paint, plane.surface, plane.fallbackSurface),
+      ref: surfaceDrawnAs(paint, [plane.surface, plane.fallbackSurface]),
       pickRef: plane.surface,
       uvsFor: (placement) => frameSurfaceUvs(positions, plane.frame, placement),
     },

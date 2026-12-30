@@ -20,6 +20,7 @@ import {
 import { drawPlan, type DrawPlanOptions } from './draw-plan'
 import { recordingContext, sampleWall } from './draw-plan-test-fixtures'
 import type { DrawableOpening } from './draw-opening'
+import { fillsOf, ring, sorted } from './face-strip-test-support'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { screenToWorld } from './viewport'
 
@@ -90,8 +91,8 @@ const FINISHES = new Map([
   ['partition', '#4f7f9b'],
 ])
 
-/** The painted band on the left face of each wall, as segments in whole plan millimeters. */
-function finishBands(walls: readonly Wall[]): Map<string, Point[][]> {
+/** The filled strips beside the left face of each wall. */
+function finishStrips(walls: readonly Wall[]): Map<string, Point[][]> {
   const recorder = drawnPlan(walls, {
     surfacePaint: {
       activeSurface: null,
@@ -99,17 +100,8 @@ function finishBands(walls: readonly Wall[]): Map<string, Point[][]> {
         side === 'left' ? solidTreatment(colorFromHex(FINISHES.get(wallId)!), 'matte') : undefined,
     },
   })
-  const inWholeMm = (screen: [number, number]): Point => {
-    const { x, y } = inPlan(screen)
-    return at(Math.round(x), Math.round(y))
-  }
   return new Map(
-    [...FINISHES].map(([wallId, color]) => [
-      wallId,
-      recorder.segments
-        .filter(({ style }) => style === color)
-        .map(({ from, to }) => [inWholeMm(from), inWholeMm(to)]),
-    ]),
+    [...FINISHES].map(([wallId, color]) => [wallId, sorted(fillsOf(recorder, color, VIEWPORT))]),
   )
 }
 
@@ -142,18 +134,22 @@ describe('the plan where one wall ends on another', () => {
     expect(uncoveredArea(walls, rings)).toBeCloseTo(0, 0)
   })
 
-  it('paints the finish of the partition whole where the wall it ends on covers another', () => {
+  it('paints the finish of the partition as far as the wall it ends on where that wall covers another', () => {
     const [wide, partition] = tee(114, 600) as [Wall, Wall]
     const covered = wallOf('covered', [wide.start, wide.end], 300)
 
-    const bands = finishBands([wide, covered, partition])
+    const strips = finishStrips([wide, covered, partition])
 
-    expect(bands.get('partition')).toEqual([[at(-57, -RUN_MM), at(-57, 0)]])
-    expect(bands.get('through')).toEqual([
-      [at(-RUN_MM, 300), at(0, 300)],
-      [at(0, 300), at(RUN_MM, 300)],
-    ])
-    expect(bands.get('covered')).toEqual([])
+    expect(strips.get('partition')).toEqual(
+      sorted([ring([-57, -RUN_MM], [-57, -300], [-99.5, -342.5], [-99.5, -RUN_MM])]),
+    )
+    expect(strips.get('through')).toEqual(
+      sorted([
+        ring([-RUN_MM, 300], [0, 300], [0, 342.5], [-RUN_MM, 342.5]),
+        ring([0, 300], [RUN_MM, 300], [RUN_MM, 342.5], [0, 342.5]),
+      ]),
+    )
+    expect(strips.get('covered')).toEqual([])
   })
 
   it('leaves a doorway clear that lies across the junction', () => {

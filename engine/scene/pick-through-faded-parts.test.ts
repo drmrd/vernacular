@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   linePath,
   exteriorWalls,
+  roomSurfaceRef,
   junctionFadeGroups,
   withAttachedFurniture,
   type Point,
@@ -23,7 +24,7 @@ import {
   type ConditionalFillFadeTarget,
 } from './near-wall-transparency'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
-import { pickScene } from './pick-scene'
+import { pickedNames } from './pick-names-test-support'
 import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -48,7 +49,7 @@ const NOTHING = { element: null, surface: null }
 
 const NEAR_WALL = 'wall:near'
 const FAR_WALL = 'wall:far'
-const FLOOR_REF = { kind: 'floor', floorId: FLOOR_ID }
+const FLOOR_REF = roomSurfaceRef('room-floor', { id: 'room:a', floorId: FLOOR_ID })
 const FAR_FACE = { kind: 'wall-face', wallId: 'far', side: 'left' }
 
 const square: Point[] = [
@@ -101,7 +102,7 @@ const squareWalls = [
 
 const pickBoth = (raycaster: THREE.Raycaster, root: THREE.Group) => {
   root.updateMatrixWorld(true)
-  return pickScene(raycaster, root)
+  return pickedNames(raycaster, root)
 }
 
 const outsideEye = worldAt({ x: MIDDLE, y: -OUTSIDE_STANDOFF }, EYE_HEIGHT)

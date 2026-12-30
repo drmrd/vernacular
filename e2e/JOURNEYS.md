@@ -27,6 +27,8 @@ adds the journey test.
 | project-addresses                     | reloads on a project address and follows Back and Forward across two projects and the Projects page   | required |
 | two-projects                          | keeps two projects across a switch from the page, a reload, and the history                           | required |
 | failed-open-repair                    | opens a repaired copy of a project that did not open and keeps the stored project unchanged           | required |
+| finish-one-room                       | finishes one room and leaves its neighbor alone                                                       | required |
+| finish-a-floor-in-strip-wood          | chooses the strip wood floor by its picture and keeps it after a reload                               | required |
 | draw-a-roof                           | covers a story with a roof in one undo step, then draws a roof with the pointer and from the keyboard | required |
 | draw-a-canted-bay-roof                | draws a hip roof over a canted bay by its corners, against the wall that rises above it               | required |
 | place-chimney-stack                   | places a chimney stack with a press in one undo step, then places one from the keyboard               | required |
@@ -39,3 +41,9 @@ adds the journey test.
 | follow-a-typed-measure                | types a chimney width that the plan follows, takes it back with Escape, and undoes it as one step     | required |
 | set-the-heights-of-a-floor            | sets the ceiling and story height of a floor, moves the floor above, and undoes each as one step      | required |
 | edit-a-house-with-thick-walls         | keeps a door in place while its thick wall is dragged by the start, and undoes the drag as one step   | required |
+| choose-the-period-of-a-building       | picks the period of a project, draws a porch in it, and keeps a floor period after a reload           | required |
+| clad-a-story-and-a-wall               | clads a story, gives one wall its own cladding, and keeps both after a reload                         | required |
+| paper-a-room                          | papers the walls of one room, gives one wall another finish, and takes it back                        | required |
+| finish-a-gable                        | gives a gable its own finish and the trim a color, and keeps both                                     | required |
+| divide-a-wall                         | adds a wainscot to a room by keyboard, raises it, and keeps it after a reload                         | required |
+| clad-a-base                           | adds a base in brick to the outside of a story, and keeps it after a reload                           | required |

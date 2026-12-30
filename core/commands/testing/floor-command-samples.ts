@@ -5,7 +5,6 @@
 import {
   createDimension,
   createFurnitureInstance,
-  createOpening,
   createUnderlay,
   createWall,
 } from '../../model/factories'
@@ -15,7 +14,6 @@ import type { FurnitureFootprint, Point, Project } from '../../model/types'
 import * as dimensions from '../handlers/dimension-commands'
 import * as furniture from '../handlers/furniture-commands'
 import * as furnitureElevationAndFit from '../handlers/furniture-elevation-and-fit-commands'
-import * as openings from '../handlers/opening-commands'
 import * as porches from '../handlers/porch-commands'
 import type { PorchParameters } from '../handlers/porch-commands'
 import * as roofs from '../handlers/roof-commands'
@@ -23,7 +21,6 @@ import * as transforms from '../handlers/transform-commands'
 import * as underlays from '../handlers/underlay-commands'
 import * as walls from '../handlers/wall-commands'
 import {
-  FIXTURE_DOOR_TYPE,
   FIXTURE_IDS,
   MAIN_WALL_LENGTH_MM,
   PORCH_DECK_DROP_MM,
@@ -36,6 +33,7 @@ import {
 import { samplePorch } from '../../porch/porch-samples-test-support'
 import { boxRoof } from './box-roof'
 import { BAY_SAMPLES } from './bay-command-samples'
+import { OPENING_SAMPLES } from './opening-command-samples'
 import type { CommandSamples } from './project-command-samples'
 
 const ids = FIXTURE_IDS
@@ -46,11 +44,6 @@ const MANSARD_OVERHANG_MM = 60
 const MANSARD_BREAK_HEIGHT_MM = 600
 const MANSARD_PITCH_ABOVE = 0.25
 const NEW_WALL_THICKNESS_MM = 150
-const ADDED_OPENING_POSITION_MM = 500
-const MOVED_OPENING_POSITION_MM = 1200
-const RESIZED_OPENING_WIDTH_MM = 900
-const RESIZED_OPENING_HEIGHT_MM = 2100
-const RESIZED_OPENING_POSITION_MM = 1550
 const UNDERLAY_SIDE_PX = 400
 const UNDERLAY_SCALE_MM_PER_PX = 5
 const UNDERLAY_OPACITY = 0.5
@@ -105,44 +98,6 @@ const UNDERLAY_SAMPLES: CommandSamples<underlays.UnderlayCommands> = {
   [underlays.SET_UNDERLAY_VISIBILITY]: () =>
     underlays.setUnderlayVisibility(floor, ids.mainUnderlay, false).params,
   [underlays.REMOVE_UNDERLAY]: () => underlays.removeUnderlay(floor, ids.spareUnderlay).params,
-}
-
-const RESIZED_OPENING = {
-  width: RESIZED_OPENING_WIDTH_MM,
-  height: RESIZED_OPENING_HEIGHT_MM,
-  sillHeight: 0,
-}
-
-const SAMPLE_OPENING_PROJECTION_MM = 350
-
-const OPENING_SAMPLES: CommandSamples<openings.OpeningCommands> = {
-  [openings.PLACE_OPENING]: () =>
-    openings.placeOpening(
-      floor,
-      createOpening({
-        type: FIXTURE_DOOR_TYPE,
-        hostWallId: ids.mainWall,
-        position: ADDED_OPENING_POSITION_MM,
-        id: 'opening-added',
-      }),
-    ).params,
-  [openings.MOVE_OPENING]: () =>
-    openings.moveOpening(floor, ids.mainOpening, MOVED_OPENING_POSITION_MM).params,
-  [openings.RESIZE_OPENING]: () =>
-    openings.resizeOpening(floor, ids.mainOpening, { ...RESIZED_OPENING }).params,
-  [openings.RESIZE_OPENING_EDGE]: () =>
-    openings.resizeOpeningEdge(
-      floor,
-      ids.mainOpening,
-      RESIZED_OPENING_WIDTH_MM,
-      RESIZED_OPENING_POSITION_MM,
-    ).params,
-  [openings.FLIP_OPENING]: () => openings.flipOpening(floor, ids.mainOpening, 'hinge').params,
-  [openings.SET_OPENING_TYPE]: () =>
-    openings.setOpeningType(floor, ids.mainOpening, 'double-swing-door').params,
-  [openings.SET_OPENING_PROJECTION]: () =>
-    openings.setOpeningProjection(floor, ids.mainOpening, SAMPLE_OPENING_PROJECTION_MM).params,
-  [openings.REMOVE_OPENING]: () => openings.removeOpening(floor, ids.sideOpening).params,
 }
 
 function squareFootprint(): FurnitureFootprint {

@@ -6,6 +6,7 @@ import {
   floorUnderlayTracePoints,
   FURNITURE_KIND_ID,
   sceneGraphForFloor,
+  type OutdoorFace,
   type Point,
   type SceneGraph,
   type UnitPreferences,
@@ -64,7 +65,10 @@ import { usePlanSelection, type PlanSelection } from './use-plan-selection'
 import { hiddenPlanNodeIds } from './hidden-plan-nodes'
 import { nodeIdsOfKeys } from './node-ids-of-keys'
 import { useElementPrimitives } from './use-element-primitives'
-import { useFloorFillColor, useSurfacePaintLayer } from './use-surface-paint-layer'
+import { useStoryWallFaces } from './use-story-outdoor-faces'
+import { useSurfacePaintLayer } from './use-surface-paint-layer'
+import type { StoryWallFaces } from './wall-face-finish'
+import { useRoomFillColors } from './use-room-fill-colors'
 import { useSelectionKeyboard } from './use-selection-keyboard'
 import { usePlanAuthoring, type PlanAuthoringResult } from './use-plan-authoring'
 import { useOpeningTool, useRetireStaleRefusal } from './opening-tool-context'
@@ -102,12 +106,17 @@ const PREFERENCES_BY_UNITS: Record<UnitSystem, UnitPreferences> = {
   imperial: DEFAULT_IMPERIAL_PREFERENCES,
 }
 
+// One list for every render, so that the pointer handler keeps its identity.
+const NO_OUTDOOR_FACES: readonly OutdoorFace[] = []
+
 interface PlanLayers {
   graph: SceneGraph
   // The graph the DOM overlay reads, with annotations the view toggles hide removed.
   overlayGraph: SceneGraph
   // The whole building's graph, which numbers each element's overlay label.
   buildingGraph: SceneGraph
+  // From the same graph as the walls, so a face always belongs to a drawn wall.
+  outdoor: StoryWallFaces | null
   tool: ToolId
   layer: EditLayer
   selectedIds: ReadonlySet<string>
@@ -150,7 +159,7 @@ interface PlanLayers {
 function buildPlanScene(
   inputs: PlanLayers,
   surfacePaint: PlanScene['surfacePaint'],
-  roomFillColor: string | undefined,
+  roomFillColors: PlanScene['roomFillColors'],
 ): PlanScene {
   const { graph, interaction, dimensionTool, planSelection } = inputs
   const { wallEditing, underlayLayer, openingLayer, furnitureLayer } = inputs
@@ -181,7 +190,7 @@ function buildPlanScene(
     calibration: underlayLayer.calibration.calibration,
     ghost: interaction.ghost.length > 0 ? interaction.ghost : inputs.selectionMove.ghost,
     surfacePaint,
-    roomFillColor,
+    roomFillColors,
     elementPrimitives: inputs.elementPrimitives,
   }
 }
@@ -238,6 +247,7 @@ function useActiveFloorGraph(): SceneGraph {
 function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers {
   const session = useEditorSession()
   const graph = useActiveFloorGraph()
+  const outdoor = useStoryWallFaces(graph)
   const buildingGraph = useSceneGraph()
   const activeFloorId = useActiveFloorId()
   const selection = useSelection()
@@ -292,7 +302,12 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     () => nodeIdsOfKeys(graph, hoveredId === undefined ? [] : [hoveredId]),
     [graph, hoveredId],
   )
-  const wallFaceHighlight = useWallFacePlanHighlight({ selectedWall, tool, viewport })
+  const wallFaceHighlight = useWallFacePlanHighlight({
+    selectedWall,
+    outdoorFaces: outdoor?.faces ?? NO_OUTDOOR_FACES,
+    tool,
+    viewport,
+  })
   const selectionMove = useSelectionMove({
     session,
     graph: selectableGraph,
@@ -405,6 +420,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     graph,
     overlayGraph: scopeSceneToShownAnnotations(graph, viewOverlay),
     buildingGraph,
+    outdoor,
     tool,
     layer,
     selectedIds,
@@ -502,11 +518,11 @@ function usePlanController(canvasRef: CanvasRef, handlersRef: ToolHandlersRef): 
   const prefs = useSnapPreferences()
   const traceEnabled = prefs.enabled && isSnapKindEnabled(prefs, 'trace')
   const layers = usePlanLayers(canvasRef, traceEnabled)
-  const surfacePaint = useSurfacePaintLayer()
-  const roomFillColor = useFloorFillColor()
+  const surfacePaint = useSurfacePaintLayer(layers.outdoor)
+  const roomFillColors = useRoomFillColors(layers.graph.rooms)
   const palette = usePlanPalette(canvasRef)
   const toolRegistry = useToolRegistry()
-  usePlanRedraw(canvasRef, buildPlanScene(layers, surfacePaint, roomFillColor), palette)
+  usePlanRedraw(canvasRef, buildPlanScene(layers, surfacePaint, roomFillColors), palette)
   const { controls, wallEditing, interaction, dimensionTool, planSelection } = layers
   const { underlayLayer, openingLayer, selectionMove, underlayMove } = layers
   // The overlay readout pill draws from the move drag, the wall-endpoint drag, or

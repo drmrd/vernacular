@@ -10,6 +10,7 @@ import {
   withoutPaintKeys,
   type SurfaceRef,
 } from './paint'
+import { finishRegionRef } from '../index'
 import type { AssetReference } from './asset-reference'
 import { colorFromHex } from '../color/color'
 
@@ -147,6 +148,41 @@ describe('surfaceKey', () => {
   })
 })
 
+describe('surfaceKey of a wall face toward a room', () => {
+  it('is the key of the same face without the room', () => {
+    const towardRoom: SurfaceRef = { ...leftFace, towardRoom: 'room:record:b' }
+
+    expect(surfaceKey(towardRoom)).toBe(surfaceKey(leftFace))
+  })
+})
+
+describe('the paint keys of the surfaces of an outdoor face', () => {
+  it.each<readonly [string, SurfaceRef, string]>([
+    ['the cladding of a story', { kind: 'story-exterior', floorId: 'f1' }, 'story-exterior:f1'],
+    [
+      'the outdoor faces of one side of a wall',
+      { kind: 'wall-face', wallId: 'w1', side: 'left', region: 'exterior' },
+      'wall-face:w1:left:exterior',
+    ],
+  ])('keys %s as its stable string', (_label, ref, key) => {
+    expect(surfaceKey(ref)).toBe(key)
+  })
+
+  it('names the floor as the owner of the key of a story cladding', () => {
+    expect(surfaceKeyOwnerId(surfaceKey({ kind: 'story-exterior', floorId: 'f1' }))).toBe('f1')
+  })
+
+  it('names the facet as the owner of the key of its outdoor faces', () => {
+    const ref: SurfaceRef = {
+      kind: 'wall-face',
+      wallId: 'bay:bay-1:facet:0',
+      side: 'left',
+      region: 'exterior',
+    }
+    expect(surfaceKeyOwnerId(surfaceKey(ref))).toBe('bay:bay-1:facet:0')
+  })
+})
+
 describe('surfaceKey for the upper tier of a roof edge', () => {
   const lowerTier: SurfaceRef = { kind: 'roof-plane', roofId: 'r1', edgeId: 'south' }
   const upperTier: SurfaceRef = { kind: 'roof-plane', roofId: 'r1', edgeId: 'south', tier: 1 }
@@ -278,4 +314,21 @@ describe('withoutPaintKeys', () => {
   it('returns undefined for an absent map', () => {
     expect(withoutPaintKeys(undefined, isRoofKey)).toBeUndefined()
   })
+})
+
+describe('the paint address of a finish region', () => {
+  it.each(['room', 'story-exterior'] as const)(
+    'keys a region of the %s scope by its id alone, which also owns the key',
+    (kind) => {
+      const scope =
+        kind === 'room' ? { kind, roomRecordId: 'parlor' } : { kind, floorId: 'floor-1' }
+
+      const ref = finishRegionRef({ id: 'dado', scope })
+      const key = surfaceKey(ref)
+
+      expect(ref).toEqual({ kind: 'finish-region', regionId: 'dado', scope: kind })
+      expect(key).toBe('finish-region:dado')
+      expect(surfaceKeyOwnerId(key)).toBe('dado')
+    },
+  )
 })

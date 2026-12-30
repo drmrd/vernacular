@@ -52,7 +52,7 @@ function slabBoundsOf(room: RoomSceneNode): THREE.Box3 {
 
 function ceilingBoundsOf(room: RoomSceneNode): THREE.Box3 {
   const group = buildRoomShell(room, new NeutralMaterialProvider())
-  return boundsOf(group.children.filter((child) => child.userData.surface?.kind === 'ceiling'))
+  return boundsOf(group.children.filter((child) => child.userData.surface?.kind === 'room-ceiling'))
 }
 
 /** The distinct vertical spans of the slab side faces, as "base to top". */

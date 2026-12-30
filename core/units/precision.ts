@@ -1,3 +1,5 @@
+import { greatestCommonDivisor } from '../arithmetic/remainders'
+
 export type DisplayPrecision =
   | { kind: 'decimal-places'; places: number }
   | { kind: 'fraction'; denominator: number }
@@ -15,10 +17,6 @@ export function roundToDecimalPlaces(value: number, places: number): number {
   // the magnitude of negative values consistent with their positive counterparts.
   const sign = Math.sign(value)
   return (sign * Math.round(Math.abs(value) * scale)) / scale
-}
-
-function greatestCommonDivisor(a: number, b: number): number {
-  return b === 0 ? a : greatestCommonDivisor(b, a % b)
 }
 
 /**

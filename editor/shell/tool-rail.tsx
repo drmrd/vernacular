@@ -7,10 +7,12 @@ import {
   useSceneGraph,
 } from '../../bridge'
 import {
-  builtinPeriods,
   formatAdaptiveLength,
+  isDatedPeriod,
+  periodLabel,
   preferencesForUnits,
   sceneGraphForFloor,
+  type PeriodId,
   type ProjectCommand,
   type Project,
 } from '../../core'
@@ -47,15 +49,9 @@ function ToolsNav() {
   )
 }
 
-// The italic period subtitle for the rail project block: the era's display name
-// and its approximate range, drawn from the period registry.
-function railPeriodLabel(period: string): string | undefined {
-  const entry = builtinPeriods.entries[period]
-  if (entry === undefined) {
-    return undefined
-  }
-  const name = entry.displayName?.['en-US'] ?? period
-  return entry.approximateRange ? `${name}, ${entry.approximateRange}` : name
+// The italic period subtitle for the rail project block.
+function railPeriodLabel(period: PeriodId): string | undefined {
+  return isDatedPeriod(period) ? periodLabel(period) : undefined
 }
 
 interface SiteRailSectionProps {

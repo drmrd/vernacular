@@ -82,6 +82,6 @@ export const Default: Story = {
     const screen = within(canvasElement)
     await expect(screen.getByLabelText('Name')).toHaveValue('Parlor')
     await expect(screen.getByText('Character and period')).toBeInTheDocument()
-    await expect(screen.getByText('Finish (all rooms on this floor)')).toBeInTheDocument()
+    await expect(screen.getByRole('group', { name: 'Applies to' })).toBeInTheDocument()
   },
 }

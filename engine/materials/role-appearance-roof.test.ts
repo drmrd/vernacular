@@ -15,6 +15,7 @@ const ROOF_ROLES: RoofRoleExpectation[] = [
   { role: 'roofing', color: 0x5f5a55, side: THREE.DoubleSide },
   { role: 'trim', color: 0xece8df, side: THREE.FrontSide },
   { role: 'masonry', color: 0x8f5a48, side: THREE.FrontSide },
+  { role: 'stoneTrim', color: 0xd9d2c0, side: THREE.DoubleSide },
 ]
 
 function roofMaterial(role: SurfaceRole): THREE.MeshStandardMaterial {
@@ -47,6 +48,16 @@ describe('NeutralMaterialProvider roof roles', () => {
 
     expect(provider.material(role, ref)).toBe(provider.material(role, ref))
     expect(provider.material(role)).toBe(provider.material(role))
+  })
+})
+
+describe('NeutralMaterialProvider stone top under a roof', () => {
+  it('has the color and the sides of the other stone faces', () => {
+    const top = roofMaterial('stoneTopUnderRoof')
+    const stone = roofMaterial('stoneTrim')
+
+    expect(top.color.getHex()).toBe(stone.color.getHex())
+    expect(top.side).toBe(stone.side)
   })
 })
 

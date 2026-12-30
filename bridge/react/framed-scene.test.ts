@@ -39,7 +39,7 @@ function topRoughnessOf(root: unknown): number | undefined {
       material?: unknown
       userData?: { surface?: { kind?: string } }
     }
-    if (mesh.userData?.surface?.kind !== 'floor' || !Array.isArray(mesh.material)) {
+    if (mesh.userData?.surface?.kind !== 'room-floor' || !Array.isArray(mesh.material)) {
       return
     }
     const top = (mesh.material as { name: string; roughness: number }[]).find(

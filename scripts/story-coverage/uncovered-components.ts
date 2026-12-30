@@ -336,7 +336,39 @@ export const UNCOVERED_COMPONENTS: {
       'a connected orchestrator that wires the furniture-placement, active-tool, and user-asset-source contexts into the launcher; an isolated browser-mode story is not feasible, so it stays recorded here at the floor (see ADR-0111).',
   },
 
+  // --- editor/paint -------------------------------------------------------
+  {
+    component: 'BrickSizeFields',
+    file: 'editor/paint/brick-size-fields.tsx',
+    reason:
+      'the brick size list and the length fields that CladdingValues shows for a brick bond; the FlemishBond and OlderBrick stories of Editor/CladdingValues show them, so a story of their own would show the same picture twice (permanent allowlist candidate, see ADR-0111).',
+  },
+  {
+    component: 'CladdingSizeField',
+    file: 'editor/paint/cladding-size-field.tsx',
+    reason:
+      'the one length field that CladdingValues shows for the size of a cladding; the stories of Editor/CladdingValues show it for stone, siding, and brick, so a story of its own would show the same picture twice (permanent allowlist candidate, see ADR-0111).',
+  },
+  {
+    component: 'ColorChoices',
+    file: 'editor/paint/color-choices.tsx',
+    reason:
+      'the search field and the color chips that the color picker is made of; the Editor/ColorPicker story shows them in each of their states, so a story of their own would show the same picture twice (permanent allowlist candidate, see ADR-0111).',
+  },
+  {
+    component: 'PerceivedColorAndFinish',
+    file: 'editor/paint/perceived-color-and-finish.tsx',
+    reason:
+      'pairs PerceivedColorReadout, which draws nothing without a live scene sample, with FinishPicker, which has its own stories; an isolated story would only repeat those.',
+  },
+
   // --- editor/plan (inspectors, editors, overlays) ------------------------
+  {
+    component: 'FinishStatus',
+    file: 'editor/plan/finish-status.tsx',
+    reason:
+      'the one status line of a Finish section; the StoryWithWallsOfTheirOwn and WallThatFollowsItsRoom stories of Editor/WallFinishSection and the WallsWithFacesOfTheirOwn story of Editor/RoomFinishSection show it, so a story of its own would show the same picture twice (permanent allowlist candidate, see ADR-0111).',
+  },
   {
     component: 'ActiveToolPointerHost',
     file: 'editor/plan/active-tool-pointer-host.tsx',
@@ -384,6 +416,96 @@ export const UNCOVERED_COMPONENTS: {
     file: 'editor/plan/plan-view.tsx',
     reason:
       'renders the plan canvas and reads eight editor contexts; it requires the full editor provider tree, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
+  },
+  {
+    component: 'FinishAreaFields',
+    file: 'editor/plan/finish-area-fields.tsx',
+    reason:
+      'the name of the chosen area, with the heights and the walls of a band or the corners of an outline, and the diagram of either, drawn only below the list of areas, so the stories of the finish areas section show them (see ADR-0111).',
+  },
+  {
+    component: 'FinishAreaParts',
+    file: 'editor/plan/finish-area-parts.tsx',
+    reason:
+      'the parts of the chosen area, drawn only among the fields of that area, so the stories of the finish areas section show them (see ADR-0111).',
+  },
+  {
+    component: 'AddShapeMenu',
+    file: 'editor/plan/add-shape-menu.tsx',
+    reason:
+      'the button that lists the shapes of a new area or a new part, drawn only in the finish areas section, so the stories of that section show it (see ADR-0111).',
+  },
+  {
+    component: 'FinishAreaWalls',
+    file: 'editor/plan/finish-area-walls.tsx',
+    reason:
+      'the walls of the band of the chosen area, drawn only among the fields of that area, so the stories of the finish areas section show them (see ADR-0111).',
+  },
+  {
+    component: 'OneWallField',
+    file: 'editor/plan/one-wall-field.tsx',
+    reason:
+      'the choice of the one wall of a part, drawn only among the fields of a chosen area, so the CustomShapeWithItsDiagram story of the finish areas section shows it (see ADR-0111).',
+  },
+  {
+    component: 'CeilingPartFields',
+    file: 'editor/plan/finish-area-ceiling.tsx',
+    reason:
+      'the fields of a part on the ceiling, drawn only among the fields of a chosen area, so the BorderOnACeiling and DivisionOfACeiling stories of the finish areas section show them (see ADR-0111).',
+  },
+  {
+    component: 'CeilingDiagram',
+    file: 'editor/plan/ceiling-diagram.tsx',
+    reason:
+      'the drawing of a ceiling with the shape of one part, drawn only below the fields of that part, so the BorderOnACeiling and DivisionOfACeiling stories of the finish areas section show it (see ADR-0111).',
+  },
+  {
+    component: 'HandleDiagram',
+    file: 'editor/plan/handle-diagram.tsx',
+    reason:
+      'the frame with the handles that the wall diagram and the ceiling diagram share, which draws nothing of its own without one of them, so the CustomShapeWithItsDiagram story of the finish areas section shows it (see ADR-0111).',
+  },
+  {
+    component: 'FinishAreaOutline',
+    file: 'editor/plan/finish-area-outline.tsx',
+    reason:
+      'the wall and the corners of an outline, drawn only among the fields of a chosen area, so the CustomShapeWithItsDiagram story of the finish areas section shows them (see ADR-0111).',
+  },
+  {
+    component: 'FinishAreaDiagram',
+    file: 'editor/plan/finish-area-diagram.tsx',
+    reason:
+      'the diagram of a part on one wall and the buttons to its other walls, drawn only among the fields of a chosen area; the CustomShapeWithItsDiagram story of the finish areas section shows the diagram, and the wall inspector tests exercise the buttons (see ADR-0111).',
+  },
+  {
+    component: 'AlongField / HeightField',
+    file: 'editor/plan/place-fields.tsx',
+    reason:
+      'a place along a wall and a height, each a measure field with its own origins, drawn only among the fields of a chosen area, so the stories of the finish areas section show them (see ADR-0111).',
+  },
+  {
+    component: 'MeasureField',
+    file: 'editor/plan/measure-field.tsx',
+    reason:
+      'a length field with the place that it is measured from, drawn only among the fields of a chosen area, so the stories of the finish areas section show it (see ADR-0111).',
+  },
+  {
+    component: 'InsideFinishControls',
+    file: 'editor/plan/inside-finish-controls.tsx',
+    reason:
+      'the controls that finish the walls of a room or one whole side of a wall, drawn only under a letter of the Finish section of a wall, so the WallThatStartsOnItsRoom story of that section shows them (see ADR-0111).',
+  },
+  {
+    component: 'OwnWallFaces',
+    file: 'editor/plan/own-wall-faces.tsx',
+    reason:
+      'the count of the wall faces with a finish of their own and the button that resets them, drawn only below the wall pickers of the Finish section of a room, so the WallsWithFacesOfTheirOwn story of that section shows them (see ADR-0111).',
+  },
+  {
+    component: 'StoryCladdingActions',
+    file: 'editor/plan/story-cladding-actions.tsx',
+    reason:
+      'the actions on the cladding of a story, drawn only below the Outside controls of the Finish section, so the StoryWithWallsOfTheirOwn story of that section shows them (see ADR-0111).',
   },
   {
     component: 'FollowsOwner',
@@ -434,6 +556,12 @@ export const UNCOVERED_COMPONENTS: {
       'the form buttons that the roof inspector and the porch inspector share; the stories of the roof inspector and of the porch roof form show them in both places (see ADR-0111).',
   },
   {
+    component: 'ScopeAreas',
+    file: 'editor/elements/scope-areas.tsx',
+    reason:
+      'joins the list of areas to the project, the surface selection, and the plan of a selected room or wall; the AreasOfTheRoomFromAWall and BaseUnderShingles stories of the wall inspector show it (see ADR-0111).',
+  },
+  {
     component: 'StairToolChip',
     file: 'editor/elements/stair/stair-tool-chip.tsx',
     reason:
@@ -470,6 +598,18 @@ export const UNCOVERED_COMPONENTS: {
     file: 'editor/shell/shell-tool-harness-test-support.tsx',
     reason:
       'a test harness that mounts the shell providers over test-made stores with a reader of what the shell holds, so the shell tool tests can mount it; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
+  },
+  {
+    component: 'PlanLiveRegion',
+    file: 'editor/shell/plan-live-region-test-support.tsx',
+    reason:
+      'speaks what a tool asked the plan to say, as the plan overlay does, so the inspector tests can mount it beside the inspector; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
+  },
+  {
+    component: 'PaintTarget',
+    file: 'editor/shell/paint-target-test-support.tsx',
+    reason:
+      'moves the paint target with the selection as the shell does and renders nothing, so the inspector tests can mount it beside the inspector; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
   },
   {
     component: 'ToolRail',

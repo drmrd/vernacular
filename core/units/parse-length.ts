@@ -7,11 +7,14 @@ import {
   metersToMillimeters,
 } from './length-units'
 
-// The unit a caller may assume for a bare number that carries no unit token.
+// The unit a caller may assume for a length that carries no unit token.
 export type AssumedUnit = 'mm' | 'cm' | 'm' | 'in' | 'ft'
 
 export interface ParseLengthOptions {
-  /** Unit assumed for a bare number with no unit token. Omitted means a bare number throws. */
+  /**
+   * Unit assumed for a bare number with no unit token, and, when it is inches, for a bare
+   * fraction. Omitted means both throw.
+   */
   assumeUnit?: AssumedUnit
 }
 
@@ -43,12 +46,20 @@ const METRIC_PARSERS: Record<string, (value: number) => Millimeters> = {
 // A decimal without a sign. Its whole part may be left out (".5").
 const UNSIGNED_DECIMAL = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`
 
+// A fraction without a sign: an optional whole part, then a numerator over a denominator.
+const FRACTION = String.raw`(?:(\d+(?:\.\d+)?)[\s-])?(\d+)/(\d+)`
+const INCH_FRACTION = new RegExp(`^${FRACTION}$`)
+
 // Anchored to the full trimmed string so trailing text (e.g. "2 m x 3 m") is
 // rejected rather than silently parsed.
 const METRIC_PATTERN = new RegExp(String.raw`^(-?${UNSIGNED_DECIMAL})\s*([a-zA-Z]+)$`)
 
 // A bare number with no unit token; interpreted only when a caller supplies assumeUnit.
 const BARE_NUMBER = new RegExp(`^-?${UNSIGNED_DECIMAL}$`)
+
+// A fraction with no unit token. It is read only where inches are assumed, as the same text
+// with an inch mark.
+const BARE_FRACTION = new RegExp(`^-?${FRACTION}$`)
 
 // The canonical millimeter converter for each assumable unit. The metric units
 // reuse METRIC_CONVERTERS so the mm/cm/m converter choice lives in one place.
@@ -97,7 +108,7 @@ function buildMetric(match: RegExpMatchArray): Millimeters {
 // so a plain Number() is not enough; the whole part of a mixed fraction is optional.
 function parseInchValueText(text: string): number {
   const trimmed = text.trim()
-  const fraction = trimmed.match(/^(?:(\d+(?:\.\d+)?)[\s-])?(\d+)\/(\d+)$/)
+  const fraction = trimmed.match(INCH_FRACTION)
   if (fraction) {
     const [, wholeText, numerator, denominator] = fraction
     const whole = wholeText === undefined ? 0 : Number(wholeText)
@@ -154,6 +165,9 @@ export function parseLength(input: string, options: ParseLengthOptions = {}): Mi
   }
   if (BARE_NUMBER.test(trimmed)) {
     return applyAssumedUnit(trimmed, options, input)
+  }
+  if (options.assumeUnit === 'in' && BARE_FRACTION.test(trimmed)) {
+    return parseLength(`${trimmed}"`)
   }
   throw new Error(`Unrecognized length value: "${input}"`)
 }

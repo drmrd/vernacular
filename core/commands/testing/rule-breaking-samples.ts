@@ -9,9 +9,16 @@ import {
   resizeOpening,
   resizeOpeningEdge,
   setOpeningProjection,
+  setOpeningSillOrLintel,
 } from '../handlers/opening-commands'
 import { setRoomCeilingHeight } from '../handlers/room-commands'
+import { assignSurfaceTreatment, setSurfaceEntries } from '../handlers/paint-commands'
+import { addFinishRegion } from '../handlers/finish-region-commands'
+import { colorFromHex } from '../../color/color'
+import { patternTreatment } from '../../model/paint'
+import { runningBond } from './brick-bond-fixture'
 import { FIXTURE_IDS } from './extensions-fixture'
+import { wainscotParts } from './finish-region-fixture'
 import { entry, type RuleBreakingSample } from './rule-breaking-entry'
 import { BAY_RULE_SAMPLES } from './bay-rule-samples'
 import { LOOP_RULE_SAMPLES } from './loop-rule-samples'
@@ -24,6 +31,7 @@ const FLOOR = ids.groundFloor
 const VALID_WIDTH_MM = 900
 const VALID_HEIGHT_MM = 2000
 const NEGATIVE_MM = -1
+const NO_SIZE_PLANKS = patternTreatment('plank', 0, [colorFromHex('#c8b89a')])
 
 /** The command that breaks each rule that has a sample; a rule may have several. */
 export const RULE_BREAKING_SAMPLES = [
@@ -47,7 +55,13 @@ export interface LengthRuleSite {
 
 const OPENING_SIZE = { width: VALID_WIDTH_MM, height: VALID_HEIGHT_MM, sillHeight: 0 }
 const FOOTPRINT = { width: VALID_WIDTH_MM, depth: VALID_WIDTH_MM }
+const NEW_AREA = {
+  id: 'finish-region-added',
+  parts: wainscotParts(),
+  target: { kind: 'story-exterior' as const, floorId: FLOOR },
+}
 const ROOM = { roomId: ids.roomKey, recordId: ids.mainRoomRecord }
+const STORY_CLADDING = { kind: 'story-exterior' as const, floorId: FLOOR }
 
 interface SiteSpec {
   readonly rule: LengthRuleSite['rule']
@@ -62,7 +76,7 @@ function site(name: string, spec: SiteSpec, command: RuleBreakingSample): Length
   return { site: name, ...spec, valueMm, command }
 }
 
-/** Every handler check of a length: eleven of them, over wall, furniture, opening, and room. */
+/** Every handler check of a length: twenty, over wall, furniture, opening, room, and paint. */
 export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
   site('set wall thickness', POSITIVE('Thickness'), () => setWallThickness(FLOOR, ids.mainWall, 0)),
   site('resize furniture, width', POSITIVE('Width'), () =>
@@ -92,5 +106,44 @@ export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
   site('set opening projection', NON_NEGATIVE('Projection'), () =>
     setOpeningProjection(FLOOR, ids.mainOpening, NEGATIVE_MM),
   ),
+  site('set opening sill or lintel, height', POSITIVE('Height'), () =>
+    setOpeningSillOrLintel(FLOOR, ids.mainOpening, {
+      part: 'sill',
+      value: { kind: 'stone', height: 0 },
+    }),
+  ),
+  site('set opening sill or lintel, projection', POSITIVE('Projection'), () =>
+    setOpeningSillOrLintel(FLOOR, ids.mainOpening, {
+      part: 'lintel',
+      value: { kind: 'stone', projection: 0 },
+    }),
+  ),
+  site('set opening sill or lintel, extension', NON_NEGATIVE('Extension'), () =>
+    setOpeningSillOrLintel(FLOOR, ids.mainOpening, {
+      part: 'sill',
+      value: { kind: 'stone', extension: NEGATIVE_MM },
+    }),
+  ),
   site('set room ceiling height', POSITIVE('Ceiling height'), () => setRoomCeilingHeight(ROOM, 0)),
+  site('size of a pattern', POSITIVE('Size'), () =>
+    assignSurfaceTreatment({ kind: 'floor', floorId: FLOOR }, NO_SIZE_PLANKS),
+  ),
+  site('size of a pattern among several entries', POSITIVE('Size'), () =>
+    setSurfaceEntries(
+      [{ surface: { kind: 'floor', floorId: FLOOR }, treatment: NO_SIZE_PLANKS }],
+      'Paint surfaces',
+    ),
+  ),
+  site('size of the pattern of a new area', POSITIVE('Size'), () =>
+    addFinishRegion(NEW_AREA, NO_SIZE_PLANKS),
+  ),
+  site('length of a brick', POSITIVE('Brick length'), () =>
+    assignSurfaceTreatment(STORY_CLADDING, runningBond({ length: 0 })),
+  ),
+  site('width of a brick', POSITIVE('Brick width'), () =>
+    assignSurfaceTreatment(STORY_CLADDING, runningBond({ width: 0 })),
+  ),
+  site('joint of a brick', POSITIVE('Joint width'), () =>
+    assignSurfaceTreatment(STORY_CLADDING, runningBond({ joint: 0 })),
+  ),
 ]

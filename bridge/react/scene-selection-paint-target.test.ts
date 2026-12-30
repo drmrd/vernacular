@@ -4,7 +4,9 @@ import { PerspectiveCamera, Raycaster, sceneOnce } from '../../engine/testing'
 import {
   linePath,
   colorFromHex,
+  exteriorRegionRef,
   planToWorld,
+  roomSurfaceRef,
   type FurnitureSceneNode,
   type RoomSceneNode,
   type WallSceneNode,
@@ -13,7 +15,7 @@ import { createPerceivedColorStore } from '../perceived-color/perceived-color-st
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
-import { CANVAS_CENTER, clickAt, pickIn, stubCanvas } from './scene-pick-test-support'
+import { CANVAS_CENTER, centerClick, clickAt, pickIn, stubCanvas } from './scene-pick-test-support'
 import type { OpeningSceneNode, Point, SceneGraph, SurfaceRef } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
@@ -40,7 +42,7 @@ const TEE_BAR = 2000
 const TEE_LEG = 1000
 const TEE: Point = { x: TEE_BAR / 2, y: 0 }
 
-const CEILING_REF: SurfaceRef = { kind: 'ceiling', floorId: FLOOR_ID }
+const CEILING_REF = roomSurfaceRef('room-ceiling', { id: 'room:r1', floorId: FLOOR_ID })
 const LEFT_FACE: SurfaceRef = { kind: 'wall-face', wallId: 'far', side: 'left' }
 const CENTRE_NDC = { x: 0, y: 0 }
 
@@ -162,6 +164,32 @@ function cameraLooking([from, fromHeight]: Spot, [at, atHeight]: Spot) {
 
 const lookingDownAt = (plan: Point) => cameraLooking([plan, OVERHEAD], [plan, 0])
 
+/** A click to commit, with fresh stores, and `pick` to say what it lands on. */
+function clickSession({
+  camera,
+  event,
+  pick,
+}: {
+  camera: PerspectiveCamera
+  event: PointerEvent
+  pick: ReturnType<typeof pickIn>
+}) {
+  const selection = createSelectionStore()
+  const surfaceSelection = createSurfaceSelectionStore()
+  const perceivedColor = createPerceivedColorStore()
+  const run = (): void =>
+    commitSelectionAt(event, {
+      domElement: stubCanvas(),
+      camera,
+      raycaster: new Raycaster(),
+      pick,
+      selection,
+      surfaceSelection,
+      perceivedColor,
+    })
+  return { selection, surfaceSelection, perceivedColor, run }
+}
+
 /** A click session over a built scene. `earlier` leaves the state an earlier face click left. */
 function click(
   graph: SceneGraph,
@@ -170,24 +198,12 @@ function click(
 ) {
   const root = sceneOnce(graph).root
   root.updateMatrixWorld(true)
-  const selection = createSelectionStore()
-  const surfaceSelection = createSurfaceSelectionStore()
-  const perceivedColor = createPerceivedColorStore()
+  const session = clickSession({ camera, event, pick: pickIn(root) })
   const earlier = (): void => {
-    surfaceSelection.select(LEFT_FACE)
-    perceivedColor.resolveSample({ surface: LEFT_FACE, color: colorFromHex('#a1b2c3') })
+    session.surfaceSelection.select(LEFT_FACE)
+    session.perceivedColor.resolveSample({ surface: LEFT_FACE, color: colorFromHex('#a1b2c3') })
   }
-  const run = (): void =>
-    commitSelectionAt(event, {
-      domElement: stubCanvas(),
-      camera,
-      raycaster: new Raycaster(),
-      pick: pickIn(root),
-      selection,
-      surfaceSelection,
-      perceivedColor,
-    })
-  return { selection, surfaceSelection, perceivedColor, earlier, run }
+  return { ...session, earlier }
 }
 
 describe('commitSelectionAt on an object with no paintable face', () => {
@@ -286,5 +302,41 @@ describe('commitSelectionAt on a junction fill and on empty space', () => {
 
     expect(session.selection.getSelectedIds()).toEqual(new Set())
     expect(session.surfaceSelection.getActiveSurface()).toEqual(LEFT_FACE)
+  })
+})
+
+/** A click whose pick gives the far wall and `surface`, as a click on that face of it does. */
+const clickOnFarWall = (surface: SurfaceRef) =>
+  clickSession({
+    camera: lookingDownAt(CLEAR_SPOT),
+    event: centerClick(),
+    pick: () => ({ element: elementRefOf('wall:far'), surface, point: null }),
+  })
+
+describe('commitSelectionAt on an outdoor face of a wall', () => {
+  describe.each(['left', 'right'] as const)('on the %s side', (side) => {
+    it.each([
+      { when: 'on the first click', selected: [] },
+      { when: 'on a click on the already selected wall', selected: ['wall:far'] },
+    ])('makes the outdoor face active and samples it, $when', ({ selected }) => {
+      const outdoorFace = exteriorRegionRef('far', side)
+      const session = clickOnFarWall(outdoorFace)
+      for (const key of selected) session.selection.select(elementRefOf(key))
+
+      session.run()
+
+      expect(session.surfaceSelection.getActiveSurface()).toStrictEqual(outdoorFace)
+      expect(session.perceivedColor.getRequest()).toEqual({ surface: outdoorFace, ndc: CENTRE_NDC })
+    })
+
+    it('passes the whole side through as it is', () => {
+      const wholeSide: SurfaceRef = { kind: 'wall-face', wallId: 'far', side }
+      const session = clickOnFarWall(wholeSide)
+
+      session.run()
+
+      expect(session.surfaceSelection.getActiveSurface()).toStrictEqual(wholeSide)
+      expect(session.perceivedColor.getRequest()).toEqual({ surface: wholeSide, ndc: CENTRE_NDC })
+    })
   })
 })

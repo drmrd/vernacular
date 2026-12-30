@@ -15,8 +15,16 @@ const MIDDLES = [1 / 4, 3 / 4]
 /** How finely a line is measured, in millimeters. */
 const STEP_MM = 0.05
 
+/** Asks a line test for the true width of each line. */
+const TRUE_WIDTH = { width: 0, height: 0 }
+
 const lineKey = colorBytes(LINE).join()
 const patterns = Object.values(builtinSurfacePatterns.entries)
+// A cell of diamonds holds only the tips of its figures where the lines are read; the
+// diamonds raster tests hold the figure in place.
+const linedPatterns = patterns.filter(
+  ({ motif }) => motif.kind !== 'plain' && motif.kind !== 'diamonds',
+)
 
 /** One row or column of a raster, beside the line test of the motif along the same path. */
 interface Scan {
@@ -39,10 +47,11 @@ const isLineColor = (raster: PatternRaster, u: number, v: number): boolean =>
 function rowScan(shape: PatternShape, raster: PatternRaster, fraction: number): Scan {
   const row = Math.floor(raster.height * fraction)
   const yMm = ((row + HALF) * shape.cell.height) / raster.height
+  const isLine = shape.lineTest(TRUE_WIDTH)
   return {
     lengthMm: shape.cell.width,
     pixelCount: raster.width,
-    isLineAt: (xMm) => shape.isLine(xMm, yMm),
+    isLineAt: (xMm) => isLine(xMm, yMm),
     isLinePixel: (column) => isLineColor(raster, column, row),
   }
 }
@@ -50,10 +59,11 @@ function rowScan(shape: PatternShape, raster: PatternRaster, fraction: number): 
 function columnScan(shape: PatternShape, raster: PatternRaster, fraction: number): Scan {
   const column = Math.floor(raster.width * fraction)
   const xMm = ((column + HALF) * shape.cell.width) / raster.width
+  const isLine = shape.lineTest(TRUE_WIDTH)
   return {
     lengthMm: shape.cell.height,
     pixelCount: raster.height,
-    isLineAt: (yMm) => shape.isLine(xMm, yMm),
+    isLineAt: (yMm) => isLine(xMm, yMm),
     isLinePixel: (row) => isLineColor(raster, column, row),
   }
 }
@@ -118,7 +128,7 @@ describe('the raster of the registry plank', () => {
   })
 })
 
-describe.each(patterns)('the raster of the registry pattern $id', ({ motif }) => {
+describe.each(linedPatterns)('the lines of the registry pattern $id', ({ motif }) => {
   const shape = patternShape(motif)
   const raster = rasterPattern(motif, [FIELD, LINE])
 
@@ -131,6 +141,11 @@ describe.each(patterns)('the raster of the registry pattern $id', ({ motif }) =>
     expect(scans.flatMap(lineStretches)).not.toEqual([])
     expect(scans.flatMap(lineFaults)).toEqual([])
   })
+})
+
+describe.each(patterns)('the raster of the registry pattern $id', ({ motif }) => {
+  const shape = patternShape(motif)
+  const raster = rasterPattern(motif, [FIELD, LINE])
 
   it('has on each axis the fewest pixels that give its line one of them', () => {
     const axes = [
@@ -168,9 +183,38 @@ describe('patternShape line width', () => {
     [{ kind: 'courses', unitWidth: 300, courseHeight: 100, stagger: 0.5, jointWidth: 4 }, 4],
     [{ kind: 'seams', seamSpacing: 400, seamWidth: 10 }, 10],
     [{ kind: 'blocks', blockSize: 120, slatsPerBlock: 3, lineWidth: 2 }, 2],
+    [{ kind: 'laps', exposure: 128, shadowWidth: 8 }, 8],
+    [{ kind: 'battens', spacing: 256, battenWidth: 64, shadowWidth: 8 }, 8],
+    [
+      {
+        kind: 'diamonds',
+        repeatWidth: 256,
+        repeatHeight: 256,
+        figureWidth: 40,
+        figureHeight: 64,
+      },
+      40,
+    ],
+    [
+      {
+        kind: 'bond',
+        stretcherModule: 400,
+        headersPerStretcher: 2,
+        courseHeight: 100,
+        jointWidth: 10,
+        courses: [
+          { units: ['stretcher', 'header'], shift: [] },
+          { units: ['stretcher', 'header'], shift: ['half-stretcher', 'half-header'] },
+        ],
+      },
+      10,
+    ],
   ]
 
-  it.each(motifs)('is the joint, seam, or slat line of %o', (motif, lineWidth) => {
-    expect(patternShape(motif).lineWidth).toBe(lineWidth)
-  })
+  it.each(motifs)(
+    'is the joint, seam, slat, shadow line, or small figure of %o',
+    (motif, lineWidth) => {
+      expect(patternShape(motif).lineWidth).toBe(lineWidth)
+    },
+  )
 })

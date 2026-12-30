@@ -1,4 +1,4 @@
-import { colorFromOkLab, type Color } from './color'
+import { colorFromHex, colorFromOkLab, type Color } from './color'
 
 /**
  * Linearly interpolate each OKLab component (L, a, b) between two colors and
@@ -12,6 +12,14 @@ export function mixColors(from: Color, to: Color, t: number): Color {
     a: from.oklab.a + (to.oklab.a - from.oklab.a) * t,
     b: from.oklab.b + (to.oklab.b - from.oklab.b) * t,
   })
+}
+
+const BLACK = colorFromHex('#000000')
+const SHADOW_BLACK_SHARE = 0.3
+
+/** The color of the shadow that a board or a batten in `color` throws. */
+export function shadowColor(color: Color): Color {
+  return mixColors(color, BLACK, SHADOW_BLACK_SHARE)
 }
 
 /** Euclidean distance between two colors in OKLab, a perceptual difference metric. */
