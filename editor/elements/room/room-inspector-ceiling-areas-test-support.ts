@@ -12,6 +12,7 @@ import { houseFloor, houseProject } from '../../../core/bay/bay-house-test-suppo
 import { GROUND_FLOOR_ID } from '../../../core/commands/testing/room-record-fixtures'
 import { L_WALLS, loopWalls } from '../../../core/scene/finish-region-ceiling-covers-test-support'
 import { cornersOnCeiling } from '../../../core/scene/finish-region-ceiling-covers'
+import { wall } from '../../../core/scene/outdoor-faces-test-support'
 import { turned } from '../../../core/scene/scope-faces-test-support'
 import type { EditorSession } from '../../../session'
 import { button } from '../../plan/room-finish-section-test-support'
@@ -67,6 +68,20 @@ export const threeWallRoom = (): Project =>
       west: { x: 1000, y: 3000 },
     }),
   )
+
+const plainWalls = (): Wall[] => [...plainRoom().floors[0]!.walls]
+
+/** The plain room around a smaller one, whose outer faces are 1500 by 1100 mm. */
+export const roomAroundARoom = (): Project =>
+  roomOf([
+    ...plainWalls(),
+    ...loopWalls({
+      innerSouth: { x: 2500, y: 2000 },
+      innerEast: { x: 3900, y: 2000 },
+      innerNorth: { x: 3900, y: 3000 },
+      innerWest: { x: 2500, y: 3000 },
+    }),
+  ])
 
 /** The inspector with the room selected and "An area" chosen for its ceiling. */
 export async function renderOnCeilingAreas(project: Project = plainRoom()) {
