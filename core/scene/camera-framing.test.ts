@@ -198,9 +198,9 @@ describe('sceneDepthRange', () => {
   const EYE_FOV_RADIANS = (50 * Math.PI) / 180
   const LARGE_DIAGONAL = 40000
   const SMALL_DIAGONAL = 5000
-  const eyeWithin = (diagonal: number, aspect: number) => ({
+  const eyeWithin = (diagonal: number, aspect: number, distance = STOP_DISTANCE) => ({
     position: fromCenter(diagonal, { x: 0, y: 0, z: 0 }),
-    clearance: { distance: STOP_DISTANCE, viewport: { aspect, fovRadians: EYE_FOV_RADIANS } },
+    clearance: { distance, viewport: { aspect, fovRadians: EYE_FOV_RADIANS } },
   })
 
   it('gives the planes of the box diagonal when no clearance is asked for', () => {
@@ -241,6 +241,28 @@ describe('sceneDepthRange', () => {
       expect((range?.near ?? Number.NaN) * cornerPerNear).toBeLessThan(STOP_DISTANCE)
     },
   )
+
+  // Half of an open leaf, 22 mm, stands past the jamb, and a step may end 1 mm too close.
+  it.each([0.5, 1, 2, 3])(
+    'does not cut open a door leaf that stands into the doorway, at aspect %s',
+    (aspect) => {
+      const range = sceneDepthRange(
+        boxWithDiagonal(LARGE_DIAGONAL),
+        eyeWithin(LARGE_DIAGONAL, aspect, 200),
+      )
+      const halfHeight = Math.tan(EYE_FOV_RADIANS / 2)
+      const cornerPerNear = Math.hypot(1, halfHeight, halfHeight * aspect)
+      expect((range?.near ?? Number.NaN) * cornerPerNear).toBeCloseTo(200 - 25, 6)
+    },
+  )
+
+  it('puts the near plane 121.1 mm from an eye that comes within 200 mm of a wall', () => {
+    const range = sceneDepthRange(
+      boxWithDiagonal(LARGE_DIAGONAL),
+      eyeWithin(LARGE_DIAGONAL, 2, 200),
+    )
+    expect(range?.near).toBeCloseTo(121.1, 1)
+  })
 })
 
 describe('sceneDepthRange from where the eye stands', () => {
