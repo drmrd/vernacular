@@ -31,8 +31,8 @@ function pathAt(from: PlanarPoint, degrees: number, segments: WallSegment[]): Pl
   })
 }
 
-describe('a walker who stands in a doorway of 457 mm in a wall of 114 mm', () => {
-  const DOOR = { width: 457 }
+describe('a walker who stands in a doorway of 357 mm in a wall of 114 mm', () => {
+  const DOOR = { width: 357 }
   const HALF_WALL_MM = 57
   const segments = wallWithDoors({ thickness: 2 * HALF_WALL_MM }, [DOOR])
 
@@ -57,9 +57,9 @@ describe('a walker who stands in a doorway of 457 mm in a wall of 114 mm', () =>
   )
 })
 
-describe('a walker who comes to a gap of 480 mm between a chimney stack and a wall', () => {
+describe('a walker who comes to a gap of 380 mm between a chimney stack and a wall', () => {
   const WALL_FACE_MM = 100
-  const STACK_MM = { from: WALL_FACE_MM + 480, to: WALL_FACE_MM + 480 + 610 }
+  const STACK_MM = { from: WALL_FACE_MM + 380, to: WALL_FACE_MM + 380 + 610 }
   const stack = sceneNode<ChimneySceneNode>({
     id: 'chimney:stack:f1',
     kind: 'chimney',

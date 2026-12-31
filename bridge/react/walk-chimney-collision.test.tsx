@@ -117,9 +117,9 @@ describe('walking around a stack that stands by a wall', () => {
 
   // A 300 mm gap is narrower than the walker, so the stack and the wall push against each other.
   it.each([
-    { into: 'the gap from the south', from: { x: 350, z: -1000 }, yaw: HEADING.north },
-    { into: 'the gap from the north', from: { x: 350, z: -5000 }, yaw: HEADING.south },
-    { into: 'the gap aslant', from: { x: 1350, z: -1445 }, yaw: -Math.atan(0.8) },
+    { into: 'the gap from the south', from: { x: STANDS_OFF_WALL, z: -1000 }, yaw: HEADING.north },
+    { into: 'the gap from the north', from: { x: STANDS_OFF_WALL, z: -5000 }, yaw: HEADING.south },
+    { into: 'the gap aslant', from: { x: STANDS_OFF_WALL + 1000, z: -1445 }, yaw: -Math.atan(0.8) },
     { into: 'the stack toward the wall', from: { x: 3000, z: -MIDDLE }, yaw: HEADING.west },
   ])('crosses neither the wall nor the stack when walking into $into', ({ from, yaw }) => {
     const gap = 300

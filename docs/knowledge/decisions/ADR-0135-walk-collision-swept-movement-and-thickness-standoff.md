@@ -5,9 +5,14 @@ type: decision
 tags: [architecture, three-dimensional, walk-mode, collision, camera, navigation, core, geometry]
 related: [decisions/ADR-0064-three-dimensional-camera-navigation]
 sourceFiles:
-  [core/scene/walk-collision.ts, core/scene/walk-camera.ts, core/registries/opening-kind.ts]
+  [
+    core/scene/walk-collision.ts,
+    core/scene/walk-wall-corners.ts,
+    core/scene/walk-camera.ts,
+    core/registries/opening-kind.ts,
+  ]
 status: current
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 # ADR-0135: Walk collision sweeps the move path and stands off the wall face
@@ -116,3 +121,19 @@ The walker is 500 mm wide everywhere. A step that would leave it more than 1 mm 
 of a solid, or newly nearer than 250 mm to the flat end of a wall at a doorway, is not taken. A
 walker that is already too close may take a step that brings it no deeper; that step is the push-out
 with the radius reduced by its present overlap.
+
+## Update (2026-12-31): a narrower walker, and drawn corners
+
+The walker is 400 mm wide everywhere, so the radius is 200 mm. This replaces the 500 mm and 250 mm of
+the update above. Closet and pantry doors of 16 and 18 inches are common in old houses, and the
+walker now fits through them. The rule for a step near a solid stays the same.
+
+Where two walls meet at an outside corner, their drawn faces run on past the junction until they
+touch. The round caps of the collision body do not reach that far, so at the corner of two 450 mm
+walls the eye of the wider walker came within 157 mm of the drawn wall, and the view cut the wall
+open. The parts of the drawn faces that reach past a junction now belong to the collision body, and
+the walker keeps the radius from them as well.
+
+One limit is accepted. The corner faces come from the walls alone and do not read the openings. When
+a door jamb stands exactly on the junction of two walls, up to 150 mm of floor beside the corner stay
+blocked, even with the door open.

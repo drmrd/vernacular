@@ -7,6 +7,7 @@ import {
   furnitureSegmentsForWalk,
   nodesOf,
   sceneGraphForFloor,
+  wallCornerSegmentsForWalk,
   type OpenParts,
   type WalkInput,
   type WalkState,
@@ -100,6 +101,7 @@ function useWalkCollisionInputs(): WalkCollisionInputs {
       solidSegments: [
         ...furnitureSegmentsForWalk(graph.furniture),
         ...chimneySegmentsForWalk(nodesOf(graph, chimneyKind)),
+        ...wallCornerSegmentsForWalk(graph.walls),
       ],
       radius: WALK_RADIUS_MM,
       floorElevationMm: walkFloorElevationMm(graph),

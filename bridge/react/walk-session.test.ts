@@ -118,7 +118,7 @@ describe('resumedWalkState', () => {
 })
 
 // A walker's radius, wide enough to matter and with no wall in reach in these steps.
-const WALK_RADIUS_MM = 250
+const WALK_RADIUS_MM = 200
 // One frame of a 60 Hz display, in seconds.
 const ONE_FRAME_SECONDS = 1 / 60
 

@@ -27,9 +27,9 @@ vi.mock('@react-three/fiber', () => ({
 
 const PANE = { width: 800, height: 400 }
 const WIDE_PANE = { width: 1200, height: 400 }
-/** 0.9 of the 250 mm a walker keeps from a wall, to the corner of a 50 degree view. */
-const WALK_NEAR_IN_PANE = 155.7
-const WALK_NEAR_IN_WIDE_PANE = 126.3
+/** 25 mm less than the 200 mm a walker keeps from a wall, to the corner of a 50 degree view. */
+const WALK_NEAR_IN_PANE = 121.1
+const WALK_NEAR_IN_WIDE_PANE = 98.2
 
 function boxTo(x: number, y: number, z: number): Bounds3 {
   return { min: { x: 0, y: 0, z: 0 }, max: { x, y, z } }

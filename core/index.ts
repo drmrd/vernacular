@@ -878,6 +878,7 @@ export {
   resolveWalkCollision,
   wallSegmentsForWalk,
 } from './scene/walk-collision'
+export { wallCornerSegmentsForWalk } from './scene/walk-wall-corners'
 export type { OpenParts, OpeningPartRef } from './scene/open-parts'
 export {
   keepOpenPartsOfTypes,

@@ -7,9 +7,11 @@ import {
   createEmptyProject,
   createFloor,
   createFurnitureInstance,
+  createOpening,
   createWall,
   type Chimney,
   type FurnitureInstance,
+  type Opening,
 } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import { createActiveFloorStore } from '../active-floor/active-floor-store'
@@ -30,7 +32,7 @@ export const UPPER = { id: 'upper', elevation: 3000 }
 const ROOM_MM = 6000
 const WALL_THICKNESS_MM = 200
 export const STACK_MM = 610
-export const WALKER_RADIUS_MM = 250
+export const WALKER_RADIUS_MM = 200
 export const PIECE_WIDTH_MM = 900
 export const PIECE_DEPTH_MM = 2000
 const FRAMES_PER_SECOND = 60
@@ -72,7 +74,20 @@ export function stackAt(x: number, baseFloorId = GROUND.id): Chimney {
   })
 }
 
-function room(floor: { id: string; elevation: number }) {
+/** An open door in the middle of the south wall of the ground floor. */
+const SOUTH_DOOR_ID = 'south-door'
+
+function southDoor(width: number): Opening {
+  return createOpening({
+    id: SOUTH_DOOR_ID,
+    type: 'single-swing-door',
+    hostWallId: `${GROUND.id}-wall-0`,
+    position: MIDDLE,
+    width,
+  })
+}
+
+function room(floor: { id: string; elevation: number }, wallThickness: number) {
   const corners = [
     { x: 0, y: 0 },
     { x: ROOM_MM, y: 0 },
@@ -82,7 +97,7 @@ function room(floor: { id: string; elevation: number }) {
   const walls = corners.map((corner, index) =>
     createWall(corner, corners[(index + 1) % corners.length] ?? corner, {
       id: `${floor.id}-wall-${index}`,
-      thickness: WALL_THICKNESS_MM,
+      thickness: wallThickness,
     }),
   )
   return createFloor(floor.id, { ...floor, walls })
@@ -99,15 +114,32 @@ export function pieceAt(x: number, height: number): FurnitureInstance {
   })
 }
 
+interface House {
+  chimneys?: Chimney[]
+  furniture?: FurnitureInstance[]
+  /** The width of an open door in the south wall of the ground floor; no door without it. */
+  openDoorWidth?: number
+  wallThickness?: number
+}
+
 /** A room on each of two floors, with the given stacks, and the furniture on each floor. */
-function house(chimneys: Chimney[], furniture: FurnitureInstance[]) {
+function house({
+  chimneys = [],
+  furniture = [],
+  openDoorWidth,
+  wallThickness = WALL_THICKNESS_MM,
+}: House) {
   const project = createEmptyProject({
     name: 'Invented house',
     units: 'metric',
     period: 'victorian',
     appVersion: '0.0.0',
   })
-  project.floors = [room(GROUND), room(UPPER)].map((floor) => ({ ...floor, furniture }))
+  const doors = openDoorWidth === undefined ? [] : [southDoor(openDoorWidth)]
+  project.floors = [
+    { ...room(GROUND, wallThickness), furniture, openings: doors },
+    { ...room(UPPER, wallThickness), furniture },
+  ]
   project.chimneys = chimneys
   return createEditorSession(project)
 }
@@ -135,17 +167,21 @@ export function walk(code: string, frames: number, frameSeconds = FRAME_S) {
   return path
 }
 
-interface Entry {
-  chimneys?: Chimney[]
-  furniture?: FurnitureInstance[]
+function openDoorsOf({ openDoorWidth }: House) {
+  return openPartsWith(
+    openDoorWidth === undefined ? {} : { [`opening:${SOUTH_DOOR_ID}`]: ['primary'] },
+  )
+}
+
+interface Entry extends House {
   floorId: string
   from: Spot
   yaw: number
 }
 
 /** Enters walk mode in the house, on one floor, at a spot and a heading. */
-export function enterWalk({ chimneys = [], furniture = [], floorId, from, yaw }: Entry) {
-  const session = house(chimneys, furniture)
+export function enterWalk({ floorId, from, yaw, ...built }: Entry) {
+  const session = house(built)
   const activeFloor = createActiveFloorStore(floorId)
   const sceneSession = createSceneSessionStore({ scope: 'floor' })
   const root = viewRootOnce(
@@ -172,7 +208,7 @@ export function enterWalk({ chimneys = [], furniture = [], floorId, from, yaw }:
       aimGuide={false}
       root={root}
       savedWalkPose={{ position: { ...from, y: WALK_EYE_HEIGHT_MM }, yaw, pitch: 0 }}
-      storedOpenDoorIds={openPartsWith({})}
+      storedOpenDoorIds={openDoorsOf(built)}
       onUserControl={vi.fn()}
       onWalkPose={vi.fn()}
       onOpenDoors={vi.fn()}

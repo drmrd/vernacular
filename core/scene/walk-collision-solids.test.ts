@@ -97,16 +97,16 @@ describe('chimneySegmentsForWalk', () => {
 describe('a walk step into a gap a little too narrow for the walker', () => {
   it('is taken when it ends no more than a millimeter too close to one side', () => {
     const along = (x: number) => ({ start: { x, z: 0 }, end: { x, z: 5000 } })
-    const eastSide = along(499.5)
+    const eastSide = along(399.5)
     const westSide = along(0)
 
     const end = sweepWalkCollision(
-      { x: 249.75, z: -100 },
-      { x: 249.75, z: 100 },
-      { segments: [westSide, eastSide], radius: 250 },
+      { x: 199.75, z: -100 },
+      { x: 199.75, z: 100 },
+      { segments: [westSide, eastSide], radius: 200 },
     )
 
-    expect(end.x).toBeCloseTo(249.5)
+    expect(end.x).toBeCloseTo(199.5)
     expect(end.z).toBeCloseTo(100)
   })
 })
@@ -133,12 +133,12 @@ describe('a walker who is already too close on both sides', () => {
     const wall = along(100)
 
     const end = sweepWalkCollision(
-      { x: 350, z: 0 },
-      { x: 350, z: 1000 },
-      { segments: [solidFace, wall], radius: 250 },
+      { x: 300, z: 0 },
+      { x: 300, z: 1000 },
+      { segments: [solidFace, wall], radius: 200 },
     )
 
-    expect(end.x).toBeCloseTo(350)
+    expect(end.x).toBeCloseTo(300)
     expect(end.z).toBeCloseTo(1000)
   })
   it('can walk from the middle of the gap past the end of a piece', () => {
@@ -147,11 +147,11 @@ describe('a walker who is already too close on both sides', () => {
     let walker = { x: 250, z: 0 }
     for (let sweep = 0; sweep < 60; sweep += 1) {
       const ahead = { x: walker.x, z: walker.z + 50 }
-      walker = sweepWalkCollision(walker, ahead, { segments, radius: 250 })
+      walker = sweepWalkCollision(walker, ahead, { segments, radius: 200 })
     }
 
     expect(walker.z).toBeGreaterThan(1250)
-    expect(walker.x).toBeCloseTo(350)
+    expect(walker.x).toBeCloseTo(300)
   })
 
   it.each([
@@ -164,7 +164,7 @@ describe('a walker who is already too close on both sides', () => {
     let walker = { x: 250, z: 0 }
     const path = Array.from({ length: 60 }, () => {
       const ahead = { x: walker.x + stride.x, z: walker.z + stride.z }
-      walker = sweepWalkCollision(walker, ahead, { segments: pieceBesideWall(), radius: 250 })
+      walker = sweepWalkCollision(walker, ahead, { segments: pieceBesideWall(), radius: 200 })
       return walker
     })
 
@@ -208,12 +208,12 @@ describe('a walker in a narrow gap that lies along no axis', () => {
     let walker = turned(250, 0)
     for (let sweep = 0; sweep < 60; sweep += 1) {
       const ahead = { x: walker.x + stride.x, z: walker.z + stride.z }
-      walker = sweepWalkCollision(walker, ahead, { segments, radius: 250 })
+      walker = sweepWalkCollision(walker, ahead, { segments, radius: 200 })
     }
 
     const alongGap = turned(0, 1)
     const acrossGap = turned(1, 0)
     expect(walker.x * alongGap.x + walker.z * alongGap.z).toBeGreaterThan(1250)
-    expect(walker.x * acrossGap.x + walker.z * acrossGap.z).toBeCloseTo(350)
+    expect(walker.x * acrossGap.x + walker.z * acrossGap.z).toBeCloseTo(300)
   })
 })

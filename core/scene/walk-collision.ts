@@ -242,7 +242,7 @@ export function sweepWalkCollision(
  * world -Z. See ADR-0139; mapping plan y to +Z instead would put the collision
  * field at the building's reflection across world z = 0.
  */
-function planPointToPlanar(point: Point): PlanarPoint {
+export function planPointToPlanar(point: Point): PlanarPoint {
   const world = planToWorld(point, 0)
   return { x: world.x, z: world.z }
 }

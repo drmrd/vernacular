@@ -11,7 +11,7 @@ import {
 } from './walk-collision'
 import { walk } from './walk-through-a-thick-wall-door-test-support'
 
-const RADIUS_MM = 250
+const RADIUS_MM = 200
 
 /** The two x values of each segment on the south wall line, west end first. Plan y is world -z. */
 function southSpans(segments: readonly WallSegment[]): number[][] {

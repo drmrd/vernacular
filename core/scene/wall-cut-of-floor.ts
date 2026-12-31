@@ -4,7 +4,7 @@ import { pathEnd, pathStart } from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import { edgeCarriesWall } from '../topology/opening-edge'
 import { cutWalls, type WallCut } from '../topology/wall-cut'
-import { buildWallGraph } from '../topology/wall-graph'
+import { buildWallGraph, type PlanarGraph } from '../topology/wall-graph'
 import { effectiveWallThickness } from './construction-profile'
 import { openingPlanEnds } from './opening-span-ends'
 import type { OpeningSceneNode, SceneGraph, WallSceneNode } from './scene-graph'
@@ -48,14 +48,11 @@ export function openingSpansAlong(
     })
 }
 
-/**
- * The cut of the walls of one floor, with thickness from the construction profile, open
- * stretches of bays, and overlapping walls as on the plan.
- */
-export function cutWallsOfFloor(
-  walls: readonly WallSceneNode[],
-  openings: readonly OpeningSceneNode[],
-): WallCut {
+/** The wall graph of one floor, and for each of its edges the thickness from the construction profile. */
+export function floorWallGraph(walls: readonly WallSceneNode[]): {
+  graph: PlanarGraph
+  thicknessByEdge: number[]
+} {
   const graph = buildWallGraph(
     walls.map((wall) => ({
       id: rawWallId(wall),
@@ -66,6 +63,21 @@ export function cutWallsOfFloor(
     })),
   )
   const thickness = new Map(walls.map((wall) => [rawWallId(wall), effectiveWallThickness(wall)]))
+  return {
+    graph,
+    thicknessByEdge: graph.edges.map((edge) => thickness.get(edge.wallId) as number),
+  }
+}
+
+/**
+ * The cut of the walls of one floor, with thickness from the construction profile, open
+ * stretches of bays, and overlapping walls as on the plan.
+ */
+export function cutWallsOfFloor(
+  walls: readonly WallSceneNode[],
+  openings: readonly OpeningSceneNode[],
+): WallCut {
+  const { graph, thicknessByEdge } = floorWallGraph(walls)
   const runs = graph.edges.map((edge) => ({
     ...edge,
     start: graph.vertices[edge.a] as Point,
@@ -73,7 +85,7 @@ export function cutWallsOfFloor(
   }))
   return cutWalls({
     graph,
-    thicknessByEdge: runs.map((run) => thickness.get(run.wallId) as number),
+    thicknessByEdge,
     gapsByEdge: runs.map((run) => openingSpansAlong(run, openings)),
   })
 }

@@ -10,7 +10,7 @@ import {
   type WallSegment,
 } from './walk-collision'
 
-export const RADIUS_MM = 250
+export const RADIUS_MM = 200
 export const WALL_LENGTH_MM = 6000
 export const MIDDLE_MM = 3000
 const EYE_HEIGHT_MM = 1700

@@ -22,7 +22,7 @@ export const VIEWPORT = {
 const DRAG_START = { x: 100, y: 400 }
 const PRIMARY_BUTTON = 0
 const POINTER_ID = 1
-const WALK_RADIUS_MM = 250
+const WALK_RADIUS_MM = 200
 
 const releases: Array<() => void> = []
 
