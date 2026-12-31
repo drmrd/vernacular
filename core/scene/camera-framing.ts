@@ -15,8 +15,10 @@ export interface CameraPose {
 const NEAR_FRACTION = 0.01
 const FAR_MULTIPLE = 4
 const DEFAULT_DIAGONAL = 10000
-/** The part of the eye's clearance that the corner of the near plane may use; the rest is spare. */
-const NEAR_CLEARANCE_FRACTION = 0.9
+/** Spare between the near plane's corner and the clearance. An open door leaf stands half its
+ *  thickness (22 mm) into the doorway and a step may end 1 mm inside the walker's radius; neither
+ *  grows with the radius. */
+const NEAR_SPARE_MM = 25
 /** Backs the camera off ~10% beyond the exact fit so the model has a thin border
  *  rather than touching the frustum edge. Kept small so the model still fills the
  *  pane (a larger margin would leave it tiny). */
@@ -143,7 +145,7 @@ export function sceneDepthRange(
 function nearPlaneWithin({ distance, viewport }: EyeClearance): number {
   const halfHeight = Math.tan(viewport.fovRadians / 2)
   const cornerPerNear = Math.hypot(1, halfHeight, halfHeight * viewport.aspect)
-  return (NEAR_CLEARANCE_FRACTION * distance) / cornerPerNear
+  return (distance - NEAR_SPARE_MM) / cornerPerNear
 }
 
 /** The pose with its near and far planes taken from `depthBounds` and the place of the pose,
