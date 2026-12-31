@@ -41,7 +41,7 @@ sourceFiles:
   - core/scene/walk-collision.ts
   - engine/scene/wall-builder.ts
 status: current
-updated: 2026-12-26
+updated: 2026-12-31
 ---
 
 # ADR-0320: An opening keeps its place when its wall changes, and a wall is solid where it is drawn
@@ -161,10 +161,10 @@ what the consequences below say about the room outline at a slight bend and abou
     selection rectangle drawn around the shorter wall still selects it. The Door and Window tools,
     the face picker of the plan, and the selection rectangle use the same body.
 11. **A wall is square at a doorway for the walker.** The collision body ends flat at each jamb, and
-    the walker keeps its own radius from it. The wall's own two ends keep the round cap of today. A
-    doorway narrower than the walker, which is 500 mm wide, stays shut to it in a wall of any
-    thickness. A step that would end too near a jamb is not taken. The same width holds for every
-    other gap between solids; see ADR-0135.
+    the walker keeps its own radius from it. The wall's own two ends keep the round cap of today, and
+    the drawn corner where two walls meet counts as well. A doorway narrower than the walker, which is
+    400 mm wide, stays shut to it in a wall of any thickness. A step that would end too near a jamb is
+    not taken. The same width holds for every other gap between solids; see ADR-0135.
 
 The rules store nothing new, so the file format and the schema revision do not change.
 
@@ -208,7 +208,7 @@ The rules store nothing new, so the file format and the schema revision do not c
 - A free end of a thick wall catches a click up to half its thickness past the end.
 - A rounded cap on the end of a thick wall that stands beside a doorway of another wall can still
   narrow that doorway for the walker.
-- A gap between the free ends of two walls in one line needs 500 mm plus the wall thickness.
+- A gap between the free ends of two walls in one line needs 400 mm plus the wall thickness.
 - At a slight bend between a thick and a thin wall the room outline still runs diagonally from one face
   to the other, as before, while the walls show a step.
 - Where a thin wall ends on the near face of a thick one at a sharp corner, the room outline stays

@@ -42,7 +42,7 @@ sourceFiles:
     storage/assets/user-source.ts,
   ]
 status: current
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 # ADR-0322: How the 3D view draws gable walls, upper porches, rigged models, and its camera
@@ -110,8 +110,9 @@ mistakes, but some could not be corrected without deciding what the right pictur
    drawn frame it reaches past the model from where the camera stands. A model that shrinks far from
    a steered camera stays in the picture, also when the user then zooms out or orbits.
 8. In a walk the near plane also stays closer than the walker's stop distance, measured to the
-   corner of the picture and with a tenth to spare. It is not a fixed small number: a near plane of
-   a few centimeters in front of a large lot would make distant faces flicker.
+   corner of the picture and with 25 mm to spare, because an open leaf stands 22 mm into its doorway.
+   It is not a fixed small number: a near plane of a few centimeters in front of a large lot would
+   make distant faces flicker.
 
 ### Finishes, models, and the outline
 
