@@ -7,7 +7,7 @@ import {
   walkToDoor,
 } from './journeys/close-openings-support'
 import { gotoEditor, selectors } from './journeys/support'
-import { makeWallThick } from './journeys/thick-walls'
+import { inspectorField, makeWallThick } from './journeys/thick-walls'
 import { frameReader } from './frame-pixels'
 import { waitForLiveViewReady } from './live-pane'
 import { chooseDrafting } from './live-pane-frames'
@@ -15,7 +15,8 @@ import { logReading, settledSceneCanvas, stableFrame } from './scene-helpers'
 
 // A walker in the live 3D preview opens the door in a wall two feet thick and walks through it. The
 // walk ends in front of the south wall of the room, at the same place and with the same view as in
-// a house whose walls are thin. A walker who stays in the doorway sees that wall from afar.
+// a house whose walls are thin. A walker who stays in the doorway sees that wall from afar. The
+// same holds for a closet door a foot and a half wide, which leaves the walker little room.
 //
 // Runs only in the GPU `scene-webgl` Playwright project and self-skips without WebGPU.
 
@@ -30,6 +31,8 @@ const ROOM_CORNERS = [
 const DOOR_AT = { x: 340, y: 160 }
 const WINDOW_AT = { x: 340, y: 400 }
 const ON_THE_NORTH_WALL = { x: 240, y: 160 }
+// A foot and a half (457 mm), a common width for the closet door of an old house.
+const NARROW_DOOR_FEET = 1.5
 
 const WALKED_ON_FRACTION = 0.05
 const READING_DIGITS = 3
@@ -47,9 +50,18 @@ async function drawHouse(page: Page): Promise<void> {
   await expect(page.getByRole('option', { name: / wide$/ })).toHaveCount(2)
 }
 
-async function keepTheWallsThin(): Promise<void> {}
+async function keepTheHouseAsDrawn(): Promise<void> {}
 
 const thickenTheNorthWall = (page: Page) => makeWallThick(page, ON_THE_NORTH_WALL)
+
+async function narrowTheDoor(page: Page): Promise<void> {
+  await selectors.selectTool(page).click()
+  await selectors.planCanvas(page).click({ position: DOOR_AT })
+  const width = inspectorField(page, 'Width')
+  await width.fill(String(NARROW_DOOR_FEET))
+  await width.press('Enter')
+  await expect(width).toHaveValue(String(NARROW_DOOR_FEET))
+}
 
 interface Walk {
   readonly atTheShutDoor: Buffer
@@ -81,31 +93,57 @@ async function walkThroughTheDoor(
   return { atTheShutDoor, atTheEnd }
 }
 
-test('a walker opens the door in a thick wall and walks through it to the far wall', async ({
-  browser,
-  page,
-}) => {
-  test.setTimeout(TWO_WALKS_TIMEOUT_MS)
-  await page.goto('/')
-  const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
-  test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
-  const thin = await walkThroughTheDoor(browser, keepTheWallsThin)
-  const thick = await walkThroughTheDoor(browser, thickenTheNorthWall)
-
-  await expectSameView(page, 'the end of the walk through a thin and through a thick wall', {
-    first: thin.atTheEnd,
-    second: thick.atTheEnd,
-  })
-
+// The walk went on past the door: its last view is not the one at the shut door.
+async function expectWalkedOn(page: Page, { atTheShutDoor, atTheEnd }: Walk): Promise<void> {
   const reader = frameReader(page)
   const { changedFraction } = await reader.difference(
-    thick.atTheShutDoor,
-    thick.atTheEnd,
-    await reader.whole(thick.atTheShutDoor),
+    atTheShutDoor,
+    atTheEnd,
+    await reader.whole(atTheShutDoor),
   )
   logReading(
     'the view at the shut door against the one at the end of the walk',
     `changed ${changedFraction.toFixed(READING_DIGITS)} (floor ${WALKED_ON_FRACTION})`,
   )
   expect(changedFraction).toBeGreaterThan(WALKED_ON_FRACTION)
+}
+
+async function skipWithoutWebGpu(page: Page): Promise<void> {
+  await page.goto('/')
+  const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
+  test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
+}
+
+test('a walker opens the door in a thick wall and walks through it to the far wall', async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(TWO_WALKS_TIMEOUT_MS)
+  await skipWithoutWebGpu(page)
+  const thin = await walkThroughTheDoor(browser, keepTheHouseAsDrawn)
+  const thick = await walkThroughTheDoor(browser, thickenTheNorthWall)
+
+  await expectSameView(page, 'the end of the walk through a thin and through a thick wall', {
+    first: thin.atTheEnd,
+    second: thick.atTheEnd,
+  })
+  await expectWalkedOn(page, thick)
+})
+
+test('a walker opens a narrow closet door and walks through it to the far wall', async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(TWO_WALKS_TIMEOUT_MS)
+  await skipWithoutWebGpu(page)
+  const usual = await walkThroughTheDoor(browser, keepTheHouseAsDrawn)
+  const narrow = await walkThroughTheDoor(browser, narrowTheDoor)
+
+  await expectWalkedOn(page, narrow)
+  // A walker who sticks in the open doorway has another view than at the shut door as well, so the
+  // walk must also end where it does behind a door of the usual width.
+  await expectSameView(page, 'the end of the walk through a usual and through a narrow door', {
+    first: usual.atTheEnd,
+    second: narrow.atTheEnd,
+  })
 })
