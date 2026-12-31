@@ -14,9 +14,9 @@ import type { WallSceneNode } from './scene-graph'
 import { sceneNode } from './scene-node-test-support'
 import { sweepWalkCollision } from './walk-collision'
 
-const RADIUS_MM = 250
+const RADII_MM = [250, 200]
 /** A step may end up to 1 mm too close to a wall, so that a walker in a gap does not stick. */
-const NEAREST_MM = RADIUS_MM - 1
+const OVERLAP_MM = 1
 const STEP_MM = 50
 const STEPS = 60
 const START_MM = 1800
@@ -83,13 +83,20 @@ function distanceToDrawnWalls(walls: readonly WallSceneNode[]): (at: PlanarPoint
   }
 }
 
+interface Walk {
+  walls: readonly WallSceneNode[]
+  radius: number
+  from: PlanarPoint
+  degrees: number
+}
+
 /** Where a walker stands after each step who keeps one heading from `from`. */
-function walk(walls: readonly WallSceneNode[], from: PlanarPoint, degrees: number): PlanarPoint[] {
+function walk({ walls, radius, from, degrees }: Walk): PlanarPoint[] {
   const segments = [...wallCornerSegmentsForWalk(walls), ...wallSegmentsForWalk(walls, [])]
   let walker = from
   return Array.from({ length: STEPS }, () => {
     const target = ahead(walker, degrees, STEP_MM)
-    walker = sweepWalkCollision(walker, target, { segments, radius: RADIUS_MM })
+    walker = sweepWalkCollision(walker, target, { segments, radius })
     return walker
   })
 }
@@ -111,52 +118,68 @@ const corners: Corner[] = [
   { ...THICK_CORNER, drawn: ['from', 'to'] },
 ]
 
-describe('walking toward the corner that two walls draw', () => {
-  it.each(corners)(
-    'keeps the walker at their radius from walls of $first and $second mm at $degrees degrees, drawn $drawn.0 and $drawn.1 it',
-    (corner) => {
-      const walls = wallsThatMeet(corner)
-      const distance = distanceToDrawnWalls(walls)
-      const starts = Array.from({ length: 36 }, (_, i) => i * 10)
-        .map((bearing) => ({ bearing, from: ahead({ x: 0, z: 0 }, bearing, START_MM) }))
-        .filter(({ from }) => distance(from) >= RADIUS_MM)
+describe.each(RADII_MM)(
+  'walking with a radius of %s mm toward the corner of two walls',
+  (radius) => {
+    it.each(corners)(
+      'keeps the walker at their radius from walls of $first and $second mm at $degrees degrees, drawn $drawn.0 and $drawn.1 it',
+      (corner) => {
+        const walls = wallsThatMeet(corner)
+        const distance = distanceToDrawnWalls(walls)
+        const starts = Array.from({ length: 36 }, (_, i) => i * 10)
+          .map((bearing) => ({ bearing, from: ahead({ x: 0, z: 0 }, bearing, START_MM) }))
+          .filter(({ from }) => distance(from) >= radius)
 
-      const closest = starts.map(({ bearing, from }) =>
-        Math.min(...walk(walls, from, bearing + 180).map(distance)),
-      )
+        const closest = starts.map(({ bearing, from }) =>
+          Math.min(...walk({ walls, radius, from, degrees: bearing + 180 }).map(distance)),
+        )
 
-      expect(closest.length).toBeGreaterThan(20)
-      expect(Math.min(...closest)).toBeGreaterThanOrEqual(NEAREST_MM)
-    },
-  )
-})
+        expect(closest.length).toBeGreaterThan(20)
+        expect(Math.min(...closest)).toBeGreaterThanOrEqual(radius - OVERLAP_MM)
+      },
+    )
+  },
+)
 
-describe('walking around the outside of a corner of 450 mm walls', () => {
-  const walls = wallsThatMeet(THICK_CORNER)
-  /** The walls lie toward world +x and -z, so their outside corner is at -x and +z. */
-  const drawnCorner: PlanarPoint = { x: -225, z: 225 }
-  const besideTheFace = drawnCorner.z + RADIUS_MM
+describe.each(RADII_MM)(
+  'walking with a radius of %s mm around a corner of 450 mm walls',
+  (radius) => {
+    const walls = wallsThatMeet(THICK_CORNER)
+    /** The walls lie toward world +x and -z, so their outside corner is at -x and +z. */
+    const drawnCorner: PlanarPoint = { x: -225, z: 225 }
+    const besideTheFace = drawnCorner.z + radius
 
-  it('lets the walker come as near to the corner as to a wall face', () => {
-    const path = walk(walls, ahead(drawnCorner, 135, START_MM), 135 + 180)
+    it('lets the walker come as near to the corner as to a wall face', () => {
+      const path = walk({
+        walls,
+        radius,
+        from: ahead(drawnCorner, 135, START_MM),
+        degrees: 135 + 180,
+      })
 
-    const closest = Math.min(...path.map(distanceToDrawnWalls(walls)))
+      const closest = Math.min(...path.map(distanceToDrawnWalls(walls)))
 
-    expect(closest).toBeLessThanOrEqual(RADIUS_MM + 1)
-  })
+      expect(closest).toBeLessThanOrEqual(radius + 1)
+    })
 
-  it.each([0, 10])('slides the walker onto the wall face, aimed %s degrees into it', (into) => {
-    const path = walk(walls, { x: -1500, z: besideTheFace }, -into)
+    it.each([0, 10])('slides the walker onto the wall face, aimed %s degrees into it', (into) => {
+      const path = walk({
+        walls,
+        radius,
+        from: { x: drawnCorner.x - 1000, z: besideTheFace },
+        degrees: -into,
+      })
 
-    expect(path.at(-1)!.x).toBeGreaterThan(drawnCorner.x + 500)
-  })
+      expect(path.at(-1)!.x).toBeGreaterThan(drawnCorner.x + 500)
+    })
 
-  it.each([0, 10])('slides the walker off the wall face, aimed %s degrees into it', (into) => {
-    const path = walk(walls, { x: 1500, z: besideTheFace }, 180 + into)
+    it.each([0, 10])('slides the walker off the wall face, aimed %s degrees into it', (into) => {
+      const path = walk({ walls, radius, from: { x: 1500, z: besideTheFace }, degrees: 180 + into })
 
-    expect(path.at(-1)!.x).toBeLessThan(drawnCorner.x - 500)
-  })
-})
+      expect(path.at(-1)!.x).toBeLessThan(drawnCorner.x - 500)
+    })
+  },
+)
 
 describe('walls that draw no corner past the place where they meet', () => {
   const east: Point = { x: 3000, y: 0 }

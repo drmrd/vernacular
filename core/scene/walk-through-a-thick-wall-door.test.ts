@@ -44,11 +44,12 @@ function expectAt(point: PlanarPoint, x: number, z: number): void {
   expect(point.z).toBeCloseTo(z, 3)
 }
 
-const throughEach = [WALL_450, WALL_600].flatMap((build) =>
-  [610, 813, 864].flatMap((width) =>
-    [30, 60, 120].map((fps) => ({ thickness: build.thickness, width, fps })),
+const throughEach = [
+  ...[WALL_450, WALL_600].flatMap(({ thickness }) =>
+    [610, 813, 864].map((width) => ({ thickness, width })),
   ),
-)
+  ...[PARTITION, WALL_450].map(({ thickness }) => ({ thickness, width: 457 })),
+].flatMap((door) => [30, 60, 120].map((fps) => ({ ...door, fps })))
 
 describe('walking through an open door in a thick wall', () => {
   it.each(throughEach)(
@@ -173,14 +174,14 @@ describe('far from an open door', () => {
     return { open: endWith('open'), shut: endWith('shut') }
   }
 
-  it('leaves the walk between a sofa and the wall as it is, in a gap of 499 mm', () => {
-    const { open, shut } = endsAlongAGapOf(499)
+  it('leaves the walk between a sofa and the wall as it is, in a gap of 399 mm', () => {
+    const { open, shut } = endsAlongAGapOf(399)
 
     expect(open.x).toBeGreaterThan(5000)
     expectAt(open, shut.x, shut.z)
   })
 
-  it.each([480, 450])(
+  it.each([380, 350])(
     'stops the walker before the sofa as it is, at a gap of %s mm that is too narrow',
     (gap) => {
       const { open, shut } = endsAlongAGapOf(gap)
@@ -209,7 +210,7 @@ const WALLS = [PARTITION, WALL_450, WALL_600]
 const RATES = [20, 30, 60, 120]
 
 const narrow = WALLS.flatMap((build) =>
-  [400, 457, 480].flatMap((width) =>
+  [300, 357, 380].flatMap((width) =>
     RATES.flatMap((fps) => [0, 50].map((off) => ({ thickness: build.thickness, width, fps, off }))),
   ),
 )
@@ -230,9 +231,9 @@ describe('a doorway narrower than the walker', () => {
   )
 
   it.each(WALLS.flatMap(({ thickness }) => RATES.map((fps) => ({ thickness, fps }))))(
-    'no longer stops them at 500 mm, in $thickness mm at $fps fps',
+    'no longer stops them at 400 mm, in $thickness mm at $fps fps',
     ({ thickness, fps }) => {
-      const segments = wallWithDoors({ thickness }, [{ width: 500 }])
+      const segments = wallWithDoors({ thickness }, [{ width: 400 }])
 
       expectAt(lastOf(walk(segments, before(MIDDLE_MM, fps))), MIDDLE_MM, PAST_THE_WALL_Z_MM)
     },
@@ -242,7 +243,7 @@ describe('a doorway narrower than the walker', () => {
     { key: 'forward', side: -1 },
     { key: 'back', side: 1 },
   ])('lets a walker who stands in it walk $key out of it', ({ key, side }) => {
-    const segments = wallWithDoors(WALL_600, [{ width: 480 }])
+    const segments = wallWithDoors(WALL_600, [{ width: 380 }])
 
     const path = walk(segments, { from: { x: MIDDLE_MM, z: 0 }, key, seconds: 1 })
 
