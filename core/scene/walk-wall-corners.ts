@@ -4,9 +4,8 @@ import type { Point } from '../model/types'
 import { isPointFootprint, squareFootprint, type WallFootprint } from '../topology/wall-footprint'
 import type { GraphEdge, PlanarGraph } from '../topology/wall-graph'
 import { wallJunctions } from '../topology/wall-junctions'
-import { planToWorld } from './plan-to-world'
 import type { WallSceneNode } from './scene-graph'
-import type { PlanarPoint, WallSegment } from './walk-collision'
+import { planPointToPlanar, type WallSegment } from './walk-collision'
 import { floorWallGraph } from './wall-cut-of-floor'
 
 /** The corners of a wall as drawn, and as they are when the wall ends square at each junction. */
@@ -26,7 +25,7 @@ interface WallCorners {
 export function wallCornerSegmentsForWalk(walls: readonly WallSceneNode[]): readonly WallSegment[] {
   const { graph, thicknessByEdge } = floorWallGraph(walls)
   return wallJunctions(graph, thicknessByEdge).footprints.flatMap((drawn, index) => {
-    // A wall that is one point draws no face and has no direction.
+    // A buried wall, or a piece too short to draw, has no face.
     if (isPointFootprint(drawn)) return []
     const edge = graph.edges[index] as GraphEdge
     const square = squareFootprint(graph, edge, thicknessByEdge[index] as number)
@@ -52,11 +51,6 @@ function facesPastJunctions({ drawn, square }: WallCorners, along: Point): WallS
 function facePastJunction(square: Point, drawn: Point, outward: Point): WallSegment[] {
   const reach = dot(subtract(drawn, square), outward)
   return reach > LENGTH_TOLERANCE_MM
-    ? [{ start: toPlanarPoint(square), end: toPlanarPoint(drawn) }]
+    ? [{ start: planPointToPlanar(square), end: planPointToPlanar(drawn) }]
     : []
-}
-
-function toPlanarPoint(point: Point): PlanarPoint {
-  const { x, z } = planToWorld(point, 0)
-  return { x, z }
 }
