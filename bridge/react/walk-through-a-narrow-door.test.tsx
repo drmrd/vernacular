@@ -16,6 +16,8 @@ vi.mock('@react-three/fiber', async () =>
 afterEach(leaveWalk)
 
 const START_MM = 1500
+/** Doors of 16 and 18 inches, common for the closets of old houses. */
+const CLOSET_DOORS = [406, 457]
 const WALLS_AND_HEADINGS = [114, 450].flatMap((wall) => [
   { wall, heading: 'straight on', degrees: 0 },
   { wall, heading: 'at a slant', degrees: 20 },
@@ -30,10 +32,10 @@ function walkAtTheDoor(door: number, wall: number, degrees: number): Spot[] {
 }
 
 describe('walking at a narrow open door', () => {
-  it.each(WALLS_AND_HEADINGS)(
-    'goes through a door of 457 mm in a $wall mm wall, walking $heading',
-    ({ wall, degrees }) => {
-      const end = walkAtTheDoor(457, wall, degrees).at(-1)!
+  it.each(CLOSET_DOORS.flatMap((door) => WALLS_AND_HEADINGS.map((way) => ({ door, ...way }))))(
+    'goes through a door of $door mm in a $wall mm wall, walking $heading',
+    ({ door, wall, degrees }) => {
+      const end = walkAtTheDoor(door, wall, degrees).at(-1)!
 
       expect(end.z).toBeLessThan(-wall / 2 - 1000)
     },
