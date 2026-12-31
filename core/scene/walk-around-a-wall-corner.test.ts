@@ -41,19 +41,29 @@ function wallBetween(start: Point, end: Point, thickness = 450): WallSceneNode {
   })
 }
 
+/** Which way a wall is drawn: it starts at the corner, or it ends there. */
+type Direction = 'from' | 'to'
+
 interface Corner {
   first: number
   second: number
   degrees: number
+  drawn: readonly [Direction, Direction]
 }
 
-/** Two walls from the origin: the first along plan x, the second `degrees` away from it. */
-function wallsThatMeet({ first, second, degrees }: Corner): WallSceneNode[] {
+function wallAtOrigin(farEnd: Point, thickness: number, drawn: Direction): WallSceneNode {
+  return drawn === 'from'
+    ? wallBetween(ORIGIN, farEnd, thickness)
+    : wallBetween(farEnd, ORIGIN, thickness)
+}
+
+/** Two walls that meet at the origin: the first along plan x, the second `degrees` from it. */
+function wallsThatMeet({ first, second, degrees, drawn }: Corner): WallSceneNode[] {
   const turn = radians(degrees)
   const farEnd = { x: WALL_LENGTH_MM * Math.cos(turn), y: WALL_LENGTH_MM * Math.sin(turn) }
   return [
-    wallBetween(ORIGIN, { x: WALL_LENGTH_MM, y: 0 }, first),
-    wallBetween(ORIGIN, farEnd, second),
+    wallAtOrigin({ x: WALL_LENGTH_MM, y: 0 }, first, drawn[0]),
+    wallAtOrigin(farEnd, second, drawn[1]),
   ]
 }
 
@@ -84,16 +94,26 @@ function walk(walls: readonly WallSceneNode[], from: PlanarPoint, degrees: numbe
   })
 }
 
+const THICK_CORNER: Corner = { first: 450, second: 450, degrees: 90, drawn: ['from', 'from'] }
+
 const corners: Corner[] = [
   ...[114, 450, 600].flatMap((thickness) =>
-    [60, 90].map((degrees) => ({ first: thickness, second: thickness, degrees })),
+    [60, 90].map((degrees) => ({
+      ...THICK_CORNER,
+      first: thickness,
+      second: thickness,
+      degrees,
+    })),
   ),
-  { first: 450, second: 114, degrees: 90 },
+  { ...THICK_CORNER, second: 114 },
+  { ...THICK_CORNER, drawn: ['to', 'to'] },
+  { ...THICK_CORNER, drawn: ['to', 'from'] },
+  { ...THICK_CORNER, drawn: ['from', 'to'] },
 ]
 
 describe('walking toward the corner that two walls draw', () => {
   it.each(corners)(
-    'keeps the walker at their radius from walls of $first and $second mm at $degrees degrees',
+    'keeps the walker at their radius from walls of $first and $second mm at $degrees degrees, drawn $drawn.0 and $drawn.1 it',
     (corner) => {
       const walls = wallsThatMeet(corner)
       const distance = distanceToDrawnWalls(walls)
@@ -112,7 +132,7 @@ describe('walking toward the corner that two walls draw', () => {
 })
 
 describe('walking around the outside of a corner of 450 mm walls', () => {
-  const walls = wallsThatMeet({ first: 450, second: 450, degrees: 90 })
+  const walls = wallsThatMeet(THICK_CORNER)
   /** The walls lie toward world +x and -z, so their outside corner is at -x and +z. */
   const drawnCorner: PlanarPoint = { x: -225, z: 225 }
   const besideTheFace = drawnCorner.z + RADIUS_MM
@@ -149,6 +169,14 @@ describe('walls that draw no corner past the place where they meet', () => {
     { name: 'two walls in line', walls: [wallBetween(west, ORIGIN), wallBetween(ORIGIN, east)] },
     { name: 'a T', walls: [wallBetween(west, east), wallBetween(ORIGIN, north)] },
     { name: 'an X', walls: [wallBetween(west, east), wallBetween(south, north)] },
+    {
+      name: 'a piece too short to draw',
+      walls: [
+        wallBetween(south, north, 600),
+        wallBetween({ x: 100, y: -3000 }, { x: 100, y: 3000 }, 114),
+        wallBetween(ORIGIN, { x: 100, y: 0 }, 114),
+      ],
+    },
   ])('add nothing for a walker to keep away from: $name', ({ walls }) => {
     expect(wallCornerSegmentsForWalk(walls)).toEqual([])
   })
