@@ -47,9 +47,10 @@ const INTERACT_KEY = 'KeyE'
 export const FLOOR_DATUM_MM = 0
 
 // The walker's horizontal collision radius, in millimeters: how far the eye stays
-// clear of any wall. About half a person's shoulder width, wide enough to keep the
-// camera off the wall surface yet narrow enough to step through a doorway.
-export const WALK_RADIUS_MM = 250
+// clear of any wall. The walker is 400 mm wide, so the narrow closet and pantry
+// doors of old houses (16 and 18 in) let it through. The near plane of the camera
+// follows this radius (scene-depth-range.tsx).
+export const WALK_RADIUS_MM = 200
 
 // The reset key: clears every opened opening so they animate shut.
 const RESET_KEY = 'KeyR'
