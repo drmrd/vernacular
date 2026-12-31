@@ -11,6 +11,46 @@ Starting in Phase 0e, this file is maintained automatically by
 `release-please` from Conventional Commit messages. Until then, entries
 are added by hand and intentionally coarse-grained (one bullet per phase).
 
+## [0.6.1](https://github.com/drmrd/vernacular/compare/v0.6.0...v0.6.1) (2026-12-31)
+
+
+### Features
+
+* let the walker pass doors from 400 mm wide ([e41032f](https://github.com/drmrd/vernacular/commit/e41032fc14a092d466b41ee96d65dbe88648d5f7))
+* let the walker pass narrow doors and keep clear of thick corners ([65ab6ab](https://github.com/drmrd/vernacular/commit/65ab6ab016c6a345f1e4492e6357b39d84a0b19b))
+
+
+### Bug fixes
+
+* give the walk the drawn wall faces that reach past a corner ([1351ce5](https://github.com/drmrd/vernacular/commit/1351ce50044b834d4399d888b43c073a8bd60dd6))
+* keep a fixed spare between the near plane of a walk and the nearest wall ([e0daaf0](https://github.com/drmrd/vernacular/commit/e0daaf06d94c6b13948e361021c426ce2a4cb05d))
+* stop a walk at the corner that two walls draw ([167e73e](https://github.com/drmrd/vernacular/commit/167e73e0eaaf20bb94eb9b49981cfd94f6753718))
+
+
+### Refactoring
+
+* keep the depth range of a walk as it is ([efa534f](https://github.com/drmrd/vernacular/commit/efa534f146fea221ad98b695d152b1949e4c9cee))
+* keep the solids of a walk as they are ([9551494](https://github.com/drmrd/vernacular/commit/95514942630f559255c4068712d4968498956b08))
+* keep the width of the walker in one place ([68b40d9](https://github.com/drmrd/vernacular/commit/68b40d9346007cffe805f8ee4fa490a649a9506c))
+* turn plan points into walk points in one place ([fa20806](https://github.com/drmrd/vernacular/commit/fa20806ea653950cc5bd9c7cafe6ac530501b871))
+
+
+### Documentation
+
+* record the narrower walker and the drawn corners ([870c110](https://github.com/drmrd/vernacular/commit/870c1103190b68e0f6ebf9c68612eb572b9c2096))
+
+
+### Tests
+
+* cover walls that end at a corner and a wall piece too short to draw ([7fcb810](https://github.com/drmrd/vernacular/commit/7fcb8108f566c2ebbe9e4c6e02eb51c6a1c14767))
+* **e2e:** say where the walk through a thick wall runs ([03f9478](https://github.com/drmrd/vernacular/commit/03f947860b5706ac51e5044ec9de159ef514c834))
+* **e2e:** walk through a narrow closet door ([ac28a37](https://github.com/drmrd/vernacular/commit/ac28a37e7e407a34fd7b6881ab2cfd4d99b8a0bc))
+* keep a live walk at the radius from the corner that two walls draw ([54aa8c5](https://github.com/drmrd/vernacular/commit/54aa8c57596a813cc092d47b2db4660d747cc669))
+* keep the near plane of a walk clear of a door leaf in the doorway ([2a4b615](https://github.com/drmrd/vernacular/commit/2a4b61503e5db2345106702392523261f3b9b4da))
+* keep the walker at their radius from the corner that two walls draw ([607f8b7](https://github.com/drmrd/vernacular/commit/607f8b79e70ca8df54e80dcae8c97c1d27d971dd))
+* let a walker 400 mm wide pass a narrow door ([374435a](https://github.com/drmrd/vernacular/commit/374435a34bf0d39ab9c333c27e8dc2095c449735))
+* walk through a door of 16 inches as well ([4f56d23](https://github.com/drmrd/vernacular/commit/4f56d23b863a42ad2f455893f6719913a5ad4a28))
+
 ## [0.6.0](https://github.com/drmrd/vernacular/compare/v0.5.1...v0.6.0) (2026-12-30)
 
 
