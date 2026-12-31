@@ -18,7 +18,8 @@ import { logReading, settledSceneCanvas, stableFrame } from './scene-helpers'
 // a house whose walls are thin. A walker who stays in the doorway sees that wall from afar. The
 // same holds for a closet door a foot and a half wide, which leaves the walker little room.
 //
-// Runs only in the GPU `scene-webgl` Playwright project and self-skips without WebGPU.
+// Runs only in the `scene-webgl` Playwright project. CI has no graphics adapter for it, so it draws
+// there through WebGL 2 on a software renderer.
 
 const ROOM_CORNERS = [
   { x: 200, y: 160 },
